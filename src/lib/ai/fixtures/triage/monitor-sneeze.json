@@ -1,0 +1,19 @@
+{
+  "urgency": "monitor",
+  "summary": "Mingming sneezed a few times but is otherwise acting like herself.",
+  "reasoning": [
+    "The video shows two sneezes, with no discharge from the nose or eyes.",
+    "You said she is eating, playing and breathing normally.",
+    "Sneezing now and then, with no other signs, can be watched at home for a day."
+  ],
+  "moments": [{ "time": "0:03", "observation": "Sneezes twice" }],
+  "watchFor": [
+    "Sneezing that keeps going for more than a day or two",
+    "Discharge from the nose or eyes",
+    "Eating less, or less energy than usual",
+    "Any trouble breathing: go to a vet right away"
+  ],
+  "followUp": { "checkInAfterHours": 24 },
+  "redFlags": [],
+  "voiceNote": null
+}

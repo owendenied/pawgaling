@@ -1,0 +1,13 @@
+{
+  "petFound": true,
+  "species": "dog",
+  "traits": {
+    "coatPrimary": "#C68642",
+    "coatSecondary": "#F3E3C7",
+    "pattern": 1,
+    "ears": 1,
+    "tail": 1,
+    "build": 1
+  },
+  "confidence": 0.86
+}

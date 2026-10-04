@@ -1,0 +1,21 @@
+{
+  "overview": "Bantay is a 3-year-old male Aspin (mixed breed) weighing about 14 kg. He has been limping on his back left leg since playing outside two days ago. He is eating normally. A symptom check suggested seeing a vet within 24–48 hours, and his owner has logged a check-in since.",
+  "timeline": [
+    {
+      "date": "2026-10-02",
+      "event": "Started limping on the back left leg after playing outside"
+    },
+    {
+      "date": "2026-10-02",
+      "event": "Symptom check: see a vet within 24–48 hours"
+    },
+    {
+      "date": "2026-10-03",
+      "event": "Check-in: lifting the paw less often, eating normally"
+    }
+  ],
+  "questionsForVet": [
+    "What should we watch for at home while the leg heals?",
+    "When should we come back if the limp doesn't improve?"
+  ]
+}
