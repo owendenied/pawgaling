@@ -1,21 +1,28 @@
 "use client";
 
+import type { BodyRegion } from "@/lib/types/body-regions";
+
 import { PetAvatar } from "./pet-avatar";
 import { avatarLabel, usePetState, type PetStateInput } from "./use-pet-state";
 
 /**
  * A pet's avatar showing how the pet is doing right now, worked out from
- * its data by `usePetState`.
+ * its data by `usePetState`. Pass `onRegionTap` for tap-to-point.
  */
 export function LivePetAvatar({
   className,
+  onRegionTap,
   ...input
-}: PetStateInput & { className?: string }) {
+}: PetStateInput & {
+  className?: string;
+  onRegionTap?: (region: BodyRegion) => void;
+}) {
   const state = usePetState(input);
   return (
     <PetAvatar
       {...state}
       aria-label={avatarLabel(input.pet.name, state)}
+      onRegionTap={onRegionTap}
       className={className}
     />
   );
