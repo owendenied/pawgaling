@@ -110,6 +110,10 @@ Form errors use `destructive` (ink): an alert icon plus a message that says what
 - **Links that look like buttons:** put `buttonVariants({ variant })` on the `<Link>` instead of nesting a button in a link.
 - **Destructive actions** use the neutral `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. (Decided October 2026; add shadcn's `alert-dialog` with the first delete action.)
 
+## Switches
+
+For settings that are on or off, use a checkbox with `role="switch"` inside its label, as in [`preference-switches.tsx`](../src/components/settings/preference-switches.tsx). The track is `muted` with an `input` border when off and `ube` when on. The knob jumps instead of sliding, so a switch never animates.
+
 ## Cards
 
 [`src/components/ui/card.tsx`](../src/components/ui/card.tsx). White, a 2px `border` outline and the same 4px bottom edge as buttons, with `rounded-3xl` corners. Use `CardHeader`, `CardTitle` (extrabold), `CardDescription`, `CardContent` and `CardFooter` from the same file.
