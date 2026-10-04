@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   daysFrom,
+  doseStreak,
+  formatAge,
   formatDay,
   formatDayAndTime,
   formatDueIn,
@@ -47,5 +49,27 @@ describe("Manila dates", () => {
 
   it("writes full dates for records", () => {
     expect(formatFullDate("2026-03-14")).toBe("Mar 14, 2026");
+  });
+});
+
+describe("formatAge", () => {
+  it("uses months under a year and years after", () => {
+    expect(formatAge("2026-05-10", now)).toBe("4 months");
+    expect(formatAge("2025-10-04", now)).toBe("1 year");
+    expect(formatAge("2023-06-15", now)).toBe("3 years");
+  });
+});
+
+describe("doseStreak", () => {
+  it("counts full days in a row, with today only once it's done", () => {
+    const given = ["2026-10-02T08:05:00+08:00", "2026-10-03T08:10:00+08:00"];
+    expect(doseStreak(given, 1, now)).toBe(2);
+    expect(doseStreak([...given, "2026-10-04T08:00:00+08:00"], 1, now)).toBe(3);
+  });
+
+  it("breaks on a day with a missed dose", () => {
+    const given = ["2026-10-01T08:00:00+08:00", "2026-10-03T08:00:00+08:00"];
+    expect(doseStreak(given, 1, now)).toBe(1);
+    expect(doseStreak(given, 2, now)).toBe(0);
   });
 });

@@ -77,3 +77,49 @@ export function formatDueIn(value: Date | string, now: Date): string {
   if (days > 1) return `Due in ${days} days`;
   return days === -1 ? "Overdue by 1 day" : `Overdue by ${-days} days`;
 }
+
+/** A pet's age in plain words, e.g. "3 years" or "5 months". */
+export function formatAge(birthDate: string, now: Date): string {
+  const [year, month, day] = birthDate.split("-").map(Number);
+  const [nowYear, nowMonth, nowDay] = manilaDay(now).split("-").map(Number);
+  const months = Math.max(
+    0,
+    (nowYear - year) * 12 + (nowMonth - month) - (nowDay < day ? 1 : 0),
+  );
+  if (months < 12) return months === 1 ? "1 month" : `${months} months`;
+  const years = Math.floor(months / 12);
+  return years === 1 ? "1 year" : `${years} years`;
+}
+
+/**
+ * Counts the days in a row, up to today, on which every dose was given.
+ * Today only counts once its doses are in, so the streak never shows a
+ * miss before the day is over.
+ *
+ * @param givenAt - When each dose was given.
+ * @param dosesPerDay - How many doses the prescription has per day.
+ * @param now - The current time.
+ * @returns The number of days in the streak.
+ */
+export function doseStreak(
+  givenAt: readonly string[],
+  dosesPerDay: number,
+  now: Date,
+): number {
+  const perDay = new Map<string, number>();
+  for (const time of givenAt) {
+    const day = manilaDay(time);
+    perDay.set(day, (perDay.get(day) ?? 0) + 1);
+  }
+  const complete = (offset: number) =>
+    (perDay.get(manilaDay(new Date(now.getTime() + offset * DAY_MS))) ?? 0) >=
+    dosesPerDay;
+
+  let offset = complete(0) ? 0 : -1;
+  let streak = 0;
+  while (complete(offset)) {
+    streak += 1;
+    offset -= 1;
+  }
+  return streak;
+}

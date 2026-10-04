@@ -34,6 +34,6 @@ test("home links to the recovery plan", async ({ page }) => {
   await page.goto("/home");
   await page.getByRole("link", { name: "Open the recovery plan" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Recovery plan" }),
+    page.getByRole("heading", { level: 1, name: "Pagaling ka, Bantay!" }),
   ).toBeVisible();
 });

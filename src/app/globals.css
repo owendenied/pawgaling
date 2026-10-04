@@ -61,6 +61,8 @@
 @theme inline {
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  /* Patrick Hand: Health Journal and recovery recap headings only. */
+  --font-hand: var(--font-patrick-hand), cursive;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

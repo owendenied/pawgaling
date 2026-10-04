@@ -21,7 +21,7 @@ export function AppNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-card pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-64 md:border-t-0 md:border-r-2 md:pb-0"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-card pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-64 md:border-t-0 md:border-r-2 md:pb-0 print:hidden"
     >
       <Link
         href="/home"
