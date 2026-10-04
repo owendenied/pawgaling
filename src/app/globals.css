@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * There is no dark theme. Tying dark: to a .dark class we never set stops
+ * the dark: styles inside shadcn/ui components from following the OS setting.
+ */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Brand tokens. The default Tailwind palette is switched off so every
+ * color in the UI comes from this list (bg-ube, text-ink, border-mango/40).
+ * White and black stay for overlays and text on dark surfaces.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-ube: #7b5cd6;
+  --color-mango: #ffc23d;
+  --color-calamansi: #6cc24a;
+  --color-sky: #3fa7d6;
+  --color-papaya: #ff8a5b;
+  --color-gumamela: #e5484d;
+  --color-cream: #fff7ec;
+  --color-ink: #2b2840;
+
+  /*
+   * Shades mixed from the tokens, never new hues: the darker bottom edge
+   * of chunky buttons, and a light tint behind small emergency text
+   * (always ink text on it; contrast in docs/design-system.md).
+   */
+  --color-ube-edge: color-mix(in srgb, var(--color-ube) 70%, var(--color-ink));
+  --color-gumamela-edge: color-mix(
+    in srgb,
+    var(--color-gumamela) 70%,
+    var(--color-ink)
+  );
+  --color-gumamela-tint: color-mix(
+    in srgb,
+    var(--color-gumamela) 12%,
+    var(--color-white)
+  );
+}
+
+/*
+ * Faint paper grain for the pet's world: ink-colored noise at a very low
+ * alpha, drawn once as a small tiling SVG.
+ */
+@utility bg-paper {
+  background-color: var(--color-cream);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.169 0 0 0 0 0.157 0 0 0 0 0.251 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/*
+ * inline so utilities resolve to the runtime variables: --font-nunito is
+ * set on <html> by next/font, the rest by the shadcn/ui theme below.
+ */
+@theme inline {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  /* Patrick Hand: Health Journal and recovery recap headings only. */
+  --font-hand: var(--font-patrick-hand), cursive;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * shadcn/ui theme, mapped onto the brand tokens. Neutrals are ink mixed
+ * into cream; the percentages keep text at 4.5:1 and input borders at 3:1
+ * (see docs/design-system.md).
+ */
+:root {
+  --background: var(--color-cream);
+  --foreground: var(--color-ink);
+  --card: var(--color-white);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-white);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ube);
+  --primary-foreground: var(--color-white);
+  --secondary: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
+  --secondary-foreground: var(--color-ink);
+  --muted: color-mix(in srgb, var(--color-ink) 6%, var(--color-cream));
+  --muted-foreground: color-mix(
+    in srgb,
+    var(--color-ink) 75%,
+    var(--color-cream)
+  );
+  --accent: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
+  --accent-foreground: var(--color-ink);
+  /*
+   * Gumamela is for emergencies only, so "destructive" (deletes, invalid
+   * fields) is neutral ink; deletes also need a confirmation step.
+   */
+  --destructive: var(--color-ink);
+  --border: color-mix(in srgb, var(--color-ink) 15%, var(--color-cream));
+  --input: color-mix(in srgb, var(--color-ink) 55%, var(--color-cream));
+  --ring: var(--color-ube);
+  --chart-1: var(--color-ube);
+  --chart-2: var(--color-mango);
+  --chart-3: var(--color-calamansi);
+  --chart-4: var(--color-sky);
+  --chart-5: var(--color-papaya);
+  --radius: 1rem;
+  --sidebar: var(--color-cream);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-ube);
+  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--color-ube);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

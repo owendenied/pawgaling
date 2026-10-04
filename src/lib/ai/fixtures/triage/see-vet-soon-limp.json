@@ -1,0 +1,27 @@
+{
+  "urgency": "see_vet_soon",
+  "summary": "Bantay is favoring his back left leg.",
+  "reasoning": [
+    "The video shows him lifting the back left paw for a few steps at a time.",
+    "You said it started yesterday after he played outside, and he is still eating.",
+    "A limp that lasts more than a day is worth having a vet look at."
+  ],
+  "moments": [
+    { "time": "0:04", "observation": "Lifts the back left paw while walking" },
+    {
+      "time": "0:09",
+      "observation": "Puts only light weight on the leg when standing"
+    }
+  ],
+  "watchFor": [
+    "Not putting any weight on the leg at all",
+    "Swelling, heat, or crying when the leg is touched",
+    "Not eating or drinking"
+  ],
+  "followUp": { "checkInAfterHours": 24 },
+  "redFlags": [],
+  "voiceNote": {
+    "transcript": "Kahapon pa siya paika-ika, after namin maglaro sa labas. Kumakain pa naman siya.",
+    "englishSummary": "He has been limping since yesterday, after playing outside. He is still eating."
+  }
+}

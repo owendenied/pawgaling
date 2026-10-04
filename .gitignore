@@ -15,6 +15,7 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+.vitest/
 playwright/.cache/
 .promptfoo/
 evals/output/
@@ -26,6 +27,9 @@ evals/clips/
 .env
 .env.*
 !.env.example
+
+# Certificates and private keys
+*.pem
 
 # Supabase local state
 supabase/.branches/

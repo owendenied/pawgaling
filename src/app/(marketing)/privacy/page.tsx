@@ -1,0 +1,112 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { GEMINI_TERMS_URL, PRIVACY_CONTACT_EMAIL } from "@/lib/privacy";
+
+export const metadata: Metadata = { title: "Privacy notice" };
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="text-2xl font-extrabold">{title}</h2>
+      <div className="mt-2 flex flex-col gap-3 text-lg">{children}</div>
+    </section>
+  );
+}
+
+export default function PrivacyPage() {
+  return (
+    <div className="min-h-dvh bg-cream">
+      <header className="mx-auto max-w-2xl px-4 py-4">
+        <Link href="/" className="text-2xl font-extrabold text-ube">
+          Pawgaling
+        </Link>
+      </header>
+      <main className="mx-auto max-w-2xl px-4 pb-16">
+        <h1 className="mt-4 text-4xl font-extrabold">Privacy notice</h1>
+        <p className="mt-2 text-muted-foreground">Last updated October 2026</p>
+        <p className="mt-4 text-lg">
+          Pawgaling helps you look after your dog or cat between vet visits.
+          This notice explains what we collect, why, and your rights, following
+          the Data Privacy Act of 2012 (RA 10173).
+        </p>
+
+        <Section title="What we collect">
+          <ul className="flex list-disc flex-col gap-2 pl-6">
+            <li>Your email address, to sign you in and send reminders.</li>
+            <li>
+              Your pets&apos; profiles: name, species, breed, birth date, sex
+              and weight.
+            </li>
+            <li>The photos, videos and voice notes you add.</li>
+            <li>
+              What you write in symptom checks and check-ins, and the records
+              and medicines you enter.
+            </li>
+          </ul>
+          <p>
+            We use them only to run Pawgaling: drawing the avatar, checking
+            symptoms, tracking recoveries and sending reminders. We don&apos;t
+            sell your data or show ads.
+          </p>
+        </Section>
+
+        <Section title="Who else handles it">
+          <p>
+            Photos, videos, voice notes and descriptions are processed by
+            Google&apos;s Gemini API. We use its free tier: under{" "}
+            <a
+              href={GEMINI_TERMS_URL}
+              className="font-extrabold text-ube underline underline-offset-4"
+            >
+              Google&apos;s free-tier terms
+            </a>
+            , Google may use what you send to improve its products, and people
+            at Google may read it. Please keep people&apos;s faces, names and
+            addresses out of what you share.
+          </p>
+          <p>
+            Our database and file storage (Supabase), hosting (Vercel) and
+            reminder emails (Resend) also handle data for us.
+          </p>
+        </Section>
+
+        <Section title="How we protect it">
+          <p>
+            Before anything leaves your phone, we remove the location and other
+            hidden details from photos and videos. Everything is kept in private
+            storage, and only you can see your pets.
+          </p>
+        </Section>
+
+        <Section title="Your rights">
+          <p>
+            You can ask to see, correct or delete your data, or object to how
+            it&apos;s used. You can also delete any pet, photo or video, or your
+            whole account, in the app at any time. Deleting removes your data
+            from Pawgaling, but not copies Google may have kept under its
+            free-tier terms.
+          </p>
+          <p>
+            You must be 18 or older, or have a parent&apos;s or guardian&apos;s
+            permission, to use Pawgaling.
+          </p>
+        </Section>
+
+        <Section title="Contact us">
+          <p>
+            Email{" "}
+            <a
+              href={`mailto:${PRIVACY_CONTACT_EMAIL}`}
+              className="font-extrabold text-ube underline underline-offset-4"
+            >
+              {PRIVACY_CONTACT_EMAIL}
+            </a>{" "}
+            with any privacy question or request.
+          </p>
+        </Section>
+      </main>
+    </div>
+  );
+}

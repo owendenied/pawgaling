@@ -1,0 +1,72 @@
+# Architecture
+
+How the code is organized. The system diagram, the symptom check flow and background jobs get added here as they're built.
+
+## Code layout
+
+| Folder                   | What's in it                                                                |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `src/app/(marketing)/`   | The landing page                                                            |
+| `src/app/(app)/`         | The app's screens, inside the app shell                                     |
+| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                             |
+| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                            |
+| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                     |
+| `src/components/avatar/` | `<PetAvatar />`, its contract types and the app-data-to-props mapping       |
+| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings |
+| `src/lib/ai/`            | AI output schemas and mock-mode fixtures (prompts and pipelines come next)  |
+| `src/lib/mock/`          | Sample data for building screens before the backend exists                  |
+| `src/lib/design/`        | Motion presets, mood rules, the preferences store                           |
+
+## Shared data shapes
+
+The Zod schemas in `src/lib/types/` are the single source of truth: TypeScript types are inferred from them (`z.infer`), and the same schemas validate forms, route handlers and AI output. The mock data and the real backend return exactly these shapes, so a screen built on mock data works unchanged once the database is connected.
+
+- **Ids** are UUIDs. **Dates** are `YYYY-MM-DD`; **times** always carry their offset (`+08:00`), so Manila times are never read as UTC.
+- **Dates are shown in Manila time** on every device, through [`src/lib/format/dates.ts`](../src/lib/format/dates.ts) ("Tomorrow, 9:00 AM", "Due in 7 days"). Screens that show relative dates read the request time, so they never go stale.
+- **The chosen pet** is kept in the `pet` search parameter (`/home?pet=…`), so it survives a reload and can be linked to.
+- **Media** is referenced by its path in private storage. The UI asks the server for a short-lived signed URL; it never gets a public link.
+- **Medication** is stored exactly as the owner types it from the vet's prescription. There is no field anywhere for the app to suggest one.
+
+## Mock data
+
+`createMockData(now)` in [`src/lib/mock/`](../src/lib/mock/) builds the sample world:
+
+- **Bantay**, an Aspin recovering from a limp: an active recovery plan, one improving check-in, the next one due tomorrow, and a logged dose.
+- **Mingming**, a Puspin with a vaccine and a wellness visit due in a week.
+- An older emergency check where a red-flag rule matched before the AI was called.
+
+Dates are relative to `now`, so reminders stay "due in a week" whenever the app is opened. Results reuse the AI fixtures (see [pipelines.md](pipelines.md)).
+
+## Onboarding
+
+`/onboarding` runs three steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)):
+
+1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission).
+2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location.
+3. **Reveal**: mock mode answers from the traits fixture, then the owner can fix any trait before saving.
+
+Pets aren't saved yet; that comes with accounts and storage.
+
+## Symptom check
+
+`/check` runs four steps in [`check-flow.tsx`](../src/components/check/check-flow.tsx):
+
+1. **Capture**: a clip or a photo. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone. Owners can skip this and just describe.
+2. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone.
+3. **Where**: tap the live avatar, or pick a region from the list.
+4. **Waiting**: the avatar is examined while the steps tick off.
+
+The result page (`/check/[id]`) reads a finalized result, never raw AI output. A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
+
+In mock mode the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1` until results are saved.
+
+## Recovery, journal and vet summary
+
+- **Recovery plan** (`/recovery`): the plan's urgency and the next check-in, with a gentle nudge when one is missed. Each medicine appears exactly as entered, with today's doses and a streak (`doseStreak`).
+- **Check-in** (`/recovery/check-in`): better, same or worse; eating; energy; one question from the latest result's `watchFor` list; then a new clip through the symptom check's capture step. The comparison shows with the disclaimer and says when the urgency went up. Mock mode shows the recorded "worse" comparison when the owner reports worse, not eating or the watched sign.
+- **Health Journal** (`/journal`): `journalEntries` gathers checks, recoveries, check-ins and records, newest first; entries with media are polaroids.
+- **Vet summary** (`/summary/[id]`, for a check or a plan): pet details, the AI overview, the check, the recovery with doses given and questions for the vet, with the disclaimer as its footer. Printing uses the browser until the backend makes PDFs and expiring share links.
+
+## From data to the avatar
+
+Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
