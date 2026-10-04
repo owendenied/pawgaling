@@ -4,7 +4,7 @@ import { createMockData, MOCK_IDS } from "@/lib/mock";
 import { bodyRegionNumber } from "@/lib/types/body-regions";
 
 import { AVATAR_MOODS } from "./types";
-import { derivePetState } from "./use-pet-state";
+import { avatarLabel, derivePetState } from "./use-pet-state";
 
 const data = createMockData(new Date("2026-10-04T02:00:00Z"));
 const bantay = data.pets.find((pet) => pet.id === MOCK_IDS.pets.bantay)!;
@@ -67,5 +67,29 @@ describe("derivePetState", () => {
     expect(derivePetState({ pet: mingming, examining: true }).examined).toBe(
       true,
     );
+  });
+});
+
+describe("avatarLabel", () => {
+  it("describes the mood, bandage and examination in words", () => {
+    expect(
+      avatarLabel("Bantay", {
+        mood: AVATAR_MOODS.neutral,
+        bandage: bodyRegionNumber("back_left_leg"),
+        examined: true,
+      }),
+    ).toBe(
+      "Bantay, doing okay, with a bandage on the back left leg, being examined",
+    );
+  });
+
+  it("keeps it short when nothing is going on", () => {
+    expect(
+      avatarLabel("Mingming", {
+        mood: AVATAR_MOODS.happy,
+        bandage: 0,
+        examined: false,
+      }),
+    ).toBe("Mingming, looking happy");
   });
 });

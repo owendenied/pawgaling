@@ -1,6 +1,10 @@
 import { useMemo } from "react";
 
-import { bodyRegionNumber } from "@/lib/types/body-regions";
+import {
+  BODY_REGION_LABELS,
+  bodyRegionFromNumber,
+  bodyRegionNumber,
+} from "@/lib/types/body-regions";
 import type { SymptomCheck } from "@/lib/types/check";
 import type { Pet } from "@/lib/types/pet";
 import type {
@@ -119,4 +123,36 @@ export function usePetState(
       }),
     [pet, activePlan, latestCheckIn, recentCheck, examining],
   );
+}
+
+const MOOD_WORDS: Record<number, string> = {
+  [AVATAR_MOODS.happy]: "looking happy",
+  [AVATAR_MOODS.neutral]: "doing okay",
+  [AVATAR_MOODS.worried]: "looking a little worried",
+  [AVATAR_MOODS.unwell]: "not feeling well",
+};
+
+/**
+ * Describes the avatar for screen readers, since it's a picture.
+ *
+ * @param name - The pet's name.
+ * @param state - The avatar state from `derivePetState`.
+ * @returns e.g. "Bantay, doing okay, with a bandage on the back left leg".
+ */
+export function avatarLabel(
+  name: string,
+  state: Pick<PetAvatarState, "mood" | "bandage" | "examined">,
+): string {
+  const parts = [
+    name,
+    MOOD_WORDS[state.mood] ?? MOOD_WORDS[AVATAR_MOODS.neutral],
+  ];
+  const region = bodyRegionFromNumber(state.bandage);
+  if (region) {
+    parts.push(
+      `with a bandage on the ${BODY_REGION_LABELS[region].toLowerCase()}`,
+    );
+  }
+  if (state.examined) parts.push("being examined");
+  return parts.join(", ");
 }
