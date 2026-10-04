@@ -4,13 +4,8 @@ import { Camera, CircleAlert, Video } from "lucide-react";
 import { useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { PhotoError, preparePhoto } from "@/lib/media/prepare-photo";
-import {
-  MAX_CLIP_SECONDS,
-  prepareVideo,
-  readVideoDuration,
-  VideoError,
-} from "@/lib/media/prepare-video";
+import { preparePhoto } from "@/lib/media/prepare-photo";
+import { MAX_CLIP_SECONDS } from "@/lib/media/video-limits";
 import { useObjectUrl } from "@/lib/media/use-object-url";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +22,18 @@ const PROBLEMS: Record<string, string> = {
   unsupported:
     "This browser can't prepare videos. Use a photo instead, or update your browser.",
 };
+
+// The video library is large, so it's only loaded once a video is picked.
+const loadVideoTools = () => import("@/lib/media/prepare-video");
+
+// Photo and video errors both say what went wrong in `problem`.
+function problemOf(error: unknown): string {
+  return error instanceof Error &&
+    "problem" in error &&
+    typeof error.problem === "string"
+    ? error.problem
+    : "unreadable";
+}
 
 const time = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -63,6 +70,7 @@ export function CaptureStep({
   async function prepareClip(file: File, from: number) {
     setProgress(0);
     try {
+      const { prepareVideo } = await loadVideoTools();
       const blob = await prepareVideo(file, {
         start: from,
         onProgress: setProgress,
@@ -70,7 +78,7 @@ export function CaptureStep({
       onMedia({ kind: "video", blob });
       setLongClip(null);
     } catch (error) {
-      setProblem(error instanceof VideoError ? error.problem : "unreadable");
+      setProblem(problemOf(error));
     } finally {
       setProgress(null);
     }
@@ -85,13 +93,13 @@ export function CaptureStep({
         onMedia({ kind, blob: await preparePhoto(file) });
         return;
       }
+      const { readVideoDuration } = await loadVideoTools();
       const duration = await readVideoDuration(file);
       setStart(0);
       if (duration > MAX_CLIP_SECONDS) setLongClip({ file, duration });
       else await prepareClip(file, 0);
     } catch (error) {
-      const known = error instanceof VideoError || error instanceof PhotoError;
-      setProblem(known ? error.problem : "unreadable");
+      setProblem(problemOf(error));
     }
   }
 

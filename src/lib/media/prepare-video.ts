@@ -8,10 +8,8 @@ import {
   Output,
 } from "mediabunny";
 
-/** Longest clip we keep. Gemini reads about one frame per second. */
-export const MAX_CLIP_SECONDS = 15;
-/** Phone videos can be large; the file is read in pieces, never all at once. */
-export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+import { MAX_CLIP_SECONDS, MAX_VIDEO_BYTES } from "./video-limits";
+
 const MAX_WIDTH = 720;
 
 export type VideoProblem =
