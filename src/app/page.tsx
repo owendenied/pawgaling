@@ -1,8 +1,8 @@
 export default function Home() {
   return (
-    <main>
-      <h1>Pawgaling</h1>
-      <p>For the days between vet visits.</p>
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-2 px-6 text-center">
+      <h1 className="text-ube text-4xl font-extrabold">Pawgaling</h1>
+      <p className="text-lg">For the days between vet visits.</p>
     </main>
   );
 }

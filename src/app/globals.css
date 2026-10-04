@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+/*
+ * Brand tokens. The default Tailwind palette is switched off so every
+ * color in the UI comes from this list (bg-ube, text-ink, border-mango/40).
+ * White and black stay for overlays and text on dark surfaces.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-ube: #7b5cd6;
+  --color-mango: #ffc23d;
+  --color-calamansi: #6cc24a;
+  --color-sky: #3fa7d6;
+  --color-papaya: #ff8a5b;
+  --color-gumamela: #e5484d;
+  --color-cream: #fff7ec;
+  --color-ink: #2b2840;
+}
+
+/* next/font sets --font-nunito on <html>; inline so the class resolves to it. */
+@theme inline {
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-ink antialiased;
+  }
+}
