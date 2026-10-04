@@ -15,9 +15,11 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  // Mobile first: every test runs on a phone and on a desktop screen.
+  // Mobile first: every test runs on an Android phone, an iPhone (WebKit,
+  // the engine behind every iPhone browser) and a desktop screen.
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "iphone", use: { ...devices["iPhone 15"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {

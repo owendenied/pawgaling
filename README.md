@@ -30,9 +30,9 @@ Next.js 16 · TypeScript · Tailwind CSS · shadcn/ui · Motion · Rive · Supab
 You need [Node.js 24](https://nodejs.org/) and [pnpm](https://pnpm.io/installation). Any recent pnpm works: it switches itself to the version pinned in `package.json`.
 
 ```bash
-pnpm install                          # also installs the git hooks
-cp .env.example .env.local            # Windows: copy .env.example .env.local
-pnpm exec playwright install chromium # once, for end-to-end tests
+pnpm install                                 # also installs the git hooks
+cp .env.example .env.local                   # Windows: copy .env.example .env.local
+pnpm exec playwright install chromium webkit # once, for e2e tests
 pnpm dev
 ```
 
