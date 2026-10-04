@@ -9,10 +9,12 @@ on:
 permissions:
   contents: read
 
-# A new push to the same branch cancels the run that's still going.
+# On a pull request, a new push cancels the run that's still going. Pushes
+# to dev and main (merges) always run to the end, so every merge keeps a
+# complete result.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
