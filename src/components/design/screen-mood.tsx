@@ -26,7 +26,7 @@ export function ScreenMood({ mood, className, children }: ScreenMoodProps) {
   const content = (
     <div
       data-mood={mood}
-      className={cn("min-h-full", MOOD_RULES[mood].surface, className)}
+      className={cn("flex-1", MOOD_RULES[mood].surface, className)}
     >
       {children}
     </div>
