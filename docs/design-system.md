@@ -124,10 +124,10 @@ For settings that are on or off, use a checkbox with `role="switch"` inside its 
 
 ## Type
 
-| Font         | Use                                             | Loaded in                                                      |
-| ------------ | ----------------------------------------------- | -------------------------------------------------------------- |
-| Nunito       | All UI text (`font-sans`, the default)          | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font` |
-| Patrick Hand | Health Journal and recovery recap headings only | Added with the journal                                         |
+| Font         | Use                                           | Loaded in                                                       |
+| ------------ | --------------------------------------------- | --------------------------------------------------------------- |
+| Nunito       | All UI text (`font-sans`, the default)        | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font`  |
+| Patrick Hand | Journal and recap headings only (`font-hand`) | The journal page with `next/font`, so other pages don't load it |
 
 `next/font` self-hosts the files at build time, so no request goes to Google when the app runs.
 

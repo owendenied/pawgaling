@@ -60,6 +60,13 @@ The result page (`/check/[id]`) reads a finalized result, never raw AI output. A
 
 In mock mode the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1` until results are saved.
 
+## Recovery, journal and vet summary
+
+- **Recovery plan** (`/recovery`): the plan's urgency and the next check-in, with a gentle nudge when one is missed. Each medicine appears exactly as entered, with today's doses and a streak (`doseStreak`).
+- **Check-in** (`/recovery/check-in`): better, same or worse; eating; energy; one question from the latest result's `watchFor` list; then a new clip through the symptom check's capture step. The comparison shows with the disclaimer and says when the urgency went up. Mock mode shows the recorded "worse" comparison when the owner reports worse, not eating or the watched sign.
+- **Health Journal** (`/journal`): `journalEntries` gathers checks, recoveries, check-ins and records, newest first; entries with media are polaroids.
+- **Vet summary** (`/summary/[id]`, for a check or a plan): pet details, the AI overview, the check, the recovery with doses given and questions for the vet, with the disclaimer as its footer. Printing uses the browser until the backend makes PDFs and expiring share links.
+
 ## From data to the avatar
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
