@@ -1,0 +1,33 @@
+version: 2
+
+updates:
+  # pnpm uses the npm ecosystem; Dependabot reads pnpm-lock.yaml.
+  - package-ecosystem: npm
+    directory: /
+    # All work goes through dev; only the project lead merges dev into main.
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Manila
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # Staying on ESLint 9, the version create-next-app pins.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      # Types must match the Node 24 runtime (engines in package.json).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Manila
+    commit-message:
+      prefix: ci(deps)
