@@ -25,19 +25,39 @@ Urgency is never shown by color alone: always icon + label + color.
 
 WCAG 2.2 AA needs 4.5:1 for normal text and 3:1 for large text (24px, or 18.66px bold). Checked October 2026.
 
-| Background  | Text color | Contrast | OK for              |
-| ----------- | ---------- | -------- | ------------------- |
-| `cream`     | `ink`      | 13.35    | All text            |
-| `cream`     | `ube`      | 4.55     | All text            |
-| `ube`       | `white`    | 4.83     | All text            |
-| `mango`     | `ink`      | 8.81     | All text            |
-| `calamansi` | `ink`      | 6.39     | All text            |
-| `papaya`    | `ink`      | 6.11     | All text            |
-| `sky`       | `ink`      | 5.21     | All text            |
-| `gumamela`  | `white`    | 3.91     | **Large text only** |
-| `cream`     | `gumamela` | 3.68     | **Large text only** |
+| Background      | Text color | Contrast | OK for              |
+| --------------- | ---------- | -------- | ------------------- |
+| `cream`         | `ink`      | 13.35    | All text            |
+| `cream`         | `ube`      | 4.55     | All text            |
+| `ube`           | `white`    | 4.83     | All text            |
+| `mango`         | `ink`      | 8.81     | All text            |
+| `calamansi`     | `ink`      | 6.39     | All text            |
+| `papaya`        | `ink`      | 6.11     | All text            |
+| `sky`           | `ink`      | 5.21     | All text            |
+| `gumamela-tint` | `ink`      | 12.15    | All text            |
+| `gumamela`      | `white`    | 3.91     | **Large text only** |
+| `cream`         | `gumamela` | 3.68     | **Large text only** |
 
-No text color reaches 4.5:1 on `gumamela`, so keep text on it large and bold (like the "Go to a vet now" button), and put smaller emergency text in `ink` on `cream`. Never put `white` or `cream` text on `mango`, `calamansi`, `sky` or `papaya`.
+Never put `white` or `cream` text on `mango`, `calamansi`, `sky` or `papaya`.
+
+### Gumamela rules
+
+Decided October 2026 (review of PR #2):
+
+- **Gumamela is for emergencies only.** It never marks deletes, errors or anything else.
+- **Gumamela is never used for small text,** neither as the text color nor behind it. No text color reaches 4.5:1 on it.
+- **Large, bold text may sit on gumamela:** `white`, at least 20px extrabold. The `emergency` button variant enforces this size.
+- **Small emergency text** is `ink` on `gumamela-tint` (12.15:1), with a 2px `gumamela` border so the panel stands out from the cream background (the border reaches 3.35:1 against the tint).
+
+### Shades
+
+Mixed from the tokens in `globals.css`, never new hues:
+
+| Token           | Mix                      | Use                                 |
+| --------------- | ------------------------ | ----------------------------------- |
+| `ube-edge`      | `ube` 70% + `ink`        | Bottom edge of primary buttons      |
+| `gumamela-edge` | `gumamela` 70% + `ink`   | Bottom edge of the emergency button |
+| `gumamela-tint` | `gumamela` 12% + `white` | Panels behind small emergency text  |
 
 ### shadcn/ui theme
 
@@ -54,10 +74,34 @@ shadcn/ui components (in `src/components/ui/`) use semantic colors like `bg-prim
 | `border`                         | `ink` at 15% on `cream` (decorative lines)                      |
 | `input`                          | `ink` at 55% on `cream` (3.39:1, so form fields stay visible)   |
 | `ring`                           | `ube` (focus outline)                                           |
-| `destructive`                    | `gumamela`                                                      |
+| `destructive`                    | `ink` (gumamela is for emergencies only)                        |
 | `chart-1` … `chart-5`            | `ube`, `mango`, `calamansi`, `sky`, `papaya`                    |
 
 The base radius is `1rem` for a rounded, chunky look. There's no dark theme: `dark:` classes only apply under a `.dark` class, which the app never sets.
+
+Form errors use `destructive` (ink): an alert icon plus a message that says what to fix, and an ink border on the field. Never red, and never color alone.
+
+## Buttons
+
+[`src/components/ui/button.tsx`](../src/components/ui/button.tsx). Chunky and rounded, with a darker bottom edge that the button presses down into on tap. The press is instant rather than animated: only `transform` changes, so it needs no reduced-motion handling. Hover darkens and never lightens, so text contrast can only go up.
+
+| Variant       | Look                                  | Use                                           |
+| ------------- | ------------------------------------- | --------------------------------------------- |
+| `default`     | `ube`, white text, `ube-edge`         | The main action on a screen                   |
+| `secondary`   | White, ink text, light edge           | Other actions                                 |
+| `outline`     | Transparent, light border and edge    | Low-emphasis actions                          |
+| `ghost`       | No border or edge                     | Icon buttons, toolbars                        |
+| `destructive` | White, 2px `ink` border, `ink` edge   | Delete and other actions that can't be undone |
+| `emergency`   | `gumamela`, white 20px extrabold text | "Go to a vet now" only                        |
+| `link`        | `ube` text                            | Inline links that act like buttons            |
+
+- **Sizes:** `default` is 48px tall, `sm` 40px, `lg` 56px; icon sizes match. Use `default` or larger for touch targets on phones.
+- **Links that look like buttons:** put `buttonVariants({ variant })` on the `<Link>` instead of nesting a button in a link.
+- **Destructive actions** use the neutral `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. (Decided October 2026; add shadcn's `alert-dialog` with the first delete action.)
+
+## Cards
+
+[`src/components/ui/card.tsx`](../src/components/ui/card.tsx). White, a 2px `border` outline and the same 4px bottom edge as buttons, with `rounded-3xl` corners. Use `CardHeader`, `CardTitle` (extrabold), `CardDescription`, `CardContent` and `CardFooter` from the same file.
 
 ## Type
 

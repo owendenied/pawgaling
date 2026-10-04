@@ -26,6 +26,23 @@
   --color-gumamela: #e5484d;
   --color-cream: #fff7ec;
   --color-ink: #2b2840;
+
+  /*
+   * Shades mixed from the tokens, never new hues: the darker bottom edge
+   * of chunky buttons, and a light tint behind small emergency text
+   * (always ink text on it; contrast in docs/design-system.md).
+   */
+  --color-ube-edge: color-mix(in srgb, var(--color-ube) 70%, var(--color-ink));
+  --color-gumamela-edge: color-mix(
+    in srgb,
+    var(--color-gumamela) 70%,
+    var(--color-ink)
+  );
+  --color-gumamela-tint: color-mix(
+    in srgb,
+    var(--color-gumamela) 12%,
+    var(--color-white)
+  );
 }
 
 /*
@@ -101,7 +118,11 @@
   );
   --accent: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
   --accent-foreground: var(--color-ink);
-  --destructive: var(--color-gumamela);
+  /*
+   * Gumamela is for emergencies only, so "destructive" (deletes, invalid
+   * fields) is neutral ink; deletes also need a confirmation step.
+   */
+  --destructive: var(--color-ink);
   --border: color-mix(in srgb, var(--color-ink) 15%, var(--color-cream));
   --input: color-mix(in srgb, var(--color-ink) 55%, var(--color-cream));
   --ring: var(--color-ube);
