@@ -35,6 +35,16 @@ The Zod schemas in `src/lib/types/` are the single source of truth: TypeScript t
 
 Dates are relative to `now`, so reminders stay "due in a week" whenever the app is opened. Results reuse the AI fixtures (see [pipelines.md](pipelines.md)).
 
+## Onboarding
+
+`/onboarding` runs three steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)):
+
+1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words, and Continue only works once both boxes are checked.
+2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location.
+3. **Reveal**: mock mode answers from the traits fixture, then the owner can fix any trait before saving.
+
+Pets aren't saved yet; that comes with accounts and storage.
+
 ## From data to the avatar
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).

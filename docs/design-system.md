@@ -103,6 +103,10 @@ Form errors use `destructive` (ink): an alert icon plus a message that says what
 
 [`src/components/ui/card.tsx`](../src/components/ui/card.tsx). White, a 2px `border` outline and the same 4px bottom edge as buttons, with `rounded-3xl` corners. Use `CardHeader`, `CardTitle` (extrabold), `CardDescription`, `CardContent` and `CardFooter` from the same file.
 
+## Choices
+
+[`src/components/ui/choice-pills.tsx`](../src/components/ui/choice-pills.tsx). For picking one of a few options (dog or cat, coat pattern), use `ChoicePills`: chunky pills with the button edge, built on native radio inputs, so arrow keys and screen readers work. The picked pill turns `ube` on the light `secondary` tint.
+
 ## Type
 
 | Font         | Use                                             | Loaded in                                                      |
