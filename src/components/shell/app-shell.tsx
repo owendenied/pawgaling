@@ -24,7 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             Pawgaling
           </Link>
         </header>
-        <main id="main" className="flex flex-1 flex-col pb-24 md:pb-0">
+        <main id="main" className="flex flex-1 flex-col">
           {children}
         </main>
       </div>
