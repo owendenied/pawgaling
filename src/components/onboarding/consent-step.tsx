@@ -106,11 +106,7 @@ export function ConsentStep({ onAgree }: { onAgree: () => void }) {
         </Card>
       </div>
 
-      <p className="mt-6 font-extrabold">
-        You must be 18 or older, or have a parent&apos;s or guardian&apos;s
-        permission.
-      </p>
-      <fieldset className="mt-4 flex flex-col gap-4">
+      <fieldset className="mt-6 flex flex-col gap-4">
         <legend className="sr-only">Agreements</legend>
         <label className="flex gap-3 text-lg">
           <input
@@ -129,8 +125,9 @@ export function ConsentStep({ onAgree }: { onAgree: () => void }) {
             onChange={(event) => setAgreesToProcessing(event.target.checked)}
             className="mt-1 size-6 shrink-0 accent-ube"
           />
-          I agree that my pet&apos;s photos, videos and voice notes are
-          processed by Google&apos;s Gemini API as described above.
+          I&apos;m 18 or older (or have a parent&apos;s or guardian&apos;s
+          permission), and I agree that my pet&apos;s photos, videos and voice
+          notes are processed by Google&apos;s Gemini API as described above.
         </label>
       </fieldset>
 

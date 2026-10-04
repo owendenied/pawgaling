@@ -41,7 +41,7 @@ Dates are relative to `now`, so reminders stay "due in a week" whenever the app 
 
 `/onboarding` runs three steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)):
 
-1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept, states the 18+ (or guardian's permission) requirement and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked.
+1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission).
 2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location.
 3. **Reveal**: mock mode answers from the traits fixture, then the owner can fix any trait before saving.
 
