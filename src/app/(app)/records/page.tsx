@@ -1,15 +1,135 @@
+import { Mail, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
+import { DueCalendar } from "@/components/records/due-calendar";
 import { Page } from "@/components/shell/page";
+import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import {
+  formatDayAndTime,
+  formatDueIn,
+  formatFullDate,
+  manilaDay,
+} from "@/lib/format/dates";
+import { createMockData } from "@/lib/mock";
+import type { RecordKind } from "@/lib/types/records";
 
 export const metadata: Metadata = { title: "Records" };
 
-export default function RecordsPage() {
+const KIND_HEADINGS: Record<RecordKind, string> = {
+  vaccine: "Vaccines",
+  deworming: "Deworming",
+  vet_visit: "Vet visits",
+};
+
+export default async function RecordsPage({
+  searchParams,
+}: PageProps<"/records">) {
+  const now = new Date();
+  // Sample data until accounts and the database are connected.
+  const data = createMockData(now);
+  const pet = choosePet(data.pets, (await searchParams).pet);
+  if (!pet) notFound();
+
+  const reminders = data.reminders
+    .filter((item) => item.petId === pet.id && new Date(item.dueAt) >= now)
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const records = data.healthRecords
+    .filter((record) => record.petId === pet.id)
+    .sort((a, b) => b.givenOn.localeCompare(a.givenOn));
+
   return (
     <Page
       mood="results"
       title="Records and reminders"
       description="Vaccines, deworming and vet visits, and what's due next."
-    />
+    >
+      <PetSwitcher pets={data.pets} currentId={pet.id} path="/records" />
+
+      <section aria-labelledby="coming-up" className="mt-6">
+        <h2 id="coming-up" className="text-2xl font-extrabold">
+          Coming up for {pet.name}
+        </h2>
+        {reminders.length === 0 ? (
+          <p className="mt-2 text-muted-foreground">Nothing due soon.</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-3">
+            {reminders.map((reminder) => (
+              <li
+                key={reminder.id}
+                className="rounded-2xl border-2 border-border bg-card p-4"
+              >
+                <p className="font-extrabold">{reminder.title}</p>
+                <p className="text-muted-foreground">
+                  {formatDayAndTime(reminder.dueAt, now)} ·{" "}
+                  {formatDueIn(reminder.dueAt, now)}
+                </p>
+                <p className="mt-2 flex gap-4 text-sm text-muted-foreground">
+                  {reminder.channels.map((channel) => (
+                    <span
+                      key={channel}
+                      className="inline-flex items-center gap-1"
+                    >
+                      {channel === "email" ? (
+                        <Mail aria-hidden className="size-4" />
+                      ) : (
+                        <Smartphone aria-hidden className="size-4" />
+                      )}
+                      {channel === "email" ? "Email" : "Push"}
+                    </span>
+                  ))}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="calendar" className="mt-8">
+        <h2 id="calendar" className="mb-3 text-2xl font-extrabold">
+          Calendar
+        </h2>
+        <DueCalendar
+          today={manilaDay(now)}
+          items={reminders.map((reminder) => ({
+            day: manilaDay(reminder.dueAt),
+            label: reminder.title,
+          }))}
+        />
+      </section>
+
+      <section aria-labelledby="history" className="mt-8">
+        <h2 id="history" className="text-2xl font-extrabold">
+          History
+        </h2>
+        {records.length === 0 && (
+          <p className="mt-2 text-muted-foreground">No records yet.</p>
+        )}
+        {(Object.keys(KIND_HEADINGS) as RecordKind[]).map((kind) => {
+          const list = records.filter((record) => record.kind === kind);
+          if (list.length === 0) return null;
+          return (
+            <div key={kind} className="mt-4">
+              <h3 className="text-lg font-extrabold">{KIND_HEADINGS[kind]}</h3>
+              <ul className="mt-2 flex flex-col gap-2">
+                {list.map((record) => (
+                  <li
+                    key={record.id}
+                    className="rounded-2xl border-2 border-border bg-card p-4"
+                  >
+                    <p className="font-extrabold">{record.name}</p>
+                    <p className="text-muted-foreground">
+                      Given {formatFullDate(record.givenOn)}
+                      {record.nextDueOn &&
+                        ` · Next due ${formatFullDate(record.nextDueOn)}`}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </section>
+    </Page>
   );
 }
