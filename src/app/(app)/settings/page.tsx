@@ -1,5 +1,6 @@
 import { Mail, Share, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PreferenceSwitches } from "@/components/settings/preference-switches";
 import { Page } from "@/components/shell/page";
@@ -73,6 +74,14 @@ export default function SettingsPage() {
             organized, and arrive at the vet better prepared. It doesn&apos;t
             diagnose illness, prescribe treatment, or replace checkups,
             vaccinations or medicine from your vet.
+            <p className="mt-3">
+              <Link
+                href="/privacy"
+                className="font-extrabold text-ube underline underline-offset-4"
+              >
+                Privacy notice
+              </Link>
+            </p>
           </CardContent>
         </Card>
       </div>

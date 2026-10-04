@@ -156,6 +156,14 @@ export default function LandingPage() {
           illness, prescribe treatment, or replace checkups, vaccines or
           medicine from your vet.
         </p>
+        <p className="mt-3">
+          <Link
+            href="/privacy"
+            className="font-extrabold text-ube underline underline-offset-4"
+          >
+            Privacy notice
+          </Link>
+        </p>
       </footer>
     </div>
   );
