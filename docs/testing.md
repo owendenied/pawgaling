@@ -25,6 +25,16 @@ pnpm test:watch   # re-run on save
 - Data shapes have their own tests: the safety rules built into the result schemas, every AI fixture against its schema (plus a check for medication or vet-avoidance wording), and the mock data at several dates, including New Year's Eve and a leap day.
 - Config: [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
 
+## Browser tests (Vitest browser mode)
+
+Some code only works in a real browser, such as preparing videos with WebCodecs. Its tests are named `*.browser.test.ts` and run in headless Chromium:
+
+```bash
+pnpm test:browser
+```
+
+They need the Playwright browsers (see below). CI runs them in the end-to-end job. [`prepare-video.browser.test.ts`](../src/lib/media/prepare-video.browser.test.ts) proves that a clip's location and other metadata are gone after `prepareVideo`, and checks first that a plain conversion would have kept them.
+
 ## End-to-end tests (Playwright)
 
 One-time setup on each computer, to download the browsers:
