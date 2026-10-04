@@ -23,7 +23,7 @@ it("links Google's free-tier terms and the privacy notice in new tabs", () => {
   }
 });
 
-it("states the emergency rule, deletion limits and the age requirement", () => {
+it("states the emergency rule and the deletion limits", () => {
   render(<ConsentStep onAgree={() => {}} />);
   expect(
     screen.getByText(/go to a vet now. Don't wait for the app/),
@@ -34,11 +34,14 @@ it("states the emergency rule, deletion limits and the age requirement", () => {
     ),
   ).toBeDefined();
   expect(screen.getByText(/following the Data Privacy Act/)).toBeDefined();
-  expect(
-    screen.getByText(
-      /18 or older, or have a parent's or guardian's permission/,
-    ),
-  ).toBeDefined();
+});
+
+it("confirms the owner's age in the second checkbox", () => {
+  render(<ConsentStep onAgree={() => {}} />);
+  const checkbox = screen.getByLabelText(
+    /^I'm 18 or older \(or have a parent's or guardian's permission\), and I agree that my pet's photos/,
+  );
+  expect(checkbox.getAttribute("type")).toBe("checkbox");
 });
 
 it("only continues once both boxes are checked", () => {

@@ -56,6 +56,10 @@ test("emergency mode is still, with one clear action", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Bantay needs a vet now" }),
   ).toBeVisible();
+  // A plain instruction, so the screen still works if Maps won't open.
+  await expect(
+    page.getByText("Go to the nearest vet clinic or animal hospital now."),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Go to a vet now/ }),
   ).toBeVisible();
