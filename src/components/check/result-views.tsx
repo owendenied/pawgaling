@@ -169,6 +169,10 @@ export function EmergencyView({ pet, check, result, bitten }: ViewProps) {
           </div>
         ))}
         {bitten && <BiteNotice pet={pet} />}
+        {/* The instruction stands on its own, so it works without Maps. */}
+        <p className="text-xl font-extrabold">
+          Go to the nearest vet clinic or animal hospital now.
+        </p>
         <a
           href={NEARBY_VETS_URL}
           target="_blank"

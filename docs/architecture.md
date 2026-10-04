@@ -56,7 +56,7 @@ Pets aren't saved yet; that comes with accounts and storage.
 3. **Where**: tap the live avatar, or pick a region from the list.
 4. **Waiting**: the avatar is examined while the steps tick off.
 
-The result page (`/check/[id]`) reads a finalized result, never raw AI output. A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), one "Go to a vet now" button that opens a map of nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
+The result page (`/check/[id]`) reads a finalized result, never raw AI output. A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
 
 In mock mode the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1` until results are saved.
 
