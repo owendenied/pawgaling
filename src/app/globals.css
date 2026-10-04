@@ -46,6 +46,15 @@
 }
 
 /*
+ * Faint paper grain for the pet's world: ink-colored noise at a very low
+ * alpha, drawn once as a small tiling SVG.
+ */
+@utility bg-paper {
+  background-color: var(--color-cream);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.169 0 0 0 0 0.157 0 0 0 0 0.251 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/*
  * inline so utilities resolve to the runtime variables: --font-nunito is
  * set on <html> by next/font, the rest by the shadcn/ui theme below.
  */

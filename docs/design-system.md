@@ -1,6 +1,6 @@
 # Design system
 
-How Pawgaling looks: color tokens and type. Motion presets, the three moods and the avatar contract are added here as they're built.
+How Pawgaling looks and moves: color tokens, buttons and cards, type, motion and the three moods.
 
 ## Color tokens
 
@@ -111,3 +111,32 @@ Form errors use `destructive` (ink): an alert icon plus a message that says what
 | Patrick Hand | Health Journal and recovery recap headings only | Added with the journal                                         |
 
 `next/font` self-hosts the files at build time, so no request goes to Google when the app runs.
+
+## Motion
+
+Presets live in [`src/lib/design/motion.ts`](../src/lib/design/motion.ts). Reuse them; don't tune new springs in components.
+
+| Spring   | Feel                        | Use                                      |
+| -------- | --------------------------- | ---------------------------------------- |
+| `bouncy` | 0.45 s, plenty of overshoot | Rewards, celebrations, playful entrances |
+| `snappy` | 0.25 s, a little overshoot  | Toggles, chips, tabs                     |
+| `gentle` | 0.4 s, no overshoot         | Anything on a results screen             |
+
+- **Entrances:** `enter.fadeUp` and `enter.pop`, used with `initial="hidden" animate="shown"`.
+- **Only `transform` and `opacity` are animated.** A unit test checks the entrance presets.
+- **Ask for transitions through the mood:** `useMoodTransition("bouncy")` returns the spring as designed in the pet's world, `gentle` on results screens, and an instant change in an emergency.
+- **Reduced motion:** `<MotionPreferences>` wraps the app. It always follows the device setting, and the in-app setting (`updatePreferences({ reduceMotion: true })`, saved in the browser for now) turns motion down even when the device doesn't.
+
+## Moods
+
+Every screen sits in one of three moods. Wrap each page in `<ScreenMood mood="…">` from [`src/components/design/screen-mood.tsx`](../src/components/design/screen-mood.tsx). Its rules live in [`src/lib/design/moods.ts`](../src/lib/design/moods.ts).
+
+| Mood        | Screens                                                        | Background             | Motion                             | Sound | Avatar      |
+| ----------- | -------------------------------------------------------------- | ---------------------- | ---------------------------------- | ----- | ----------- |
+| `petWorld`  | Home, Health Journal, rewards                                  | Cream with paper grain | Springs as designed                | Yes   | Shown       |
+| `results`   | Symptom check flow and results, records, vet summary, settings | Plain cream            | Gentle, no bounce                  | No    | Shown       |
+| `emergency` | Emergency mode only                                            | White                  | None: Motion skips every animation | No    | Steps aside |
+
+- **Results:** urgency is always icon + label + color.
+- **Emergency:** one clear action ("Go to a vet now", the `emergency` button) plus the vet summary button, with no playful copy. Small text follows the gumamela rules above.
+- **Sound:** a mood only allows sound effects; the owner's sound setting still has to be on.
