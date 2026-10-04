@@ -25,20 +25,21 @@ Urgency is never shown by color alone: always icon + label + color.
 
 WCAG 2.2 AA needs 4.5:1 for normal text and 3:1 for large text (24px, or 18.66px bold). Checked October 2026.
 
-| Background      | Text color | Contrast | OK for              |
-| --------------- | ---------- | -------- | ------------------- |
-| `cream`         | `ink`      | 13.35    | All text            |
-| `cream`         | `ube`      | 4.55     | All text            |
-| `ube`           | `white`    | 4.83     | All text            |
-| `mango`         | `ink`      | 8.81     | All text            |
-| `calamansi`     | `ink`      | 6.39     | All text            |
-| `papaya`        | `ink`      | 6.11     | All text            |
-| `sky`           | `ink`      | 5.21     | All text            |
-| `gumamela-tint` | `ink`      | 12.15    | All text            |
-| `gumamela`      | `white`    | 3.91     | **Large text only** |
-| `cream`         | `gumamela` | 3.68     | **Large text only** |
+| Background      | Text color | Contrast | OK for                     |
+| --------------- | ---------- | -------- | -------------------------- |
+| `cream`         | `ink`      | 13.35    | All text                   |
+| `cream`         | `ube`      | 4.55     | All text                   |
+| `ube`           | `white`    | 4.83     | All text                   |
+| `secondary`     | `ube-edge` | 5.71     | All text (selected states) |
+| `mango`         | `ink`      | 8.81     | All text                   |
+| `calamansi`     | `ink`      | 6.39     | All text                   |
+| `papaya`        | `ink`      | 6.11     | All text                   |
+| `sky`           | `ink`      | 5.21     | All text                   |
+| `gumamela-tint` | `ink`      | 12.15    | All text                   |
+| `gumamela`      | `white`    | 3.91     | **Large text only**        |
+| `cream`         | `gumamela` | 3.68     | **Large text only**        |
 
-Never put `white` or `cream` text on `mango`, `calamansi`, `sky` or `papaya`.
+Never put `white` or `cream` text on `mango`, `calamansi`, `sky` or `papaya`. For a selected item on the light `secondary` tint (the active nav item, the current pet), use `ube-edge` text: plain `ube` on that tint is only 4.14:1.
 
 ### Gumamela rules
 
