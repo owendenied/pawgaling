@@ -23,3 +23,25 @@ pnpm test:watch   # re-run on save
 - Tests run in jsdom, so components can be rendered with React Testing Library (see `src/app/page.test.tsx`).
 - Vitest can't render `async` Server Components. Cover those with end-to-end tests instead.
 - Config: [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
+
+## End-to-end tests (Playwright)
+
+One-time setup on each computer, to download the browser:
+
+```bash
+pnpm exec playwright install chromium
+```
+
+Then:
+
+```bash
+pnpm test:e2e                     # all tests
+pnpm test:e2e tests/e2e/home.spec.ts
+pnpm exec playwright test --ui    # step through tests in a window
+```
+
+- Tests live in `tests/e2e/` and are named `*.spec.ts`.
+- Every test runs twice: on a phone (`mobile`, Pixel 7) and on a desktop screen (`desktop`).
+- Playwright starts `pnpm dev` by itself, or reuses a dev server that's already running on port 3000. In CI it runs against the production build (`pnpm build`, then `pnpm start`).
+- Check for console errors in new page tests, like `tests/e2e/home.spec.ts` does. "No console errors" is part of done.
+- Config: [`playwright.config.ts`](../playwright.config.ts).
