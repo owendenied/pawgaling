@@ -22,6 +22,8 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 The Zod schemas in `src/lib/types/` are the single source of truth: TypeScript types are inferred from them (`z.infer`), and the same schemas validate forms, route handlers and AI output. The mock data and the real backend return exactly these shapes, so a screen built on mock data works unchanged once the database is connected.
 
 - **Ids** are UUIDs. **Dates** are `YYYY-MM-DD`; **times** always carry their offset (`+08:00`), so Manila times are never read as UTC.
+- **Dates are shown in Manila time** on every device, through [`src/lib/format/dates.ts`](../src/lib/format/dates.ts) ("Tomorrow, 9:00 AM", "Due in 7 days"). Screens that show relative dates read the request time, so they never go stale.
+- **The chosen pet** is kept in the `pet` search parameter (`/home?pet=…`), so it survives a reload and can be linked to.
 - **Media** is referenced by its path in private storage. The UI asks the server for a short-lived signed URL; it never gets a public link.
 - **Medication** is stored exactly as the owner types it from the vet's prescription. There is no field anywhere for the app to suggest one.
 

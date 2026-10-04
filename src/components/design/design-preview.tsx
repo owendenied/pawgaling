@@ -89,7 +89,7 @@ function Toggle({
       size="sm"
       aria-pressed={pressed}
       onClick={onClick}
-      className="aria-pressed:border-ube aria-pressed:bg-secondary aria-pressed:text-ube"
+      className="aria-pressed:border-ube aria-pressed:bg-secondary aria-pressed:text-ube-edge"
     >
       {children}
     </Button>

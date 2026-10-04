@@ -25,20 +25,21 @@ Urgency is never shown by color alone: always icon + label + color.
 
 WCAG 2.2 AA needs 4.5:1 for normal text and 3:1 for large text (24px, or 18.66px bold). Checked October 2026.
 
-| Background      | Text color | Contrast | OK for              |
-| --------------- | ---------- | -------- | ------------------- |
-| `cream`         | `ink`      | 13.35    | All text            |
-| `cream`         | `ube`      | 4.55     | All text            |
-| `ube`           | `white`    | 4.83     | All text            |
-| `mango`         | `ink`      | 8.81     | All text            |
-| `calamansi`     | `ink`      | 6.39     | All text            |
-| `papaya`        | `ink`      | 6.11     | All text            |
-| `sky`           | `ink`      | 5.21     | All text            |
-| `gumamela-tint` | `ink`      | 12.15    | All text            |
-| `gumamela`      | `white`    | 3.91     | **Large text only** |
-| `cream`         | `gumamela` | 3.68     | **Large text only** |
+| Background      | Text color | Contrast | OK for                     |
+| --------------- | ---------- | -------- | -------------------------- |
+| `cream`         | `ink`      | 13.35    | All text                   |
+| `cream`         | `ube`      | 4.55     | All text                   |
+| `ube`           | `white`    | 4.83     | All text                   |
+| `secondary`     | `ube-edge` | 5.71     | All text (selected states) |
+| `mango`         | `ink`      | 8.81     | All text                   |
+| `calamansi`     | `ink`      | 6.39     | All text                   |
+| `papaya`        | `ink`      | 6.11     | All text                   |
+| `sky`           | `ink`      | 5.21     | All text                   |
+| `gumamela-tint` | `ink`      | 12.15    | All text                   |
+| `gumamela`      | `white`    | 3.91     | **Large text only**        |
+| `cream`         | `gumamela` | 3.68     | **Large text only**        |
 
-Never put `white` or `cream` text on `mango`, `calamansi`, `sky` or `papaya`.
+Never put `white` or `cream` text on `mango`, `calamansi`, `sky` or `papaya`. For a selected item on the light `secondary` tint (the active nav item, the current pet), use `ube-edge` text: plain `ube` on that tint is only 4.14:1.
 
 ### Gumamela rules
 
@@ -48,6 +49,16 @@ Decided October 2026 (review of PR #2):
 - **Gumamela is never used for small text,** neither as the text color nor behind it. No text color reaches 4.5:1 on it.
 - **Large, bold text may sit on gumamela:** `white`, at least 20px extrabold. The `emergency` button variant enforces this size.
 - **Small emergency text** is `ink` on `gumamela-tint` (12.15:1), with a 2px `gumamela` border so the panel stands out from the cream background (the border reaches 3.35:1 against the tint).
+
+### Urgency badges
+
+`<UrgencyBadge urgency=…>` ([`urgency-badge.tsx`](../src/components/design/urgency-badge.tsx)) is the one way to show an urgency level: icon, exact label and color together, never color alone.
+
+| Urgency        | Icon  | Look                                        |
+| -------------- | ----- | ------------------------------------------- |
+| `go_now`       | Siren | `ink` on `gumamela-tint`, `gumamela` border |
+| `see_vet_soon` | Clock | `ink` on `papaya`                           |
+| `monitor`      | Eye   | `ink` on `mango`                            |
 
 ### Shades
 
@@ -98,6 +109,10 @@ Form errors use `destructive` (ink): an alert icon plus a message that says what
 - **Sizes:** `default` is 48px tall, `sm` 40px, `lg` 56px; icon sizes match. Use `default` or larger for touch targets on phones.
 - **Links that look like buttons:** put `buttonVariants({ variant })` on the `<Link>` instead of nesting a button in a link.
 - **Destructive actions** use the neutral `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. (Decided October 2026; add shadcn's `alert-dialog` with the first delete action.)
+
+## Switches
+
+For settings that are on or off, use a checkbox with `role="switch"` inside its label, as in [`preference-switches.tsx`](../src/components/settings/preference-switches.tsx). The track is `muted` with an `input` border when off and `ube` when on. The knob jumps instead of sliding, so a switch never animates.
 
 ## Cards
 

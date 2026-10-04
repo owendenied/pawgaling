@@ -40,7 +40,7 @@ export function AppNav() {
                 className={cn(
                   "group flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-extrabold text-muted-foreground outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-2xl md:px-4 md:text-base md:focus-visible:outline-offset-0",
                   active && "text-ube",
-                  active && !primary && "md:bg-secondary",
+                  active && !primary && "md:bg-secondary md:text-ube-edge",
                   primary &&
                     "md:bg-primary md:text-primary-foreground md:shadow-[0_4px_0_var(--color-ube-edge)] md:active:translate-y-1 md:active:shadow-none",
                 )}
