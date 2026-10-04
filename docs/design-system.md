@@ -39,6 +39,26 @@ WCAG 2.2 AA needs 4.5:1 for normal text and 3:1 for large text (24px, or 18.66px
 
 No text color reaches 4.5:1 on `gumamela`, so keep text on it large and bold (like the "Go to a vet now" button), and put smaller emergency text in `ink` on `cream`. Never put `white` or `cream` text on `mango`, `calamansi`, `sky` or `papaya`.
 
+### shadcn/ui theme
+
+shadcn/ui components (in `src/components/ui/`) use semantic colors like `bg-primary`. These are mapped onto the brand tokens in `:root` in `globals.css`:
+
+| Semantic color | Brand value |
+|---|---|
+| `background` / `foreground` | `cream` / `ink` |
+| `card`, `popover` | `white`, with `ink` text |
+| `primary` / `primary-foreground` | `ube` / `white` |
+| `secondary`, `accent` | `ube` at 12% on `white`, with `ink` text |
+| `muted` | `ink` at 6% on `cream` |
+| `muted-foreground` | `ink` at 75% on `cream` (5.48:1 or more on every surface above) |
+| `border` | `ink` at 15% on `cream` (decorative lines) |
+| `input` | `ink` at 55% on `cream` (3.39:1, so form fields stay visible) |
+| `ring` | `ube` (focus outline) |
+| `destructive` | `gumamela` |
+| `chart-1` … `chart-5` | `ube`, `mango`, `calamansi`, `sky`, `papaya` |
+
+The base radius is `1rem` for a rounded, chunky look. There's no dark theme: `dark:` classes only apply under a `.dark` class, which the app never sets.
+
 ## Type
 
 | Font | Use | Loaded in |

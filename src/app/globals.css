@@ -1,4 +1,12 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * There is no dark theme. Tying dark: to a .dark class we never set stops
+ * the dark: styles inside shadcn/ui components from following the OS setting.
+ */
+@custom-variant dark (&:is(.dark *));
 
 /*
  * Brand tokens. The default Tailwind palette is switched off so every
@@ -20,13 +28,107 @@
   --color-ink: #2b2840;
 }
 
-/* next/font sets --font-nunito on <html>; inline so the class resolves to it. */
+/*
+ * inline so utilities resolve to the runtime variables: --font-nunito is
+ * set on <html> by next/font, the rest by the shadcn/ui theme below.
+ */
 @theme inline {
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * shadcn/ui theme, mapped onto the brand tokens. Neutrals are ink mixed
+ * into cream; the percentages keep text at 4.5:1 and input borders at 3:1
+ * (see docs/design-system.md).
+ */
+:root {
+  --background: var(--color-cream);
+  --foreground: var(--color-ink);
+  --card: var(--color-white);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-white);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-ube);
+  --primary-foreground: var(--color-white);
+  --secondary: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
+  --secondary-foreground: var(--color-ink);
+  --muted: color-mix(in srgb, var(--color-ink) 6%, var(--color-cream));
+  --muted-foreground: color-mix(in srgb, var(--color-ink) 75%, var(--color-cream));
+  --accent: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-gumamela);
+  --border: color-mix(in srgb, var(--color-ink) 15%, var(--color-cream));
+  --input: color-mix(in srgb, var(--color-ink) 55%, var(--color-cream));
+  --ring: var(--color-ube);
+  --chart-1: var(--color-ube);
+  --chart-2: var(--color-mango);
+  --chart-3: var(--color-calamansi);
+  --chart-4: var(--color-sky);
+  --chart-5: var(--color-papaya);
+  --radius: 1rem;
+  --sidebar: var(--color-cream);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-ube);
+  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--color-ube);
 }
 
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
   body {
-    @apply bg-cream text-ink antialiased;
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }
