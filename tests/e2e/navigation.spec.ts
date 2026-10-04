@@ -32,7 +32,7 @@ test("the main navigation reaches every section", async ({ page }) => {
 
 test("home links to the recovery plan", async ({ page }) => {
   await page.goto("/home");
-  await page.getByRole("link", { name: "See the recovery plan" }).click();
+  await page.getByRole("link", { name: "Open the recovery plan" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Recovery plan" }),
   ).toBeVisible();
