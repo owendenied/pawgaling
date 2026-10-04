@@ -23,6 +23,8 @@ const config = {
         "infra",
         "docs",
         "deps",
+        // dev → main release PRs, e.g. "chore(release): v0.1.0 (M1)".
+        "release",
       ],
     ],
     "subject-max-length": [2, "always", 72],
