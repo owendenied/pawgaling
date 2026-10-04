@@ -140,3 +140,46 @@ Every screen sits in one of three moods. Wrap each page in `<ScreenMood mood="�
 - **Results:** urgency is always icon + label + color.
 - **Emergency:** one clear action ("Go to a vet now", the `emergency` button) plus the vet summary button, with no playful copy. Small text follows the gumamela rules above.
 - **Sound:** a mood only allows sound effects; the owner's sound setting still has to be on.
+
+## Avatar
+
+`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). The current one is **placeholder art** (flat SVG shapes animated with Motion). It gets replaced by the real art after the Rive vs SVG decision, without changing its props.
+
+### The contract
+
+Everything outside `src/components/avatar/` builds against these props only ([`types.ts`](../src/components/avatar/types.ts)). If Rive is used, its artboards are `Dog` and `Cat`, its state machine is `PetStateMachine`, and its inputs use exactly these names.
+
+| Prop                             | Values                                                                                                                |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `species`                        | `dog` or `cat`                                                                                                        |
+| `coatPrimary`, `coatSecondary`   | Hex colors                                                                                                            |
+| `pattern`                        | 0 solid, 1 patches, 2 tabby                                                                                           |
+| `ears`, `tail`                   | 0 or 1 (two variants each, per species)                                                                               |
+| `build`                          | 0 small, 1 medium, 2 large                                                                                            |
+| `health`, `energy`               | 0–100                                                                                                                 |
+| `mood`                           | 0 happy, 1 neutral, 2 worried, 3 unwell                                                                               |
+| `bandage`                        | Body region number from `bodyRegionNumber()` (head 1 … tail 12); 0 = none                                             |
+| `examined`                       | `true` while the AI works on a check                                                                                  |
+| `celebrate()`, `eat()`, `wave()` | One-off actions, called through a `ref`                                                                               |
+| `onRegionTap(region)`            | Turns the 12 body regions into buttons for tap-to-point (head, eyes, ears, mouth, chest, belly, back, each leg, tail) |
+| `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"                                                 |
+
+Unknown variant numbers fall back to variant 0, and an unknown mood to neutral, so the trait set can grow without breaking older data.
+
+### Behavior
+
+- **Idles** in the pet's world: breathes (slower when energy is low), blinks, and wags when happy or neutral with enough energy. Results screens keep only breathing and blinking. Reduced motion stops all idling.
+- **Steps aside** on emergency screens: it renders nothing inside `<ScreenMood mood="emergency">`.
+- **Never delivers medical results.** It only reacts; results are written in the app's neutral voice.
+
+### From app data to props
+
+[`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) is the only place that decides how the avatar looks (`derivePetState`, or the `usePetState` hook):
+
+| Situation                 | Health, energy, mood                                                                                     | Bandage         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- | --------------- |
+| Active recovery plan      | Set by the plan's urgency; the latest check-in's trend moves health ±15; energy from the check-in answer | Affected region |
+| Recent check, no plan yet | Set by the check's urgency                                                                               | None            |
+| Nothing going on          | Happy and healthy                                                                                        | None            |
+
+By urgency: `go_now` → unwell, `see_vet_soon` → worried, `monitor` → neutral. Missed check-ins and doses never change the avatar: they get a gentle nudge elsewhere, never a sad pet.
