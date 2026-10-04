@@ -47,6 +47,19 @@ Dates are relative to `now`, so reminders stay "due in a week" whenever the app 
 
 Pets aren't saved yet; that comes with accounts and storage.
 
+## Symptom check
+
+`/check` runs four steps in [`check-flow.tsx`](../src/components/check/check-flow.tsx):
+
+1. **Capture**: a clip or a photo. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone. Owners can skip this and just describe.
+2. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone.
+3. **Where**: tap the live avatar, or pick a region from the list.
+4. **Waiting**: the avatar is examined while the steps tick off.
+
+The result page (`/check/[id]`) reads a finalized result, never raw AI output. A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), one "Go to a vet now" button that opens a map of nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
+
+In mock mode the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1` until results are saved.
+
 ## From data to the avatar
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
