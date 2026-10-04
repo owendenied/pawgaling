@@ -27,13 +27,53 @@ Next.js 16 · TypeScript · Tailwind CSS · shadcn/ui · Motion · Rive · Supab
 
 ## Getting started
 
-Setup instructions will be added once the app is scaffolded.
+You need [Node.js 24](https://nodejs.org/) and [pnpm](https://pnpm.io/installation). Any recent pnpm works: it switches itself to the version pinned in `package.json`.
 
 ```bash
-pnpm install
-cp .env.example .env.local   # then fill in the values
+pnpm install                          # also installs the git hooks
+cp .env.example .env.local            # Windows: copy .env.example .env.local
+pnpm exec playwright install chromium # once, for end-to-end tests
 pnpm dev
 ```
+
+Then open [http://localhost:3000](http://localhost:3000).
+
+## Scripts
+
+| Command             | What it does                                       |
+| ------------------- | -------------------------------------------------- |
+| `pnpm dev`          | Start the dev server                               |
+| `pnpm build`        | Build for production                               |
+| `pnpm start`        | Serve the production build                         |
+| `pnpm lint`         | Lint with ESLint                                   |
+| `pnpm typecheck`    | Generate route types and check types               |
+| `pnpm format`       | Format all files with Prettier                     |
+| `pnpm format:check` | Check formatting without changing files            |
+| `pnpm test`         | Run the unit tests once (Vitest)                   |
+| `pnpm test:watch`   | Re-run the unit tests on every save                |
+| `pnpm test:e2e`     | Run the end-to-end tests on phone and desktop size |
+
+Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [docs/testing.md](docs/testing.md).
+
+## Environment variables
+
+[`.env.example`](.env.example) lists every variable, with a comment on what each one is for. Copy it to `.env.local` and fill in the values; `.env.local` is never committed. As of October 2026, `pnpm dev` runs without any of them; each one is needed once its feature is built.
+
+| Variables                                                          | Used for                                |
+| ------------------------------------------------------------------ | --------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                             | Links in emails and vet summaries       |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Database, sign-in and storage (browser) |
+| `SUPABASE_SECRET_KEY`                                              | Server-only database access             |
+| `GOOGLE_GENERATIVE_AI_API_KEY`, `AI_MODE`, `AI_MODELS_*`           | Gemini calls, mock or live mode, models |
+| `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_DEV`          | Scheduled check-ins and reminders       |
+| `RESEND_API_KEY`                                                   | Reminder emails                         |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                | Web push notifications                  |
+| `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`                      | Error tracking                          |
+
+## Docs
+
+- [Design system](docs/design-system.md): color tokens, contrast, type
+- [Testing](docs/testing.md): unit and end-to-end tests
 
 ## Team
 
