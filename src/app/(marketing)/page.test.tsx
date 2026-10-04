@@ -1,21 +1,40 @@
 import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import LandingPage from "./page";
 
-it("shows the app name, tagline and positioning", () => {
-  render(<LandingPage />);
+describe("LandingPage", () => {
+  it("leads with the tagline and the positioning right under it", () => {
+    render(<LandingPage />);
 
-  expect(
-    screen.getByRole("heading", { level: 1, name: "Pawgaling" }),
-  ).toBeDefined();
-  expect(screen.getByText("For the days between vet visits.")).toBeDefined();
-  expect(screen.getByText(/supports, but does not replace/)).toBeDefined();
-});
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "For the days between vet visits.",
+      }),
+    ).toBeDefined();
+    expect(screen.getByText(/supports, but does not replace/)).toBeDefined();
+  });
 
-it("lets anyone try the app with a sample pet", () => {
-  render(<LandingPage />);
+  it("offers onboarding and the sample pet", () => {
+    render(<LandingPage />);
 
-  const link = screen.getByRole("link", { name: "Try with a sample pet" });
-  expect(link.getAttribute("href")).toBe("/home");
+    expect(
+      screen.getByRole("link", { name: "Get started" }).getAttribute("href"),
+    ).toBe("/onboarding");
+    expect(
+      screen
+        .getByRole("link", { name: "Try with a sample pet" })
+        .getAttribute("href"),
+    ).toBe("/home");
+  });
+
+  it("promises never to steer owners away from the vet", () => {
+    render(<LandingPage />);
+
+    expect(
+      screen.getByText("Never tells you a vet isn't needed"),
+    ).toBeDefined();
+    expect(screen.getByText("Never suggests medicine or doses")).toBeDefined();
+  });
 });
