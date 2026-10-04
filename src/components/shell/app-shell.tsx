@@ -1,0 +1,34 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { MotionPreferences } from "@/components/design/motion-preferences";
+
+import { AppNav } from "./app-nav";
+
+/**
+ * The frame of the signed-in app: a slim header and bottom tabs on
+ * phones, a side rail on larger screens, and a skip link for keyboards.
+ */
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <MotionPreferences>
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-xl bg-card px-4 py-2 font-extrabold text-ube focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+      <div className="flex min-h-dvh flex-col md:pl-64">
+        <header className="sticky top-0 z-30 border-b-2 border-border bg-cream px-4 py-3 md:hidden">
+          <Link href="/home" className="text-xl font-extrabold text-ube">
+            Pawgaling
+          </Link>
+        </header>
+        <main id="main" className="flex flex-1 flex-col pb-24 md:pb-0">
+          {children}
+        </main>
+      </div>
+      <AppNav />
+    </MotionPreferences>
+  );
+}

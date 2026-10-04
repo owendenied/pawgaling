@@ -8,7 +8,8 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Pawgaling",
+  // Each screen sets its own title, e.g. "Records · Pawgaling".
+  title: { default: "Pawgaling", template: "%s · Pawgaling" },
   description: "For the days between vet visits.",
 };
 

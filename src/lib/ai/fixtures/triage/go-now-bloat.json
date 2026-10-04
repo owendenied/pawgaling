@@ -1,0 +1,17 @@
+{
+  "urgency": "go_now",
+  "summary": "His belly looks swollen and he keeps trying to vomit without bringing anything up.",
+  "reasoning": [
+    "The video shows a rounded, tight-looking belly.",
+    "He retches several times, but nothing comes out.",
+    "In a large, deep-chested dog, this needs a vet right away."
+  ],
+  "moments": [
+    { "time": "0:02", "observation": "Belly looks swollen and tight" },
+    { "time": "0:07", "observation": "Retches with nothing coming up" }
+  ],
+  "watchFor": ["Pale gums, weakness or collapse on the way to the vet"],
+  "followUp": { "checkInAfterHours": 1 },
+  "redFlags": ["Swollen, hard belly with retching but nothing comes up"],
+  "voiceNote": null
+}

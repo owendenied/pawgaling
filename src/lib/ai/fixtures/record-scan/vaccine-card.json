@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "kind": "vaccine",
+      "name": "5-in-1 (DHPPiL)",
+      "givenOn": "2026-03-14",
+      "nextDueOn": "2027-03-14"
+    },
+    {
+      "kind": "vaccine",
+      "name": "Anti-rabies",
+      "givenOn": "2026-03-14",
+      "nextDueOn": "2027-03-14"
+    },
+    {
+      "kind": "deworming",
+      "name": "Deworming",
+      "givenOn": "2026-08-02",
+      "nextDueOn": null
+    }
+  ],
+  "partlyUnreadable": true
+}

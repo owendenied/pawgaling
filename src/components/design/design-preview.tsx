@@ -1,0 +1,359 @@
+"use client";
+
+import { CircleAlert } from "lucide-react";
+import { motion } from "motion/react";
+import { useRef, useState, type ReactNode } from "react";
+
+import { PetAvatar } from "@/components/avatar/pet-avatar";
+import {
+  AVATAR_MOODS,
+  type PetAvatarHandle,
+  type PetAvatarTraits,
+} from "@/components/avatar/types";
+import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { SCREEN_MOODS, type ScreenMood as Mood } from "@/lib/design/moods";
+import { enter } from "@/lib/design/motion";
+import { updatePreferences, usePreferences } from "@/lib/design/preferences";
+import {
+  BODY_REGION_LABELS,
+  bodyRegionNumber,
+  type BodyRegion,
+} from "@/lib/types/body-regions";
+
+// Class names are written out in full so Tailwind can find them.
+const SWATCHES = [
+  { name: "ube", className: "bg-ube" },
+  { name: "mango", className: "bg-mango" },
+  { name: "calamansi", className: "bg-calamansi" },
+  { name: "sky", className: "bg-sky" },
+  { name: "papaya", className: "bg-papaya" },
+  { name: "gumamela", className: "bg-gumamela" },
+  { name: "cream", className: "bg-cream" },
+  { name: "ink", className: "bg-ink" },
+  { name: "ube-edge", className: "bg-ube-edge" },
+  { name: "gumamela-edge", className: "bg-gumamela-edge" },
+  { name: "gumamela-tint", className: "bg-gumamela-tint" },
+] as const;
+
+const BUTTON_VARIANTS = [
+  "default",
+  "secondary",
+  "outline",
+  "ghost",
+  "destructive",
+  "link",
+] as const;
+
+const MOOD_NAMES: Record<Mood, string> = {
+  petWorld: "Pet's world",
+  results: "Results",
+  emergency: "Emergency",
+};
+
+const AVATAR_MOOD_NAMES: Record<number, string> = {
+  [AVATAR_MOODS.happy]: "Happy",
+  [AVATAR_MOODS.neutral]: "Neutral",
+  [AVATAR_MOODS.worried]: "Worried",
+  [AVATAR_MOODS.unwell]: "Unwell",
+};
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-10 first:mt-0">
+      <h2 className="mb-4 text-2xl font-extrabold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Toggle({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className="aria-pressed:border-ube aria-pressed:bg-secondary aria-pressed:text-ube"
+    >
+      {children}
+    </Button>
+  );
+}
+
+function MoodDot() {
+  const transition = useMoodTransition("bouncy");
+  return (
+    <motion.div
+      variants={enter.pop}
+      initial="hidden"
+      animate="shown"
+      transition={transition}
+      className="size-12 rounded-full bg-mango"
+    />
+  );
+}
+
+function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
+  const [plays, setPlays] = useState(0);
+  return (
+    <ScreenMood
+      mood={mood}
+      className="flex flex-col gap-4 rounded-3xl border-2 border-border p-5"
+    >
+      <h3 className="text-lg font-extrabold">{MOOD_NAMES[mood]}</h3>
+      <div className="flex items-center gap-3">
+        <MoodDot key={plays} />
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setPlays(plays + 1)}
+        >
+          Replay
+        </Button>
+      </div>
+      <PetAvatar
+        {...dog}
+        health={100}
+        energy={90}
+        mood={AVATAR_MOODS.happy}
+        bandage={0}
+        examined={false}
+        aria-label={`Sample avatar in the ${MOOD_NAMES[mood]} mood`}
+        className="max-w-40"
+      />
+      {mood === "emergency" && (
+        <p className="text-sm text-muted-foreground">The avatar steps aside.</p>
+      )}
+    </ScreenMood>
+  );
+}
+
+function AvatarPlayground({
+  dog,
+  cat,
+}: {
+  dog: PetAvatarTraits;
+  cat: PetAvatarTraits;
+}) {
+  const [species, setSpecies] = useState<"dog" | "cat">("dog");
+  const [mood, setMood] = useState<number>(AVATAR_MOODS.happy);
+  const [health, setHealth] = useState(100);
+  const [energy, setEnergy] = useState(90);
+  const [bandaged, setBandaged] = useState(false);
+  const [examined, setExamined] = useState(false);
+  const [tapped, setTapped] = useState<BodyRegion | null>(null);
+  const avatar = useRef<PetAvatarHandle>(null);
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[1fr_16rem]">
+      <div>
+        <PetAvatar
+          ref={avatar}
+          {...(species === "dog" ? dog : cat)}
+          health={health}
+          energy={energy}
+          mood={mood}
+          bandage={bandaged ? bodyRegionNumber("back_left_leg") : 0}
+          examined={examined}
+          aria-label="Avatar playground. Tap a body part."
+          onRegionTap={setTapped}
+          className="mx-auto max-w-sm"
+        />
+        <p
+          aria-live="polite"
+          className="mt-2 text-center text-muted-foreground"
+        >
+          {tapped
+            ? `You tapped: ${BODY_REGION_LABELS[tapped]}`
+            : "Tap a body part."}
+        </p>
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-2">
+          <Toggle pressed={species === "dog"} onClick={() => setSpecies("dog")}>
+            Dog
+          </Toggle>
+          <Toggle pressed={species === "cat"} onClick={() => setSpecies("cat")}>
+            Cat
+          </Toggle>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Object.values(AVATAR_MOODS).map((value) => (
+            <Toggle
+              key={value}
+              pressed={mood === value}
+              onClick={() => setMood(value)}
+            >
+              {AVATAR_MOOD_NAMES[value]}
+            </Toggle>
+          ))}
+        </div>
+        <label className="flex flex-col gap-1 font-extrabold">
+          Health: {health}
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={health}
+            onChange={(event) => setHealth(Number(event.target.value))}
+            className="accent-ube"
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-extrabold">
+          Energy: {energy}
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={energy}
+            onChange={(event) => setEnergy(Number(event.target.value))}
+            className="accent-ube"
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Toggle pressed={bandaged} onClick={() => setBandaged(!bandaged)}>
+            Bandage
+          </Toggle>
+          <Toggle pressed={examined} onClick={() => setExamined(!examined)}>
+            Examined
+          </Toggle>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => avatar.current?.celebrate()}>
+            Celebrate
+          </Button>
+          <Button size="sm" onClick={() => avatar.current?.eat()}>
+            Eat
+          </Button>
+          <Button size="sm" onClick={() => avatar.current?.wave()}>
+            Wave
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A live preview of the design system for review: tokens, buttons, cards,
+ * the three moods and the avatar. Not linked from the app's navigation.
+ */
+export function DesignPreview({
+  dog,
+  cat,
+}: {
+  dog: PetAvatarTraits;
+  cat: PetAvatarTraits;
+}) {
+  const { reduceMotion, soundOn } = usePreferences();
+
+  return (
+    <>
+      <Section title="Settings">
+        <div className="flex flex-wrap gap-2">
+          <Toggle
+            pressed={reduceMotion}
+            onClick={() => updatePreferences({ reduceMotion: !reduceMotion })}
+          >
+            Reduce motion
+          </Toggle>
+          <Toggle
+            pressed={soundOn}
+            onClick={() => updatePreferences({ soundOn: !soundOn })}
+          >
+            Sound
+          </Toggle>
+        </div>
+      </Section>
+
+      <Section title="Colors">
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+          {SWATCHES.map(({ name, className }) => (
+            <li
+              key={name}
+              className="flex flex-col gap-1 text-sm font-extrabold"
+            >
+              <span
+                className={`h-14 rounded-2xl border-2 border-border ${className}`}
+              />
+              {name}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Buttons">
+        <div className="flex flex-wrap items-center gap-3">
+          {BUTTON_VARIANTS.map((variant) => (
+            <Button key={variant} variant={variant}>
+              {variant}
+            </Button>
+          ))}
+          <Button disabled>disabled</Button>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button size="sm">Small</Button>
+          <Button>Default</Button>
+          <Button size="lg">Large</Button>
+        </div>
+        <div className="mt-4">
+          <Button variant="emergency">Go to a vet now</Button>
+        </div>
+      </Section>
+
+      <Section title="Cards">
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Pagaling ka, Bantay!</CardTitle>
+              <CardDescription>
+                Your next check-in is tomorrow morning.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              Cards use the same border and bottom edge as buttons.
+            </CardContent>
+          </Card>
+          <div
+            role="note"
+            className="flex gap-3 rounded-2xl border-2 border-gumamela bg-gumamela-tint p-4 text-ink"
+          >
+            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            <p>
+              Small emergency text is ink on the gumamela tint, never gumamela
+              itself.
+            </p>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Moods">
+        <div className="grid gap-4 md:grid-cols-3">
+          {SCREEN_MOODS.map((mood) => (
+            <MoodSample key={mood} mood={mood} dog={dog} />
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Avatar">
+        <AvatarPlayground dog={dog} cat={cat} />
+      </Section>
+    </>
+  );
+}

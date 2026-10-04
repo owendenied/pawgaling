@@ -72,8 +72,12 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 
 ## Docs
 
-- [Design system](docs/design-system.md): color tokens, contrast, type
+- [Architecture](docs/architecture.md): code layout, shared data shapes, mock data
+- [AI pipelines](docs/pipelines.md): output schemas, safety finalize step, mock-mode fixtures
+- [Design system](docs/design-system.md): tokens, buttons and cards, motion, moods, the avatar contract
 - [Testing](docs/testing.md): unit and end-to-end tests
+
+While building screens, open [`/design`](http://localhost:3000/design) for a live preview of the design system.
 
 ## Team
 
