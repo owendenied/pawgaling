@@ -1,0 +1,62 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// A 1 × 1 PNG, so no real pet photo is needed in the repo.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function agreeToConsent(page: Page) {
+  await page.goto("/onboarding");
+  const next = page.getByRole("button", { name: "Continue" });
+  await expect(next).toBeDisabled();
+  await page.getByLabel(/supports, but does not replace/).check();
+  await page.getByLabel(/processed by Google's Gemini API/).check();
+  await next.click();
+}
+
+test("a new owner goes from consent to their pet's avatar", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await agreeToConsent(page);
+
+  await page.getByLabel("Your pet's name").fill("Kape");
+  await page.getByText("Dog", { exact: true }).click();
+  await page.locator("#photo").setInputFiles({
+    name: "kape.png",
+    mimeType: "image/png",
+    buffer: PNG,
+  });
+  await expect(page.getByRole("img", { name: "Photo of Kape" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Meet Kape!" }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "Kape's avatar" })).toBeVisible();
+  await page.getByText("Floppy", { exact: true }).click();
+  await expect(page.getByLabel("Floppy")).toBeChecked();
+
+  await page.getByRole("link", { name: "Looks like Kape!" }).click();
+  await expect(page).toHaveURL("/home");
+  expect(errors).toEqual([]);
+});
+
+test("a file that isn't a photo gets a clear message", async ({ page }) => {
+  await agreeToConsent(page);
+  await page.locator("#photo").setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("not a photo"),
+  });
+  // Filter by text: Next.js keeps its own (empty) alert for route changes.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "isn't a photo" }),
+  ).toBeVisible();
+});

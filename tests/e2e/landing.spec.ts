@@ -13,7 +13,10 @@ test("landing page leads to the sample pet without console errors", async ({
 
   await expect(page).toHaveTitle("Pawgaling");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Pawgaling" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "For the days between vet visits.",
+    }),
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Try with a sample pet" }).click();
