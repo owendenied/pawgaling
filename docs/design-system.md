@@ -49,6 +49,16 @@ Decided October 2026 (review of PR #2):
 - **Large, bold text may sit on gumamela:** `white`, at least 20px extrabold. The `emergency` button variant enforces this size.
 - **Small emergency text** is `ink` on `gumamela-tint` (12.15:1), with a 2px `gumamela` border so the panel stands out from the cream background (the border reaches 3.35:1 against the tint).
 
+### Urgency badges
+
+`<UrgencyBadge urgency=…>` ([`urgency-badge.tsx`](../src/components/design/urgency-badge.tsx)) is the one way to show an urgency level: icon, exact label and color together, never color alone.
+
+| Urgency        | Icon  | Look                                        |
+| -------------- | ----- | ------------------------------------------- |
+| `go_now`       | Siren | `ink` on `gumamela-tint`, `gumamela` border |
+| `see_vet_soon` | Clock | `ink` on `papaya`                           |
+| `monitor`      | Eye   | `ink` on `mango`                            |
+
 ### Shades
 
 Mixed from the tokens in `globals.css`, never new hues:
