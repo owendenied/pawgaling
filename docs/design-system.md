@@ -105,7 +105,7 @@ Form errors use `destructive` (ink): an alert icon plus a message that says what
 
 ## Choices
 
-[`src/components/ui/choice-pills.tsx`](../src/components/ui/choice-pills.tsx). For picking one of a few options (dog or cat, coat pattern), use `ChoicePills`: chunky pills with the button edge, built on native radio inputs, so arrow keys and screen readers work. The picked pill turns `ube` on the light `secondary` tint.
+[`src/components/ui/choice-pills.tsx`](../src/components/ui/choice-pills.tsx). For picking one of a few options (dog or cat, coat pattern), use `ChoicePills`: chunky pills with the button edge, built on native radio inputs, so arrow keys and screen readers work. The picked pill gets a `ube` border and `ube-edge` text on the light `secondary` tint (5.71:1; plain `ube` there is only 4.14:1).
 
 ## Type
 
