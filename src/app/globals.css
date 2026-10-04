@@ -94,7 +94,11 @@
   --secondary: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
   --secondary-foreground: var(--color-ink);
   --muted: color-mix(in srgb, var(--color-ink) 6%, var(--color-cream));
-  --muted-foreground: color-mix(in srgb, var(--color-ink) 75%, var(--color-cream));
+  --muted-foreground: color-mix(
+    in srgb,
+    var(--color-ink) 75%,
+    var(--color-cream)
+  );
   --accent: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
   --accent-foreground: var(--color-ink);
   --destructive: var(--color-gumamela);

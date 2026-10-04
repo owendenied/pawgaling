@@ -1,6 +1,6 @@
 # Pawgaling
 
-*For the days between vet visits.*
+_For the days between vet visits._
 
 Pawgaling is a web app that helps Filipino pet owners look after their dogs and cats between vet visits. Each pet gets a living, animated avatar, built from a photo of the real pet, that mirrors its health. When something seems wrong, owners can run a symptom check with a short video and a description in English, Filipino or Taglish. They can follow the recovery with scheduled check-ins and keep vaccine records with reminders.
 
@@ -37,11 +37,11 @@ pnpm dev
 
 ## Team
 
-| Role | Member |
-|---|---|
-| Project Lead + Artist | Kierzene |
-| Frontend Developer | *TBD* |
-| Backend and AI Developer | *TBD* |
+| Role                     | Member   |
+| ------------------------ | -------- |
+| Project Lead + Artist    | Kierzene |
+| Frontend Developer       | _TBD_    |
+| Backend and AI Developer | _TBD_    |
 
 ## License
 
