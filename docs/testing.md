@@ -27,10 +27,10 @@ pnpm test:watch   # re-run on save
 
 ## End-to-end tests (Playwright)
 
-One-time setup on each computer, to download the browser:
+One-time setup on each computer, to download the browsers:
 
 ```bash
-pnpm exec playwright install chromium
+pnpm exec playwright install chromium webkit
 ```
 
 Then:
@@ -42,8 +42,8 @@ pnpm exec playwright test --ui    # step through tests in a window
 ```
 
 - Tests live in `tests/e2e/` and are named `*.spec.ts`.
-- Every test runs twice: on a phone (`mobile`, Pixel 7) and on a desktop screen (`desktop`).
-- Playwright starts `pnpm dev` by itself, or reuses a dev server that's already running on port 3000. In CI it runs against the production build (`pnpm build`, then `pnpm start`).
+- Every test runs three times: on an Android phone (`mobile`, Pixel 7 in Chromium), an iPhone (`iphone`, iPhone 15 in WebKit) and a desktop screen (`desktop`). Every iPhone browser uses WebKit, so `iphone` stands in for Safari and Chrome on iOS. Run one with `pnpm test:e2e --project=iphone`.
+- Playwright starts `pnpm dev` by itself, or reuses a dev server that's already running on port 3000. In CI it runs against the production build (`pnpm build`, then `pnpm start`). If port 3000 is busy, pick another with `PORT`: `PORT=3210 pnpm test:e2e`, or `$env:PORT=3210; pnpm test:e2e` in PowerShell.
 - Check for console errors in new page tests, like `tests/e2e/navigation.spec.ts` does. "No console errors" is part of done.
 - Config: [`playwright.config.ts`](../playwright.config.ts).
 

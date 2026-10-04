@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3000;
+// Set PORT to test while another server is using 3000; `next start` and
+// `next dev` read the same variable.
+const PORT = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${PORT}`;
 const isCI = Boolean(process.env.CI);
 
@@ -15,9 +17,11 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  // Mobile first: every test runs on a phone and on a desktop screen.
+  // Mobile first: every test runs on an Android phone, an iPhone (WebKit,
+  // the engine behind every iPhone browser) and a desktop screen.
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "iphone", use: { ...devices["iPhone 15"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
