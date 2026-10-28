@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { recordConsent, savePet } from "@/app/(onboarding)/onboarding/actions";
+import {
+  readPetTraits,
+  recordConsent,
+  savePet,
+  type TraitsReading,
+} from "@/app/(onboarding)/onboarding/actions";
 import { manilaDay } from "@/lib/format/dates";
 import { uploadPhoto } from "@/lib/media/upload-photo";
 import {
@@ -32,11 +37,14 @@ type Step = (typeof STEPS)[number];
 export function OnboardingFlow({
   saving,
   consented,
+  readingBusy = false,
 }: {
   /** True for a signed-in owner; false in the demo. */
   saving: boolean;
   /** True when the owner already agreed to the current consent version. */
   consented: boolean;
+  /** True when today's photo reading is nearly used up. */
+  readingBusy?: boolean;
 }) {
   const [step, setStep] = useState<Step>(consented ? "photo" : "consent");
   const steps: readonly Step[] = consented
@@ -86,6 +94,31 @@ export function OnboardingFlow({
     return true;
   }
 
+  // The photo is uploaded first, so the server reads it from storage.
+  async function read(): Promise<TraitsReading> {
+    const pet = draft.species
+      ? petDetailsFromForm(details, draft.species, manilaDay(new Date()))
+      : null;
+    if (!draft.species || !pet) return { status: "error" };
+    let photoPath: string | null = null;
+    if (saving && photo.current) {
+      try {
+        photoPath = await startUpload(photo.current);
+      } catch {
+        return { status: "error" };
+      }
+    }
+    return readPetTraits({
+      photoPath,
+      pet: {
+        species: draft.species,
+        breed: pet.breed,
+        isMixedBreed: pet.isMixedBreed,
+        birthDate: pet.birthDate,
+      },
+    });
+  }
+
   async function save(traits: AvatarTraits): Promise<string | null> {
     const name = draft.name.trim();
     const pet = draft.species
@@ -131,6 +164,7 @@ export function OnboardingFlow({
               setDraft((current) => ({ ...current, ...changes }))
             }
             onPhoto={setPhoto}
+            readingBusy={readingBusy}
             onBack={consented ? undefined : () => setStep("consent")}
             onContinue={() => {
               if (saving && photo.current) void startUpload(photo.current);
@@ -155,6 +189,7 @@ export function OnboardingFlow({
             name={draft.name.trim()}
             species={draft.species}
             photoUrl={draft.photoUrl}
+            read={read}
             onBack={() => setStep("details")}
             onChoosePhoto={() => setStep("photo")}
             onSave={saving ? save : undefined}

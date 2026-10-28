@@ -9,6 +9,7 @@ import { PetAvatar } from "@/components/avatar/pet-avatar";
 import { AVATAR_MOODS, type PetAvatarHandle } from "@/components/avatar/types";
 import { useMoodTransition } from "@/components/design/screen-mood";
 import { Button, buttonVariants } from "@/components/ui/button";
+import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
 import { fixtures } from "@/lib/ai/fixtures";
 import { traitsOutputSchema } from "@/lib/ai/schemas/traits";
 import { enter } from "@/lib/design/motion";
@@ -17,10 +18,18 @@ import type { AvatarTraits } from "@/lib/types/pet";
 
 import { StepScreen } from "./step-screen";
 import { TraitEditor } from "./trait-editor";
+import { TraitsProblem } from "./traits-problem";
 
-// Mock mode answers from the recorded traits fixture after a short pause,
-// so the waiting state shows as it will with a real call.
-const MOCK_DELAY_MS = 1200;
+// Below this, the owner is asked to check each trait.
+const SURE_ENOUGH = 0.6;
+
+// Where "Set the look yourself" starts: the sample pets' look.
+function startingTraits(species: Species): AvatarTraits {
+  const sample = traitsOutputSchema.parse(
+    species === "dog" ? fixtures.traits.aspin : fixtures.traits.puspin,
+  );
+  return sample.traits!;
+}
 
 function RevealedAvatar({
   name,
@@ -59,14 +68,18 @@ function RevealedAvatar({
 
 /**
  * Reads the photo, then reveals the avatar and lets the owner adjust it.
+ * When the photo gives no traits, it says why and offers a retry or
+ * setting the look by hand.
  *
- * `onSave` saves the pet with the confirmed traits and resolves to an
- * error to show, if any. Without it (the demo), nothing is saved.
+ * `read` asks for the traits (once per attempt). `onSave` saves the pet
+ * with the confirmed traits and resolves to an error to show, if any.
+ * Without it (the demo), nothing is saved.
  */
 export function RevealStep({
   name,
   species,
   photoUrl,
+  read,
   onBack,
   onChoosePhoto,
   onSave,
@@ -74,13 +87,15 @@ export function RevealStep({
   name: string;
   species: Species;
   photoUrl: string;
+  read: () => Promise<TraitsReading>;
   onBack: () => void;
   onChoosePhoto: () => void;
   onSave?: (traits: AvatarTraits) => Promise<string | null>;
 }) {
-  const [result, setResult] = useState<"reading" | "found" | "no-pet">(
+  const [reading, setReading] = useState<TraitsReading | "reading" | "by-hand">(
     "reading",
   );
+  const [attempt, setAttempt] = useState(0);
   const [traits, setTraits] = useState<AvatarTraits | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -99,18 +114,35 @@ export function RevealStep({
     }
   }
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const output = traitsOutputSchema.parse(
-        species === "dog" ? fixtures.traits.aspin : fixtures.traits.puspin,
-      );
-      setTraits(output.traits);
-      setResult(output.traits ? "found" : "no-pet");
-    }, MOCK_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [species]);
+  const startedAttempt = useRef<number | null>(null);
 
-  if (result === "reading") {
+  // One read per attempt: development runs effects twice, and each read
+  // may be a live call. `read` is left out of the dependencies because the
+  // flow makes a new one on every render.
+  useEffect(() => {
+    if (startedAttempt.current === attempt) return;
+    startedAttempt.current = attempt;
+    void read()
+      .catch((): TraitsReading => ({ status: "error" }))
+      .then((result) => {
+        if (startedAttempt.current !== attempt) return;
+        if (result.status === "found") setTraits(result.traits);
+        setReading(result);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attempt]);
+
+  function retry() {
+    setReading("reading");
+    setAttempt((count) => count + 1);
+  }
+
+  function setByHand() {
+    setTraits(startingTraits(species));
+    setReading("by-hand");
+  }
+
+  if (reading === "reading") {
     return (
       <StepScreen mood="results" title={`Looking at ${name}'s photo…`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
@@ -133,27 +165,35 @@ export function RevealStep({
     );
   }
 
-  if (result === "no-pet" || !traits) {
+  if (reading !== "by-hand" && reading.status !== "found") {
     return (
-      <StepScreen mood="results" title="We couldn't find a pet in that photo">
-        <p className="mt-2 text-lg text-muted-foreground">
-          Try another photo where your dog or cat is easy to see.
-        </p>
-        <Button size="lg" className="mt-6" onClick={onChoosePhoto}>
-          Choose another photo
-        </Button>
-      </StepScreen>
+      <TraitsProblem
+        problem={reading}
+        name={name}
+        species={species}
+        onRetry={retry}
+        onChoosePhoto={onChoosePhoto}
+        onSetByHand={setByHand}
+      />
     );
   }
+  if (!traits) return null;
+  const unsure = reading !== "by-hand" && reading.confidence < SURE_ENOUGH;
 
   return (
-    <StepScreen mood="petWorld" title={`Meet ${name}!`}>
+    <StepScreen
+      mood="petWorld"
+      title={reading === "by-hand" ? `Make ${name}'s avatar` : `Meet ${name}!`}
+    >
       <div className="mt-4">
         <RevealedAvatar name={name} species={species} traits={traits} />
       </div>
       <p className="mt-4 text-lg">
-        Pawgaling picked this look from your photo. Change anything that&apos;s
-        off.
+        {reading === "by-hand"
+          ? `Pick the colors and shapes that look like ${name}.`
+          : unsure
+            ? "We're not sure about this one. Check each part below and change anything that's off."
+            : "Pawgaling picked this look from your photo. Change anything that's off."}
       </p>
       <div className="mt-6">
         <TraitEditor species={species} traits={traits} onChange={setTraits} />

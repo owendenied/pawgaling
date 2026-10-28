@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { aiMode } from "@/lib/ai/models";
+import { taskNearlyUsedUp } from "@/lib/ai/router";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 import { requireViewer } from "@/lib/auth/viewer";
 import { CONSENT_VERSION } from "@/lib/consent";
@@ -19,6 +21,13 @@ async function hasCurrentConsent(): Promise<boolean> {
   return (data?.length ?? 0) > 0;
 }
 
+// Warns on the photo step when live photo reading is nearly used up
+// today. A failed check just skips the warning.
+async function readingBusy(): Promise<boolean> {
+  if (aiMode() !== "live") return false;
+  return taskNearlyUsedUp("traits").catch(() => false);
+}
+
 export default async function OnboardingPage() {
   const viewer = await requireViewer();
   const owner = viewer.kind === "owner";
@@ -27,6 +36,7 @@ export default async function OnboardingPage() {
     <OnboardingFlow
       saving={owner}
       consented={owner && (await hasCurrentConsent())}
+      readingBusy={owner && (await readingBusy())}
     />
   );
 }

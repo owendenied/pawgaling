@@ -1,0 +1,94 @@
+"use client";
+
+import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
+import { Button } from "@/components/ui/button";
+
+import { StepScreen } from "./step-screen";
+
+type Problem = Exclude<TraitsReading, { status: "found" }>;
+
+function copy(problem: Problem, name: string, species: string) {
+  switch (problem.status) {
+    case "no-pet":
+      return {
+        title: "We couldn't find a pet in that photo",
+        body: "Try another photo where your dog or cat is easy to see, or set the look yourself.",
+        retry: false,
+      };
+    case "other-species":
+      return {
+        title: `This looks like a ${problem.seen}`,
+        body: `You said ${name} is a ${species}. Choose another photo or change it to ${problem.seen}, or set the look yourself.`,
+        retry: false,
+      };
+    case "busy":
+      return {
+        title: "Pawgaling is busy right now",
+        body: "Lots of photos are being read. Try again in a moment, or set the look yourself.",
+        retry: true,
+      };
+    case "timeout":
+      return {
+        title: "That took too long",
+        body: "Your photo is fine. Try again, or set the look yourself.",
+        retry: true,
+      };
+    case "limit":
+      return {
+        title: "That's a lot of photos for today",
+        body: "You can set the look yourself now, or read a photo again tomorrow.",
+        retry: false,
+      };
+    case "invalid":
+    case "error":
+      return {
+        title: "We couldn't read that photo",
+        body: "Try again, or set the look yourself.",
+        retry: true,
+      };
+  }
+}
+
+/**
+ * What the reveal step shows when the photo gave no traits: why, in plain
+ * words, and a way forward. Setting the look by hand always works, so
+ * onboarding never dead-ends on the AI.
+ */
+export function TraitsProblem({
+  problem,
+  name,
+  species,
+  onRetry,
+  onChoosePhoto,
+  onSetByHand,
+}: {
+  problem: Problem;
+  name: string;
+  species: string;
+  onRetry: () => void;
+  onChoosePhoto: () => void;
+  onSetByHand: () => void;
+}) {
+  const { title, body, retry } = copy(problem, name, species);
+  return (
+    <StepScreen mood="results" title={title}>
+      <p className="mt-2 text-lg text-muted-foreground">{body}</p>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        {retry ? (
+          <Button size="lg" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : (
+          <Button size="lg" onClick={onChoosePhoto}>
+            {problem.status === "other-species"
+              ? "Change the photo or species"
+              : "Choose another photo"}
+          </Button>
+        )}
+        <Button size="lg" variant="secondary" onClick={onSetByHand}>
+          Set the look yourself
+        </Button>
+      </div>
+    </StepScreen>
+  );
+}
