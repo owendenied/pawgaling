@@ -4,26 +4,27 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 
 ## Code layout
 
-| Folder                   | What's in it                                                                |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `src/app/(marketing)/`   | The landing page                                                            |
-| `src/app/(app)/`         | The app's screens, inside the app shell                                     |
-| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                             |
-| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                            |
-| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                     |
-| `src/components/avatar/` | `<PetAvatar />`, its contract types and the app-data-to-props mapping       |
-| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings |
-| `src/lib/ai/`            | AI output schemas and mock-mode fixtures (prompts and pipelines come next)  |
-| `src/lib/mock/`          | Sample data for building screens before the backend exists                  |
-| `src/lib/design/`        | Motion presets, mood rules, the preferences store                           |
-| `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types  |
-| `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules   |
-| `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise      |
-| `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage         |
-| `src/lib/pets/`          | Breed choices and the pet details form rules                                |
-| `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in       |
-| `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens    |
-| `supabase/`              | CLI config and migrations (see [database.md](database.md))                  |
+| Folder                   | What's in it                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `src/app/(marketing)/`   | The landing page                                                                 |
+| `src/app/(app)/`         | The app's screens, inside the app shell                                          |
+| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                  |
+| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                 |
+| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                          |
+| `src/components/avatar/` | `<PetAvatar />`, its contract types and the app-data-to-props mapping            |
+| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings      |
+| `src/lib/ai/`            | Prompts, schemas, pipelines, model routing and cache; mock-mode fixtures         |
+| `src/lib/mock/`          | Sample data for building screens before the backend exists                       |
+| `src/lib/design/`        | Motion presets, mood rules, the preferences store                                |
+| `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types       |
+| `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules        |
+| `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise           |
+| `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage              |
+| `src/lib/pets/`          | Breed choices and the pet details form rules                                     |
+| `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in            |
+| `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens         |
+| `supabase/`              | CLI config and migrations (see [database.md](database.md))                       |
+| `evals/`                 | promptfoo AI evaluations (see [testing.md](testing.md#ai-evaluations-promptfoo)) |
 
 ## Supabase clients
 
@@ -105,7 +106,7 @@ flowchart LR
 1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission). For a signed-in owner, Continue saves a row in `consents` with the current `CONSENT_VERSION` ([`src/lib/consent.ts`](../src/lib/consent.ts)) and the database's timestamp; the step is skipped next time unless the version has changed.
 2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location. For a signed-in owner, the photo starts uploading when they continue.
 3. **Details**: breed, birthday or a rough age, sex, and an optional weight ([`src/lib/pets/details.ts`](../src/lib/pets/details.ts)). Breed is Aspin (dogs) or Puspin (cats), another mix, or a named breed with suggestions. The first two are saved as mixed breeds, so no breed-specific risks are assumed. A rough age becomes an estimated birth date, which is all triage needs.
-4. **Reveal**: mock mode answers from the traits fixture, then the owner can fix any trait. "Looks like …!" saves the pet with the confirmed traits (`savePet`) and opens Home on it. If the photo upload failed, it's retried then.
+4. **Reveal**: the photo is read for avatar traits (live Gemini for owners when `AI_MODE=live`, the fixture otherwise; see [pipelines.md](pipelines.md#photo--avatar-traits)), then the owner can fix any trait. If the photo can't be read, they can try again or set the look themselves. "Looks like …!" saves the pet with the confirmed traits (`savePet`) and opens Home on it. If the photo upload failed, it's retried then.
 
 In the demo nothing is saved: not the consent, the photo or the pet.
 

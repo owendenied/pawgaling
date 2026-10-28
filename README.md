@@ -57,6 +57,7 @@ Without the Supabase variables, the app runs on sample data only. To work agains
 | `pnpm test:db`      | Test row-level security on the linked database                       |
 | `pnpm db:push`      | Apply new migrations to the linked database                          |
 | `pnpm db:types`     | Regenerate the database types                                        |
+| `pnpm eval`         | Evaluate the AI prompts with live Gemini calls (promptfoo)           |
 
 Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [docs/testing.md](docs/testing.md).
 

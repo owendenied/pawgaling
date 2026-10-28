@@ -48,6 +48,25 @@ pnpm test:db
 - It creates two throwaway owners (`rls-…@example.com`) with the secret key, checks that neither can read, change or attach rows to the other's pets, records or media, and deletes them at the end with everything they made. If a run is cut short, it prints any user to delete by hand.
 - CI has no secrets, so it never runs these. Run them after every migration.
 
+## AI evaluations (promptfoo)
+
+`pnpm eval` checks the prompts against real photos with live Gemini calls, one per case, on the **first model** in each task's `AI_MODELS_*` list (the score we report). Run it whenever a prompt, schema or model changes, in small batches: each run spends quota.
+
+```bash
+pnpm eval                 # every eval, with a results table
+pnpm eval --no-table -o results.json
+```
+
+- It needs `GOOGLE_GENERATIVE_AI_API_KEY` and the `AI_MODELS_*` lists in `.env.local`. [`scripts/eval.mjs`](../scripts/eval.mjs) loads them and keeps promptfoo's telemetry off.
+- **Photo → traits** ([`evals/traits/`](../evals/traits/)): the provider loads the app's own prompt and schema from `src/lib/ai` (through Vite, which resolves the `@/` alias), so the eval sends exactly what the app sends. [`cases.yaml`](../evals/traits/cases.yaml) lists each photo with its expected traits. [`assert.mjs`](../evals/traits/assert.mjs) needs the species right, scores each shape exactly and each coat color by closeness (either order), and passes a case at 70%.
+- **The photos stay out of the repo.** They're the team's own pets, kept in `../pawgaling-evals/photos` next to the project folder (or wherever `PAWGALING_EVAL_PHOTOS` points), as JPEGs about 1024 px on the long side, like the app uploads. No people, names or places in them: Gemini's free tier may use what we send.
+
+Latest results:
+
+| Eval   | Prompt      | Model                 | Result                    | Date         |
+| ------ | ----------- | --------------------- | ------------------------- | ------------ |
+| Traits | `traits.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 | Oct 29, 2026 |
+
 ## End-to-end tests (Playwright)
 
 One-time setup on each computer, to download the browsers:
