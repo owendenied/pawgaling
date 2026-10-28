@@ -31,6 +31,7 @@ test("a check goes from photo to a result with the disclaimer", async ({
   await page.getByText("Yes", { exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
+  await expect(page.getByRole("img", { name: /^Bantay, / })).toBeVisible();
   await page.getByText("Back left leg", { exact: true }).click();
   await expect(page.getByText("Back left leg").first()).toBeVisible();
   await page.getByRole("button", { name: "Check Bantay" }).click();

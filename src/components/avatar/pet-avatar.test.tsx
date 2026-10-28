@@ -73,19 +73,20 @@ describe("PetAvatar", () => {
     expect(container.querySelector("[data-examined]")).not.toBeNull();
   });
 
-  it("reports taps and key presses on every body region", () => {
+  it("reports taps on every body region of the picture", () => {
     const onRegionTap = vi.fn();
-    renderStill(<PetAvatar {...props} onRegionTap={onRegionTap} />);
+    const { container } = renderStill(
+      <PetAvatar {...props} onRegionTap={onRegionTap} />,
+    );
+    for (const region of BODY_REGIONS) {
+      fireEvent.click(container.querySelector(`[data-region="${region}"]`)!);
+      expect(onRegionTap).toHaveBeenLastCalledWith(region);
+    }
+  });
 
-    expect(screen.getAllByRole("button")).toHaveLength(BODY_REGIONS.length);
-
-    fireEvent.click(screen.getByRole("button", { name: "Front left leg" }));
-    expect(onRegionTap).toHaveBeenLastCalledWith("front_left_leg");
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Tail" }), {
-      key: "Enter",
-    });
-    expect(onRegionTap).toHaveBeenLastCalledWith("tail");
+  it("leaves the accessible region list to the screen", () => {
+    renderStill(<PetAvatar {...props} onRegionTap={vi.fn()} />);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("steps aside on emergency screens", () => {

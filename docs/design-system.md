@@ -162,38 +162,74 @@ Every screen sits in one of three moods. Wrap each page in `<ScreenMood mood="�
 
 ## Avatar
 
-`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). The current one is **placeholder art** (flat SVG shapes animated with Motion). It gets replaced by the real art after the Rive vs SVG decision, without changing its props.
+`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). **Rive** draws it from `public/rive/pawgaling-pet.riv`. The placeholder SVG art (flat shapes animated with Motion) stays as the fallback:
+
+- while the Rive runtime and file load
+- if they fail to load
+- for a species whose artboard isn't finished yet
+
+Rive starts only for the species listed in `RIVE_SPECIES` ([`rive-file.ts`](../src/components/avatar/rive-file.ts)). Rive logs a console error for a missing file or artboard, so the app never asks for one the list doesn't name. Add `"dog"` when the file lands, and `"cat"` when its artboard does.
+
+The Rive runtime (`@rive-app/react-canvas`) loads only in the browser, and only on pages that draw a Rive avatar. Its WASM (about 2 MB) is served by the app itself, never a CDN: [`scripts/copy-rive-wasm.mjs`](../scripts/copy-rive-wasm.mjs) copies `rive.wasm` and `rive_fallback.wasm` from the installed package into `public/rive/` before `pnpm dev` and `pnpm build`, so they always match the package version. The copies are gitignored.
 
 ### The contract
 
-Everything outside `src/components/avatar/` builds against these props only ([`types.ts`](../src/components/avatar/types.ts)). If Rive is used, its artboards are `Dog` and `Cat`, its state machine is `PetStateMachine`, and its inputs use exactly these names.
+Everything outside `src/components/avatar/` builds against these props only ([`types.ts`](../src/components/avatar/types.ts)), so the renderer can change without touching any screen.
 
-| Prop                             | Values                                                                                                                |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `species`                        | `dog` or `cat`                                                                                                        |
-| `coatPrimary`, `coatSecondary`   | Hex colors                                                                                                            |
-| `pattern`                        | 0 solid, 1 patches, 2 tabby                                                                                           |
-| `ears`, `tail`                   | 0 or 1 (two variants each, per species)                                                                               |
-| `build`                          | 0 small, 1 medium, 2 large                                                                                            |
-| `health`, `energy`               | 0–100                                                                                                                 |
-| `mood`                           | 0 happy, 1 neutral, 2 worried, 3 unwell                                                                               |
-| `bandage`                        | Body region number from `bodyRegionNumber()` (head 1 … tail 12); 0 = none                                             |
-| `examined`                       | `true` while the AI works on a check                                                                                  |
-| `celebrate()`, `eat()`, `wave()` | One-off actions, called through a `ref`                                                                               |
-| `onRegionTap(region)`            | Turns the 12 body regions into buttons for tap-to-point (head, eyes, ears, mouth, chest, belly, back, each leg, tail) |
-| `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"                                                 |
+| Prop                             | Values                                                                           |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| `species`                        | `dog` or `cat`                                                                   |
+| `coatPrimary`, `coatSecondary`   | Hex colors                                                                       |
+| `pattern`                        | 0 solid, 1 patches, 2 tabby                                                      |
+| `ears`, `tail`                   | 0 or 1 (two variants each, per species)                                          |
+| `build`                          | 0 small, 1 medium, 2 large                                                       |
+| `health`, `energy`               | 0–100                                                                            |
+| `mood`                           | 0 happy, 1 neutral, 2 worried, 3 unwell                                          |
+| `bandage`                        | Body region number from `bodyRegionNumber()` (head 1 … tail 12); 0 = none        |
+| `examined`                       | `true` while the AI works on a check                                             |
+| `celebrate()`, `eat()`, `wave()` | One-off actions, called through a `ref`                                          |
+| `onRegionTap(region)`            | Tap-to-point: taps on the picture report the region. Pointer only (see Behavior) |
+| `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"            |
 
-Unknown variant numbers fall back to variant 0, and an unknown mood to neutral, so the trait set can grow without breaking older data.
+### Rive file
+
+State machine inputs are deprecated in Rive, so everything goes through one view model.
+
+- **File:** `public/rive/pawgaling-pet.riv`, with artboards `Dog` and `Cat` and the state machine `PetStateMachine`.
+- **View model:** `Pet`, the default for both artboards.
+
+| Property                       | Type    | Values                                                                                                                                                         |
+| ------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coatPrimary`, `coatSecondary` | Color   | From the hex props                                                                                                                                             |
+| `pattern`                      | Enum    | `solid`, `patches`, `tabby`                                                                                                                                    |
+| `build`                        | Enum    | `small`, `medium`, `large`                                                                                                                                     |
+| `ears`, `tail`                 | Number  | Variant index, starting at 0                                                                                                                                   |
+| `health`, `energy`             | Number  | 0–100                                                                                                                                                          |
+| `mood`                         | Enum    | `happy`, `neutral`, `worried`, `unwell`                                                                                                                        |
+| `bandageArea`                  | Enum    | `none`, then the 12 regions: `head`, `eyes`, `ears`, `mouth`, `chest`, `belly`, `back`, `frontLeftLeg`, `frontRightLeg`, `backLeftLeg`, `backRightLeg`, `tail` |
+| `examined`                     | Boolean | `true` while the AI works                                                                                                                                      |
+| `celebrate`, `eat`, `wave`     | Trigger | One-off actions                                                                                                                                                |
+| `tappedArea`                   | Enum    | Same values as `bandageArea`, set by Rive listeners on each region's hit area                                                                                  |
+
+- Enum values are listed in the order of the prop numbers they replace, so `mood` 2 is `worried`. A unit test keeps the two in step.
+- Unknown or missing values fall back to the first option without breaking: a newer variant draws variant 0, and an unknown body area draws `none`. Health and energy are clamped to 0–100.
+- A property the file doesn't have yet is skipped, so a file still being drawn never breaks the app.
+- The app resets `tappedArea` to `none` right after reading it, so tapping the same spot twice is reported twice. Don't drive the art from it.
+
+[`toPetViewModel`](../src/components/avatar/use-pet-state.ts) does the whole mapping, and `regionFromTappedArea` turns a tap back into a body region.
 
 ### Behavior
 
-- **Idles** in the pet's world: breathes (slower when energy is low), blinks, and wags when happy or neutral with enough energy. Results screens keep only breathing and blinking. Reduced motion stops all idling.
+- **Idles** in the pet's world. The SVG avatar breathes (slower when energy is low), blinks, and wags when happy or neutral with enough energy; on results screens it keeps only breathing and blinking. The Rive avatar idles as the file's state machine says in the pet's world, and holds still on results screens (below), since the file has no calm input.
+- **Reduced motion** (the device setting or the in-app one) stops all idling.
+- **Holding still** (reduced motion, or a results screen for the Rive avatar): the Rive avatar appears once its pose has settled (0.6 s, hidden behind the SVG), then stops drawing. The state machine keeps running, so taps still work. One-off actions are skipped. Keep the file's transitions short, so a later change, such as a new mood, settles quickly.
+- **Tap-to-point** is pointer only: neither the SVG hit areas nor the Rive canvas can be focused. **Any screen that passes `onRegionTap` must also provide its own accessible list of regions**, wired to the same handler, like the symptom check's "Where does it hurt?" pills (which also show the selection and offer "Not sure").
 - **Steps aside** on emergency screens: it renders nothing inside `<ScreenMood mood="emergency">`.
 - **Never delivers medical results.** It only reacts; results are written in the app's neutral voice.
 
 ### From app data to props
 
-[`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) is the only place that decides how the avatar looks (`derivePetState`, or the `usePetState` hook):
+[`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) is the only place that decides how the avatar looks (`derivePetState`, or the `usePetState` hook), and the only place that maps it to the Rive view model (`toPetViewModel`):
 
 | Situation                 | Health, energy, mood                                                                                     | Bandage         |
 | ------------------------- | -------------------------------------------------------------------------------------------------------- | --------------- |

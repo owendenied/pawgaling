@@ -19,14 +19,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ChoicePills } from "@/components/ui/choice-pills";
 import { SCREEN_MOODS, type ScreenMood as Mood } from "@/lib/design/moods";
 import { enter } from "@/lib/design/motion";
 import { updatePreferences, usePreferences } from "@/lib/design/preferences";
 import {
   BODY_REGION_LABELS,
+  BODY_REGIONS,
   bodyRegionNumber,
   type BodyRegion,
 } from "@/lib/types/body-regions";
+
+const REGION_OPTIONS = BODY_REGIONS.map((region) => ({
+  value: region,
+  label: BODY_REGION_LABELS[region],
+}));
 
 // Class names are written out in full so Tailwind can find them.
 const SWATCHES = [
@@ -183,6 +190,17 @@ function AvatarPlayground({
             ? `You tapped: ${BODY_REGION_LABELS[tapped]}`
             : "Tap a body part."}
         </p>
+        {/* Tap-to-point screens bring their own list for keyboards and
+            screen readers; the picture can't be focused. */}
+        <div className="mt-4">
+          <ChoicePills
+            legend="Or pick a body part"
+            name="playground-region"
+            options={REGION_OPTIONS}
+            value={tapped}
+            onChange={setTapped}
+          />
+        </div>
       </div>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap gap-2">
