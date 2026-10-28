@@ -37,6 +37,16 @@ test("a new owner goes from consent to their pet's avatar", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(
+    page.getByRole("heading", { level: 1, name: "About Kape" }),
+  ).toBeVisible();
+  await page.getByText("Aspin", { exact: true }).click();
+  await page.getByText("Not sure", { exact: true }).first().click();
+  await page.getByLabel("Years").fill("2");
+  await page.getByText("Male", { exact: true }).click();
+  await page.getByLabel("Weight in kg").fill("12.5");
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(
     page.getByRole("heading", { level: 1, name: "Meet Kape!" }),
   ).toBeVisible();
   await expect(page.getByRole("img", { name: "Kape's avatar" })).toBeVisible();

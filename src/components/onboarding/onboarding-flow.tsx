@@ -4,19 +4,21 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { recordConsent } from "@/app/(onboarding)/onboarding/actions";
+import { EMPTY_PET_DETAILS, type PetDetailsForm } from "@/lib/pets/details";
 
 import { ConsentStep } from "./consent-step";
+import { DetailsStep } from "./details-step";
 import { PhotoStep, type PetDraft } from "./photo-step";
 import { RevealStep } from "./reveal-step";
 
-const STEPS = ["consent", "photo", "reveal"] as const;
+const STEPS = ["consent", "photo", "details", "reveal"] as const;
 type Step = (typeof STEPS)[number];
 
 /**
- * Onboarding: consent, then the pet's name and photo, then the avatar
- * reveal. A signed-in owner's consent is saved before anything else, and
- * owners who already agreed to this version skip that step. In the demo
- * nothing is saved.
+ * Onboarding: consent, the pet's name and photo, its details, then the
+ * avatar reveal. A signed-in owner's consent is saved before anything
+ * else, and owners who already agreed to this version skip that step. In
+ * the demo nothing is saved.
  */
 export function OnboardingFlow({
   saving,
@@ -36,6 +38,7 @@ export function OnboardingFlow({
     species: null,
     photoUrl: null,
   });
+  const [details, setDetails] = useState<PetDetailsForm>(EMPTY_PET_DETAILS);
   // The photo's object URL, freed when it's replaced or onboarding ends.
   const photoUrl = useRef<string | null>(null);
 
@@ -79,6 +82,18 @@ export function OnboardingFlow({
             }
             onPhoto={setPhoto}
             onBack={consented ? undefined : () => setStep("consent")}
+            onContinue={() => setStep("details")}
+          />
+        )}
+        {step === "details" && draft.species && (
+          <DetailsStep
+            name={draft.name.trim()}
+            species={draft.species}
+            details={details}
+            onChange={(changes) =>
+              setDetails((current) => ({ ...current, ...changes }))
+            }
+            onBack={() => setStep("photo")}
             onContinue={() => setStep("reveal")}
           />
         )}
@@ -87,7 +102,8 @@ export function OnboardingFlow({
             name={draft.name.trim()}
             species={draft.species}
             photoUrl={draft.photoUrl}
-            onBack={() => setStep("photo")}
+            onBack={() => setStep("details")}
+            onChoosePhoto={() => setStep("photo")}
           />
         )}
       </main>

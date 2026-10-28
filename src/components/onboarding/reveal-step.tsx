@@ -63,11 +63,13 @@ export function RevealStep({
   species,
   photoUrl,
   onBack,
+  onChoosePhoto,
 }: {
   name: string;
   species: Species;
   photoUrl: string;
   onBack: () => void;
+  onChoosePhoto: () => void;
 }) {
   const [result, setResult] = useState<"reading" | "found" | "no-pet">(
     "reading",
@@ -114,7 +116,7 @@ export function RevealStep({
         <p className="mt-2 text-lg text-muted-foreground">
           Try another photo where your dog or cat is easy to see.
         </p>
-        <Button size="lg" className="mt-6" onClick={onBack}>
+        <Button size="lg" className="mt-6" onClick={onChoosePhoto}>
           Choose another photo
         </Button>
       </StepScreen>
