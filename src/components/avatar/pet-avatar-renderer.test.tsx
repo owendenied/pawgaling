@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { MotionConfig } from "motion/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ScreenMood } from "@/components/design/screen-mood";
+
 import { PetAvatar } from "./pet-avatar";
 import type { PetAvatarProps } from "./types";
 
@@ -10,6 +12,7 @@ import type { PetAvatarProps } from "./types";
 const rive = vi.hoisted(() => ({
   outcome: "ready" as "ready" | "error" | "loading",
   mounts: 0,
+  still: null as boolean | null,
 }));
 
 vi.mock("./rive-file", () => ({ RIVE_SPECIES: ["dog"] }));
@@ -18,15 +21,20 @@ vi.mock("./rive-pet-avatar", async () => {
   const { useEffect } = await import("react");
   return {
     default: function FakeRive({
+      still,
       onReady,
       onError,
     }: {
+      still: boolean;
       onReady: () => void;
       onError: () => void;
     }) {
       useEffect(() => {
         rive.mounts += 1;
       }, []);
+      useEffect(() => {
+        rive.still = still;
+      }, [still]);
       useEffect(() => {
         if (rive.outcome === "ready") onReady();
         if (rive.outcome === "error") onError();
@@ -64,6 +72,32 @@ describe("PetAvatar renderers", () => {
   beforeEach(() => {
     rive.outcome = "ready";
     rive.mounts = 0;
+    rive.still = null;
+  });
+
+  it("lets Rive idle in the pet's world", async () => {
+    renderAvatar();
+    await vi.waitFor(() => expect(rive.still).toBe(false));
+  });
+
+  it("holds Rive still on calm screens", async () => {
+    render(
+      <MotionConfig skipAnimations>
+        <ScreenMood mood="results">
+          <PetAvatar {...props} />
+        </ScreenMood>
+      </MotionConfig>,
+    );
+    await vi.waitFor(() => expect(rive.still).toBe(true));
+  });
+
+  it("holds Rive still with reduced motion", async () => {
+    render(
+      <MotionConfig reducedMotion="always">
+        <PetAvatar {...props} />
+      </MotionConfig>,
+    );
+    await vi.waitFor(() => expect(rive.still).toBe(true));
   });
 
   it("switches to Rive once it's ready", async () => {

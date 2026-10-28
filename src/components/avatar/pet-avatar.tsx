@@ -44,8 +44,9 @@ function useInBrowser(): boolean {
  *
  * Rive draws it when the species' artboard exists (`RIVE_SPECIES`). The
  * SVG avatar stands in while Rive loads, if it fails, and for species
- * without an artboard yet. With reduced motion, the Rive avatar holds a
- * still pose.
+ * without an artboard yet. With reduced motion, and on calm screens where
+ * the SVG avatar tones its idle down, the Rive avatar holds a still pose
+ * and skips one-off actions.
  *
  * With `onRegionTap`, taps on the picture report a body region. The
  * picture can't be focused, so a screen using it must also offer its own
@@ -59,7 +60,11 @@ export function PetAvatar({
   ...avatar
 }: PetAvatarProps) {
   const rules = MOOD_RULES[useScreenMood()];
-  const still = useReducedMotionConfig() ?? false;
+  const reduceMotion = useReducedMotionConfig() ?? false;
+  // Calm screens (results) tone the SVG avatar's idle down. The Rive file
+  // has no input for that, so there the Rive avatar holds still instead.
+  const calm = rules.motion !== "full";
+  const still = reduceMotion || calm;
   const inBrowser = useInBrowser();
   const svg = useRef<PetAvatarHandle>(null);
   const rive = useRef<PetAvatarHandle>(null);

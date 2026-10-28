@@ -220,8 +220,9 @@ State machine inputs are deprecated in Rive, so everything goes through one view
 
 ### Behavior
 
-- **Idles** in the pet's world. The SVG avatar breathes (slower when energy is low), blinks, and wags when happy or neutral with enough energy; on results screens it keeps only breathing and blinking. The Rive avatar idles as the file's state machine says, in every mood but emergency.
-- **Reduced motion** (the device setting or the in-app one) stops all idling. The Rive avatar appears once its pose has settled (0.6 s, hidden behind the SVG), then stops drawing. The state machine keeps running, so taps still work. One-off actions are skipped. Keep the file's transitions short, so a later change, such as a new mood, settles quickly.
+- **Idles** in the pet's world. The SVG avatar breathes (slower when energy is low), blinks, and wags when happy or neutral with enough energy; on results screens it keeps only breathing and blinking. The Rive avatar idles as the file's state machine says in the pet's world, and holds still on results screens (below), since the file has no calm input.
+- **Reduced motion** (the device setting or the in-app one) stops all idling.
+- **Holding still** (reduced motion, or a results screen for the Rive avatar): the Rive avatar appears once its pose has settled (0.6 s, hidden behind the SVG), then stops drawing. The state machine keeps running, so taps still work. One-off actions are skipped. Keep the file's transitions short, so a later change, such as a new mood, settles quickly.
 - **Tap-to-point** is pointer only: neither the SVG hit areas nor the Rive canvas can be focused. **Any screen that passes `onRegionTap` must also provide its own accessible list of regions**, wired to the same handler, like the symptom check's "Where does it hurt?" pills (which also show the selection and offer "Not sure").
 - **Steps aside** on emergency screens: it renders nothing inside `<ScreenMood mood="emergency">`.
 - **Never delivers medical results.** It only reacts; results are written in the app's neutral voice.

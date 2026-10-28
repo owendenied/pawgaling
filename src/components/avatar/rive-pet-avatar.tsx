@@ -27,7 +27,7 @@ RuntimeLoader.setWasmFallbackUrl(PET_RIVE.wasmFallback);
 const LAYOUT = new Layout({ fit: Fit.Contain, alignment: Alignment.Center });
 
 // Long enough for the state machine's transitions to finish before a
-// reduced-motion pose is held.
+// still pose is held.
 const SETTLE_MS = 600;
 
 const COLORS = ["coatPrimary", "coatSecondary"] as const;
@@ -56,7 +56,7 @@ function write(instance: ViewModelInstance, values: PetViewModel) {
 interface RivePetAvatarProps {
   species: Species;
   values: PetViewModel;
-  /** Reduced motion: hold a still pose instead of idling. */
+  /** Reduced motion or a calm screen: hold a still pose instead of idling. */
   still: boolean;
   /** Called once the art is drawn (and, when still, settled). */
   onReady: () => void;
