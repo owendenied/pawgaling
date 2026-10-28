@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -31,6 +32,19 @@ export default defineConfig({
             headless: true,
             instances: [{ browser: "chromium" }],
           },
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // Row-level security tests against the linked Supabase project.
+          // Opt-in (pnpm test:db): they need the keys in .env.local.
+          name: "db",
+          environment: "node",
+          include: ["tests/db/**/*.test.ts"],
+          env: loadEnv("test", process.cwd(), ""),
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
         },
       },
     ],

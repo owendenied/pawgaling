@@ -16,6 +16,21 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 | `src/lib/ai/`            | AI output schemas and mock-mode fixtures (prompts and pipelines come next)  |
 | `src/lib/mock/`          | Sample data for building screens before the backend exists                  |
 | `src/lib/design/`        | Motion presets, mood rules, the preferences store                           |
+| `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types  |
+| `src/proxy.ts`           | Runs before every request: refreshes the Supabase session                   |
+| `supabase/`              | CLI config and migrations (see [database.md](database.md))                  |
+
+## Supabase clients
+
+All three clients use the publishable key, so every query runs as the signed-in owner under row-level security. The secret key never reaches the browser.
+
+| Client  | File                         | Used in                                           |
+| ------- | ---------------------------- | ------------------------------------------------- |
+| Browser | `src/lib/supabase/client.ts` | Client components                                 |
+| Server  | `src/lib/supabase/server.ts` | Server Components, Server Actions, route handlers |
+| Proxy   | `src/lib/supabase/proxy.ts`  | `src/proxy.ts`, to refresh expired sessions       |
+
+Access tokens last an hour. On every request, the proxy verifies the token (`getClaims`), swaps an expired one for a new one, and writes the new cookies to both the request and the response. Server Components can't set cookies, so they rely on this. Without the Supabase variables (as in CI), the proxy does nothing and the app runs on sample data.
 
 ## Shared data shapes
 

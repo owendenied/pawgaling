@@ -36,6 +36,18 @@ pnpm test:browser
 
 They need the Playwright browsers (see below). CI runs them in the end-to-end job. [`prepare-video.browser.test.ts`](../src/lib/media/prepare-video.browser.test.ts) proves that a clip's location and other metadata are gone after `prepareVideo`, and checks first that a plain conversion would have kept them.
 
+## Database tests
+
+[`tests/db/rls.test.ts`](../tests/db/rls.test.ts) proves that row-level security keeps owners apart, against the linked Supabase project:
+
+```bash
+pnpm test:db
+```
+
+- It needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` in `.env.local`, and the migrations applied (`pnpm db:push`).
+- It creates two throwaway owners (`rls-…@example.com`) with the secret key, checks that neither can read, change or attach rows to the other's pets, records or media, and deletes them at the end with everything they made. If a run is cut short, it prints any user to delete by hand.
+- CI has no secrets, so it never runs these. Run them after every migration.
+
 ## End-to-end tests (Playwright)
 
 One-time setup on each computer, to download the browsers:
