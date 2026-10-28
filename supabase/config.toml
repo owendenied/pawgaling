@@ -1,0 +1,11 @@
+# Supabase CLI settings. Only values that differ from the CLI's defaults
+# are listed. The hosted project's settings (auth providers, redirect URLs)
+# live in the dashboard; see docs/database.md.
+project_id = "pawgaling"
+
+[db]
+major_version = 17
+
+[db.seed]
+# Demo mode reads the sample pets from src/lib/mock, not the database.
+enabled = false
