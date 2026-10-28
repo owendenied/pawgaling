@@ -18,6 +18,7 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 | `src/lib/design/`        | Motion presets, mood rules, the preferences store                           |
 | `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types  |
 | `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules   |
+| `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise      |
 | `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage         |
 | `src/lib/pets/`          | Breed choices and the pet details form rules                                |
 | `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in       |
@@ -55,6 +56,20 @@ The Zod schemas in `src/lib/types/` are the single source of truth: TypeScript t
 - An older emergency check where a red-flag rule matched before the AI was called.
 
 Dates are relative to `now`, so reminders stay "due in a week" whenever the app is opened. Results reuse the AI fixtures (see [pipelines.md](pipelines.md)).
+
+## Reading data
+
+Screens don't call `createMockData` or Supabase themselves. They call the loaders in [`src/lib/data/`](../src/lib/data/index.ts), which ask `getViewer()` (below) and return the same shapes either way:
+
+| Loader               | Demo                     | Owner                                       |
+| -------------------- | ------------------------ | ------------------------------------------- |
+| `getPets()`          | Bantay and Mingming      | Their pets, oldest first                    |
+| `getPetRecords(pet)` | The sample records       | That pet's `health_records` and `reminders` |
+| `getRecovery()`      | The sample recovery plan | None yet; the recovery tables come with F3  |
+
+- Rows are mapped and checked with the Zod schemas on the way in ([`rows.ts`](../src/lib/data/rows.ts)), so a bad row fails loudly instead of half-rendering a screen. A failed query shows the app's "This screen didn't load" screen with Try again (`src/app/(app)/error.tsx`).
+- Home and Records use the loaders. An owner with no pets yet is sent to `/onboarding` from either, and Home has "Add another pet".
+- Check, recovery, journal and the vet summary still show the sample data until their features are built.
 
 ## Accounts and demo mode
 
