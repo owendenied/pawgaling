@@ -14,7 +14,6 @@ import { useScreenMood } from "@/components/design/screen-mood";
 import { MOOD_RULES } from "@/lib/design/moods";
 import { cn } from "@/lib/utils";
 
-import { RegionButtons } from "./region-buttons";
 import { RIVE_SPECIES } from "./rive-file";
 import { SvgPetAvatar } from "./svg-pet-avatar";
 import type { PetAvatarHandle, PetAvatarProps } from "./types";
@@ -46,8 +45,11 @@ function useInBrowser(): boolean {
  * Rive draws it when the species' artboard exists (`RIVE_SPECIES`). The
  * SVG avatar stands in while Rive loads, if it fails, and for species
  * without an artboard yet. With reduced motion, the Rive avatar holds a
- * still pose. With `onRegionTap`, a row of body-area buttons sits under
- * the picture.
+ * still pose.
+ *
+ * With `onRegionTap`, taps on the picture report a body region. The
+ * picture can't be focused, so a screen using it must also offer its own
+ * accessible list of regions.
  */
 export function PetAvatar({
   "aria-label": label,
@@ -89,43 +91,40 @@ export function PetAvatar({
   if (!rules.avatar) return null;
 
   return (
-    <div className={cn("flex flex-col gap-4", className)}>
-      {/* The SVG's viewBox is 240 × 200; the box keeps that shape. */}
-      <div
-        role="img"
-        aria-label={label}
-        data-renderer={riveReady ? "rive" : "svg"}
-        className="relative aspect-[6/5]"
-      >
-        {!riveReady && (
-          <SvgPetAvatar
-            {...avatar}
-            ref={svg}
+    // The SVG's viewBox is 240 × 200; the box keeps that shape.
+    <div
+      role="img"
+      aria-label={label}
+      data-renderer={riveReady ? "rive" : "svg"}
+      className={cn("relative aspect-[6/5]", className)}
+    >
+      {!riveReady && (
+        <SvgPetAvatar
+          {...avatar}
+          ref={svg}
+          onRegionTap={onRegionTap}
+          className="absolute inset-0 size-full"
+        />
+      )}
+      {showRive && (
+        <Suspense>
+          <RivePetAvatar
+            key={riveKey}
+            species={avatar.species}
+            values={toPetViewModel(avatar)}
+            still={still}
+            onReady={() => setStatus("ready")}
+            onError={() => setStatus("failed")}
             onRegionTap={onRegionTap}
-            className="absolute inset-0 size-full"
+            ref={rive}
+            // Invisible, and lets taps through to the SVG, until ready.
+            className={cn(
+              "absolute inset-0",
+              !riveReady && "pointer-events-none opacity-0",
+            )}
           />
-        )}
-        {showRive && (
-          <Suspense>
-            <RivePetAvatar
-              key={riveKey}
-              species={avatar.species}
-              values={toPetViewModel(avatar)}
-              still={still}
-              onReady={() => setStatus("ready")}
-              onError={() => setStatus("failed")}
-              onRegionTap={onRegionTap}
-              ref={rive}
-              // Invisible, and lets taps through to the SVG, until ready.
-              className={cn(
-                "absolute inset-0",
-                !riveReady && "pointer-events-none opacity-0",
-              )}
-            />
-          </Suspense>
-        )}
-      </div>
-      {onRegionTap && <RegionButtons onRegionTap={onRegionTap} />}
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -35,9 +35,9 @@ function regionShapes(floppyEars: boolean): [BodyRegion, string][] {
 }
 
 /**
- * Makes every body region tappable, for tap-to-point. Pointer only: the
- * body-area buttons under the avatar cover keyboards and screen readers,
- * the same way for the SVG and Rive avatars.
+ * Makes every body region tappable, for tap-to-point. Pointer only, like
+ * the Rive canvas: each screen using tap-to-point gives keyboard and
+ * screen reader users its own list of regions.
  */
 export function TapRegions({
   floppyEars,

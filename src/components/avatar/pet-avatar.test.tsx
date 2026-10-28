@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -73,31 +73,19 @@ describe("PetAvatar", () => {
     expect(container.querySelector("[data-examined]")).not.toBeNull();
   });
 
-  it("gives every body region a real button under the picture", () => {
-    const onRegionTap = vi.fn();
-    renderStill(<PetAvatar {...props} onRegionTap={onRegionTap} />);
-    const row = screen.getByRole("group", { name: "Body areas" });
-
-    expect(within(row).getAllByRole("button")).toHaveLength(
-      BODY_REGIONS.length,
-    );
-    fireEvent.click(
-      within(row).getByRole("button", { name: "Front left leg" }),
-    );
-    expect(onRegionTap).toHaveBeenLastCalledWith("front_left_leg");
-  });
-
-  it("reports taps on the picture to the same handler", () => {
+  it("reports taps on every body region of the picture", () => {
     const onRegionTap = vi.fn();
     const { container } = renderStill(
       <PetAvatar {...props} onRegionTap={onRegionTap} />,
     );
-    fireEvent.click(container.querySelector('[data-region="tail"]')!);
-    expect(onRegionTap).toHaveBeenLastCalledWith("tail");
+    for (const region of BODY_REGIONS) {
+      fireEvent.click(container.querySelector(`[data-region="${region}"]`)!);
+      expect(onRegionTap).toHaveBeenLastCalledWith(region);
+    }
   });
 
-  it("has no body-area buttons without tap-to-point", () => {
-    renderStill(<PetAvatar {...props} />);
+  it("leaves the accessible region list to the screen", () => {
+    renderStill(<PetAvatar {...props} onRegionTap={vi.fn()} />);
     expect(screen.queryByRole("button")).toBeNull();
   });
 

@@ -16,10 +16,7 @@ test("the avatar draws in SVG without the Rive file", async ({ page }) => {
   await expect(avatar.locator("svg")).toBeVisible();
   await expect(avatar.locator("canvas")).toHaveCount(0);
 
-  await page
-    .getByRole("group", { name: "Body areas" })
-    .getByRole("button", { name: "Tail" })
-    .click();
+  await avatar.locator('[data-region="tail"]').click();
   await expect(page.getByText("You tapped: Tail")).toBeVisible();
 });
 

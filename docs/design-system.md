@@ -176,20 +176,20 @@ The Rive runtime (`@rive-app/react-canvas`, about 2 MB of WASM from the unpkg CD
 
 Everything outside `src/components/avatar/` builds against these props only ([`types.ts`](../src/components/avatar/types.ts)), so the renderer can change without touching any screen.
 
-| Prop                             | Values                                                                                        |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `species`                        | `dog` or `cat`                                                                                |
-| `coatPrimary`, `coatSecondary`   | Hex colors                                                                                    |
-| `pattern`                        | 0 solid, 1 patches, 2 tabby                                                                   |
-| `ears`, `tail`                   | 0 or 1 (two variants each, per species)                                                       |
-| `build`                          | 0 small, 1 medium, 2 large                                                                    |
-| `health`, `energy`               | 0–100                                                                                         |
-| `mood`                           | 0 happy, 1 neutral, 2 worried, 3 unwell                                                       |
-| `bandage`                        | Body region number from `bodyRegionNumber()` (head 1 … tail 12); 0 = none                     |
-| `examined`                       | `true` while the AI works on a check                                                          |
-| `celebrate()`, `eat()`, `wave()` | One-off actions, called through a `ref`                                                       |
-| `onRegionTap(region)`            | Tap-to-point: taps on the picture, and a row of body-area buttons under it, report the region |
-| `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"                         |
+| Prop                             | Values                                                                           |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| `species`                        | `dog` or `cat`                                                                   |
+| `coatPrimary`, `coatSecondary`   | Hex colors                                                                       |
+| `pattern`                        | 0 solid, 1 patches, 2 tabby                                                      |
+| `ears`, `tail`                   | 0 or 1 (two variants each, per species)                                          |
+| `build`                          | 0 small, 1 medium, 2 large                                                       |
+| `health`, `energy`               | 0–100                                                                            |
+| `mood`                           | 0 happy, 1 neutral, 2 worried, 3 unwell                                          |
+| `bandage`                        | Body region number from `bodyRegionNumber()` (head 1 … tail 12); 0 = none        |
+| `examined`                       | `true` while the AI works on a check                                             |
+| `celebrate()`, `eat()`, `wave()` | One-off actions, called through a `ref`                                          |
+| `onRegionTap(region)`            | Tap-to-point: taps on the picture report the region. Pointer only (see Behavior) |
+| `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"            |
 
 ### Rive file
 
@@ -222,7 +222,7 @@ State machine inputs are deprecated in Rive, so everything goes through one view
 
 - **Idles** in the pet's world. The SVG avatar breathes (slower when energy is low), blinks, and wags when happy or neutral with enough energy; on results screens it keeps only breathing and blinking. The Rive avatar idles as the file's state machine says, in every mood but emergency.
 - **Reduced motion** (the device setting or the in-app one) stops all idling. The Rive avatar appears once its pose has settled (0.6 s, hidden behind the SVG), then stops drawing. The state machine keeps running, so taps still work. One-off actions are skipped. Keep the file's transitions short, so a later change, such as a new mood, settles quickly.
-- **Tap-to-point** works with a pointer on the picture, and with a keyboard or screen reader through the body-area buttons. Both call the same handler.
+- **Tap-to-point** is pointer only: neither the SVG hit areas nor the Rive canvas can be focused. **Any screen that passes `onRegionTap` must also provide its own accessible list of regions**, wired to the same handler, like the symptom check's "Where does it hurt?" pills (which also show the selection and offer "Not sure").
 - **Steps aside** on emergency screens: it renders nothing inside `<ScreenMood mood="emergency">`.
 - **Never delivers medical results.** It only reacts; results are written in the app's neutral voice.
 

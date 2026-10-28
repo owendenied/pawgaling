@@ -47,7 +47,11 @@ export type PetAvatarProps = PetAvatarTraits &
   PetAvatarState & {
     /** Real text for screen readers, e.g. "Bantay, looking a little worried". */
     "aria-label": string;
-    /** Makes each body region a button, for tap-to-point. */
+    /**
+     * Reports taps on the picture's body regions, for tap-to-point. Pointer
+     * only: a screen that passes it must also offer its own accessible list
+     * of regions.
+     */
     onRegionTap?: (region: BodyRegion) => void;
     ref?: Ref<PetAvatarHandle>;
     className?: string;
