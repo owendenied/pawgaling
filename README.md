@@ -42,21 +42,21 @@ Without the Supabase variables, the app runs on sample data only. To work agains
 
 ## Scripts
 
-| Command             | What it does                                       |
-| ------------------- | -------------------------------------------------- |
-| `pnpm dev`          | Start the dev server                               |
-| `pnpm build`        | Build for production                               |
-| `pnpm start`        | Serve the production build                         |
-| `pnpm lint`         | Lint with ESLint                                   |
-| `pnpm typecheck`    | Generate route types and check types               |
-| `pnpm format`       | Format all files with Prettier                     |
-| `pnpm format:check` | Check formatting without changing files            |
-| `pnpm test`         | Run the unit tests once (Vitest)                   |
-| `pnpm test:watch`   | Re-run the unit tests on every save                |
-| `pnpm test:e2e`     | Run the end-to-end tests on phone and desktop size |
-| `pnpm test:db`      | Test row-level security on the linked database     |
-| `pnpm db:push`      | Apply new migrations to the linked database        |
-| `pnpm db:types`     | Regenerate the database types                      |
+| Command             | What it does                                                         |
+| ------------------- | -------------------------------------------------------------------- |
+| `pnpm dev`          | Copy the Rive runtime into `public/rive/`, then start the dev server |
+| `pnpm build`        | Copy the Rive runtime into `public/rive/`, then build for production |
+| `pnpm start`        | Serve the production build                                           |
+| `pnpm lint`         | Lint with ESLint                                                     |
+| `pnpm typecheck`    | Generate route types and check types                                 |
+| `pnpm format`       | Format all files with Prettier                                       |
+| `pnpm format:check` | Check formatting without changing files                              |
+| `pnpm test`         | Run the unit tests once (Vitest)                                     |
+| `pnpm test:watch`   | Re-run the unit tests on every save                                  |
+| `pnpm test:e2e`     | Run the end-to-end tests on phone and desktop size                   |
+| `pnpm test:db`      | Test row-level security on the linked database                       |
+| `pnpm db:push`      | Apply new migrations to the linked database                          |
+| `pnpm db:types`     | Regenerate the database types                                        |
 
 Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [docs/testing.md](docs/testing.md).
 

@@ -22,6 +22,7 @@ pnpm test:watch   # re-run on save
 - Test files sit next to the code they test, named `*.test.ts` or `*.test.tsx` (e.g. `src/lib/utils.test.ts`). Only files under `src/` are picked up.
 - Tests run in jsdom, so components can be rendered with React Testing Library (see `src/components/avatar/pet-avatar.test.tsx`).
 - Vitest can't render `async` Server Components. Cover those with end-to-end tests instead.
+- jsdom can't run Rive's WASM, so [`pet-avatar-renderer.test.tsx`](../src/components/avatar/pet-avatar-renderer.test.tsx) swaps in a stand-in renderer to test when the avatar uses Rive and when it falls back to SVG.
 - Data shapes have their own tests: the safety rules built into the result schemas, every AI fixture against its schema (plus a check for medication or vet-avoidance wording), and the mock data at several dates, including New Year's Eve and a leap day.
 - Config: [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
 
@@ -69,6 +70,7 @@ pnpm exec playwright test --ui    # step through tests in a window
 - Check for console errors in new page tests, like `tests/e2e/navigation.spec.ts` does. "No console errors" is part of done.
 - **Every test starts in demo mode** (the `pawgaling-demo` cookie is set in the config's `storageState`), so screen tests see the sample pets with or without Supabase. [`auth.spec.ts`](../tests/e2e/auth.spec.ts) clears it to test signing in. Its tests that need Supabase run only when `.env.local` has the variables (`accountsConfigured` in [`support.ts`](../tests/e2e/support.ts)); CI runs the "without accounts" test instead.
 - On a busy computer the dev server can take longer than Playwright's 5 s to compile a page the first time. Test the production build instead, as CI does: `pnpm build`, then `CI=1 pnpm test:e2e` (`$env:CI=1; pnpm test:e2e` in PowerShell).
+- [`avatar.spec.ts`](../tests/e2e/avatar.spec.ts) checks the avatar without the Rive file (SVG) and with it (Rive, with and without reduced motion). The Rive checks skip until `public/rive/pawgaling-pet.riv` exists, then fail if `RIVE_SPECIES` wasn't updated. The Rive WASM comes from `public/rive/`, which `pnpm dev` and `pnpm build` fill, so no network is needed.
 - Config: [`playwright.config.ts`](../playwright.config.ts).
 
 ## Troubleshooting
