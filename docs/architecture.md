@@ -17,6 +17,8 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 | `src/lib/mock/`          | Sample data for building screens before the backend exists                  |
 | `src/lib/design/`        | Motion presets, mood rules, the preferences store                           |
 | `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types  |
+| `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules   |
+| `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in       |
 | `src/proxy.ts`           | Runs before every request: refreshes the Supabase session                   |
 | `supabase/`              | CLI config and migrations (see [database.md](database.md))                  |
 
@@ -51,6 +53,12 @@ The Zod schemas in `src/lib/types/` are the single source of truth: TypeScript t
 - An older emergency check where a red-flag rule matched before the AI was called.
 
 Dates are relative to `now`, so reminders stay "due in a week" whenever the app is opened. Results reuse the AI fixtures (see [pipelines.md](pipelines.md)).
+
+## Accounts
+
+- **Sign-in** happens in Server Actions ([`src/lib/auth/actions.ts`](../src/lib/auth/actions.ts)): email and password, or Google through Supabase. Google and email confirmation links come back to `/auth/callback`, which swaps the one-time code for a session (PKCE). If email confirmation is on, sign-up shows "Check your email" until the link is opened.
+- **`getViewer()`** ([`src/lib/auth/viewer.ts`](../src/lib/auth/viewer.ts)) says who is using the app, once per request: a signed-in `owner` (verified with `getClaims`), the `demo` (the sample pets), or nobody. Without the Supabase variables (CI, before setup) everyone is in the demo.
+- After signing in, `next` only ever points at a path on this site (`safeNext`), so it can't be used to bounce owners to another site.
 
 ## Onboarding
 
