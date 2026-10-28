@@ -1,6 +1,4 @@
-import type { KeyboardEvent } from "react";
-
-import { BODY_REGION_LABELS, type BodyRegion } from "@/lib/types/body-regions";
+import type { BodyRegion } from "@/lib/types/body-regions";
 
 function ellipse(cx: number, cy: number, rx: number, ry: number): string {
   return `M${cx - rx} ${cy} a${rx} ${ry} 0 1 0 ${rx * 2} 0 a${rx} ${ry} 0 1 0 ${-rx * 2} 0 Z`;
@@ -37,8 +35,9 @@ function regionShapes(floppyEars: boolean): [BodyRegion, string][] {
 }
 
 /**
- * Turns every body region into a button, for tap-to-point. Each one can be
- * focused with Tab and pressed with Enter or Space.
+ * Makes every body region tappable, for tap-to-point. Pointer only: the
+ * body-area buttons under the avatar cover keyboards and screen readers,
+ * the same way for the SVG and Rive avatars.
  */
 export function TapRegions({
   floppyEars,
@@ -47,27 +46,15 @@ export function TapRegions({
   floppyEars: boolean;
   onRegionTap: (region: BodyRegion) => void;
 }) {
-  function onKeyDown(event: KeyboardEvent, region: BodyRegion) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onRegionTap(region);
-    }
-  }
-
   return (
     <g>
       {regionShapes(floppyEars).map(([region, d]) => (
         <path
           key={region}
           d={d}
-          role="button"
-          tabIndex={0}
-          aria-label={BODY_REGION_LABELS[region]}
           data-region={region}
-          className="cursor-pointer fill-transparent stroke-transparent outline-none hover:fill-ube/15 focus-visible:fill-ube/15 focus-visible:stroke-ube"
-          strokeWidth="3"
+          className="cursor-pointer fill-transparent hover:fill-ube/15"
           onClick={() => onRegionTap(region)}
-          onKeyDown={(event) => onKeyDown(event, region)}
         />
       ))}
     </g>

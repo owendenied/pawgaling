@@ -24,12 +24,13 @@ test("the design preview renders without console errors", async ({ page }) => {
 
 test("tap-to-point reports the tapped body part", async ({ page }) => {
   await page.goto("/design");
-  const playground = page.getByRole("group", { name: /Avatar playground/ });
+  const playground = page.getByRole("img", { name: /Avatar playground/ });
+  const bodyAreas = page.getByRole("group", { name: "Body areas" });
 
-  await playground.getByRole("button", { name: "Tail" }).click();
+  await playground.locator('[data-region="tail"]').click();
   await expect(page.getByText("You tapped: Tail")).toBeVisible();
 
-  await playground.getByRole("button", { name: "Front left leg" }).focus();
+  await bodyAreas.getByRole("button", { name: "Front left leg" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("You tapped: Front left leg")).toBeVisible();
 });
