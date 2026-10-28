@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { CircleAlert, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -57,22 +57,47 @@ function RevealedAvatar({
   );
 }
 
-/** Reads the photo, then reveals the avatar and lets the owner adjust it. */
+/**
+ * Reads the photo, then reveals the avatar and lets the owner adjust it.
+ *
+ * `onSave` saves the pet with the confirmed traits and resolves to an
+ * error to show, if any. Without it (the demo), nothing is saved.
+ */
 export function RevealStep({
   name,
   species,
   photoUrl,
   onBack,
+  onChoosePhoto,
+  onSave,
 }: {
   name: string;
   species: Species;
   photoUrl: string;
   onBack: () => void;
+  onChoosePhoto: () => void;
+  onSave?: (traits: AvatarTraits) => Promise<string | null>;
 }) {
   const [result, setResult] = useState<"reading" | "found" | "no-pet">(
     "reading",
   );
   const [traits, setTraits] = useState<AvatarTraits | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  async function save(confirmed: AvatarTraits) {
+    if (!onSave) return;
+    setSaving(true);
+    setSaveError(null);
+    const error = await onSave(confirmed).catch(
+      () => `We couldn't save ${name}. Check your connection and try again.`,
+    );
+    // On success the page moves on to Home, so only failures land here.
+    if (error) {
+      setSaveError(error);
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -114,7 +139,7 @@ export function RevealStep({
         <p className="mt-2 text-lg text-muted-foreground">
           Try another photo where your dog or cat is easy to see.
         </p>
-        <Button size="lg" className="mt-6" onClick={onBack}>
+        <Button size="lg" className="mt-6" onClick={onChoosePhoto}>
           Choose another photo
         </Button>
       </StepScreen>
@@ -133,21 +158,45 @@ export function RevealStep({
       <div className="mt-6">
         <TraitEditor species={species} traits={traits} onChange={setTraits} />
       </div>
+      {saveError && (
+        <p role="alert" className="mt-6 flex gap-2">
+          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+          {saveError}
+        </p>
+      )}
       <div className="mt-8 flex gap-3">
-        <Button variant="secondary" size="lg" onClick={onBack}>
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={onBack}
+          disabled={saving}
+        >
           Back
         </Button>
-        <Link
-          href="/home"
-          className={buttonVariants({ size: "lg", className: "flex-1" })}
-        >
-          Looks like {name}!
-        </Link>
+        {onSave ? (
+          <Button
+            size="lg"
+            className="flex-1"
+            disabled={saving}
+            onClick={() => void save(traits)}
+          >
+            {saving ? `Saving ${name}…` : `Looks like ${name}!`}
+          </Button>
+        ) : (
+          <Link
+            href="/home"
+            className={buttonVariants({ size: "lg", className: "flex-1" })}
+          >
+            Looks like {name}!
+          </Link>
+        )}
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">
-        Pets aren&apos;t saved yet in this preview, so you&apos;ll meet the
-        sample pet next.
-      </p>
+      {!onSave && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          This is the demo, so {name} isn&apos;t saved. You&apos;ll meet the
+          sample pets next.
+        </p>
+      )}
     </StepScreen>
   );
 }

@@ -37,12 +37,26 @@ test("a new owner goes from consent to their pet's avatar", async ({
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(
+    page.getByRole("heading", { level: 1, name: "About Kape" }),
+  ).toBeVisible();
+  await page.getByText("Aspin", { exact: true }).click();
+  await page.getByText("Not sure", { exact: true }).first().click();
+  await page.getByLabel("Years").fill("2");
+  await page.getByText("Male", { exact: true }).click();
+  await page.getByLabel("Weight in kg").fill("12.5");
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(
     page.getByRole("heading", { level: 1, name: "Meet Kape!" }),
   ).toBeVisible();
   await expect(page.getByRole("img", { name: "Kape's avatar" })).toBeVisible();
   await page.getByText("Floppy", { exact: true }).click();
   await expect(page.getByLabel("Floppy")).toBeChecked();
 
+  // The demo saves nothing and goes on to the sample pets.
+  await expect(
+    page.getByText("This is the demo, so Kape isn't saved."),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Looks like Kape!" }).click();
   await expect(page).toHaveURL("/home");
   expect(errors).toEqual([]);

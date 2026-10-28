@@ -1,3 +1,5 @@
+import { test as base, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { loadEnv } from "vite";
 
 // Reads .env.local the way `next dev` does, so tests know whether this
@@ -8,3 +10,61 @@ const env = loadEnv("development", process.cwd(), "");
 export const accountsConfigured = Boolean(
   env.NEXT_PUBLIC_SUPABASE_URL && env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 );
+
+/**
+ * True when the tests can also make throwaway owners, which needs the
+ * secret key. CI has neither, so these tests run only on a set-up laptop.
+ */
+export const ownersConfigured =
+  accountsConfigured && Boolean(env.SUPABASE_SECRET_KEY);
+
+/** A Supabase client with the secret key, for setting up and checking. */
+export function adminClient() {
+  return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export interface TestOwner {
+  id: string;
+  email: string;
+  password: string;
+}
+
+/**
+ * Tests with a fresh owner account, deleted afterwards with their photos
+ * (their rows go with the account).
+ */
+export const ownerTest = base.extend<{ owner: TestOwner }>({
+  // Playwright reads fixture dependencies from the first argument.
+  owner: async ({}, provide, testInfo) => {
+    const admin = adminClient();
+    const email = `e2e-${testInfo.project.name}-${Date.now()}@example.com`;
+    const password = `pawgaling-${crypto.randomUUID()}`;
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+    if (error) throw error;
+    const id = data.user.id;
+
+    await provide({ id, email, password });
+
+    const folder = `${id}/photos`;
+    const { data: files } = await admin.storage.from("pet-media").list(folder);
+    if (files?.length) {
+      await admin.storage
+        .from("pet-media")
+        .remove(files.map((file) => `${folder}/${file.name}`));
+    }
+    await admin.auth.admin.deleteUser(id);
+  },
+});
+
+/** Signs in through the form on the sign-in screen it was sent to. */
+export async function signIn(page: Page, owner: TestOwner) {
+  await page.getByLabel("Email").fill(owner.email);
+  await page.getByLabel("Password").fill(owner.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
