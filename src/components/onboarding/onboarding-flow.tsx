@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { recordConsent } from "@/app/(onboarding)/onboarding/actions";
-import { EMPTY_PET_DETAILS, type PetDetailsForm } from "@/lib/pets/details";
+import { recordConsent, savePet } from "@/app/(onboarding)/onboarding/actions";
+import { manilaDay } from "@/lib/format/dates";
+import { uploadPhoto } from "@/lib/media/upload-photo";
+import {
+  EMPTY_PET_DETAILS,
+  petDetailsFromForm,
+  type PetDetailsForm,
+} from "@/lib/pets/details";
+import type { AvatarTraits } from "@/lib/types/pet";
 
 import { ConsentStep } from "./consent-step";
 import { DetailsStep } from "./details-step";
@@ -16,9 +24,10 @@ type Step = (typeof STEPS)[number];
 
 /**
  * Onboarding: consent, the pet's name and photo, its details, then the
- * avatar reveal. A signed-in owner's consent is saved before anything
- * else, and owners who already agreed to this version skip that step. In
- * the demo nothing is saved.
+ * avatar reveal. For a signed-in owner, consent is saved before anything
+ * else (owners who already agreed to this version skip it), the photo
+ * uploads in the background while they fill in the details, and the pet
+ * is saved once they confirm the avatar. In the demo nothing is saved.
  */
 export function OnboardingFlow({
   saving,
@@ -33,6 +42,7 @@ export function OnboardingFlow({
   const steps: readonly Step[] = consented
     ? STEPS.filter((s) => s !== "consent")
     : STEPS;
+  const router = useRouter();
   const [draft, setDraft] = useState<PetDraft>({
     name: "",
     species: null,
@@ -41,6 +51,9 @@ export function OnboardingFlow({
   const [details, setDetails] = useState<PetDetailsForm>(EMPTY_PET_DETAILS);
   // The photo's object URL, freed when it's replaced or onboarding ends.
   const photoUrl = useRef<string | null>(null);
+  const photo = useRef<Blob | null>(null);
+  // The upload of the current photo; a failed one is retried on save.
+  const upload = useRef<{ photo: Blob; path: Promise<string> } | null>(null);
 
   useEffect(
     () => () => {
@@ -49,17 +62,54 @@ export function OnboardingFlow({
     [],
   );
 
-  function setPhoto(photo: Blob) {
+  function setPhoto(blob: Blob) {
     if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
-    const url = URL.createObjectURL(photo);
+    const url = URL.createObjectURL(blob);
     photoUrl.current = url;
+    photo.current = blob;
     setDraft((current) => ({ ...current, photoUrl: url }));
+  }
+
+  function startUpload(blob: Blob): Promise<string> {
+    if (upload.current?.photo === blob) return upload.current.path;
+    const path = uploadPhoto(blob);
+    upload.current = { photo: blob, path };
+    path.catch(() => {
+      if (upload.current?.path === path) upload.current = null;
+    });
+    return path;
   }
 
   async function agree(): Promise<boolean> {
     if (saving && !(await recordConsent())) return false;
     setStep("photo");
     return true;
+  }
+
+  async function save(traits: AvatarTraits): Promise<string | null> {
+    const name = draft.name.trim();
+    const pet = draft.species
+      ? petDetailsFromForm(details, draft.species, manilaDay(new Date()))
+      : null;
+    if (!draft.species || !pet || !photo.current) {
+      return "Some details are missing. Go back and check them.";
+    }
+    let photoPath: string;
+    try {
+      photoPath = await startUpload(photo.current);
+    } catch {
+      return `We couldn't upload ${name}'s photo. Check your connection and try again.`;
+    }
+    const result = await savePet({
+      name,
+      species: draft.species,
+      ...pet,
+      photoPath,
+      traits,
+    });
+    if ("error" in result) return result.error;
+    router.push(`/home?pet=${result.petId}`);
+    return null;
   }
 
   return (
@@ -82,7 +132,10 @@ export function OnboardingFlow({
             }
             onPhoto={setPhoto}
             onBack={consented ? undefined : () => setStep("consent")}
-            onContinue={() => setStep("details")}
+            onContinue={() => {
+              if (saving && photo.current) void startUpload(photo.current);
+              setStep("details");
+            }}
           />
         )}
         {step === "details" && draft.species && (
@@ -104,6 +157,7 @@ export function OnboardingFlow({
             photoUrl={draft.photoUrl}
             onBack={() => setStep("details")}
             onChoosePhoto={() => setStep("photo")}
+            onSave={saving ? save : undefined}
           />
         )}
       </main>
