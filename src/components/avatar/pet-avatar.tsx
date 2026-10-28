@@ -1,281 +1,136 @@
 "use client";
 
+import { useReducedMotionConfig } from "motion/react";
 import {
-  motion,
-  useAnimationControls,
-  useReducedMotionConfig,
-} from "motion/react";
-import { useId, useImperativeHandle } from "react";
+  lazy,
+  Suspense,
+  useImperativeHandle,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
 import { MOOD_RULES } from "@/lib/design/moods";
-import { bodyRegionFromNumber } from "@/lib/types/body-regions";
 import { cn } from "@/lib/utils";
 
-import { TapRegions } from "./parts/regions";
-import {
-  Bandage,
-  Ears,
-  earsHangInFront,
-  Face,
-  HEAD_REGIONS,
-  Markings,
-  Tail,
-  variantOf,
-} from "./parts/shapes";
-import { AVATAR_MOODS, type PetAvatarProps } from "./types";
+import { RIVE_SPECIES } from "./rive-file";
+import { SvgPetAvatar } from "./svg-pet-avatar";
+import type { PetAvatarHandle, PetAvatarProps } from "./types";
+import { toPetViewModel } from "./use-pet-state";
 
-// small, medium, large
-const BUILD_SCALES = [0.88, 1, 1.12] as const;
-const KNOWN_MOODS: readonly number[] = Object.values(AVATAR_MOODS);
+// The Rive runtime is a large download, so only pages that draw a Rive
+// avatar load it.
+const RivePetAvatar = lazy(() => import("./rive-pet-avatar"));
 
-function clamp(value: number): number {
-  return Math.min(100, Math.max(0, value));
+type RiveStatus = "ready" | "failed";
+
+const noSubscribe = () => () => {};
+
+// Rive needs a real canvas, so the server and hydration render the SVG
+// avatar, and Rive starts only in the browser after that.
+function useInBrowser(): boolean {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
 }
 
 /**
- * The pet's avatar (placeholder art). Mirrors the pet's health through
- * the contract props in ./types.ts, idles while the screen allows motion,
- * and steps aside on emergency screens. It never shows medical text.
+ * The pet's avatar. Mirrors the pet's health through the contract props
+ * in ./types.ts, and steps aside on emergency screens. It never shows
+ * medical text.
+ *
+ * Rive draws it when the species' artboard exists (`RIVE_SPECIES`). The
+ * SVG avatar stands in while Rive loads, if it fails, and for species
+ * without an artboard yet. With reduced motion, and on calm screens where
+ * the SVG avatar tones its idle down, the Rive avatar holds a still pose
+ * and skips one-off actions.
+ *
+ * With `onRegionTap`, taps on the picture report a body region. The
+ * picture can't be focused, so a screen using it must also offer its own
+ * accessible list of regions.
  */
-export function PetAvatar(props: PetAvatarProps) {
-  const {
-    species,
-    coatPrimary,
-    coatSecondary,
-    pattern,
-    ears,
-    tail,
-    build,
-    examined,
-    onRegionTap,
-    ref,
-    className,
-  } = props;
-  const label = props["aria-label"];
-  const health = clamp(props.health);
-  const energy = clamp(props.energy);
-  const mood = KNOWN_MOODS.includes(props.mood)
-    ? props.mood
-    : AVATAR_MOODS.neutral;
-
+export function PetAvatar({
+  "aria-label": label,
+  onRegionTap,
+  ref,
+  className,
+  ...avatar
+}: PetAvatarProps) {
   const rules = MOOD_RULES[useScreenMood()];
   const reduceMotion = useReducedMotionConfig() ?? false;
-  // SVG ids must be unique on the page and safe inside url(#…).
-  const id = useId().replace(/[^\w-]/g, "");
-  const jump = useAnimationControls();
-  const head = useAnimationControls();
-  const paw = useAnimationControls();
+  // Calm screens (results) tone the SVG avatar's idle down. The Rive file
+  // has no input for that, so there the Rive avatar holds still instead.
+  const calm = rules.motion !== "full";
+  const still = reduceMotion || calm;
+  const inBrowser = useInBrowser();
+  const svg = useRef<PetAvatarHandle>(null);
+  const rive = useRef<PetAvatarHandle>(null);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      celebrate: () => {
-        void jump.start({
-          y: [0, -26, 0, -12, 0],
-          transition: { duration: 0.9, ease: "easeOut" },
-        });
-      },
-      eat: () => {
-        void head.start({ y: [0, 7, 0, 7, 0], transition: { duration: 0.9 } });
-      },
-      wave: () => {
-        void paw.start({
-          rotate: [0, 55, 35, 55, 0],
-          transition: { duration: 1.1 },
-        });
-      },
-    }),
-    [jump, head, paw],
-  );
+  // Rive reads its options once, so each species and motion setting gets
+  // its own instance and its own status.
+  const riveKey = `${avatar.species}:${still}`;
+  const [statuses, setStatuses] = useState<Record<string, RiveStatus>>({});
+  const status = statuses[riveKey];
+  const showRive =
+    inBrowser && RIVE_SPECIES.includes(avatar.species) && status !== "failed";
+  const riveReady = showRive && status === "ready";
+
+  function setStatus(next: RiveStatus) {
+    setStatuses((all) =>
+      all[riveKey] === next ? all : { ...all, [riveKey]: next },
+    );
+  }
+
+  useImperativeHandle(ref, () => {
+    const current = () => (riveReady ? rive : svg).current;
+    return {
+      celebrate: () => current()?.celebrate(),
+      eat: () => current()?.eat(),
+      wave: () => current()?.wave(),
+    };
+  }, [riveReady]);
 
   if (!rules.avatar) return null;
 
-  const idle = !reduceMotion && rules.motion !== "none";
-  const wagging =
-    idle &&
-    rules.motion === "full" &&
-    mood <= AVATAR_MOODS.neutral &&
-    energy >= 40;
-  // Low energy breathes slower: 2 s when full of energy, 4 s when drained.
-  const breathSeconds = 2 + ((100 - energy) / 100) * 2;
-  // Looks paler as health drops.
-  const paleness = ((100 - health) / 100) * 0.35;
-  const solid = variantOf([0, 1, 2], pattern) === 0;
-  const floppyEars = earsHangInFront(species, ears);
-  const bandageRegion = bodyRegionFromNumber(props.bandage);
-  const bandageOnHead =
-    bandageRegion !== null && HEAD_REGIONS.includes(bandageRegion);
-  const scale = variantOf(BUILD_SCALES, build);
-  const accent = solid ? coatPrimary : coatSecondary;
-
   return (
-    <svg
-      viewBox="0 0 240 200"
-      role={onRegionTap ? "group" : "img"}
+    // The SVG's viewBox is 240 × 200; the box keeps that shape.
+    <div
+      role="img"
       aria-label={label}
-      className={cn("h-auto w-full overflow-visible", className)}
+      data-renderer={riveReady ? "rive" : "svg"}
+      // Its content is absolutely placed, so the box needs its own width.
+      className={cn("relative aspect-[6/5] w-full", className)}
     >
-      <defs>
-        <clipPath id={`${id}-body`}>
-          <ellipse cx="134" cy="132" rx="56" ry="34" />
-        </clipPath>
-        <clipPath id={`${id}-head`}>
-          <circle cx="72" cy="86" r="44" />
-        </clipPath>
-      </defs>
-
-      <ellipse cx="124" cy="188" rx="72" ry="7" className="fill-ink/10" />
-
-      {/* Size from the build, scaled around the feet. */}
-      <g transform={`translate(124 188) scale(${scale}) translate(-124 -188)`}>
-        <motion.g animate={jump}>
-          <motion.g
-            style={{ originY: 1 }}
-            animate={idle ? { scaleY: [1, 1.03, 1] } : { scaleY: 1 }}
-            transition={
-              idle
-                ? {
-                    duration: breathSeconds,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }
-                : undefined
-            }
-          >
-            <Tail
-              species={species}
-              variant={tail}
-              color={coatPrimary}
-              wagging={wagging}
-            />
-
-            {/* Far legs (the pet's right), shaded to sit behind the body. */}
-            <g fill={coatPrimary}>
-              <rect x="100" y="140" width="18" height="46" rx="9" />
-              <rect x="162" y="140" width="18" height="46" rx="9" />
-            </g>
-            <g className="fill-ink/15">
-              <rect x="100" y="140" width="18" height="46" rx="9" />
-              <rect x="162" y="140" width="18" height="46" rx="9" />
-            </g>
-
-            <ellipse cx="134" cy="132" rx="56" ry="34" fill={coatPrimary} />
-            <g clipPath={`url(#${id}-body)`}>
-              <Markings part="body" pattern={pattern} color={coatSecondary} />
-              {!solid && (
-                <ellipse
-                  cx="130"
-                  cy="152"
-                  rx="36"
-                  ry="13"
-                  fill={coatSecondary}
-                />
-              )}
-            </g>
-            <ellipse
-              cx="134"
-              cy="132"
-              rx="56"
-              ry="34"
-              className="fill-white"
-              opacity={paleness}
-            />
-
-            {/* Near legs (the pet's left); the front one waves. */}
-            <motion.g animate={paw} style={{ originX: 0.5, originY: 0 }}>
-              <rect
-                x="82"
-                y="142"
-                width="20"
-                height="44"
-                rx="10"
-                fill={coatPrimary}
-              />
-              <ellipse cx="92" cy="184" rx="11" ry="5" fill={accent} />
-            </motion.g>
-            <rect
-              x="146"
-              y="142"
-              width="20"
-              height="44"
-              rx="10"
-              fill={coatPrimary}
-            />
-            <ellipse cx="156" cy="184" rx="11" ry="5" fill={accent} />
-
-            {bandageRegion && !bandageOnHead && (
-              <Bandage region={bandageRegion} floppyEars={floppyEars} />
-            )}
-
-            <motion.g animate={head}>
-              {!floppyEars && (
-                <Ears
-                  species={species}
-                  variant={ears}
-                  color={coatPrimary}
-                  innerColor={accent}
-                />
-              )}
-              <circle cx="72" cy="86" r="44" fill={coatPrimary} />
-              <g clipPath={`url(#${id}-head)`}>
-                <Markings part="head" pattern={pattern} color={coatSecondary} />
-              </g>
-              <circle
-                cx="72"
-                cy="86"
-                r="44"
-                className="fill-white"
-                opacity={paleness}
-              />
-              {floppyEars && (
-                <Ears
-                  species={species}
-                  variant={ears}
-                  color={pattern === 1 ? coatSecondary : coatPrimary}
-                  innerColor={accent}
-                />
-              )}
-              <Face
-                species={species}
-                mood={mood}
-                blinking={idle}
-                muzzleColor={accent}
-                lightMuzzle={solid}
-              />
-              {bandageRegion && bandageOnHead && (
-                <Bandage region={bandageRegion} floppyEars={floppyEars} />
-              )}
-            </motion.g>
-          </motion.g>
-        </motion.g>
-
-        {onRegionTap && (
-          <TapRegions floppyEars={floppyEars} onRegionTap={onRegionTap} />
-        )}
-      </g>
-
-      {examined && (
-        // A slow scanning ring while the AI looks at the check.
-        <motion.circle
-          data-examined
-          cx="124"
-          cy="110"
-          r="104"
-          fill="none"
-          className="stroke-sky"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeDasharray="10 14"
-          style={{ originX: 0.5, originY: 0.5 }}
-          animate={idle ? { rotate: 360 } : { rotate: 0 }}
-          transition={
-            idle
-              ? { duration: 10, ease: "linear", repeat: Infinity }
-              : undefined
-          }
+      {!riveReady && (
+        <SvgPetAvatar
+          {...avatar}
+          ref={svg}
+          onRegionTap={onRegionTap}
+          className="absolute inset-0 size-full"
         />
       )}
-    </svg>
+      {showRive && (
+        <Suspense>
+          <RivePetAvatar
+            key={riveKey}
+            species={avatar.species}
+            values={toPetViewModel(avatar)}
+            still={still}
+            onReady={() => setStatus("ready")}
+            onError={() => setStatus("failed")}
+            onRegionTap={onRegionTap}
+            ref={rive}
+            // Invisible, and lets taps through to the SVG, until ready.
+            className={cn(
+              "absolute inset-0",
+              !riveReady && "pointer-events-none opacity-0",
+            )}
+          />
+        </Suspense>
+      )}
+    </div>
   );
 }
