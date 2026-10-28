@@ -38,6 +38,8 @@ pnpm dev
 
 Then open [http://localhost:3000](http://localhost:3000).
 
+Without the Supabase variables, the app runs on sample data only. To work against the database, fill them in and link the Supabase CLI once (see [docs/database.md](docs/database.md#working-with-migrations)).
+
 ## Scripts
 
 | Command             | What it does                                       |
@@ -52,6 +54,9 @@ Then open [http://localhost:3000](http://localhost:3000).
 | `pnpm test`         | Run the unit tests once (Vitest)                   |
 | `pnpm test:watch`   | Re-run the unit tests on every save                |
 | `pnpm test:e2e`     | Run the end-to-end tests on phone and desktop size |
+| `pnpm test:db`      | Test row-level security on the linked database     |
+| `pnpm db:push`      | Apply new migrations to the linked database        |
+| `pnpm db:types`     | Regenerate the database types                      |
 
 Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [docs/testing.md](docs/testing.md).
 
@@ -73,6 +78,7 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 ## Docs
 
 - [Architecture](docs/architecture.md): code layout, shared data shapes, mock data
+- [Database](docs/database.md): ERD, data dictionary, row-level security, storage, migrations
 - [AI pipelines](docs/pipelines.md): output schemas, safety finalize step, mock-mode fixtures
 - [Design system](docs/design-system.md): tokens, buttons and cards, motion, moods, the avatar contract
 - [Testing](docs/testing.md): unit and end-to-end tests
