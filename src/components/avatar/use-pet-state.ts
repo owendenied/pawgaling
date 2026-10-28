@@ -4,6 +4,7 @@ import {
   BODY_REGION_LABELS,
   bodyRegionFromNumber,
   bodyRegionNumber,
+  type BodyRegion,
 } from "@/lib/types/body-regions";
 import type { SymptomCheck } from "@/lib/types/check";
 import type { Pet } from "@/lib/types/pet";
@@ -14,10 +15,17 @@ import type {
 } from "@/lib/types/recovery";
 import type { Urgency } from "@/lib/types/urgency";
 
+import { EAR_OPTIONS, TAIL_OPTIONS } from "./trait-options";
 import {
   AVATAR_MOODS,
+  PET_AREAS,
+  PET_BUILDS,
+  PET_MOODS,
+  PET_PATTERNS,
   type PetAvatarState,
   type PetAvatarTraits,
+  type PetViewModel,
+  type Rgb,
 } from "./types";
 
 export interface PetStateInput {
@@ -123,6 +131,66 @@ export function usePetState(
       }),
     [pet, activePlan, latestCheckIn, recentCheck, examining],
   );
+}
+
+// A plain tan coat, so a color that can't be read still draws a pet.
+const FALLBACK_COAT: Rgb = { r: 0xc6, g: 0x86, b: 0x42 };
+
+function rgb(hex: string): Rgb {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!match) return FALLBACK_COAT;
+  const value = Number.parseInt(match[1], 16);
+  return { r: value >> 16, g: (value >> 8) & 0xff, b: value & 0xff };
+}
+
+// Negative, fractional and out-of-range numbers all miss the list.
+function option<T>(options: readonly T[], index: number): T {
+  return options[index] ?? options[0];
+}
+
+function percent(value: number, fallback: number): number {
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : fallback;
+}
+
+/**
+ * Maps the avatar's props to the Rive file's `Pet` view model. This is the
+ * only place that knows the view model's values. A value this version
+ * doesn't know (a newer trait variant, a mood or body area number out of
+ * range) falls back to the first option, so the art never breaks on it.
+ * Health and energy are clamped to 0–100, and read as healthy when they
+ * aren't numbers.
+ *
+ * @param props - The avatar's traits and state, as from `derivePetState`.
+ * @returns The values to write to the view model.
+ */
+export function toPetViewModel(
+  props: PetAvatarTraits & PetAvatarState,
+): PetViewModel {
+  return {
+    coatPrimary: rgb(props.coatPrimary),
+    coatSecondary: rgb(props.coatSecondary),
+    pattern: option(PET_PATTERNS, props.pattern),
+    build: option(PET_BUILDS, props.build),
+    ears: option(EAR_OPTIONS[props.species], props.ears).value,
+    tail: option(TAIL_OPTIONS[props.species], props.tail).value,
+    health: percent(props.health, HEALTHY.health),
+    energy: percent(props.energy, HEALTHY.energy),
+    mood: option(PET_MOODS, props.mood),
+    bandageArea: option(PET_AREAS, props.bandage),
+    examined: props.examined,
+  };
+}
+
+/**
+ * Converts the view model's `tappedArea` back to a body region.
+ *
+ * @param area - The enum value Rive reported.
+ * @returns The tapped region, or null for "none" or a value this version
+ *   doesn't know.
+ */
+export function regionFromTappedArea(area: string | null): BodyRegion | null {
+  if (area === null) return null;
+  return bodyRegionFromNumber((PET_AREAS as readonly string[]).indexOf(area));
 }
 
 const MOOD_WORDS: Record<number, string> = {
