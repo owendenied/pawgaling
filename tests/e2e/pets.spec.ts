@@ -17,7 +17,15 @@ const PNG = Buffer.from(
 test.use({ storageState: { cookies: [], origins: [] } });
 test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
 
-test("an owner's onboarding pet and photo are saved", async ({
+test("a new owner is sent to add their first pet", async ({ page, owner }) => {
+  await page.goto("/home");
+  await signIn(page, owner);
+  await expect(page).toHaveURL("/onboarding");
+  await page.goto("/records");
+  await expect(page).toHaveURL("/onboarding");
+});
+
+test("an owner's onboarding pet is saved and shown at home", async ({
   page,
   owner,
 }) => {
@@ -72,6 +80,17 @@ test("an owner's onboarding pet and photo are saved", async ({
     .from("pet-media")
     .download(pet.photo_path);
   expect(photo?.type).toBe("image/jpeg");
+
+  // Home and Records show the saved pet, with nothing recorded yet.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Kape" }),
+  ).toBeVisible();
+  await expect(page.getByText("Aspin", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Kape/ })).toBeVisible();
+  await expect(page.getByText("Nothing due soon.")).toBeVisible();
+  await page.getByRole("link", { name: "See all records" }).click();
+  await expect(page).toHaveURL(`/records?pet=${pet.id}`);
+  await expect(page.getByText("No records yet.")).toBeVisible();
 
   const { data: consents } = await admin
     .from("consents")
