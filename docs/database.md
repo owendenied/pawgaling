@@ -178,7 +178,7 @@ These live in the Supabase dashboard, not in migrations (checked October 2026):
 | Authentication > Sign In / Providers > Email       | On, minimum password length 8                                              |
 | Authentication > Sign In / Providers > Google      | On, with the client ID and secret from Google Cloud                        |
 
-Google sign-in and email confirmation links come back to `/auth/callback` (see [architecture.md](architecture.md#accounts)).
+Google sign-in and email confirmation links come back to `/auth/callback` (see [architecture.md](architecture.md#accounts-and-demo-mode)).
 
 ## Working with migrations
 

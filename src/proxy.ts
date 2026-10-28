@@ -1,15 +1,53 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  DEMO_COOKIE,
+  isAuthPath,
+  isProtectedPath,
+  resolveViewer,
+} from "@/lib/auth/access";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /**
- * Runs before every page and route handler: keeps the owner's Supabase
- * session fresh. (Next.js 16 calls this file proxy.ts; it was
- * middleware.ts before.)
+ * Runs before every page and route handler. It keeps the owner's Supabase
+ * session fresh, sends signed-out visitors to sign in before any app
+ * screen, and sends signed-in owners past the sign-in screens. (Next.js 16
+ * calls this file proxy.ts; it was middleware.ts before.)
+ *
+ * This is a quick first check. The (app) layout checks again on the
+ * server, and row-level security guards the data itself.
  */
 export async function proxy(request: NextRequest) {
-  const { response } = await updateSession(request);
+  const { response, claims } = await updateSession(request);
+  const viewer = resolveViewer({
+    configured: isSupabaseConfigured(),
+    claims,
+    demoCookie: request.cookies.get(DEMO_COOKIE)?.value === "1",
+  });
+  const { pathname, search } = request.nextUrl;
+
+  if (!viewer && isProtectedPath(pathname)) {
+    const signIn = new URL("/sign-in", request.url);
+    signIn.searchParams.set("next", `${pathname}${search}`);
+    return redirectKeepingSession(response, signIn);
+  }
+  if (viewer?.kind === "owner" && isAuthPath(pathname)) {
+    return redirectKeepingSession(response, new URL("/home", request.url));
+  }
   return response;
+}
+
+// A redirect must carry the refreshed session cookies and the no-cache
+// headers from updateSession, or the browser keeps the expired token.
+function redirectKeepingSession(from: NextResponse, to: URL): NextResponse {
+  const redirect = NextResponse.redirect(to);
+  for (const cookie of from.cookies.getAll()) redirect.cookies.set(cookie);
+  for (const header of ["cache-control", "expires", "pragma"]) {
+    const value = from.headers.get(header);
+    if (value) redirect.headers.set(header, value);
+  }
+  return redirect;
 }
 
 export const config = {

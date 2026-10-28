@@ -10,6 +10,7 @@ import Link from "next/link";
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import { AVATAR_MOODS } from "@/components/avatar/types";
 import { buttonVariants } from "@/components/ui/button";
+import { startDemo } from "@/lib/auth/actions";
 import { createMockData, MOCK_IDS } from "@/lib/mock";
 
 const STEPS = [
@@ -51,12 +52,22 @@ export default function LandingPage() {
     <div className="min-h-dvh bg-paper">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
         <span className="text-2xl font-extrabold text-ube">Pawgaling</span>
-        <Link
-          href="/home"
-          className={buttonVariants({ variant: "ghost", size: "sm" })}
-        >
-          Try the demo
-        </Link>
+        <div className="flex items-center gap-1">
+          <form action={startDemo}>
+            <button
+              type="submit"
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              Try the demo
+            </button>
+          </form>
+          <Link
+            href="/sign-in"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
+          >
+            Sign in
+          </Link>
+        </div>
       </header>
 
       <main>
@@ -75,18 +86,21 @@ export default function LandingPage() {
               veterinarian.
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/onboarding"
-                className={buttonVariants({ size: "lg" })}
-              >
+              <Link href="/sign-up" className={buttonVariants({ size: "lg" })}>
                 Get started
               </Link>
-              <Link
-                href="/home"
-                className={buttonVariants({ size: "lg", variant: "secondary" })}
-              >
-                Try with a sample pet
-              </Link>
+              {/* A form, not a link: prefetching a link would start the demo. */}
+              <form action={startDemo} className="flex flex-col">
+                <button
+                  type="submit"
+                  className={buttonVariants({
+                    size: "lg",
+                    variant: "secondary",
+                  })}
+                >
+                  Try with a sample pet
+                </button>
+              </form>
             </div>
           </div>
           {pet && (

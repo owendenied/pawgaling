@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { recordConsent } from "@/app/(onboarding)/onboarding/actions";
+
 import { ConsentStep } from "./consent-step";
 import { PhotoStep, type PetDraft } from "./photo-step";
 import { RevealStep } from "./reveal-step";
@@ -12,10 +14,23 @@ type Step = (typeof STEPS)[number];
 
 /**
  * Onboarding: consent, then the pet's name and photo, then the avatar
- * reveal. Runs on mock data until accounts and storage are connected.
+ * reveal. A signed-in owner's consent is saved before anything else, and
+ * owners who already agreed to this version skip that step. In the demo
+ * nothing is saved.
  */
-export function OnboardingFlow() {
-  const [step, setStep] = useState<Step>("consent");
+export function OnboardingFlow({
+  saving,
+  consented,
+}: {
+  /** True for a signed-in owner; false in the demo. */
+  saving: boolean;
+  /** True when the owner already agreed to the current consent version. */
+  consented: boolean;
+}) {
+  const [step, setStep] = useState<Step>(consented ? "photo" : "consent");
+  const steps: readonly Step[] = consented
+    ? STEPS.filter((s) => s !== "consent")
+    : STEPS;
   const [draft, setDraft] = useState<PetDraft>({
     name: "",
     species: null,
@@ -38,6 +53,12 @@ export function OnboardingFlow() {
     setDraft((current) => ({ ...current, photoUrl: url }));
   }
 
+  async function agree(): Promise<boolean> {
+    if (saving && !(await recordConsent())) return false;
+    setStep("photo");
+    return true;
+  }
+
   return (
     <>
       <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-border bg-cream px-4 py-3">
@@ -45,11 +66,11 @@ export function OnboardingFlow() {
           Pawgaling
         </Link>
         <p className="text-sm font-extrabold text-muted-foreground">
-          Step {STEPS.indexOf(step) + 1} of {STEPS.length}
+          Step {steps.indexOf(step) + 1} of {steps.length}
         </p>
       </header>
       <main className="flex flex-1 flex-col">
-        {step === "consent" && <ConsentStep onAgree={() => setStep("photo")} />}
+        {step === "consent" && <ConsentStep onAgree={agree} />}
         {step === "photo" && (
           <PhotoStep
             draft={draft}
@@ -57,7 +78,7 @@ export function OnboardingFlow() {
               setDraft((current) => ({ ...current, ...changes }))
             }
             onPhoto={setPhoto}
-            onBack={() => setStep("consent")}
+            onBack={consented ? undefined : () => setStep("consent")}
             onContinue={() => setStep("reveal")}
           />
         )}
