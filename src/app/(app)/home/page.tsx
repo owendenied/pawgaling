@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
@@ -15,40 +15,40 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getPetRecords, getPets, getRecovery } from "@/lib/data";
 import { formatDayAndTime } from "@/lib/format/dates";
-import { createMockData } from "@/lib/mock";
 import { checkInStatus } from "@/lib/types/recovery";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const now = new Date();
-  // Sample data until accounts and the database are connected.
-  const data = createMockData(now);
-  const pet = choosePet(data.pets, (await searchParams).pet);
-  if (!pet) notFound();
+  const pets = await getPets();
+  const pet = choosePet(pets, (await searchParams).pet);
+  // A new owner meets their own pet first.
+  if (!pet) redirect("/onboarding");
+  const [{ plans, checkIns }, { reminders }] = await Promise.all([
+    getRecovery(),
+    getPetRecords(pet.id),
+  ]);
 
   const activePlan =
-    data.plans.find(
-      (plan) => plan.petId === pet.id && plan.status === "active",
-    ) ?? null;
-  const planCheckIns = data.checkIns
+    plans.find((plan) => plan.petId === pet.id && plan.status === "active") ??
+    null;
+  const planCheckIns = checkIns
     .filter((checkIn) => checkIn.planId === activePlan?.id)
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const latestCheckIn =
     planCheckIns.findLast((c) => c.completedAt !== null) ?? null;
   const nextCheckIn = planCheckIns.find((c) => c.completedAt === null);
-  const comingUp = data.reminders
-    .filter(
-      (reminder) =>
-        reminder.petId === pet.id && new Date(reminder.dueAt) >= now,
-    )
+  const comingUp = reminders
+    .filter((reminder) => new Date(reminder.dueAt) >= now)
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
     .slice(0, 2);
 
   return (
     <Page mood="petWorld" title={pet.name} description={pet.breed}>
-      <PetSwitcher pets={data.pets} currentId={pet.id} path="/home" />
+      <PetSwitcher pets={pets} currentId={pet.id} path="/home" />
       <LivePetAvatar
         pet={pet}
         activePlan={activePlan}
@@ -126,6 +126,12 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
 
         <Link href="/check" className={buttonVariants({ size: "lg" })}>
           Check symptoms
+        </Link>
+        <Link
+          href="/onboarding"
+          className={buttonVariants({ variant: "secondary" })}
+        >
+          Add another pet
         </Link>
       </div>
     </Page>
