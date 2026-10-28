@@ -12,6 +12,7 @@
     "test:watch": "vitest --project unit",
     "test:browser": "vitest run --project browser",
     "test:e2e": "playwright test",
+    "test:db": "vitest run --project db",
     "format": "node scripts/format.mjs --write",
     "format:check": "node scripts/format.mjs --check",
     "db:push": "supabase db push",

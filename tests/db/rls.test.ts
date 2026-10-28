@@ -1,0 +1,308 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import type { Database } from "@/lib/supabase/database.types";
+
+/*
+ * Proves that row-level security keeps each owner's data private, against
+ * the linked Supabase project. Two throwaway owners are created with the
+ * secret key and deleted again at the end, along with everything they
+ * made. Run with `pnpm test:db`; CI has no secrets and never runs it.
+ */
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const secretKey = process.env.SUPABASE_SECRET_KEY;
+if (!url || !publishableKey || !secretKey) {
+  throw new Error(
+    "pnpm test:db needs NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY in .env.local",
+  );
+}
+
+type Client = SupabaseClient<Database>;
+interface Owner {
+  id: string;
+  client: Client;
+}
+
+const BUCKET = "pet-media";
+const TRAITS = {
+  coatPrimary: "#C68642",
+  coatSecondary: "#F3E3C7",
+  pattern: 1,
+  ears: 1,
+  tail: 1,
+  build: 1,
+};
+
+// Clients keep their session in memory only, so the owners never mix.
+function newClient(key: string): Client {
+  return createClient<Database>(url!, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+const admin = newClient(secretKey);
+const anon = newClient(publishableKey);
+const run = crypto.randomUUID().slice(0, 8);
+const password = `${crypto.randomUUID()}-Aa1`;
+const created: string[] = [];
+const uploaded: string[] = [];
+
+async function createOwner(label: string): Promise<Owner> {
+  const email = `rls-${label}-${run}@example.com`;
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+  if (error) throw error;
+  created.push(data.user.id);
+
+  const client = newClient(publishableKey!);
+  const signIn = await client.auth.signInWithPassword({ email, password });
+  if (signIn.error) throw signIn.error;
+  return { id: data.user.id, client };
+}
+
+async function addPet(owner: Owner, name: string): Promise<string> {
+  const { data, error } = await owner.client
+    .from("pets")
+    .insert({
+      name,
+      species: "dog",
+      breed: "Aspin",
+      is_mixed_breed: true,
+      birth_date: "2023-06-15",
+      traits: TRAITS,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id;
+}
+
+let a: Owner;
+let b: Owner;
+let petOfA: string;
+
+beforeAll(async () => {
+  a = await createOwner("a");
+  b = await createOwner("b");
+  petOfA = await addPet(a, "Bantay");
+});
+
+afterAll(async () => {
+  if (uploaded.length > 0) {
+    await admin.storage.from(BUCKET).remove(uploaded);
+  }
+  for (const id of created) {
+    const { error } = await admin.auth.admin.deleteUser(id);
+    if (error) {
+      console.error(`Delete test user ${id} by hand: ${error.message}`);
+    }
+  }
+});
+
+describe("pets", () => {
+  it("are visible to their owner only", async () => {
+    const own = await a.client.from("pets").select("id").eq("id", petOfA);
+    expect(own.data).toEqual([{ id: petOfA }]);
+
+    const other = await b.client.from("pets").select("id").eq("id", petOfA);
+    expect(other.error).toBeNull();
+    expect(other.data).toEqual([]);
+  });
+
+  it("can't be changed or deleted by another owner", async () => {
+    const update = await b.client
+      .from("pets")
+      .update({ name: "Taken" })
+      .eq("id", petOfA)
+      .select();
+    expect(update.data ?? []).toEqual([]);
+
+    await b.client.from("pets").delete().eq("id", petOfA);
+
+    const { data } = await admin
+      .from("pets")
+      .select("name")
+      .eq("id", petOfA)
+      .single();
+    expect(data?.name).toBe("Bantay");
+  });
+
+  it("can't be added for another owner", async () => {
+    const { error } = await b.client.from("pets").insert({
+      owner_id: a.id,
+      name: "Sneaky",
+      species: "cat",
+      breed: "Puspin",
+      is_mixed_breed: true,
+      birth_date: "2022-01-01",
+      traits: TRAITS,
+    });
+    expect(error?.code).toBe("42501");
+  });
+
+  it("can't point at a photo in another owner's folder", async () => {
+    const { error } = await b.client
+      .from("pets")
+      .update({ photo_path: `${a.id}/photos/x.jpg` })
+      .eq("owner_id", b.id);
+    // No rows for b yet, so add one and try again on it.
+    expect(error).toBeNull();
+    const petOfB = await addPet(b, "Choco");
+    const second = await b.client
+      .from("pets")
+      .update({ photo_path: `${a.id}/photos/x.jpg` })
+      .eq("id", petOfB);
+    expect(second.error?.code).toBe("23514");
+  });
+});
+
+describe("health records and reminders", () => {
+  it("can't be attached to another owner's pet", async () => {
+    const record = await b.client.from("health_records").insert({
+      pet_id: petOfA,
+      kind: "vaccine",
+      name: "Anti-rabies",
+      given_on: "2026-10-01",
+    });
+    // (owner b, pet of a) doesn't exist in pets.
+    expect(record.error?.code).toBe("23503");
+
+    const reminder = await b.client.from("reminders").insert({
+      pet_id: petOfA,
+      kind: "vaccine",
+      title: "Anti-rabies due",
+      due_at: "2027-10-01T09:00:00+08:00",
+    });
+    expect(reminder.error?.code).toBe("23503");
+  });
+
+  it("are visible to their owner only", async () => {
+    const { error } = await a.client.from("health_records").insert({
+      pet_id: petOfA,
+      kind: "deworming",
+      name: "Deworming",
+      given_on: "2026-10-01",
+    });
+    expect(error).toBeNull();
+
+    const own = await a.client.from("health_records").select("id");
+    expect(own.data).toHaveLength(1);
+    const other = await b.client.from("health_records").select("id");
+    expect(other.data).toEqual([]);
+  });
+
+  it("always remind by email", async () => {
+    const { error } = await a.client.from("reminders").insert({
+      pet_id: petOfA,
+      kind: "deworming",
+      title: "Deworming due",
+      due_at: "2027-01-01T09:00:00+08:00",
+      channels: ["push"],
+    });
+    expect(error?.code).toBe("23514");
+  });
+});
+
+describe("consents", () => {
+  it("are recorded with the server's time and can't be edited", async () => {
+    const insert = await a.client
+      .from("consents")
+      .insert({ version: "test" })
+      .select("version, accepted_at")
+      .single();
+    expect(insert.error).toBeNull();
+    expect(insert.data?.version).toBe("test");
+
+    const backdated = await a.client
+      .from("consents")
+      .insert({ version: "test", accepted_at: "2020-01-01T00:00:00Z" });
+    expect(backdated.error?.code).toBe("42501");
+
+    const edit = await a.client
+      .from("consents")
+      .update({ version: "other" })
+      .eq("owner_id", a.id);
+    expect(edit.error?.code).toBe("42501");
+
+    const remove = await a.client
+      .from("consents")
+      .delete()
+      .eq("owner_id", a.id);
+    expect(remove.error?.code).toBe("42501");
+  });
+
+  it("are visible to their owner only", async () => {
+    const other = await b.client
+      .from("consents")
+      .select("id")
+      .eq("owner_id", a.id);
+    expect(other.data).toEqual([]);
+  });
+});
+
+describe("visitors who aren't signed in", () => {
+  it("can't read any table", async () => {
+    for (const table of [
+      "pets",
+      "health_records",
+      "reminders",
+      "consents",
+    ] as const) {
+      const { data } = await anon.from(table).select("id");
+      expect(data ?? []).toEqual([]);
+    }
+  });
+});
+
+describe("pet media", () => {
+  const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], {
+    type: "image/jpeg",
+  });
+
+  it("stays in its owner's folder", async () => {
+    const path = `${a.id}/photos/${run}.jpg`;
+    const upload = await a.client.storage.from(BUCKET).upload(path, photo, {
+      contentType: "image/jpeg",
+    });
+    expect(upload.error).toBeNull();
+    uploaded.push(path);
+
+    const own = await a.client.storage.from(BUCKET).createSignedUrl(path, 60);
+    expect(own.error).toBeNull();
+
+    const read = await b.client.storage.from(BUCKET).download(path);
+    expect(read.error).not.toBeNull();
+    const sign = await b.client.storage.from(BUCKET).createSignedUrl(path, 60);
+    expect(sign.error).not.toBeNull();
+    const anonRead = await anon.storage.from(BUCKET).download(path);
+    expect(anonRead.error).not.toBeNull();
+  });
+
+  it("can't be uploaded into another owner's folder", async () => {
+    const path = `${a.id}/photos/${run}-from-b.jpg`;
+    const upload = await b.client.storage.from(BUCKET).upload(path, photo, {
+      contentType: "image/jpeg",
+    });
+    expect(upload.error).not.toBeNull();
+
+    const signed = await b.client.storage
+      .from(BUCKET)
+      .createSignedUploadUrl(path);
+    expect(signed.error).not.toBeNull();
+  });
+
+  it("only accepts the file types the app makes", async () => {
+    const path = `${a.id}/photos/${run}.png`;
+    const upload = await a.client.storage
+      .from(BUCKET)
+      .upload(path, new Blob([new Uint8Array([0x89, 0x50])]), {
+        contentType: "image/png",
+      });
+    expect(upload.error).not.toBeNull();
+  });
+});
