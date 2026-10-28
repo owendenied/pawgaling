@@ -20,6 +20,20 @@ updates:
       # Types must match the Node 24 runtime (engines in package.json).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+    # A dependency joins the first group it matches, so "next" comes first.
+    # It takes every update type: eslint-config-next must match the Next.js
+    # version, majors included. Majors of everything else get their own PRs.
+    groups:
+      next:
+        patterns:
+          - next
+          - eslint-config-next
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
@@ -31,3 +45,7 @@ updates:
       timezone: Asia/Manila
     commit-message:
       prefix: ci(deps)
+    groups:
+      actions:
+        patterns:
+          - "*"
