@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -27,11 +28,30 @@ function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
 /**
  * The consent screen, shown before anything is uploaded. It names the
  * Gemini free-tier data terms plainly, as the privacy rules require.
+ *
+ * `onAgree` may save the consent first: it can return a promise of
+ * whether that worked, and the screen waits for it.
  */
-export function ConsentStep({ onAgree }: { onAgree: () => void }) {
+export function ConsentStep({
+  onAgree,
+}: {
+  onAgree: () => void | Promise<boolean>;
+}) {
   const [understandsRole, setUnderstandsRole] = useState(false);
   const [agreesToProcessing, setAgreesToProcessing] = useState(false);
-  const ready = understandsRole && agreesToProcessing;
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const ready = understandsRole && agreesToProcessing && !saving;
+
+  async function agree() {
+    setSaving(true);
+    setFailed(false);
+    const saved = await Promise.resolve(onAgree()).catch(() => false);
+    if (saved === false) {
+      setFailed(true);
+      setSaving(false);
+    }
+  }
 
   return (
     <StepScreen mood="results" title="Before we start" focusOnMount={false}>
@@ -131,20 +151,28 @@ export function ConsentStep({ onAgree }: { onAgree: () => void }) {
         </label>
       </fieldset>
 
+      {failed && (
+        <p role="alert" className="mt-6 flex gap-2">
+          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+          We couldn&apos;t save that. Check your connection and try again.
+        </p>
+      )}
       <Button
         size="lg"
         className="mt-6 w-full"
         disabled={!ready}
-        onClick={onAgree}
+        onClick={() => void agree()}
         aria-describedby="consent-hint"
       >
-        Continue
+        {saving ? "Saving…" : "Continue"}
       </Button>
       <p
         id="consent-hint"
         className="mt-2 text-center text-sm text-muted-foreground"
       >
-        {ready ? "Next: add your pet." : "Check both boxes to continue."}
+        {understandsRole && agreesToProcessing
+          ? "Next: add your pet."
+          : "Check both boxes to continue."}
       </p>
     </StepScreen>
   );
