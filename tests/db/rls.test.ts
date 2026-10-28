@@ -259,6 +259,46 @@ describe("visitors who aren't signed in", () => {
   });
 });
 
+describe("AI usage and cache", () => {
+  it("are out of owners' reach, even their own rows", async () => {
+    // The server logs calls with the secret key. An owner who could write
+    // here could reset their own daily cap.
+    const logged = await admin
+      .from("ai_calls")
+      .insert({
+        owner_id: a.id,
+        task: "traits",
+        model: `rls-test-${run}`,
+        outcome: "ok",
+        duration_ms: 1,
+      })
+      .select("id")
+      .single();
+    expect(logged.error).toBeNull();
+
+    for (const table of ["ai_calls", "ai_cache"] as const) {
+      expect((await a.client.from(table).select("id")).error?.code).toBe(
+        "42501",
+      );
+      expect((await anon.from(table).select("id")).error?.code).toBe("42501");
+    }
+    const insert = await a.client.from("ai_calls").insert({
+      task: "traits",
+      model: "made-up",
+      outcome: "ok",
+      duration_ms: 1,
+    });
+    expect(insert.error?.code).toBe("42501");
+    const remove = await a.client
+      .from("ai_calls")
+      .delete()
+      .eq("owner_id", a.id);
+    expect(remove.error?.code).toBe("42501");
+
+    await admin.from("ai_calls").delete().eq("id", logged.data!.id);
+  });
+});
+
 describe("pet media", () => {
   const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], {
     type: "image/jpeg",

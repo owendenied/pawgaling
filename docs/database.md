@@ -2,7 +2,7 @@
 
 Pawgaling stores its data in Supabase: Postgres with row-level security (RLS), Auth and Storage. Every schema change is a migration in [`supabase/migrations/`](../supabase/migrations/). Never change the hosted schema by hand.
 
-Schema v1 (October 2026) holds consents, pets, health records and reminders. Symptom checks, recovery plans, check-ins and medications get their tables together with the features that write them.
+Schema v1 (October 2026) holds consents, pets, health records and reminders. The AI usage log and cache followed with the live AI pipelines. Symptom checks, recovery plans, check-ins and medications get their tables together with the features that write them.
 
 ## Entity relationship diagram
 
@@ -12,6 +12,8 @@ erDiagram
     AUTH_USERS ||--o{ PETS : owns
     PETS ||--o{ HEALTH_RECORDS : has
     PETS ||--o{ REMINDERS : has
+    AUTH_USERS |o--o{ AI_CALLS : "made"
+    AUTH_USERS ||--o{ AI_CACHE : "owns"
 
     AUTH_USERS {
         uuid id PK
@@ -63,6 +65,27 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    AI_CALLS {
+        bigint id PK
+        uuid owner_id FK
+        ai_task task
+        text model
+        ai_call_outcome outcome
+        integer duration_ms
+        text raw_output
+        timestamptz created_at
+    }
+    AI_CACHE {
+        bigint id PK
+        uuid owner_id FK
+        ai_task task
+        text input_hash
+        text prompt_version
+        text model
+        text raw_output
+        jsonb output
+        timestamptz created_at
+    }
 ```
 
 `auth.users` belongs to Supabase Auth. Pawgaling only references it; it never stores passwords or copies the email address.
@@ -74,6 +97,7 @@ erDiagram
 - **Child rows can't point at someone else's pet.** `health_records` and `reminders` reference `pets (owner_id, id)` together, so the pet must belong to the same owner as the row.
 - **Visitors who aren't signed in (`anon`) get no table access at all**, not even an empty result through a policy.
 - **Consents can't be edited or back-dated.** Owners may insert a row and choose only its `version`; `owner_id` and `accepted_at` always come from the database.
+- **The AI tables are the server's, not the owners'.** `ai_calls` and `ai_cache` have RLS on with no policies, and owners have no grants. Only the server reads and writes them, with the secret key ([`src/lib/supabase/admin.ts`](../src/lib/supabase/admin.ts)). An owner who could write to `ai_calls` could reset their own daily cap. The Security Advisor lists them as "RLS enabled, no policy" (info), which is intended.
 - `tests/db/rls.test.ts` proves all of this against the real project (see [testing.md](testing.md#database-tests)).
 
 ## Data dictionary
@@ -156,6 +180,41 @@ One line from a vaccine or deworming card, or a vet visit.
 | `sent_at`    | timestamptz          | optional                                 | Null until the reminder goes out          |
 | `created_at` | timestamptz          | default `now()`                          |                                           |
 | `updated_at` | timestamptz          | set by a trigger on every update         |                                           |
+
+### `ai_calls`
+
+One row per live Gemini call attempt, written by the server. It decides which model to try (each has its own daily quota) and caps each owner's calls per task per day. See [pipelines.md](pipelines.md#models-and-quota).
+
+| Column        | Type              | Rules                                     | Meaning                                                    |
+| ------------- | ----------------- | ----------------------------------------- | ---------------------------------------------------------- |
+| `id`          | bigint            | PK, identity                              |                                                            |
+| `owner_id`    | uuid              | FK `auth.users`, set to null when deleted | Who the call was for; null keeps the day's count anonymous |
+| `task`        | `ai_task`         |                                           | Which pipeline step                                        |
+| `model`       | text              | 1–100 characters                          | The exact model ID tried                                   |
+| `outcome`     | `ai_call_outcome` |                                           | What happened                                              |
+| `duration_ms` | integer           | ≥ 0                                       | How long the call took                                     |
+| `raw_output`  | text              | optional                                  | The model's text when it didn't fit the schema             |
+| `created_at`  | timestamptz       | default `now()`                           | Counts reset at midnight Pacific time                      |
+
+Indexed on `(model, created_at)` and `(owner_id, task, created_at)`.
+
+### `ai_cache`
+
+One answer per owner, task, input and prompt version, so the same photo or clip is never analyzed twice.
+
+| Column           | Type        | Rules                                     | Meaning                                                      |
+| ---------------- | ----------- | ----------------------------------------- | ------------------------------------------------------------ |
+| `id`             | bigint      | PK, identity                              |                                                              |
+| `owner_id`       | uuid        | FK `auth.users`, deleted with the account | Answers are never shared between owners                      |
+| `task`           | `ai_task`   |                                           |                                                              |
+| `input_hash`     | text        | 64 lowercase hex characters               | SHA-256 of the input the server read, e.g. the photo's bytes |
+| `prompt_version` | text        | 1–40 characters                           | A new prompt version means a fresh answer                    |
+| `model`          | text        | 1–100 characters                          | The model that answered                                      |
+| `raw_output`     | text        |                                           | The answer as the model wrote it                             |
+| `output`         | jsonb       |                                           | The answer after Zod validation                              |
+| `created_at`     | timestamptz | default `now()`                           |                                                              |
+
+Unique on `(owner_id, task, input_hash, prompt_version)`.
 
 ## Storage
 

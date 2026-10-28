@@ -14,6 +14,75 @@ export type Database = {
   };
   public: {
     Tables: {
+      ai_cache: {
+        Row: {
+          created_at: string;
+          id: number;
+          input_hash: string;
+          model: string;
+          output: Json;
+          owner_id: string;
+          prompt_version: string;
+          raw_output: string;
+          task: Database["public"]["Enums"]["ai_task"];
+        };
+        Insert: {
+          created_at?: string;
+          id?: never;
+          input_hash: string;
+          model: string;
+          output: Json;
+          owner_id: string;
+          prompt_version: string;
+          raw_output: string;
+          task: Database["public"]["Enums"]["ai_task"];
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          input_hash?: string;
+          model?: string;
+          output?: Json;
+          owner_id?: string;
+          prompt_version?: string;
+          raw_output?: string;
+          task?: Database["public"]["Enums"]["ai_task"];
+        };
+        Relationships: [];
+      };
+      ai_calls: {
+        Row: {
+          created_at: string;
+          duration_ms: number;
+          id: number;
+          model: string;
+          outcome: Database["public"]["Enums"]["ai_call_outcome"];
+          owner_id: string | null;
+          raw_output: string | null;
+          task: Database["public"]["Enums"]["ai_task"];
+        };
+        Insert: {
+          created_at?: string;
+          duration_ms: number;
+          id?: never;
+          model: string;
+          outcome: Database["public"]["Enums"]["ai_call_outcome"];
+          owner_id?: string | null;
+          raw_output?: string | null;
+          task: Database["public"]["Enums"]["ai_task"];
+        };
+        Update: {
+          created_at?: string;
+          duration_ms?: number;
+          id?: never;
+          model?: string;
+          outcome?: Database["public"]["Enums"]["ai_call_outcome"];
+          owner_id?: string | null;
+          raw_output?: string | null;
+          task?: Database["public"]["Enums"]["ai_task"];
+        };
+        Relationships: [];
+      };
       consents: {
         Row: {
           accepted_at: string;
@@ -188,6 +257,14 @@ export type Database = {
       [_ in never]: never;
     };
     Enums: {
+      ai_call_outcome: "ok" | "busy" | "timeout" | "invalid_output" | "error";
+      ai_task:
+        | "traits"
+        | "record_scan"
+        | "triage"
+        | "followup"
+        | "vet_summary"
+        | "recovery_recap";
       pet_sex: "male" | "female" | "unknown";
       record_kind: "vaccine" | "deworming" | "vet_visit";
       record_source: "manual" | "scan";
@@ -322,6 +399,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      ai_call_outcome: ["ok", "busy", "timeout", "invalid_output", "error"],
+      ai_task: [
+        "traits",
+        "record_scan",
+        "triage",
+        "followup",
+        "vet_summary",
+        "recovery_recap",
+      ],
       pet_sex: ["male", "female", "unknown"],
       record_kind: ["vaccine", "deworming", "vet_visit"],
       record_source: ["manual", "scan"],
