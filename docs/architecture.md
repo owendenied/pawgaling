@@ -18,6 +18,8 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 | `src/lib/design/`        | Motion presets, mood rules, the preferences store                           |
 | `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types  |
 | `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules   |
+| `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage         |
+| `src/lib/pets/`          | Breed choices and the pet details form rules                                |
 | `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in       |
 | `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens    |
 | `supabase/`              | CLI config and migrations (see [database.md](database.md))                  |
@@ -83,13 +85,34 @@ flowchart LR
 
 ## Onboarding
 
-`/onboarding` runs three steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)). New owners arrive here right after creating an account.
+`/onboarding` runs four steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)). New owners arrive here right after creating an account.
 
 1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission). For a signed-in owner, Continue saves a row in `consents` with the current `CONSENT_VERSION` ([`src/lib/consent.ts`](../src/lib/consent.ts)) and the database's timestamp; the step is skipped next time unless the version has changed.
-2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location.
-3. **Reveal**: mock mode answers from the traits fixture, then the owner can fix any trait before saving.
+2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location. For a signed-in owner, the photo starts uploading when they continue.
+3. **Details**: breed, birthday or a rough age, sex, and an optional weight ([`src/lib/pets/details.ts`](../src/lib/pets/details.ts)). Breed is Aspin (dogs) or Puspin (cats), another mix, or a named breed with suggestions. The first two are saved as mixed breeds, so no breed-specific risks are assumed. A rough age becomes an estimated birth date, which is all triage needs.
+4. **Reveal**: mock mode answers from the traits fixture, then the owner can fix any trait. "Looks like …!" saves the pet with the confirmed traits (`savePet`) and opens Home on it. If the photo upload failed, it's retried then.
 
-Pets aren't saved yet; that comes next. In the demo, consent isn't saved either.
+In the demo nothing is saved: not the consent, the photo or the pet.
+
+### Photo uploads
+
+Photos go from the browser straight to the private `pet-media` bucket, never through our server, whose functions reject bodies over 4.5 MB:
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Server Action
+  participant St as Supabase Storage
+  B->>S: createPhotoUpload()
+  S->>St: createSignedUploadUrl({owner}/photos/{uuid}.jpg)
+  St-->>S: path + token
+  S-->>B: path + token
+  B->>St: uploadToSignedUrl(path, token, JPEG)
+  B->>S: savePet({ ..., photoPath })
+  S->>S: check the path is in the owner's folder
+```
+
+The server picks the path, so a browser can't write outside its owner's folder, and the storage policies check the same thing. Code: [`upload-photo.ts`](../src/lib/media/upload-photo.ts) and [`upload-actions.ts`](../src/lib/media/upload-actions.ts).
 
 ## Symptom check
 
