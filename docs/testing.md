@@ -22,6 +22,7 @@ pnpm test:watch   # re-run on save
 - Test files sit next to the code they test, named `*.test.ts` or `*.test.tsx` (e.g. `src/lib/utils.test.ts`). Only files under `src/` are picked up.
 - Tests run in jsdom, so components can be rendered with React Testing Library (see `src/components/avatar/pet-avatar.test.tsx`).
 - Vitest can't render `async` Server Components. Cover those with end-to-end tests instead.
+- jsdom can't run Rive's WASM, so [`pet-avatar-renderer.test.tsx`](../src/components/avatar/pet-avatar-renderer.test.tsx) swaps in a stand-in renderer to test when the avatar uses Rive and when it falls back to SVG.
 - Data shapes have their own tests: the safety rules built into the result schemas, every AI fixture against its schema (plus a check for medication or vet-avoidance wording), and the mock data at several dates, including New Year's Eve and a leap day.
 - Config: [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
 
@@ -55,6 +56,7 @@ pnpm exec playwright test --ui    # step through tests in a window
 - Every test runs three times: on an Android phone (`mobile`, Pixel 7 in Chromium), an iPhone (`iphone`, iPhone 15 in WebKit) and a desktop screen (`desktop`). Every iPhone browser uses WebKit, so `iphone` stands in for Safari and Chrome on iOS. Run one with `pnpm test:e2e --project=iphone`.
 - Playwright starts `pnpm dev` by itself, or reuses a dev server that's already running on port 3000. In CI it runs against the production build (`pnpm build`, then `pnpm start`). If port 3000 is busy, pick another with `PORT`: `PORT=3210 pnpm test:e2e`, or `$env:PORT=3210; pnpm test:e2e` in PowerShell.
 - Check for console errors in new page tests, like `tests/e2e/navigation.spec.ts` does. "No console errors" is part of done.
+- [`avatar.spec.ts`](../tests/e2e/avatar.spec.ts) checks the avatar without the Rive file (SVG) and with it (Rive, with and without reduced motion). The Rive checks skip until `public/rive/pawgaling-pet.riv` exists, then fail if `RIVE_SPECIES` wasn't updated. The Rive runtime downloads its WASM from the unpkg CDN, so those checks need a network connection.
 - Config: [`playwright.config.ts`](../playwright.config.ts).
 
 ## Troubleshooting
