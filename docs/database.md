@@ -167,6 +167,19 @@ One line from a vaccine or deworming card, or a vet visit.
 - Browsers upload straight to storage with a **signed upload URL** that the server makes, because Vercel functions reject request bodies over 4.5 MB. Files are read only through **short-lived signed URLs**.
 - The cap leaves room above the app's own output: photos are re-encoded to a 1024 px JPEG, clips to 15 s of 720p (about 2.5 MB).
 
+## Auth settings
+
+These live in the Supabase dashboard, not in migrations (checked October 2026):
+
+| Setting                                            | Value                                                                      |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| Authentication > URL Configuration > Site URL      | The production URL                                                         |
+| Authentication > URL Configuration > Redirect URLs | `http://localhost:3000/auth/callback` and `<production URL>/auth/callback` |
+| Authentication > Sign In / Providers > Email       | On, minimum password length 8                                              |
+| Authentication > Sign In / Providers > Google      | On, with the client ID and secret from Google Cloud                        |
+
+Google sign-in and email confirmation links come back to `/auth/callback` (see [architecture.md](architecture.md#accounts)).
+
 ## Working with migrations
 
 One-time setup on each computer, after `pnpm install` (the Supabase CLI is a dev dependency):
