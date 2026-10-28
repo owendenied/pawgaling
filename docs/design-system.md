@@ -170,7 +170,7 @@ Every screen sits in one of three moods. Wrap each page in `<ScreenMood mood="â€
 
 Rive starts only for the species listed in `RIVE_SPECIES` ([`rive-file.ts`](../src/components/avatar/rive-file.ts)). Rive logs a console error for a missing file or artboard, so the app never asks for one the list doesn't name. Add `"dog"` when the file lands, and `"cat"` when its artboard does.
 
-The Rive runtime (`@rive-app/react-canvas`, about 2 MB of WASM from the unpkg CDN, checked October 2026) loads only in the browser, and only on pages that draw a Rive avatar.
+The Rive runtime (`@rive-app/react-canvas`) loads only in the browser, and only on pages that draw a Rive avatar. Its WASM (about 2 MB) is served by the app itself, never a CDN: [`scripts/copy-rive-wasm.mjs`](../scripts/copy-rive-wasm.mjs) copies `rive.wasm` and `rive_fallback.wasm` from the installed package into `public/rive/` before `pnpm dev` and `pnpm build`, so they always match the package version. The copies are gitignored.
 
 ### The contract
 

@@ -4,6 +4,7 @@ import {
   Alignment,
   Fit,
   Layout,
+  RuntimeLoader,
   useRive,
   type ViewModelInstance,
 } from "@rive-app/react-canvas";
@@ -16,6 +17,12 @@ import { cn } from "@/lib/utils";
 import { PET_RIVE } from "./rive-file";
 import type { PetAvatarHandle, PetViewModel } from "./types";
 import { regionFromTappedArea } from "./use-pet-state";
+
+// The runtime would fetch its WASM from a CDN; serve our own copies
+// instead, which scripts/copy-rive-wasm.mjs takes from the installed
+// package, so they always match this version.
+RuntimeLoader.setWasmUrl(PET_RIVE.wasm);
+RuntimeLoader.setWasmFallbackUrl(PET_RIVE.wasmFallback);
 
 const LAYOUT = new Layout({ fit: Fit.Contain, alignment: Alignment.Center });
 

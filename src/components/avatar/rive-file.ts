@@ -5,10 +5,15 @@ export const PET_RIVE = {
   src: "/rive/pawgaling-pet.riv",
   artboards: { dog: "Dog", cat: "Cat" },
   stateMachine: "PetStateMachine",
+  // The runtime itself, copied here by scripts/copy-rive-wasm.mjs.
+  wasm: "/rive/rive.wasm",
+  wasmFallback: "/rive/rive_fallback.wasm",
 } as const satisfies {
   src: string;
   artboards: Record<Species, string>;
   stateMachine: string;
+  wasm: string;
+  wasmFallback: string;
 };
 
 /**
