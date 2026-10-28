@@ -5,8 +5,15 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
-  // Vite 8 reads the @/* alias from tsconfig.json itself.
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    // Vite 8 reads the @/* alias from tsconfig.json itself.
+    tsconfigPaths: true,
+    alias: {
+      // Next.js resolves "server-only" itself; tests of server modules get
+      // its empty stand-in.
+      "server-only": "next/dist/compiled/server-only/empty.js",
+    },
+  },
   test: {
     projects: [
       {
