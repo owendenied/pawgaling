@@ -1,11 +1,27 @@
 "use server";
 
-import { requireOwnerId } from "@/lib/auth/viewer";
+import { z } from "zod";
+
+import { aiMode } from "@/lib/ai/models";
+import { mockTraits, readTraits } from "@/lib/ai/pipelines/traits";
+import { AiUnavailableError, type AiUnavailableReason } from "@/lib/ai/router";
+import type { TraitsOutput } from "@/lib/ai/schemas/traits";
+import { requireOwnerId, requireViewer } from "@/lib/auth/viewer";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { manilaDay } from "@/lib/format/dates";
-import { photoFolder } from "@/lib/media/storage";
+import { PET_MEDIA_BUCKET, photoFolder } from "@/lib/media/storage";
 import { createClient } from "@/lib/supabase/server";
-import { newPetSchema, type NewPet } from "@/lib/types/pet";
+import { storagePathSchema, type Species } from "@/lib/types/common";
+import {
+  newPetSchema,
+  petSchema,
+  type AvatarTraits,
+  type NewPet,
+} from "@/lib/types/pet";
+
+// Mock answers wait a moment, so the waiting screen shows as it will with
+// a real call.
+const MOCK_DELAY_MS = 1200;
 
 /**
  * Records that the signed-in owner agreed to the current consent screen.
@@ -66,4 +82,81 @@ export async function savePet(input: NewPet): Promise<SavePetResult> {
     };
   }
   return { petId: data.id };
+}
+
+const traitsRequestSchema = z.object({
+  photoPath: storagePathSchema.nullable(),
+  pet: petSchema.pick({
+    species: true,
+    breed: true,
+    isMixedBreed: true,
+    birthDate: true,
+  }),
+});
+
+export type TraitsRequest = z.infer<typeof traitsRequestSchema>;
+
+export type TraitsReading =
+  | { status: "found"; traits: AvatarTraits; confidence: number }
+  | { status: "no-pet" }
+  | { status: "other-species"; seen: Species }
+  | { status: AiUnavailableReason };
+
+/**
+ * Reads the avatar traits from the onboarding photo. The demo, mock mode
+ * and a missing photo answer from the recorded fixtures; otherwise the
+ * server reads the photo from storage and asks Gemini once (see
+ * docs/pipelines.md). The owner confirms or changes the traits before
+ * anything is saved.
+ *
+ * @param input - The uploaded photo's path, and the pet as described.
+ * @returns The traits, or why there are none.
+ */
+export async function readPetTraits(
+  input: TraitsRequest,
+): Promise<TraitsReading> {
+  const viewer = await requireViewer();
+  const parsed = traitsRequestSchema.safeParse(input);
+  if (!parsed.success) return { status: "error" };
+  const { photoPath, pet } = parsed.data;
+
+  let output: TraitsOutput;
+  if (viewer.kind === "demo" || aiMode() === "mock" || photoPath === null) {
+    await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
+    output = mockTraits(pet);
+  } else {
+    if (!photoPath.startsWith(photoFolder(viewer.userId))) {
+      return { status: "error" };
+    }
+    const supabase = await createClient();
+    const { data, error } = await supabase.storage
+      .from(PET_MEDIA_BUCKET)
+      .download(photoPath);
+    if (error) return { status: "error" };
+    try {
+      output = await readTraits({
+        ownerId: viewer.userId,
+        pet,
+        photo: new Uint8Array(await data.arrayBuffer()),
+      });
+    } catch (caught) {
+      if (caught instanceof AiUnavailableError)
+        return { status: caught.reason };
+      console.error(caught);
+      return { status: "error" };
+    }
+  }
+
+  if (!output.petFound || !output.traits || !output.species) {
+    return { status: "no-pet" };
+  }
+  // Ears and tails mean different shapes for dogs and cats.
+  if (output.species !== pet.species) {
+    return { status: "other-species", seen: output.species };
+  }
+  return {
+    status: "found",
+    traits: output.traits,
+    confidence: output.confidence,
+  };
 }

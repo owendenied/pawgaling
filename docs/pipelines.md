@@ -68,6 +68,26 @@ flowchart TD
 - **Cache:** answers are saved in `ai_cache`, keyed by the owner, task, a SHA-256 of the input the server read (e.g. the photo's bytes from storage) and the prompt version ([`src/lib/ai/cache.ts`](../src/lib/ai/cache.ts)). The same photo is never analyzed twice, and a new prompt version gets a fresh answer. The raw text is saved next to the validated output.
 - **Demo mode never calls live AI**, and neither does `AI_MODE=mock`.
 
+## Photo → avatar traits
+
+The first live pipeline. During onboarding, the reveal step calls `readPetTraits` ([`actions.ts`](<../src/app/(onboarding)/onboarding/actions.ts>)):
+
+1. The demo, `AI_MODE=mock` and a missing photo answer from `traits/aspin.json` or `puspin.json`, after a short pause.
+2. Otherwise the server checks the photo is in the owner's folder, reads it from storage (as the owner), and calls [`readTraits`](../src/lib/ai/pipelines/traits.ts): cache first, then one routed call to `AI_MODELS_LIGHT` with a 30 s timeout.
+3. The answer is validated against `traitsOutputSchema`. The owner sees "no pet found", "this looks like a cat" (ears and tails mean different shapes per species), or the avatar with every trait editable. Below 0.6 confidence, they're asked to check each part.
+4. Busy, timeout and errors offer **Try again**; the daily cap and "no pet" offer another photo. Every problem screen offers **Set the look yourself**, which starts from the sample pet's look, so onboarding never dead-ends on the AI.
+5. Nothing is saved until the owner confirms. The pet stores the confirmed traits; `ai_cache` keeps the model's raw answer.
+
+When today's traits quota is nearly used up, the photo step says so before the owner starts.
+
+**Prompt:** [`traits.v1.ts`](../src/lib/ai/prompts/traits.v1.ts). Like every prompt, it starts with the shared safety rules ([`safety.ts`](../src/lib/ai/prompts/safety.ts)): no diagnosis, no medicine or doses, never "no vet needed", plain language, Aspin and Puspin as mixed breeds. It also gives the pet's species, breed and age. It explains each trait number in words, because the Gemini provider drops `pattern`, `minimum` and `maximum` from the JSON schema it sends; Zod still checks them after the answer.
+
+| Prompt      | Date         | Eval (first model)                               |
+| ----------- | ------------ | ------------------------------------------------ |
+| `traits.v1` | Oct 29, 2026 | 5/5 pass, mean score 1.00, gemini-3.5-flash-lite |
+
+How the eval works: [testing.md](testing.md#ai-evaluations-promptfoo).
+
 ## Mock mode and fixtures
 
 `AI_MODE=mock` (the default in development and tests) answers from recorded outputs in [`src/lib/ai/fixtures/`](../src/lib/ai/fixtures/), one folder per pipeline, so UI work never spends the daily Gemini quota. They pass through the same validation and finalize step as live answers.
