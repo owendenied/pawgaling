@@ -15,6 +15,7 @@
     "format": "node scripts/format.mjs --write",
     "format:check": "node scripts/format.mjs --check",
     "db:push": "supabase db push",
+    "db:types": "node scripts/db-types.mjs",
     "prepare": "husky"
   },
   "dependencies": {
