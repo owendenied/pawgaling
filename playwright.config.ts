@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { DEMO_COOKIE } from "./src/lib/auth/access";
+
 // Set PORT to test while another server is using 3000; `next start` and
 // `next dev` read the same variable.
 const PORT = Number(process.env.PORT ?? 3000);
@@ -16,6 +18,23 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // Every test starts in demo mode (the sample pets), so screens work
+    // the same with or without Supabase. Auth tests clear it.
+    storageState: {
+      cookies: [
+        {
+          name: DEMO_COOKIE,
+          value: "1",
+          domain: "localhost",
+          path: "/",
+          expires: -1,
+          httpOnly: true,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
   },
   // Mobile first: every test runs on an Android phone, an iPhone (WebKit,
   // the engine behind every iPhone browser) and a desktop screen.
