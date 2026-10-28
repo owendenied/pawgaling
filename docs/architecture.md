@@ -19,7 +19,7 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 | `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types  |
 | `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules   |
 | `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in       |
-| `src/proxy.ts`           | Runs before every request: refreshes the Supabase session                   |
+| `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens    |
 | `supabase/`              | CLI config and migrations (see [database.md](database.md))                  |
 
 ## Supabase clients
@@ -54,21 +54,42 @@ The Zod schemas in `src/lib/types/` are the single source of truth: TypeScript t
 
 Dates are relative to `now`, so reminders stay "due in a week" whenever the app is opened. Results reuse the AI fixtures (see [pipelines.md](pipelines.md)).
 
-## Accounts
+## Accounts and demo mode
+
+Every screen asks one question first: who is using the app? `getViewer()` ([`src/lib/auth/viewer.ts`](../src/lib/auth/viewer.ts)) answers it once per request:
+
+| Viewer                      | When                                                    | Screens show                       |
+| --------------------------- | ------------------------------------------------------- | ---------------------------------- |
+| `owner`                     | Signed in (verified with `getClaims`)                   | The owner's own data               |
+| `demo`, reason `chosen`     | "Try with a sample pet" set the `pawgaling-demo` cookie | The sample pets; nothing is saved  |
+| `demo`, reason `no-backend` | The Supabase variables are missing (CI, before setup)   | The sample pets; no sign-in at all |
+| none                        | Signed out, no demo                                     | Sent to `/sign-in?next=…`          |
+
+A signed-in owner always wins over the demo cookie, and signing in clears it.
+
+```mermaid
+flowchart LR
+    landing["Landing page"] -->|Get started| signup["/sign-up"]
+    landing -->|Try with a sample pet| demo["Home with sample pets"]
+    signup -->|email and password| onboarding["/onboarding"]
+    signup -->|Google| callback["/auth/callback"] --> onboarding
+    signin["/sign-in"] -->|email and password, or Google| next["The page they asked for"]
+```
 
 - **Sign-in** happens in Server Actions ([`src/lib/auth/actions.ts`](../src/lib/auth/actions.ts)): email and password, or Google through Supabase. Google and email confirmation links come back to `/auth/callback`, which swaps the one-time code for a session (PKCE). If email confirmation is on, sign-up shows "Check your email" until the link is opened.
-- **`getViewer()`** ([`src/lib/auth/viewer.ts`](../src/lib/auth/viewer.ts)) says who is using the app, once per request: a signed-in `owner` (verified with `getClaims`), the `demo` (the sample pets), or nobody. Without the Supabase variables (CI, before setup) everyone is in the demo.
-- After signing in, `next` only ever points at a path on this site (`safeNext`), so it can't be used to bounce owners to another site.
+- **Guarding screens** happens three times: the proxy redirects signed-out visitors before any app screen renders (and sends signed-in owners past the sign-in screens); the `(app)` and `(onboarding)` layouts check again on the server; and row-level security guards the data itself. `next` only ever points at a path on this site (`safeNext`), so it can't be used to bounce owners to another site.
+- **The demo** starts from a form (a Server Action), not a link, so link prefetching can never switch it on. A banner says nothing is saved, and Settings can leave it.
+- **Signing out** is in Settings.
 
 ## Onboarding
 
-`/onboarding` runs three steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)):
+`/onboarding` runs three steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)). New owners arrive here right after creating an account.
 
-1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission).
+1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission). For a signed-in owner, Continue saves a row in `consents` with the current `CONSENT_VERSION` ([`src/lib/consent.ts`](../src/lib/consent.ts)) and the database's timestamp; the step is skipped next time unless the version has changed.
 2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location.
 3. **Reveal**: mock mode answers from the traits fixture, then the owner can fix any trait before saving.
 
-Pets aren't saved yet; that comes with accounts and storage.
+Pets aren't saved yet; that comes next. In the demo, consent isn't saved either.
 
 ## Symptom check
 
