@@ -101,7 +101,8 @@ export function PetAvatar({
       role="img"
       aria-label={label}
       data-renderer={riveReady ? "rive" : "svg"}
-      className={cn("relative aspect-[6/5]", className)}
+      // Its content is absolutely placed, so the box needs its own width.
+      className={cn("relative aspect-[6/5] w-full", className)}
     >
       {!riveReady && (
         <SvgPetAvatar
