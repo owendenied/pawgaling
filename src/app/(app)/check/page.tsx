@@ -1,42 +1,48 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { CheckFlow } from "@/components/check/check-flow";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { requireViewer } from "@/lib/auth/viewer";
+import { getPets, getRecovery } from "@/lib/data";
+import { getChecks } from "@/lib/data/checks";
+import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
-import { createMockData } from "@/lib/mock";
+import { questionsFor } from "@/lib/safety/red-flags";
 
 export const metadata: Metadata = { title: "Symptom check" };
 
 export default async function CheckPage({ searchParams }: PageProps<"/check">) {
   const now = new Date();
-  // Sample data until accounts and the database are connected.
-  const data = createMockData(now);
-  const pet = choosePet(data.pets, (await searchParams).pet);
-  if (!pet) notFound();
+  const viewer = await requireViewer();
+  const pets = await getPets();
+  const pet = choosePet(pets, (await searchParams).pet);
+  if (!pet) redirect("/onboarding");
+  const [{ plans, checkIns }, checks, rules] = await Promise.all([
+    getRecovery(),
+    getChecks(pet.id),
+    getRedFlagRules(),
+  ]);
 
   const activePlan =
-    data.plans.find(
-      (plan) => plan.petId === pet.id && plan.status === "active",
-    ) ?? null;
+    plans.find((plan) => plan.petId === pet.id && plan.status === "active") ??
+    null;
   const latestCheckIn =
-    data.checkIns
+    checkIns
       .filter(
         (checkIn) => checkIn.planId === activePlan?.id && checkIn.completedAt,
       )
       .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
       .at(-1) ?? null;
-  const earlier = data.checks
-    .filter((check) => check.petId === pet.id && check.result)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  // Mock mode ends the flow on the pet's latest recorded non-emergency check.
-  const mockResult = earlier.find(
-    (check) => check.result?.urgency !== "go_now",
-  );
-  if (!mockResult) notFound();
+  const earlier = checks.filter((check) => check.result);
+  // The demo ends the flow on the pet's latest recorded non-emergency check.
+  const demoResult =
+    viewer.kind === "demo"
+      ? earlier.find((check) => check.result?.urgency !== "go_now")
+      : undefined;
 
   return (
     <Page
@@ -44,40 +50,46 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
       title="Symptom check"
       description="Show what's wrong with a short video, a few words and a tap where it hurts."
     >
-      <PetSwitcher pets={data.pets} currentId={pet.id} path="/check" />
+      <PetSwitcher pets={pets} currentId={pet.id} path="/check" />
       <div className="mt-6">
         <CheckFlow
           petState={{ pet, activePlan, latestCheckIn }}
-          mockResultId={mockResult.id}
+          questions={questionsFor(rules, pet.species).map(
+            ({ code, question }) => ({ code, question }),
+          )}
+          saving={viewer.kind === "owner"}
+          demoResultId={demoResult?.id ?? null}
         />
       </div>
 
-      <section aria-labelledby="earlier-checks" className="mt-12">
-        <h2 id="earlier-checks" className="text-2xl font-extrabold">
-          Earlier checks
-        </h2>
-        <ul className="mt-3 flex flex-col gap-3">
-          {earlier.map((check) => (
-            <li key={check.id}>
-              <Link
-                href={`/check/${check.id}`}
-                className="flex flex-col items-start gap-2 rounded-2xl border-2 border-border bg-card p-4 outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
-              >
-                {check.result && (
-                  <UrgencyBadge urgency={check.result.urgency} />
-                )}
-                <span className="font-extrabold">
-                  {check.result?.ai?.summary ??
-                    check.result?.redFlagMatches[0]?.message}
-                </span>
-                <span className="text-muted-foreground">
-                  {formatDayAndTime(check.createdAt, now)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {earlier.length > 0 && (
+        <section aria-labelledby="earlier-checks" className="mt-12">
+          <h2 id="earlier-checks" className="text-2xl font-extrabold">
+            Earlier checks
+          </h2>
+          <ul className="mt-3 flex flex-col gap-3">
+            {earlier.map((check) => (
+              <li key={check.id}>
+                <Link
+                  href={`/check/${check.id}`}
+                  className="flex flex-col items-start gap-2 rounded-2xl border-2 border-border bg-card p-4 outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+                >
+                  {check.result && (
+                    <UrgencyBadge urgency={check.result.urgency} />
+                  )}
+                  <span className="font-extrabold">
+                    {check.result?.ai?.summary ??
+                      check.result?.redFlagMatches[0]?.message}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {formatDayAndTime(check.createdAt, now)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </Page>
   );
 }

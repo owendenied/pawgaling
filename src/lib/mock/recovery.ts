@@ -1,5 +1,6 @@
 import { fixtures } from "@/lib/ai/fixtures";
 import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
+import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 import type {
   CheckIn,
   DoseLog,
@@ -57,6 +58,7 @@ export function createMockRecovery(now: Date): {
           ai: followUpOutputSchema.parse(fixtures.followUp.better),
           model: "mock",
           promptVersion: "mock",
+          disclaimer: DISCLAIMERS,
         },
       },
       {

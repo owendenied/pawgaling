@@ -7,6 +7,7 @@ import { choosePet } from "@/components/shell/pet-switcher";
 import { fixtures } from "@/lib/ai/fixtures";
 import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
 import { createMockData } from "@/lib/mock";
+import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 import type { CheckInResult } from "@/lib/types/recovery";
 
 export const metadata: Metadata = { title: "Check-in" };
@@ -20,6 +21,7 @@ function mockResult(fixture: unknown): CheckInResult {
     ai,
     model: "mock",
     promptVersion: "mock",
+    disclaimer: DISCLAIMERS,
   };
 }
 
