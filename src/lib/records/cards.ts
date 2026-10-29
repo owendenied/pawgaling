@@ -1,7 +1,19 @@
 import "server-only";
 
-import { PET_MEDIA_BUCKET, photoFolder } from "@/lib/media/storage";
+import { PET_MEDIA_BUCKET } from "@/lib/media/storage";
 import { createClient } from "@/lib/supabase/server";
+
+/**
+ * The folder for an owner's vaccine card photos, apart from pet photos so
+ * cards can be found and deleted with their records. Storage policies
+ * only let owners reach paths that start with their own id.
+ *
+ * @param ownerId - The owner's user id.
+ * @returns The folder, ending in a slash.
+ */
+export function cardFolder(ownerId: string): string {
+  return `${ownerId}/cards/`;
+}
 
 /**
  * Deletes a scanned card photo once no record points at it any more, so
@@ -16,7 +28,7 @@ export async function removeCardIfUnused(
   ownerId: string,
   path: string,
 ): Promise<boolean> {
-  if (!path.startsWith(photoFolder(ownerId, "cards"))) return false;
+  if (!path.startsWith(cardFolder(ownerId))) return false;
   const supabase = await createClient();
   const { count, error } = await supabase
     .from("health_records")

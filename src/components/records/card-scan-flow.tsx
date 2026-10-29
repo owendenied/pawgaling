@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import {
-  discardCard,
   readCard,
   saveScannedRecords,
   type CardReading,
@@ -17,8 +16,9 @@ import {
   preparePhoto,
   type PhotoProblem,
 } from "@/lib/media/prepare-photo";
-import { uploadPhoto } from "@/lib/media/upload-photo";
 import { useObjectUrl } from "@/lib/media/use-object-url";
+import { discardCard } from "@/lib/records/card-actions";
+import { uploadCard } from "@/lib/records/upload-card";
 import type { Species } from "@/lib/types/common";
 import type { RecordFields } from "@/lib/types/records";
 import { cn } from "@/lib/utils";
@@ -149,7 +149,7 @@ export function CardScanFlow({
     if (saving) {
       if (uploaded.current?.photo !== photo) {
         try {
-          uploaded.current = { photo, path: await uploadPhoto(photo, "cards") };
+          uploaded.current = { photo, path: await uploadCard(photo) };
         } catch {
           setStep({ name: "problem", problem: "upload" });
           return;

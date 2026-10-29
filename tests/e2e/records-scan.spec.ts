@@ -61,6 +61,17 @@ test.describe("an owner's card scan", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
 
+  // The app deletes card photos itself; this only tidies up after a
+  // failed run, since an owner with files left can't be deleted.
+  ownerTest.afterEach(async ({ owner }) => {
+    const storage = adminClient().storage.from("pet-media");
+    const folder = `${owner.id}/cards`;
+    const { data: files } = await storage.list(folder);
+    if (files?.length) {
+      await storage.remove(files.map((file) => `${folder}/${file.name}`));
+    }
+  });
+
   ownerTest(
     "saves the checked lines with the card, which goes with its last record",
     async ({ page, owner }) => {

@@ -14,8 +14,8 @@ import { AiUnavailableError, type AiUnavailableReason } from "@/lib/ai/router";
 import type { RecordScanOutput } from "@/lib/ai/schemas/record-scan";
 import { getViewer } from "@/lib/auth/viewer";
 import { manilaDay } from "@/lib/format/dates";
-import { PET_MEDIA_BUCKET, photoFolder } from "@/lib/media/storage";
-import { removeCardIfUnused } from "@/lib/records/cards";
+import { PET_MEDIA_BUCKET } from "@/lib/media/storage";
+import { cardFolder } from "@/lib/records/cards";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema, storagePathSchema } from "@/lib/types/common";
 import { recordFieldsSchema, type RecordFields } from "@/lib/types/records";
@@ -59,7 +59,7 @@ export async function readCard(input: {
     await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
     output = mockRecordScan();
   } else {
-    if (!photoPath.startsWith(photoFolder(viewer.userId, "cards"))) {
+    if (!photoPath.startsWith(cardFolder(viewer.userId))) {
       return { status: "error" };
     }
     const supabase = await createClient();
@@ -126,7 +126,7 @@ export async function saveScannedRecords(input: {
     !parsed.success ||
     parsed.data.records.some((record) => record.givenOn > today) ||
     (parsed.data.photoPath !== null &&
-      !parsed.data.photoPath.startsWith(photoFolder(viewer.userId, "cards")))
+      !parsed.data.photoPath.startsWith(cardFolder(viewer.userId)))
   ) {
     return { error: "Some lines don't look right. Check them and try again." };
   }
@@ -150,16 +150,4 @@ export async function saveScannedRecords(input: {
     };
   }
   redirect(`/records?pet=${petId}`);
-}
-
-/**
- * Deletes a card photo the owner uploaded but won't save records from,
- * e.g. when they choose another photo. Photos that records point at stay.
- *
- * @param photoPath - The card photo's path.
- */
-export async function discardCard(photoPath: string): Promise<void> {
-  const viewer = await getViewer();
-  if (viewer?.kind !== "owner") return;
-  await removeCardIfUnused(viewer.userId, photoPath);
 }

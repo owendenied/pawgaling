@@ -32,8 +32,8 @@ export interface TestOwner {
 }
 
 /**
- * Tests with a fresh owner account, deleted afterwards with their pet and
- * card photos (their rows go with the account).
+ * Tests with a fresh owner account, deleted afterwards with their photos
+ * (their rows go with the account).
  */
 export const ownerTest = base.extend<{ owner: TestOwner }>({
   // Playwright reads fixture dependencies from the first argument.
@@ -51,15 +51,12 @@ export const ownerTest = base.extend<{ owner: TestOwner }>({
 
     await provide({ id, email, password });
 
-    for (const folder of [`${id}/photos`, `${id}/cards`]) {
-      const { data: files } = await admin.storage
+    const folder = `${id}/photos`;
+    const { data: files } = await admin.storage.from("pet-media").list(folder);
+    if (files?.length) {
+      await admin.storage
         .from("pet-media")
-        .list(folder);
-      if (files?.length) {
-        await admin.storage
-          .from("pet-media")
-          .remove(files.map((file) => `${folder}/${file.name}`));
-      }
+        .remove(files.map((file) => `${folder}/${file.name}`));
     }
     await admin.auth.admin.deleteUser(id);
   },

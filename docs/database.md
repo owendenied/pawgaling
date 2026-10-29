@@ -152,19 +152,19 @@ Owners can read and insert; no one but the database edits or deletes a consent.
 
 One line from a vaccine or deworming card, or a vet visit.
 
-| Column              | Type            | Rules                                    | Meaning                                                                                                                |
-| ------------------- | --------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `id`                | uuid            | PK                                       |                                                                                                                        |
-| `owner_id`          | uuid            | FK `auth.users`, default `auth.uid()`    |                                                                                                                        |
-| `pet_id`            | uuid            | FK `pets (owner_id, id)` with `owner_id` |                                                                                                                        |
-| `kind`              | `record_kind`   |                                          |                                                                                                                        |
-| `name`              | text            | 1–80 characters                          | e.g. "Anti-rabies"                                                                                                     |
-| `given_on`          | date            |                                          |                                                                                                                        |
-| `next_due_on`       | date            | on or after `given_on`; optional         |                                                                                                                        |
-| `source`            | `record_source` | default `manual`                         | `scan` when read from a card and confirmed                                                                             |
-| `source_image_path` | text            | must start with the owner's id; optional | The scanned card in the `pet-media` bucket; one card can serve several records, and it's deleted with the last of them |
-| `created_at`        | timestamptz     | default `now()`                          |                                                                                                                        |
-| `updated_at`        | timestamptz     | set by a trigger on every update         |                                                                                                                        |
+| Column              | Type            | Rules                                    | Meaning                                                                                                                                        |
+| ------------------- | --------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | uuid            | PK                                       |                                                                                                                                                |
+| `owner_id`          | uuid            | FK `auth.users`, default `auth.uid()`    |                                                                                                                                                |
+| `pet_id`            | uuid            | FK `pets (owner_id, id)` with `owner_id` |                                                                                                                                                |
+| `kind`              | `record_kind`   |                                          |                                                                                                                                                |
+| `name`              | text            | 1–80 characters                          | e.g. "Anti-rabies"                                                                                                                             |
+| `given_on`          | date            |                                          |                                                                                                                                                |
+| `next_due_on`       | date            | on or after `given_on`; optional         |                                                                                                                                                |
+| `source`            | `record_source` | default `manual`                         | `scan` when read from a card and confirmed                                                                                                     |
+| `source_image_path` | text            | must start with the owner's id; optional | The scanned card, in `{owner_id}/cards/` in the `pet-media` bucket; one card can serve several records, and it's deleted with the last of them |
+| `created_at`        | timestamptz     | default `now()`                          |                                                                                                                                                |
+| `updated_at`        | timestamptz     | set by a trigger on every update         |                                                                                                                                                |
 
 ### `reminders`
 
@@ -222,7 +222,7 @@ Unique on `(owner_id, task, input_hash, prompt_version)`.
 | ----------- | ------ | -------- | ----------------------------------------------------------------- |
 | `pet-media` | No     | 10 MiB   | `image/jpeg`, `video/mp4`, `audio/webm`, `audio/mp4`, `audio/ogg` |
 
-- Files live under the owner's folder: `{owner_id}/{kind}/{file}`, e.g. `…/photos/3f1c….jpg` for pet photos and `…/cards/…jpg` for scanned vaccine cards. Storage policies let owners read, upload and delete only inside their own folder. There's no update policy: every upload gets a new name.
+- Files live under the owner's folder: `{owner_id}/{kind}/{file}`, e.g. `…/photos/3f1c….jpg`. Storage policies let owners read, upload and delete only inside their own folder. There's no update policy: every upload gets a new name.
 - Browsers upload straight to storage with a **signed upload URL** that the server makes, because Vercel functions reject request bodies over 4.5 MB. Files are read only through **short-lived signed URLs**.
 - The cap leaves room above the app's own output: photos are re-encoded to a 1024 px JPEG, clips to 15 s of 720p (about 2.5 MB).
 
