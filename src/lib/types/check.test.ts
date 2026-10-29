@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TriageOutput } from "@/lib/ai/schemas/triage";
+import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 
 import { checkResultSchema, newCheckSchema } from "./check";
 
@@ -28,6 +29,7 @@ describe("checkResultSchema", () => {
       ai: triage,
       model: "gemini-flash",
       promptVersion: "triage.v1",
+      disclaimer: DISCLAIMERS,
     };
     expect(checkResultSchema.safeParse(result).success).toBe(true);
   });
@@ -39,6 +41,7 @@ describe("checkResultSchema", () => {
       ai: triage,
       model: "gemini-flash",
       promptVersion: "triage.v1",
+      disclaimer: DISCLAIMERS,
     };
     expect(checkResultSchema.safeParse(result).success).toBe(false);
   });
@@ -50,6 +53,7 @@ describe("checkResultSchema", () => {
       ai: null,
       model: null,
       promptVersion: null,
+      disclaimer: DISCLAIMERS,
     };
     expect(checkResultSchema.safeParse(skipped).success).toBe(true);
     expect(

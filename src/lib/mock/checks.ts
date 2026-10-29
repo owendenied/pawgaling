@@ -1,5 +1,6 @@
 import { fixtures } from "@/lib/ai/fixtures";
 import { triageOutputSchema } from "@/lib/ai/schemas/triage";
+import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 import type { SymptomCheck } from "@/lib/types/check";
 
 import { manilaDateTime } from "./dates";
@@ -42,6 +43,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
         ai: triageOutputSchema.parse(fixtures.triage.seeVetSoonLimp),
         model: "mock",
         promptVersion: "mock",
+        disclaimer: DISCLAIMERS,
       },
     },
     {
@@ -68,6 +70,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
         ai: triageOutputSchema.parse(fixtures.triage.monitorSneeze),
         model: "mock",
         promptVersion: "mock",
+        disclaimer: DISCLAIMERS,
       },
     },
     {
@@ -93,6 +96,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
         ai: null,
         model: null,
         promptVersion: null,
+        disclaimer: DISCLAIMERS,
       },
     },
   ];
