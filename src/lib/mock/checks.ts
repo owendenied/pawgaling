@@ -1,5 +1,6 @@
 import { fixtures } from "@/lib/ai/fixtures";
 import { triageOutputSchema } from "@/lib/ai/schemas/triage";
+import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 import type { SymptomCheck } from "@/lib/types/check";
 
 import { manilaDateTime } from "./dates";
@@ -21,6 +22,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
       description: "",
       bodyRegion: "back_left_leg",
       personBitten: false,
+      answers: {},
       media: [
         {
           id: MOCK_IDS.media.limpVideo,
@@ -41,6 +43,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
         ai: triageOutputSchema.parse(fixtures.triage.seeVetSoonLimp),
         model: "mock",
         promptVersion: "mock",
+        disclaimer: DISCLAIMERS,
       },
     },
     {
@@ -52,6 +55,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
         "Bumahing siya ng ilang beses kaninang umaga, pero kumakain naman siya.",
       bodyRegion: "head",
       personBitten: false,
+      answers: {},
       media: [
         {
           id: MOCK_IDS.media.sneezeVideo,
@@ -66,6 +70,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
         ai: triageOutputSchema.parse(fixtures.triage.monitorSneeze),
         model: "mock",
         promptVersion: "mock",
+        disclaimer: DISCLAIMERS,
       },
     },
     {
@@ -76,6 +81,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
       description: "Nakakain siya ng chocolate kanina, mga kalahating bar.",
       bodyRegion: null,
       personBitten: false,
+      answers: {},
       media: [],
       // The rule matched before the AI was called, so there's no AI output.
       result: {
@@ -90,6 +96,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
         ai: null,
         model: null,
         promptVersion: null,
+        disclaimer: DISCLAIMERS,
       },
     },
   ];

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { DISCLAIMER_EN, DISCLAIMER_FIL } from "@/lib/safety/disclaimers";
+
 import { idSchema } from "./common";
 import { urgencySchema, type Urgency } from "./urgency";
 
@@ -13,7 +15,7 @@ export type RedFlagMatch = z.infer<typeof redFlagMatchSchema>;
 
 /**
  * Fields every AI result has after the safety finalize step (red-flag
- * checks, medication filter, then saved). This is what the UI reads; the
+ * checks, medication filter, disclaimer attached, then saved). This is what the UI reads; the
  * raw AI response is stored separately. Each result schema adds an `ai`
  * field with its pipeline's output, null when no AI call was made.
  */
@@ -24,6 +26,11 @@ export const finalizedResultFields = {
   /** The model that answered (null when no AI call was made). */
   model: z.string().min(1).nullable(),
   promptVersion: z.string().min(1).nullable(),
+  /** Attached by the finalize step, word for word; shown on every result. */
+  disclaimer: z.object({
+    en: z.literal(DISCLAIMER_EN),
+    fil: z.literal(DISCLAIMER_FIL),
+  }),
 };
 
 interface FinalizedResult {
