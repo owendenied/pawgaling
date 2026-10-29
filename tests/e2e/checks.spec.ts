@@ -17,12 +17,11 @@ const PNG = Buffer.from(
 test.use({ storageState: { cookies: [], origins: [] } });
 test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
 
-test("an owner's check is saved with its photo", async ({ page, owner }) => {
-  const admin = adminClient();
-  const { data: pet } = await admin
+async function addPet(ownerId: string) {
+  const { data } = await adminClient()
     .from("pets")
     .insert({
-      owner_id: owner.id,
+      owner_id: ownerId,
       name: "Kape",
       species: "dog",
       breed: "Aspin",
@@ -39,10 +38,46 @@ test("an owner's check is saved with its photo", async ({ page, owner }) => {
     })
     .select("id")
     .single();
+  return data!.id;
+}
 
+test("an urgent sign is saved as go_now without the AI", async ({
+  page,
+  owner,
+}) => {
+  await addPet(owner.id);
+  await page.goto("/check");
+  await signIn(page, owner);
+  await page.getByLabel(/Collapsed, fainted/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page).toHaveURL(/\/check\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Kape needs a vet now" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Collapse or can't stand/)).toBeVisible();
+
+  const { data: check } = await adminClient()
+    .from("symptom_checks")
+    .select("status, urgency, answers, result")
+    .eq("id", page.url().split("/").at(-1)!)
+    .single();
+  expect(check).toMatchObject({
+    status: "done",
+    urgency: "go_now",
+    answers: { collapse: true, breathing: false },
+    result: { ai: null, model: null },
+  });
+});
+
+test("an owner's check is saved with its photo", async ({ page, owner }) => {
+  const admin = adminClient();
+  const petId = await addPet(owner.id);
   await page.goto("/check");
   await signIn(page, owner);
   await expect(page).toHaveURL("/check");
+  await page.getByLabel("None of these").check();
+  await page.getByRole("button", { name: "Continue" }).click();
 
   await page.locator("#still").setInputFiles({
     name: "kape.png",
@@ -68,7 +103,7 @@ test("an owner's check is saved with its photo", async ({ page, owner }) => {
     .single();
   expect(check).toMatchObject({
     owner_id: owner.id,
-    pet_id: pet!.id,
+    pet_id: petId,
     description: "Paika-ika siya since kahapon.",
     body_region: "back_left_leg",
     person_bitten: false,

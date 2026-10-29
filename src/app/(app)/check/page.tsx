@@ -9,7 +9,9 @@ import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets, getRecovery } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
+import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
+import { questionsFor } from "@/lib/safety/red-flags";
 
 export const metadata: Metadata = { title: "Symptom check" };
 
@@ -19,9 +21,10 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
   const pets = await getPets();
   const pet = choosePet(pets, (await searchParams).pet);
   if (!pet) redirect("/onboarding");
-  const [{ plans, checkIns }, checks] = await Promise.all([
+  const [{ plans, checkIns }, checks, rules] = await Promise.all([
     getRecovery(),
     getChecks(pet.id),
+    getRedFlagRules(),
   ]);
 
   const activePlan =
@@ -51,6 +54,9 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
       <div className="mt-6">
         <CheckFlow
           petState={{ pet, activePlan, latestCheckIn }}
+          questions={questionsFor(rules, pet.species).map(
+            ({ code, question }) => ({ code, question }),
+          )}
           saving={viewer.kind === "owner"}
           demoResultId={demoResult?.id ?? null}
         />
