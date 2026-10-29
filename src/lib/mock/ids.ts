@@ -16,6 +16,8 @@ export const MOCK_IDS = {
     checkInVideo: "acfc511f-c3a4-4355-a19b-ecca8bd23e78",
   },
   redFlagRules: {
+    breathing: "5b0f2c1e-7d4a-4f3e-9c61-2a8e0d9b4c17",
+    collapse: "c3e9a7d2-1f5b-4e8a-b0c4-6d2f9a1e7b38",
     poisoning: "92238fc2-32c2-490c-a0ef-9510f4faf89f",
   },
   plans: {

@@ -80,7 +80,8 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 
 - [Architecture](docs/architecture.md): code layout, shared data shapes, mock data
 - [Database](docs/database.md): ERD, data dictionary, row-level security, storage, migrations
-- [AI pipelines](docs/pipelines.md): output schemas, safety finalize step, mock-mode fixtures
+- [AI pipelines](docs/pipelines.md): output schemas, models and quota, prompts, mock-mode fixtures
+- [Safety](docs/safety.md): the safety rules, red-flag rules and their vet review, the finalize step
 - [Design system](docs/design-system.md): tokens, buttons and cards, motion, moods, the avatar contract
 - [Testing](docs/testing.md): unit and end-to-end tests
 
