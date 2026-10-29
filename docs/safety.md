@@ -41,6 +41,14 @@ Rules are vet-reviewed data. To add or change one:
 
 Never edit rules in the dashboard: every change goes through a migration, so it's reviewed and recorded.
 
+## Breed risks
+
+Some breeds are prone to particular problems: flat-faced dogs and cats breathe less easily, long-backed dogs are prone to disc problems, large dogs to joint problems. The `breed_risks` table (see [database.md](database.md#breed_risks)) lists these, and the triage prompt gets the ones for the pet's breed, so it knows which signs matter more. The prompt may never name a condition from them, or lower the urgency because of them.
+
+- Matching ignores case, spaces and punctuation, and knows other spellings ("shitzu", "GSD").
+- **Mixed breeds, Aspin and Puspin included, get none:** a mix's risks can't be read from a breed name.
+- They are vet-reviewed data, changed the same way as a red-flag rule (above): a migration with `vet_reviewed = false`, a vet's review, then a migration recording it.
+
 ## The finalize step
 
 [`finalizeCheck`](../src/lib/safety/finalize.ts) is the only code that saves a symptom check's result. Owners can't update checks at all (see [database.md](database.md#symptom_checks)), so it saves with the secret key, and only a check that is still being analyzed.
@@ -67,6 +75,7 @@ It errs on the safe side: a sentence that only mentions a medicine goes too. A f
 
 ## Vet review log
 
-| Date | Rules                              | Reviewed by      | Notes                                                                                                     |
-| ---- | ---------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------- |
-| –    | The 9 starter rules (Oct 29, 2026) | Not yet reviewed | Written by the team from common emergency signs; `vet_reviewed = false` until a licensed vet reviews them |
+| Date | Rules                                                | Reviewed by      | Notes                                                                                                      |
+| ---- | ---------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| –    | The 9 starter rules (Oct 29, 2026)                   | Not yet reviewed | Written by the team from common emergency signs; `vet_reviewed = false` until a licensed vet reviews them  |
+| –    | The 17 starter breed risks, 13 breeds (Oct 29, 2026) | Not yet reviewed | Written by the team from well-known breed traits; `vet_reviewed = false` until a licensed vet reviews them |
