@@ -93,3 +93,28 @@ export const newCheckSchema = z
     },
   );
 export type NewCheck = z.infer<typeof newCheckSchema>;
+
+/**
+ * The steps a triage run reports while the owner waits: the red-flag
+ * rules, reading the media, the AI call, then the safety finalize step.
+ */
+export const TRIAGE_STEPS = ["urgent", "media", "ai", "safety"] as const;
+export type TriageStep = (typeof TRIAGE_STEPS)[number];
+
+/** Why a triage run couldn't finish; the check stays saved for a retry. */
+export const triageProblemSchema = z.enum([
+  "busy",
+  "timeout",
+  "limit",
+  "invalid",
+  "error",
+]);
+export type TriageProblem = z.infer<typeof triageProblemSchema>;
+
+/** One line of the triage route's stream (newline-delimited JSON). */
+export const triageEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("step"), step: z.enum(TRIAGE_STEPS) }),
+  z.object({ type: z.literal("done") }),
+  z.object({ type: z.literal("problem"), reason: triageProblemSchema }),
+]);
+export type TriageEvent = z.infer<typeof triageEventSchema>;
