@@ -72,6 +72,19 @@ Screens don't call `createMockData` or Supabase themselves. They call the loader
 - Home and Records use the loaders. An owner with no pets yet is sent to `/onboarding` from either, and Home has "Add another pet".
 - Check, recovery, journal and the vet summary still show the sample data until their features are built.
 
+## Changing records
+
+Owners add, edit and delete vaccines, deworming and vet visits from Records:
+
+| Screen                     | What it does                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `/records/new?pet=…&kind=` | Adds a record to that pet; `kind` (optional) picks vaccine, deworming or vet visit up front    |
+| `/records/[id]/edit`       | Edits a record (`getRecord` loads it); "Delete record" asks in a dialog first, then deletes it |
+
+- One form serves both ([`record-form.tsx`](../src/components/records/record-form.tsx)): the kind, the name as written on the card (common Philippine names are suggested), the date given and an optional next due date. [`src/lib/records/form.ts`](../src/lib/records/form.ts) holds its rules: the date given can't be in the future, and next due can't be before it.
+- Saving and deleting are Server Actions ([`records/actions.ts`](<../src/app/(app)/records/actions.ts>)). They check the fields again with `recordFieldsSchema`, take only the pet and record ids from the browser, and redirect back to that pet's Records. Row-level security and the composite foreign key to `pets` mean an owner can only touch their own pets' records.
+- In the demo the forms open, but Save only says that nothing is saved, and there's no delete.
+
 ## Accounts and demo mode
 
 Every screen asks one question first: who is using the app? `getViewer()` ([`src/lib/auth/viewer.ts`](../src/lib/auth/viewer.ts)) answers it once per request:
