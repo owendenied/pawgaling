@@ -1,13 +1,19 @@
 import "server-only";
 
-import { claimReminder, emailReminder } from "@/lib/reminders/deliver";
+import {
+  claimReminder,
+  emailReminder,
+  pushReminder,
+} from "@/lib/reminders/deliver";
 
 import { inngest, reminderDue } from "../client";
 
 /**
  * Sends one reminder at its time: sleeps until it's due, claims it (so it
  * goes out once, and not at all if it was edited or deleted meanwhile),
- * then emails the owner. Each step retries on its own.
+ * then emails the owner and, when they turned it on, pushes to their
+ * browsers. Email and push run side by side, each retrying on its own, so
+ * one failing never holds up the other.
  */
 export const sendReminder = inngest.createFunction(
   { id: "send-reminder", triggers: [reminderDue] },
@@ -20,7 +26,12 @@ export const sendReminder = inngest.createFunction(
     );
     if (!reminder) return { status: "skipped" };
 
-    const email = await step.run("email", () => emailReminder(reminder));
-    return { status: "sent", email };
+    const [email, push] = await Promise.all([
+      step.run("email", () => emailReminder(reminder)),
+      reminder.channels.includes("push")
+        ? step.run("push", () => pushReminder(reminder))
+        : null,
+    ]);
+    return { status: "sent", email, push };
   },
 );

@@ -5,6 +5,7 @@ import {
   sendEmail,
   type EmailOutcome,
 } from "@/lib/notifications/email";
+import { pushToOwner } from "@/lib/notifications/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ReminderChannel, ReminderKind } from "@/lib/types/records";
 
@@ -117,4 +118,28 @@ export async function emailReminder(
     email,
     `reminder-${reminder.id}-${Date.parse(reminder.dueAt)}`,
   );
+}
+
+/**
+ * Pushes a claimed reminder to every browser its owner turned push on in.
+ * Short, like the email, and opens the pet's Records when tapped.
+ *
+ * @param reminder - From `claimReminder`.
+ * @returns How many went out and how many dead subscriptions were removed.
+ * @throws Error when no push went out for a reason that may pass.
+ */
+export async function pushReminder(
+  reminder: ClaimedReminder,
+): Promise<{ sent: number; removed: number }> {
+  const recordKind = ["vaccine", "deworming", "wellness_visit"].includes(
+    reminder.kind,
+  );
+  return pushToOwner(reminder.ownerId, {
+    title: reminder.title,
+    body: recordKind
+      ? "If you haven't booked it yet, now is a good time to call your vet."
+      : "Open Pawgaling to see what's due.",
+    url: `/records?pet=${reminder.petId}`,
+    tag: `reminder-${reminder.id}`,
+  });
 }

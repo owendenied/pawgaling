@@ -2,19 +2,22 @@
 
 import { updatePreferences, usePreferences } from "@/lib/design/preferences";
 
-function SwitchRow({
+/** One on/off setting: a label, what it does, and a switch. */
+export function SwitchRow({
   label,
   description,
   checked,
   onChange,
+  disabled = false,
 }: {
   label: string;
   description: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
+    <label className="flex cursor-pointer items-center justify-between gap-4 py-3 has-disabled:cursor-not-allowed has-disabled:opacity-60">
       <span>
         <span className="block font-extrabold">{label}</span>
         <span className="block text-muted-foreground">{description}</span>
@@ -24,6 +27,7 @@ function SwitchRow({
         role="switch"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
+        disabled={disabled}
         className="peer sr-only"
       />
       {/* The knob jumps rather than slides, so there's no motion to reduce. */}

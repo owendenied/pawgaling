@@ -26,7 +26,7 @@ export async function syncPetReminders(
 ): Promise<void> {
   try {
     const supabase = await createClient();
-    const [pet, records, reminders] = await Promise.all([
+    const [pet, records, reminders, browsers] = await Promise.all([
       supabase
         .from("pets")
         .select("name")
@@ -44,12 +44,18 @@ export async function syncPetReminders(
         .eq("owner_id", ownerId)
         .eq("pet_id", petId)
         .not("health_record_id", "is", null),
+      supabase
+        .from("push_subscriptions")
+        .select("id", { count: "exact", head: true })
+        .eq("owner_id", ownerId),
     ]);
     if (pet.error) throw pet.error;
     if (records.error) throw records.error;
     if (reminders.error) throw reminders.error;
 
-    const channels: ReminderChannel[] = ["email"];
+    // Email always; push too once the owner turned it on in a browser.
+    const channels: ReminderChannel[] =
+      (browsers.count ?? 0) > 0 ? ["email", "push"] : ["email"];
     const changes = diffReminders(
       reminders.data.map(reminderFromRow),
       planReminders(pet.data.name, records.data.map(healthRecordFromRow), now),

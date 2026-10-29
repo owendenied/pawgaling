@@ -24,7 +24,7 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 | `src/lib/records/`       | The record form's rules; scanned card photos                                     |
 | `src/lib/reminders/`     | Planning reminders from records, scheduling and sending them                     |
 | `src/lib/inngest/`       | The Inngest client, the reminder event and the background jobs                   |
-| `src/lib/notifications/` | Reminder emails (Resend)                                                         |
+| `src/lib/notifications/` | Reminder emails (Resend) and push notifications                                  |
 | `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in            |
 | `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens         |
 | `supabase/`              | CLI config and migrations (see [database.md](database.md))                       |
@@ -109,11 +109,11 @@ Every next due date on a pet's records gets **two reminders, 7 days before and o
 
 [Inngest](https://www.inngest.com/) runs the work that happens later: sending reminders and keeping the database awake. Its functions live in [`src/lib/inngest/functions/`](../src/lib/inngest/functions/) and are served at `/api/inngest` (the proxy skips that route: Inngest's calls carry no session).
 
-| Function                 | Runs                                   | Does                                                                        |
-| ------------------------ | -------------------------------------- | --------------------------------------------------------------------------- |
-| `send-reminder`          | On each `pawgaling/reminder.due` event | Sleeps until the reminder is due, claims it, emails the owner               |
-| `schedule-due-reminders` | Daily at midnight, Manila time         | Sends one `reminder.due` event per unsent reminder due in the next 36 hours |
-| `keep-database-awake`    | Daily at 6:00 AM, Manila time          | Counts pets, so Supabase Free doesn't pause the project after a quiet week  |
+| Function                 | Runs                                   | Does                                                                                       |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `send-reminder`          | On each `pawgaling/reminder.due` event | Sleeps until the reminder is due, claims it, emails the owner and pushes to their browsers |
+| `schedule-due-reminders` | Daily at midnight, Manila time         | Sends one `reminder.due` event per unsent reminder due in the next 36 hours                |
+| `keep-database-awake`    | Daily at 6:00 AM, Manila time          | Counts pets, so Supabase Free doesn't pause the project after a quiet week                 |
 
 ```mermaid
 sequenceDiagram
@@ -134,6 +134,17 @@ sequenceDiagram
 - **Each reminder is its own event.** On the free plan a run lasts at most 30 days, so reminders a year away can't sleep from the start. They get their event once they're within 36 hours: from the daily job, or straight away when a save makes one due that soon.
 - **A reminder goes out once.** The event id names the reminder and its due time, so Inngest drops repeats sent within a day. The claim is a single update (`sent_at` set only if still null and still due at that time), so when two runs wake together only one sends. A reminder that was edited or deleted meanwhile isn't claimed, and one more than 12 hours late (Inngest was down) is skipped. Claiming before sending means a send that fails every retry isn't tried again: a missed reminder is better than a repeated one.
 - **Email** goes through Resend ([`email.ts`](../src/lib/notifications/email.ts)) to the owner's sign-in address, with a link to the pet's Records. Rate limits and outages are retried by the step; Resend's idempotency key makes a retry that already went through a no-op. Until a sending domain is verified, `EMAIL_FROM` stays empty, emails come from Resend's test address and only reach the Resend account's own inbox, and Settings says so.
+
+- **Push** is the extra channel ([`push.ts`](../src/lib/notifications/push.ts)). It runs beside the email step, so neither holds up the other. Each browser the owner turned push on in gets a short notification that opens the pet's Records; browsers the push service says are gone (404 or 410) are forgotten.
+
+### Push notifications
+
+- **Settings** has a push switch for this browser ([`push-settings.tsx`](../src/components/settings/push-settings.tsx)). Turning it on registers the service worker, asks for notification permission, subscribes with the VAPID public key and saves the subscription (`savePushSubscription`). Turning it off unsubscribes and deletes it. Once it's on, "Send a test notification" checks it works.
+- **iPhone and iPad** only allow push in the app added to the Home Screen, so a Safari tab shows the Add to Home Screen steps instead of the switch. Browsers without push, and ones where notifications are blocked, say so; email still works.
+- **Channels:** while an owner has at least one browser with push on, their unsent reminders list `email` and `push` (Records shows both); with none, only `email`.
+- **One account per browser:** an endpoint belongs to one browser, so saving it moves any earlier row (another account on the same device) to the current owner.
+- **The service worker** ([`public/sw.js`](../public/sw.js)) only shows notifications and opens the app on a tap, for now. It's served with `no-cache` and a same-origin script policy (`next.config.ts`), and the proxy skips it. **The manifest** ([`src/app/manifest.ts`](../src/app/manifest.ts)) is what lets Pawgaling be added to a Home Screen; the PWA work adds icons and offline support on top of both.
+- The VAPID key pair comes from `pnpm dlx web-push generate-vapid-keys`; `VAPID_SUBJECT` is a `mailto:` contact for the push services.
 
 Locally, run `pnpm inngest:dev` next to `pnpm dev`, with `INNGEST_DEV=1` in `.env.local` (set `PORT` for both if the app isn't on 3000). The dev server's dashboard at http://localhost:8288 shows every event and run, and can invoke the daily jobs by hand. Deployed, the Inngest Vercel integration sets `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`.
 
