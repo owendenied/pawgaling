@@ -25,6 +25,18 @@ export const healthRecordSchema = z.object({
 });
 export type HealthRecord = z.infer<typeof healthRecordSchema>;
 
+/**
+ * What an owner enters for a record. The pet, source and card photo are
+ * set by the server, never taken from the form.
+ */
+export const recordFieldsSchema = healthRecordSchema
+  .pick({ kind: true, name: true, givenOn: true, nextDueOn: true })
+  .refine(
+    (record) => record.nextDueOn === null || record.nextDueOn >= record.givenOn,
+    { message: "Next due can't be before the date given", path: ["nextDueOn"] },
+  );
+export type RecordFields = z.infer<typeof recordFieldsSchema>;
+
 export const reminderKindSchema = z.enum([
   "vaccine",
   "deworming",
