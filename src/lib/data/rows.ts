@@ -63,6 +63,7 @@ export function reminderFromRow(row: Tables<"reminders">): Reminder {
   return reminderSchema.parse({
     id: row.id,
     petId: row.pet_id,
+    healthRecordId: row.health_record_id,
     kind: row.kind,
     title: row.title,
     dueAt: row.due_at,

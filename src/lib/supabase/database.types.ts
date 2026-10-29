@@ -207,6 +207,7 @@ export type Database = {
           channels: Database["public"]["Enums"]["reminder_channel"][];
           created_at: string;
           due_at: string;
+          health_record_id: string | null;
           id: string;
           kind: Database["public"]["Enums"]["reminder_kind"];
           owner_id: string;
@@ -219,6 +220,7 @@ export type Database = {
           channels?: Database["public"]["Enums"]["reminder_channel"][];
           created_at?: string;
           due_at: string;
+          health_record_id?: string | null;
           id?: string;
           kind: Database["public"]["Enums"]["reminder_kind"];
           owner_id?: string;
@@ -231,6 +233,7 @@ export type Database = {
           channels?: Database["public"]["Enums"]["reminder_channel"][];
           created_at?: string;
           due_at?: string;
+          health_record_id?: string | null;
           id?: string;
           kind?: Database["public"]["Enums"]["reminder_kind"];
           owner_id?: string;
@@ -240,6 +243,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "reminders_owner_id_health_record_id_fkey";
+            columns: ["owner_id", "health_record_id"];
+            isOneToOne: false;
+            referencedRelation: "health_records";
+            referencedColumns: ["owner_id", "id"];
+          },
           {
             foreignKeyName: "reminders_owner_id_pet_id_fkey";
             columns: ["owner_id", "pet_id"];
