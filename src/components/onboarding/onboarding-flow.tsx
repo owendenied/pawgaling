@@ -11,7 +11,7 @@ import {
   type TraitsReading,
 } from "@/app/(onboarding)/onboarding/actions";
 import { manilaDay } from "@/lib/format/dates";
-import { uploadPhoto } from "@/lib/media/upload-photo";
+import { uploadPhoto } from "@/lib/media/upload-media";
 import {
   EMPTY_PET_DETAILS,
   petDetailsFromForm,

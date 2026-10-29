@@ -148,7 +148,15 @@ export function ResultView({ pet, check, result, bitten, when }: ViewProps) {
  * Emergency mode: still and serious, no avatar or motion, and one clear
  * action. Small text is ink on the gumamela tint, never gumamela itself.
  */
-export function EmergencyView({ pet, check, result, bitten }: ViewProps) {
+export function EmergencyView({
+  pet,
+  check,
+  result,
+  bitten,
+}: Omit<ViewProps, "check" | "when"> & {
+  /** Null when nothing was saved (the demo, or a save that failed). */
+  check: SymptomCheck | null;
+}) {
   const reasons = [
     ...result.redFlagMatches.map((match) => match.message),
     ...(result.ai ? [result.ai.summary] : []),
@@ -185,16 +193,18 @@ export function EmergencyView({ pet, check, result, bitten }: ViewProps) {
           Go to a vet now
           <span className="sr-only"> (opens a map of nearby vets)</span>
         </a>
-        <Link
-          href={`/summary/${check.id}`}
-          className={buttonVariants({
-            size: "lg",
-            variant: "secondary",
-            className: "w-full",
-          })}
-        >
-          Make a vet summary
-        </Link>
+        {check && (
+          <Link
+            href={`/summary/${check.id}`}
+            className={buttonVariants({
+              size: "lg",
+              variant: "secondary",
+              className: "w-full",
+            })}
+          >
+            Make a vet summary
+          </Link>
+        )}
         {result.ai && <ResultDisclaimer />}
       </div>
     </Page>
