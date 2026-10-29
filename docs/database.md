@@ -91,6 +91,19 @@ erDiagram
         numeric duration_seconds
         timestamptz created_at
     }
+    BREED_RISKS {
+        uuid id PK
+        species species
+        text breed
+        text_array aliases
+        text risk
+        text note
+        boolean vet_reviewed
+        text reviewed_by
+        date reviewed_on
+        boolean active
+        smallint sort_order
+    }
     RED_FLAG_RULES {
         uuid id PK
         text code
@@ -281,6 +294,26 @@ Signs that always mean "Go to a vet now". They are vet-reviewed data: the app re
 | `created_at`, `updated_at`   | timestamptz |                                                               |                                                                          |
 
 Everyone can read active rules, the demo included, since the questions are shown before every check. No one but a migration can change them.
+
+### `breed_risks`
+
+What a breed is prone to, so the triage prompt knows which signs matter more for the pet. Context for the AI, never a diagnosis. Like the red-flag rules, they are vet-reviewed data that only migrations change (see [safety.md](safety.md#breed-risks)). Not linked to owners.
+
+| Column                       | Type        | Rules                                                         | Meaning                                                               |
+| ---------------------------- | ----------- | ------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `id`                         | uuid        | PK                                                            |                                                                       |
+| `species`                    | `species`   |                                                               | Dog or cat                                                            |
+| `breed`                      | text        | 1–80 characters; unique with `species` and `risk`             | The breed as owners usually write it, e.g. "Shih Tzu"                 |
+| `aliases`                    | text[]      | default empty                                                 | Other spellings owners use, lowercase                                 |
+| `risk`                       | text        | 1–80 characters                                               | A short name, e.g. "Flat face"                                        |
+| `note`                       | text        | 1–300 characters                                              | What it means for a symptom check, in plain words; sent in the prompt |
+| `vet_reviewed`               | boolean     | default false; true only with `reviewed_by` and `reviewed_on` | Whether a licensed vet has reviewed it                                |
+| `reviewed_by`, `reviewed_on` | text, date  | optional                                                      | Who reviewed it, and when                                             |
+| `active`                     | boolean     | default true                                                  | Inactive rows are ignored                                             |
+| `sort_order`                 | smallint    |                                                               | The order in the prompt                                               |
+| `created_at`, `updated_at`   | timestamptz |                                                               |                                                                       |
+
+Everyone can read active rows; there is nothing personal in them. Mixed breeds, Aspin and Puspin included, have none.
 
 ### `ai_calls`
 
