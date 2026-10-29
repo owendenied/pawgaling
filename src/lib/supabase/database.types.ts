@@ -83,6 +83,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      check_media: {
+        Row: {
+          check_id: string;
+          created_at: string;
+          duration_seconds: number | null;
+          id: string;
+          kind: Database["public"]["Enums"]["media_kind"];
+          owner_id: string;
+          path: string;
+        };
+        Insert: {
+          check_id: string;
+          created_at?: string;
+          duration_seconds?: number | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["media_kind"];
+          owner_id?: string;
+          path: string;
+        };
+        Update: {
+          check_id?: string;
+          created_at?: string;
+          duration_seconds?: number | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["media_kind"];
+          owner_id?: string;
+          path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "check_media_owner_id_check_id_fkey";
+            columns: ["owner_id", "check_id"];
+            isOneToOne: false;
+            referencedRelation: "symptom_checks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       consents: {
         Row: {
           accepted_at: string;
@@ -202,6 +240,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      red_flag_rules: {
+        Row: {
+          active: boolean;
+          code: string;
+          created_at: string;
+          id: string;
+          keywords: string[];
+          message: string;
+          question: string | null;
+          reviewed_by: string | null;
+          reviewed_on: string | null;
+          sort_order: number;
+          species: Database["public"]["Enums"]["species"] | null;
+          updated_at: string;
+          vet_reviewed: boolean;
+        };
+        Insert: {
+          active?: boolean;
+          code: string;
+          created_at?: string;
+          id?: string;
+          keywords?: string[];
+          message: string;
+          question?: string | null;
+          reviewed_by?: string | null;
+          reviewed_on?: string | null;
+          sort_order?: number;
+          species?: Database["public"]["Enums"]["species"] | null;
+          updated_at?: string;
+          vet_reviewed?: boolean;
+        };
+        Update: {
+          active?: boolean;
+          code?: string;
+          created_at?: string;
+          id?: string;
+          keywords?: string[];
+          message?: string;
+          question?: string | null;
+          reviewed_by?: string | null;
+          reviewed_on?: string | null;
+          sort_order?: number;
+          species?: Database["public"]["Enums"]["species"] | null;
+          updated_at?: string;
+          vet_reviewed?: boolean;
+        };
+        Relationships: [];
+      };
       reminders: {
         Row: {
           channels: Database["public"]["Enums"]["reminder_channel"][];
@@ -249,6 +335,62 @@ export type Database = {
           },
         ];
       };
+      symptom_checks: {
+        Row: {
+          answers: Json;
+          body_region: Database["public"]["Enums"]["body_region"] | null;
+          created_at: string;
+          description: string;
+          finalized_at: string | null;
+          id: string;
+          owner_id: string;
+          person_bitten: boolean;
+          pet_id: string;
+          result: Json | null;
+          status: Database["public"]["Enums"]["check_status"];
+          updated_at: string;
+          urgency: Database["public"]["Enums"]["urgency"] | null;
+        };
+        Insert: {
+          answers?: Json;
+          body_region?: Database["public"]["Enums"]["body_region"] | null;
+          created_at?: string;
+          description?: string;
+          finalized_at?: string | null;
+          id?: string;
+          owner_id?: string;
+          person_bitten: boolean;
+          pet_id: string;
+          result?: Json | null;
+          status?: Database["public"]["Enums"]["check_status"];
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["urgency"] | null;
+        };
+        Update: {
+          answers?: Json;
+          body_region?: Database["public"]["Enums"]["body_region"] | null;
+          created_at?: string;
+          description?: string;
+          finalized_at?: string | null;
+          id?: string;
+          owner_id?: string;
+          person_bitten?: boolean;
+          pet_id?: string;
+          result?: Json | null;
+          status?: Database["public"]["Enums"]["check_status"];
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["urgency"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "symptom_checks_owner_id_pet_id_fkey";
+            columns: ["owner_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -265,6 +407,21 @@ export type Database = {
         | "followup"
         | "vet_summary"
         | "recovery_recap";
+      body_region:
+        | "head"
+        | "eyes"
+        | "ears"
+        | "mouth"
+        | "chest"
+        | "belly"
+        | "back"
+        | "front_left_leg"
+        | "front_right_leg"
+        | "back_left_leg"
+        | "back_right_leg"
+        | "tail";
+      check_status: "analyzing" | "done" | "failed";
+      media_kind: "video" | "photo" | "voice_note";
       pet_sex: "male" | "female" | "unknown";
       record_kind: "vaccine" | "deworming" | "vet_visit";
       record_source: "manual" | "scan";
@@ -272,6 +429,7 @@ export type Database = {
       reminder_kind:
         "vaccine" | "deworming" | "wellness_visit" | "check_in" | "medication";
       species: "dog" | "cat";
+      urgency: "go_now" | "see_vet_soon" | "monitor";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -408,6 +566,22 @@ export const Constants = {
         "vet_summary",
         "recovery_recap",
       ],
+      body_region: [
+        "head",
+        "eyes",
+        "ears",
+        "mouth",
+        "chest",
+        "belly",
+        "back",
+        "front_left_leg",
+        "front_right_leg",
+        "back_left_leg",
+        "back_right_leg",
+        "tail",
+      ],
+      check_status: ["analyzing", "done", "failed"],
+      media_kind: ["video", "photo", "voice_note"],
       pet_sex: ["male", "female", "unknown"],
       record_kind: ["vaccine", "deworming", "vet_visit"],
       record_source: ["manual", "scan"],
@@ -420,6 +594,7 @@ export const Constants = {
         "medication",
       ],
       species: ["dog", "cat"],
+      urgency: ["go_now", "see_vet_soon", "monitor"],
     },
   },
 } as const;

@@ -142,20 +142,25 @@ sequenceDiagram
   S->>S: check the path is in the owner's folder
 ```
 
-The server picks the path, so a browser can't write outside its owner's folder, and the storage policies check the same thing. Code: [`upload-photo.ts`](../src/lib/media/upload-photo.ts) and [`upload-actions.ts`](../src/lib/media/upload-actions.ts).
+The server picks the path, so a browser can't write outside its owner's folder, and the storage policies check the same thing. Code: [`upload-media.ts`](../src/lib/media/upload-media.ts) and [`upload-actions.ts`](../src/lib/media/upload-actions.ts).
 
 ## Symptom check
 
-`/check` runs four steps in [`check-flow.tsx`](../src/components/check/check-flow.tsx):
+`/check` runs five steps in [`check-flow.tsx`](../src/components/check/check-flow.tsx):
 
-1. **Capture**: a clip or a photo. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone. Owners can skip this and just describe.
-2. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone.
-3. **Where**: tap the live avatar, or pick a region from the list.
-4. **Waiting**: the avatar is examined while the steps tick off.
+1. **Urgent signs**: the red-flag questions, before anything else (see [safety.md](safety.md#red-flag-rules)). Any ticked sign saves the check and opens emergency mode at once, with no AI call; "None of these" goes on.
+2. **Capture**: a clip or a photo. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone. Owners can skip this and just describe.
+3. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone.
+4. **Where**: tap the live avatar, or pick a region from the list.
+5. **Waiting**: the avatar is examined while the steps tick off.
 
 The result page (`/check/[id]`) reads a finalized result, never raw AI output. A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
 
-In mock mode the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1` until results are saved.
+**Saving a check** (signed-in owners): when the owner taps "Check …", the clip or photo and the voice note upload straight to the private bucket with signed URLs, into `{owner}/checks/` (`uploadCheckMedia` in [`upload-media.ts`](../src/lib/media/upload-media.ts), the same way as pet photos). Then `saveCheck` ([`check/actions.ts`](<../src/app/(app)/check/actions.ts>)) saves the pet, region, description, bite answer and urgent-sign answers, with the media paths, and the flow opens `/check/[id]`. The check starts as `analyzing`; owners can never write its result (see [database.md](database.md#symptom_checks)). If an upload or the save fails, the owner lands back on the last step with a plain message.
+
+After saving, `saveCheck` runs the red-flag rules on the answers and the description; a match finalizes the check as `go_now` without the AI. The demo runs the same rules without saving (`previewRedFlags`) and shows emergency mode at `/check/urgent`, which is also where an owner's urgent check goes if it can't be saved.
+
+Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts`](../src/lib/data/checks.ts)): the sample checks in the demo, the owner's own otherwise. The demo saves nothing: the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1`.
 
 ## Recovery, journal and vet summary
 

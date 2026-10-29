@@ -7,3 +7,6 @@ export const DISCLAIMER_EN =
 
 export const DISCLAIMER_FIL =
   "Ang resultang ito ay gawa ng AI at hindi diagnosis. Katuwang ang Pawgaling, pero hindi nito mapapalitan ang pangangalaga ng lisensyadong beterinaryo.";
+
+/** Both disclaimers, as the finalize step attaches them to every result. */
+export const DISCLAIMERS = { en: DISCLAIMER_EN, fil: DISCLAIMER_FIL } as const;

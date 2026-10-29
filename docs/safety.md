@@ -1,0 +1,57 @@
+# Safety
+
+Pawgaling is a companion to veterinary care, not a replacement for it. These rules override everything else in the app, and the code is built so they can't be skipped by accident.
+
+## The rules
+
+1. **There is no "no vet needed" result.** The lowest urgency is "Monitor at home and check in tomorrow", always with "See a vet if…" signs.
+2. **No medication, doses or treatments.** No schema has a field for them, prompts forbid them, and results are filtered for them. The app only records medicine exactly as the owner's vet prescribed it.
+3. **Red flags override the AI.** Rule-based checks run before the AI call and again after it. Any match means "Go to a vet now", whatever the AI said.
+4. **No AI result reaches the screen unprocessed.** Every result goes through the one finalize step (below).
+5. **Every AI result shows the disclaimer**, in English and Filipino, built into the result card ([`disclaimers.ts`](../src/lib/safety/disclaimers.ts)).
+6. **The avatar never delivers medical results.** Results are written in the app's neutral voice.
+7. **Emergency mode is calm and still:** no avatar, motion or sound, and one clear action, "Go to a vet now".
+8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center.
+
+## Red-flag rules
+
+Red flags are signs that always mean "Go to a vet now": trouble breathing, collapse, a seizure, bleeding that won't stop, possible poisoning, a serious injury, a swollen belly with retching (dogs), straining to pee with nothing coming out (cats), heatstroke. They live in the `red_flag_rules` table (see [database.md](database.md#red_flag_rules)), never in code.
+
+Each rule has:
+
+- **A yes/no question**, asked as the first step of every symptom check: "Is any of this happening right now?" Any ticked sign goes straight to emergency mode, before the owner films anything.
+- **Keywords** in English, Filipino and Taglish, matched in the owner's description (and, after the AI, in its answer and the voice note's transcript).
+- **A message** for the emergency screen.
+
+How matching works ([`red-flags.ts`](../src/lib/safety/red-flags.ts)):
+
+- Text is compared in lowercase without accents or punctuation, and keywords must appear as whole words: "chocolate" matches "kumain ng chocolate" but not "chocolates".
+- A keyword right after a negation within three words doesn't count: "hindi siya hirap huminga" and "no chocolate in the house" don't match. Further back still matches, to stay on the safe side.
+- Rules can be for dogs, cats or both.
+
+When a rule matches the owner's answers or description, the check is finalized as `go_now` and **no AI call is made**. If saving that result fails, the owner still sees emergency mode: the result page runs the same rules on any unfinished check.
+
+### Changing a rule
+
+Rules are vet-reviewed data. To add or change one:
+
+1. Write a new migration that inserts or updates the row, with `vet_reviewed = false`.
+2. Tell the team, and have a licensed vet review the wording, keywords and message.
+3. Record the review with another migration that sets `vet_reviewed = true`, `reviewed_by` and `reviewed_on`, and add a line to the log below.
+
+Never edit rules in the dashboard: every change goes through a migration, so it's reviewed and recorded.
+
+## The finalize step
+
+[`finalizeCheck`](../src/lib/safety/finalize.ts) is the only code that saves a symptom check's result. Owners can't update checks at all (see [database.md](database.md#symptom_checks)), so it saves with the secret key, and only a check that is still being analyzed.
+
+1. Red-flag matches decide the urgency: any match means `go_now`.
+2. The bilingual disclaimer is attached, word for word.
+3. The result is validated against `checkResultSchema`, which itself refuses a red-flag match that isn't `go_now`, and a result with no AI answer unless a rule matched first.
+4. The result is saved, then shown.
+
+## Vet review log
+
+| Date | Rules                              | Reviewed by      | Notes                                                                                                     |
+| ---- | ---------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| –    | The 9 starter rules (Oct 29, 2026) | Not yet reviewed | Written by the team from common emergency signs; `vet_reviewed = false` until a licensed vet reviews them |
