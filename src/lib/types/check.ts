@@ -81,8 +81,15 @@ export const newCheckSchema = z
         { message: "One file of each kind" },
       ),
   })
-  .refine((check) => check.description !== "" || check.media.length > 0, {
-    message: "Describe what's wrong, or add a video, photo or voice note",
-    path: ["description"],
-  });
+  // An urgent sign alone is enough: the owner goes straight to a vet.
+  .refine(
+    (check) =>
+      check.description !== "" ||
+      check.media.length > 0 ||
+      Object.values(check.answers).some(Boolean),
+    {
+      message: "Describe what's wrong, or add a video, photo or voice note",
+      path: ["description"],
+    },
+  );
 export type NewCheck = z.infer<typeof newCheckSchema>;
