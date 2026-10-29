@@ -20,7 +20,7 @@ Every AI call returns structured output checked against a Zod schema in [`src/li
 
 ## After the AI answers
 
-The UI never sees raw output. Each result is finalized first: validated, checked against the red-flag rules, filtered for medication wording, then saved. The finalized shapes are `checkResultSchema` ([`src/lib/types/check.ts`](../src/lib/types/check.ts)) and `checkInResultSchema` ([`src/lib/types/recovery.ts`](../src/lib/types/recovery.ts)):
+The UI never sees raw output. Each result is finalized first: validated, checked against the red-flag rules again, filtered for medication wording, given the disclaimer, then saved ([safety.md](safety.md#the-finalize-step) has each step). The finalized shapes are `checkResultSchema` ([`src/lib/types/check.ts`](../src/lib/types/check.ts)) and `checkInResultSchema` ([`src/lib/types/recovery.ts`](../src/lib/types/recovery.ts)):
 
 | Field                    | Meaning                                                   |
 | ------------------------ | --------------------------------------------------------- |
