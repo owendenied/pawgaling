@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { FinishCheck } from "@/components/check/finish-check";
 import { EmergencyView, ResultView } from "@/components/check/result-views";
 import { Page } from "@/components/shell/page";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,8 +12,18 @@ import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
 import { buildCheckResult } from "@/lib/safety/finalize";
 import { matchRedFlags } from "@/lib/safety/red-flags";
+import type { SymptomCheck } from "@/lib/types/check";
 
 export const metadata: Metadata = { title: "Check result" };
+
+// The waiting screen's line for the AI step, from what the owner sent.
+function lookLabel(check: SymptomCheck): string {
+  const kinds = new Set(check.media.map((media) => media.kind));
+  if (kinds.has("video")) return "Looking at the video";
+  if (kinds.has("photo")) return "Looking at the photo";
+  if (kinds.has("voice_note")) return "Listening to your voice note";
+  return "Reading your description";
+}
 
 export default async function CheckResultPage({
   params,
@@ -47,17 +58,22 @@ export default async function CheckResultPage({
         title={`${pet.name}'s check`}
         description={formatDayAndTime(check.createdAt, now)}
       >
-        <p className="text-lg">
-          {check.status === "failed"
-            ? "We couldn't finish this check. Start a new one, and if your pet seems in danger, go to a vet now."
-            : "Your check is saved and waiting to be looked at."}
-        </p>
-        <Link
-          href={`/check?pet=${pet.id}`}
-          className={buttonVariants({ size: "lg", className: "mt-6" })}
-        >
-          Back to symptom checks
-        </Link>
+        {check.status === "failed" ? (
+          <>
+            <p className="text-lg">
+              We couldn&apos;t finish this check. Start a new one, and if your
+              pet seems in danger, go to a vet now.
+            </p>
+            <Link
+              href={`/check?pet=${pet.id}`}
+              className={buttonVariants({ size: "lg", className: "mt-6" })}
+            >
+              Back to symptom checks
+            </Link>
+          </>
+        ) : (
+          <FinishCheck checkId={check.id} pet={pet} look={lookLabel(check)} />
+        )}
       </Page>
     );
   }

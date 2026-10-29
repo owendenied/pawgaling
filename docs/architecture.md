@@ -151,13 +151,42 @@ The server picks the path, so a browser can't write outside its owner's folder, 
 2. **Capture**: a clip or a photo. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone. Owners can skip this and just describe.
 3. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone.
 4. **Where**: tap the live avatar, or pick a region from the list.
-5. **Waiting**: the avatar is examined while the steps tick off.
+5. **Waiting**: the avatar is examined while the steps tick off. For owners each step is real, streamed from the triage route (below); the demo walks through them on a timer.
 
 The result page (`/check/[id]`) reads a finalized result, never raw AI output. A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
 
 **Saving a check** (signed-in owners): when the owner taps "Check …", the clip or photo and the voice note upload straight to the private bucket with signed URLs, into `{owner}/checks/` (`uploadCheckMedia` in [`upload-media.ts`](../src/lib/media/upload-media.ts), the same way as pet photos). Then `saveCheck` ([`check/actions.ts`](<../src/app/(app)/check/actions.ts>)) saves the pet, region, description, bite answer and urgent-sign answers, with the media paths, and the flow opens `/check/[id]`. The check starts as `analyzing`; owners can never write its result (see [database.md](database.md#symptom_checks)). If an upload or the save fails, the owner lands back on the last step with a plain message.
 
 After saving, `saveCheck` runs the red-flag rules on the answers and the description; a match finalizes the check as `go_now` without the AI. The demo runs the same rules without saving (`previewRedFlags`) and shows emergency mode at `/check/urgent`, which is also where an owner's urgent check goes if it can't be saved.
+
+**Triage** (signed-in owners): when no rule matched, the flow calls the streaming route `POST /api/checks/[id]/triage` ([`route.ts`](../src/app/api/checks/[id]/triage/route.ts)). It sends one JSON event per line (`TriageEvent` in [`check.ts`](../src/lib/types/check.ts)) as it works, and the waiting screen follows them ([`use-triage.ts`](../src/components/check/use-triage.ts)):
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant R as Triage route
+    participant S as Storage
+    participant G as Gemini
+    participant D as Database
+    B->>R: POST /api/checks/{id}/triage
+    R-->>B: step "urgent"
+    R->>R: red-flag rules again
+    R-->>B: step "media"
+    R->>S: read the clip or photo and the voice note, as the owner
+    R-->>B: step "ai"
+    R->>G: one call with the media, words and region
+    G-->>R: triage answer
+    R-->>B: step "safety"
+    R->>D: finalizeCheck saves the result
+    R-->>B: done
+    B->>B: open /check/{id}, which reads the saved result
+```
+
+- **Problems** (busy, a timeout, today's limit, an answer that doesn't fit, a dropped connection) show a calm screen with **Try again** where it can help. The check stays saved as `analyzing`, so a retry reuses its media without uploading again. Every problem screen says to go to a vet now if the pet seems worse.
+- **Unfinished checks** (the owner left, or reached today's limit) are listed under "Earlier checks" as "Not finished yet". Their page offers **Finish the check**, which runs the same route ([`finish-check.tsx`](../src/components/check/finish-check.tsx)).
+- A finished check only reports "done", so a retry or a second tab never makes another AI call. If the owner leaves mid-run, the route still finishes and saves the result.
+- When today's triage quota is nearly used up, the first step says so before the owner starts.
+- `AI_MODE=mock` runs every step, with a recorded answer in place of the Gemini call (see [pipelines.md](pipelines.md#symptom-triage)).
 
 Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts`](../src/lib/data/checks.ts)): the sample checks in the demo, the owner's own otherwise. The demo saves nothing: the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1`.
 
