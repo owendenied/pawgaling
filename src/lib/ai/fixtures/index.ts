@@ -13,6 +13,7 @@ import traitsPuspin from "./traits/puspin.json";
 import triageGoNowBloat from "./triage/go-now-bloat.json";
 import triageMonitorSneeze from "./triage/monitor-sneeze.json";
 import triageSeeVetSoonLimp from "./triage/see-vet-soon-limp.json";
+import triageSeeVetSoonStillClip from "./triage/see-vet-soon-still-clip.json";
 import writingRecoveryRecap from "./writing/recovery-recap.json";
 import writingVetSummary from "./writing/vet-summary.json";
 
@@ -21,6 +22,7 @@ export const fixtures = {
     seeVetSoonLimp: triageSeeVetSoonLimp,
     monitorSneeze: triageMonitorSneeze,
     goNowBloat: triageGoNowBloat,
+    seeVetSoonStillClip: triageSeeVetSoonStillClip,
   },
   traits: {
     aspin: traitsAspin,
