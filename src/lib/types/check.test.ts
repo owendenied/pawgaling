@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { TriageOutput } from "@/lib/ai/schemas/triage";
 
-import { checkResultSchema } from "./check";
+import { checkResultSchema, newCheckSchema } from "./check";
 
 const triage: TriageOutput = {
   urgency: "see_vet_soon",
@@ -54,6 +54,55 @@ describe("checkResultSchema", () => {
     expect(checkResultSchema.safeParse(skipped).success).toBe(true);
     expect(
       checkResultSchema.safeParse({ ...skipped, redFlagMatches: [] }).success,
+    ).toBe(false);
+  });
+});
+
+describe("newCheckSchema", () => {
+  const check = {
+    petId: "29796ee1-c4ff-44dd-901a-e78f7420ad09",
+    description: "Limping since this morning",
+    bodyRegion: "front_left_leg",
+    personBitten: false,
+    answers: { breathing: false },
+    media: [],
+  };
+
+  it("needs a description or a file", () => {
+    expect(newCheckSchema.safeParse(check).success).toBe(true);
+    expect(
+      newCheckSchema.safeParse({ ...check, description: "  " }).success,
+    ).toBe(false);
+    expect(
+      newCheckSchema.safeParse({
+        ...check,
+        description: "",
+        media: [
+          {
+            kind: "voice_note",
+            path: "o/checks/a.webm",
+            durationSeconds: null,
+          },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+
+  it("takes one file of each kind", () => {
+    const video = {
+      kind: "video",
+      path: "o/checks/a.mp4",
+      durationSeconds: 12,
+    };
+    expect(
+      newCheckSchema.safeParse({ ...check, media: [video, video] }).success,
+    ).toBe(false);
+  });
+
+  it("keys answers by rule code", () => {
+    expect(
+      newCheckSchema.safeParse({ ...check, answers: { "Not a code": true } })
+        .success,
     ).toBe(false);
   });
 });

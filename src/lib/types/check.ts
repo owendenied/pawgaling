@@ -3,8 +3,8 @@ import { z } from "zod";
 import { triageOutputSchema } from "@/lib/ai/schemas/triage";
 
 import { bodyRegionSchema } from "./body-regions";
-import { dateTimeSchema, idSchema } from "./common";
-import { mediaSchema } from "./media";
+import { dateTimeSchema, idSchema, storagePathSchema } from "./common";
+import { mediaKindSchema, mediaSchema } from "./media";
 import { enforceRedFlagRules, finalizedResultFields } from "./results";
 
 export const checkResultSchema = z
@@ -15,6 +15,16 @@ export const checkResultSchema = z
   })
   .superRefine(enforceRedFlagRules);
 export type CheckResult = z.infer<typeof checkResultSchema>;
+
+/**
+ * The owner's yes/no answers to the urgent-sign questions, by red-flag
+ * rule code (e.g. { breathing: false, seizure: true }).
+ */
+export const checkAnswersSchema = z.record(
+  z.string().regex(/^[a-z][a-z0-9_]{1,39}$/),
+  z.boolean(),
+);
+export type CheckAnswers = z.infer<typeof checkAnswersSchema>;
 
 export const checkStatusSchema = z.enum(["analyzing", "done", "failed"]);
 export type CheckStatus = z.infer<typeof checkStatusSchema>;
@@ -35,6 +45,7 @@ export const symptomCheckSchema = z
      * to an Animal Bite Treatment Center, not only the vet.
      */
     personBitten: z.boolean(),
+    answers: checkAnswersSchema,
     media: z.array(mediaSchema),
     result: checkResultSchema.nullable(),
   })
@@ -43,3 +54,35 @@ export const symptomCheckSchema = z
     path: ["result"],
   });
 export type SymptomCheck = z.infer<typeof symptomCheckSchema>;
+
+/**
+ * What the check flow sends to save a new check, after its media is
+ * uploaded. The server adds the owner and checks the media paths.
+ */
+export const newCheckSchema = z
+  .object({
+    petId: idSchema,
+    description: z.string().trim().max(2000),
+    bodyRegion: bodyRegionSchema.nullable(),
+    personBitten: z.boolean(),
+    answers: checkAnswersSchema,
+    media: z
+      .array(
+        z.object({
+          kind: mediaKindSchema,
+          path: storagePathSchema,
+          durationSeconds: z.number().positive().max(120).nullable(),
+        }),
+      )
+      .max(2)
+      .refine(
+        (media) =>
+          new Set(media.map((item) => item.kind)).size === media.length,
+        { message: "One file of each kind" },
+      ),
+  })
+  .refine((check) => check.description !== "" || check.media.length > 0, {
+    message: "Describe what's wrong, or add a video, photo or voice note",
+    path: ["description"],
+  });
+export type NewCheck = z.infer<typeof newCheckSchema>;

@@ -21,6 +21,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
       description: "",
       bodyRegion: "back_left_leg",
       personBitten: false,
+      answers: {},
       media: [
         {
           id: MOCK_IDS.media.limpVideo,
@@ -52,6 +53,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
         "Bumahing siya ng ilang beses kaninang umaga, pero kumakain naman siya.",
       bodyRegion: "head",
       personBitten: false,
+      answers: {},
       media: [
         {
           id: MOCK_IDS.media.sneezeVideo,
@@ -76,6 +78,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
       description: "Nakakain siya ng chocolate kanina, mga kalahating bar.",
       bodyRegion: null,
       personBitten: false,
+      answers: {},
       media: [],
       // The rule matched before the AI was called, so there's no AI output.
       result: {
