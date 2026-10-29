@@ -6,6 +6,8 @@ import { CheckFlow } from "@/components/check/check-flow";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { aiMode } from "@/lib/ai/models";
+import { taskNearlyUsedUp } from "@/lib/ai/router";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets, getRecovery } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
@@ -14,6 +16,13 @@ import { formatDayAndTime } from "@/lib/format/dates";
 import { questionsFor } from "@/lib/safety/red-flags";
 
 export const metadata: Metadata = { title: "Symptom check" };
+
+// Warns before a check when live triage is nearly used up today. A failed
+// check just skips the warning.
+async function triageBusy(): Promise<boolean> {
+  if (aiMode() !== "live") return false;
+  return taskNearlyUsedUp("triage").catch(() => false);
+}
 
 export default async function CheckPage({ searchParams }: PageProps<"/check">) {
   const now = new Date();
@@ -59,6 +68,7 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
           )}
           saving={viewer.kind === "owner"}
           demoResultId={demoResult?.id ?? null}
+          busyToday={viewer.kind === "owner" && (await triageBusy())}
         />
       </div>
 
