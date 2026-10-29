@@ -118,3 +118,31 @@ export const triageEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("problem"), reason: triageProblemSchema }),
 ]);
 export type TriageEvent = z.infer<typeof triageEventSchema>;
+
+/**
+ * How long a finished check shows on the avatar when the pet has no
+ * recovery plan: the "within 24–48 hours" window, plus a day.
+ */
+export const RECENT_CHECK_HOURS = 72;
+
+/**
+ * The check the avatar mirrors when there's no recovery plan.
+ *
+ * @param checks - One pet's checks, in any order.
+ * @param now - The current time.
+ * @returns The newest finished check from the last `RECENT_CHECK_HOURS`,
+ *   or null when there is none.
+ */
+export function recentCheck(
+  checks: readonly SymptomCheck[],
+  now: Date,
+): SymptomCheck | null {
+  const since = now.getTime() - RECENT_CHECK_HOURS * 3_600_000;
+  return (
+    checks
+      .filter((check) => check.result && Date.parse(check.createdAt) >= since)
+      // Compare instants: saved checks are in UTC, sample ones in +08:00.
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0] ??
+    null
+  );
+}

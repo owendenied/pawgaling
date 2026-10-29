@@ -14,6 +14,7 @@ import { getChecks } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
 import { questionsFor } from "@/lib/safety/red-flags";
+import { recentCheck } from "@/lib/types/check";
 
 export const metadata: Metadata = { title: "Symptom check" };
 
@@ -63,7 +64,12 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
       <PetSwitcher pets={pets} currentId={pet.id} path="/check" />
       <div className="mt-6">
         <CheckFlow
-          petState={{ pet, activePlan, latestCheckIn }}
+          petState={{
+            pet,
+            activePlan,
+            latestCheckIn,
+            recentCheck: activePlan ? null : recentCheck(checks, now),
+          }}
           questions={questionsFor(rules, pet.species).map(
             ({ code, question }) => ({ code, question }),
           )}

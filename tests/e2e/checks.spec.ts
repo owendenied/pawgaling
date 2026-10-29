@@ -140,6 +140,19 @@ test("an owner's photo check is saved, triaged and finalized", async ({
     .from("pet-media")
     .download(check!.check_media[0].path);
   expect(photo?.type).toBe("image/jpeg");
+
+  // The result page shows the saved photo through a signed link.
+  await expect(
+    page.getByRole("img", { name: "Your photo of Kape" }),
+  ).toHaveJSProperty("complete", true);
+  await expect(page.getByText("“Paika-ika siya since kahapon.”")).toBeVisible();
+
+  // Without a recovery plan, home mirrors the latest check.
+  await page.goto(`/home?pet=${petId}`);
+  await expect(page.getByText("Kape should see a vet soon")).toBeVisible();
+  await expect(page.getByText("Latest check", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "See the result" }).click();
+  await expect(page).toHaveURL(`/check/${checkId}`);
 });
 
 test("a check the AI couldn't finish stays saved to finish later", async ({
