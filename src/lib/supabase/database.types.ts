@@ -240,6 +240,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      red_flag_rules: {
+        Row: {
+          active: boolean;
+          code: string;
+          created_at: string;
+          id: string;
+          keywords: string[];
+          message: string;
+          question: string | null;
+          reviewed_by: string | null;
+          reviewed_on: string | null;
+          sort_order: number;
+          species: Database["public"]["Enums"]["species"] | null;
+          updated_at: string;
+          vet_reviewed: boolean;
+        };
+        Insert: {
+          active?: boolean;
+          code: string;
+          created_at?: string;
+          id?: string;
+          keywords?: string[];
+          message: string;
+          question?: string | null;
+          reviewed_by?: string | null;
+          reviewed_on?: string | null;
+          sort_order?: number;
+          species?: Database["public"]["Enums"]["species"] | null;
+          updated_at?: string;
+          vet_reviewed?: boolean;
+        };
+        Update: {
+          active?: boolean;
+          code?: string;
+          created_at?: string;
+          id?: string;
+          keywords?: string[];
+          message?: string;
+          question?: string | null;
+          reviewed_by?: string | null;
+          reviewed_on?: string | null;
+          sort_order?: number;
+          species?: Database["public"]["Enums"]["species"] | null;
+          updated_at?: string;
+          vet_reviewed?: boolean;
+        };
+        Relationships: [];
+      };
       reminders: {
         Row: {
           channels: Database["public"]["Enums"]["reminder_channel"][];
