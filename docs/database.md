@@ -15,6 +15,7 @@ erDiagram
     AUTH_USERS |o--o{ AI_CALLS : "made"
     AUTH_USERS ||--o{ AI_CACHE : "owns"
     HEALTH_RECORDS |o--o{ REMINDERS : "reminds about"
+    AUTH_USERS ||--o{ PUSH_SUBSCRIPTIONS : "gets push at"
 
     AUTH_USERS {
         uuid id PK
@@ -86,6 +87,14 @@ erDiagram
         text model
         text raw_output
         jsonb output
+        timestamptz created_at
+    }
+    PUSH_SUBSCRIPTIONS {
+        uuid id PK
+        uuid owner_id FK
+        text endpoint
+        text p256dh
+        text auth
         timestamptz created_at
     }
 ```
@@ -220,6 +229,21 @@ One answer per owner, task, input and prompt version, so the same photo or clip 
 | `created_at`     | timestamptz | default `now()`                           |                                                              |
 
 Unique on `(owner_id, task, input_hash, prompt_version)`.
+
+### `push_subscriptions`
+
+One row per browser that turned on reminder push notifications (Settings). Email stays the dependable channel; push is the extra.
+
+| Column       | Type        | Rules                                        | Meaning                                            |
+| ------------ | ----------- | -------------------------------------------- | -------------------------------------------------- |
+| `id`         | uuid        | PK                                           |                                                    |
+| `owner_id`   | uuid        | FK `auth.users`, deleted with the account    |                                                    |
+| `endpoint`   | text        | unique, `https://`, at most 1,000 characters | The push service URL for one browser on one device |
+| `p256dh`     | text        | 1–200 characters                             | The browser's key for encrypting messages          |
+| `auth`       | text        | 1–100 characters                             | The browser's authentication secret                |
+| `created_at` | timestamptz | default `now()`                              |                                                    |
+
+Owners can read and delete their own rows but not add them: the server saves them with the secret key, so when someone else turns push on in the same browser the row moves to them and a device never gets another account's reminders.
 
 ## Storage
 
