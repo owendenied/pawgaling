@@ -16,7 +16,7 @@ Every AI call returns structured output checked against a Zod schema in [`src/li
 
 - **No medication field anywhere.** No schema can carry a medicine, dose or treatment.
 - **Voice notes ride along with triage.** To save quota, they're handled inside the triage call, so its output includes `voiceNote` (null when the owner typed instead).
-- **The record scan never reads personal details:** no names, addresses or clinic details.
+- **The record scan never reads personal details:** no names, addresses or clinic details. Its dates are plain strings in the schema, so one misread date can't fail the whole card; `cleanRecordScan` keeps only real dates (see below).
 
 ## After the AI answers
 
@@ -87,6 +87,20 @@ When today's traits quota is nearly used up, the photo step says so before the o
 | `traits.v1` | Oct 29, 2026 | 5/5 pass, mean score 1.00, gemini-3.5-flash-lite |
 
 How the eval works: [testing.md](testing.md#ai-evaluations-promptfoo).
+
+## Card photo → records
+
+[`scanRecordCard`](../src/lib/ai/pipelines/record-scan.ts) reads the lines on one vaccine or deworming card photo, which the browser has already cleaned (no location data) and the server has read from the owner's private storage: cache first, then one routed call to `AI_MODELS_LIGHT` with a 30 s timeout. Mock mode and the demo use `mockRecordScan`, which gives `record-scan/vaccine-card.json`.
+
+`cleanRecordScan` then takes amounts out of names ("Deworming 1 tab" → "Deworming"), cuts names to 80 characters, keeps only real `YYYY-MM-DD` dates, and drops a date given in the future or a next due date before the date given. Anything it drops marks the card as partly unreadable. The owner checks, and can change, every line before anything is saved.
+
+**Prompt:** [`record-scan.v1.ts`](../src/lib/ai/prompts/record-scan.v1.ts). It starts with the shared safety rules and the pet's species, breed and age, then tells the model to copy only what's written (never add or guess a vaccine or a date), to leave out amounts, lot numbers and the vet's notes, never to return names, addresses, phone numbers or clinic details, and that Philippine cards usually write dates month first. A photo that isn't a card gives no lines.
+
+| Prompt           | Date         | Eval (first model)                                            |
+| ---------------- | ------------ | ------------------------------------------------------------- |
+| `record-scan.v1` | Oct 29, 2026 | 5/5 pass, mean score 1.00, gemini-3.5-flash-lite (mock cards) |
+
+The eval cards are drawn mock cards (printed, handwritten, a stained date, a grocery list), so real cards with messy handwriting will be harder. Add blurred real cards to `evals/record-scan/cases.yaml` as the team collects them.
 
 ## Mock mode and fixtures
 
