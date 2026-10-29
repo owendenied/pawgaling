@@ -7,7 +7,7 @@ import { EmergencyView, ResultView } from "@/components/check/result-views";
 import { Page } from "@/components/shell/page";
 import { buttonVariants } from "@/components/ui/button";
 import { getPets } from "@/lib/data";
-import { getCheck } from "@/lib/data/checks";
+import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
 import { buildCheckResult } from "@/lib/safety/finalize";
@@ -85,6 +85,7 @@ export default async function CheckResultPage({
     // The demo's bite answer comes in the URL, since nothing is saved.
     bitten: check.personBitten || (await searchParams).bitten === "1",
     when: formatDayAndTime(check.createdAt, now),
+    media: await getCheckMediaUrls(check),
   };
   return check.result.urgency === "go_now" ? (
     <EmergencyView {...props} />
