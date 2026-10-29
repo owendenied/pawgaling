@@ -86,6 +86,21 @@ Owners add, edit and delete vaccines, deworming and vet visits from Records:
 - In the demo the forms open, but Save only says that nothing is saved, and there's no delete.
 - **Scan a card** (`/records/scan`) reads a vaccine or deworming card photo into lines the owner checks before saving them as records; see [pipelines.md](pipelines.md#card-photo--records). The form's fields are shared with each scanned line ([`record-fields.tsx`](../src/components/records/record-fields.tsx)).
 
+## Reminders
+
+Every next due date on a pet's records gets **two reminders, 7 days before and on the day, both at 9:00 AM Manila time**, so owners have time to book the vet. [`planReminders`](../src/lib/reminders/plan.ts) decides which:
+
+| Record                    | Due date                                  | Title, e.g.                                       |
+| ------------------------- | ----------------------------------------- | ------------------------------------------------- |
+| Vaccine with a next due   | Its next due                              | "Bantay's Anti-rabies vaccine is due in a week"   |
+| Deworming with a next due | Its next due                              | "Bantay's deworming is due today"                 |
+| The latest vet visit      | Its next visit, or a year after the visit | "Bantay's yearly wellness visit is due in a week" |
+
+- Only the **latest record of each vaccine or deworming** counts (names compared without case, spaces or punctuation), so a shot given again replaces the old due date.
+- Reminders whose time has already passed aren't made: a record added late doesn't remind about a day that's gone.
+- After every add, edit, delete or scan, [`syncPetReminders`](../src/lib/reminders/sync.ts) compares the pet's saved record reminders with the plan (`diffReminders`) and adds, updates or removes unsent ones. Sent reminders are never changed. Each points at its record through `health_record_id`, and deleting the record deletes them. A failed sync is logged but never blocks the save; the next save fixes it.
+- The demo's reminders are sample data and aren't planned.
+
 ## Accounts and demo mode
 
 Every screen asks one question first: who is using the app? `getViewer()` ([`src/lib/auth/viewer.ts`](../src/lib/auth/viewer.ts)) answers it once per request:

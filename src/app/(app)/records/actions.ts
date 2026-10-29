@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getViewer } from "@/lib/auth/viewer";
 import { manilaDay } from "@/lib/format/dates";
 import { removeCardIfUnused } from "@/lib/records/cards";
+import { syncPetReminders } from "@/lib/reminders/sync";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/types/common";
 import { recordFieldsSchema, type RecordFields } from "@/lib/types/records";
@@ -31,8 +32,9 @@ const saveRecordSchema = z.object({
 
 /**
  * Adds a record to one of the owner's pets, or updates one of their
- * records, then opens that pet's Records. Row-level security and the
- * composite foreign key keep both to the owner's own pets.
+ * records, then brings that pet's reminders up to date and opens its
+ * Records. Row-level security and the composite foreign key keep both to
+ * the owner's own pets.
  *
  * @param input - The pet, the record to change (null to add one) and the
  *   fields; all checked again here, since they come from the browser.
@@ -77,6 +79,7 @@ export async function saveRecord(input: {
       .insert({ ...columns, pet_id: petId });
     if (error) return { error: NOT_SAVED };
   }
+  await syncPetReminders(owner, petId);
   redirect(`/records?pet=${petId}`);
 }
 
@@ -113,5 +116,6 @@ export async function deleteRecord(
   if (data.source_image_path) {
     await removeCardIfUnused(owner, data.source_image_path);
   }
+  await syncPetReminders(owner, data.pet_id);
   redirect(`/records?pet=${data.pet_id}`);
 }
