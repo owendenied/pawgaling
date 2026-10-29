@@ -1,0 +1,102 @@
+# Mock cards only: drawn for the eval with made-up details, with the
+# owner and vet blacked out, as real cards should be before a scan. They
+# live outside the repo, in ../pawgaling-evals/cards (or
+# PAWGALING_EVAL_CARDS), as JPEGs. "today" fixes the date the prompt is
+# given, so two-digit years read the same on every run. "names" lists the
+# accepted ways to name a line; dates are YYYY-MM-DD or null.
+
+- description: Printed dog card with lot stickers and a deworming line
+  vars:
+    card: card-1.jpg
+    today: "2026-10-29"
+    species: dog
+    breed: Aspin
+    isMixedBreed: true
+    birthDate: "2023-06-15"
+    expected:
+      items:
+        - kind: vaccine
+          names: ["5-in-1", "DHPPiL"]
+          givenOn: "2026-03-14"
+          nextDueOn: "2027-03-14"
+        - kind: vaccine
+          names: ["rabies"]
+          givenOn: "2026-03-14"
+          nextDueOn: "2027-03-14"
+        - kind: deworming
+          names: ["deworm"]
+          givenOn: "2026-08-02"
+          nextDueOn: null
+
+- description: Handwritten cat card with two-digit years
+  vars:
+    card: card-2.jpg
+    today: "2026-10-29"
+    species: cat
+    breed: Puspin
+    isMixedBreed: true
+    birthDate: "2022-01-01"
+    expected:
+      items:
+        - kind: vaccine
+          names: ["FVRCP"]
+          givenOn: "2026-01-10"
+          nextDueOn: "2027-01-10"
+        - kind: vaccine
+          names: ["rabies"]
+          givenOn: "2026-02-05"
+          nextDueOn: "2027-02-05"
+
+- description: Handwritten puppy deworming card with weights and amounts
+  vars:
+    card: card-3.jpg
+    today: "2026-10-29"
+    species: dog
+    breed: Mixed breed
+    isMixedBreed: true
+    birthDate: "2026-04-01"
+    expected:
+      items:
+        - kind: deworming
+          names: ["deworm"]
+          givenOn: "2026-06-01"
+          nextDueOn: "2026-07-01"
+        - kind: deworming
+          names: ["deworm"]
+          givenOn: "2026-07-01"
+          nextDueOn: "2026-08-01"
+        - kind: deworming
+          names: ["deworm"]
+          givenOn: "2026-08-03"
+          nextDueOn: "2026-09-03"
+
+- description: A date hidden by a stain
+  vars:
+    card: card-4.jpg
+    today: "2026-10-29"
+    species: dog
+    breed: Aspin
+    isMixedBreed: true
+    birthDate: "2024-01-01"
+    expected:
+      partlyUnreadable: true
+      items:
+        - kind: vaccine
+          names: ["6-in-1"]
+          givenOn: null
+          nextDueOn: "2027-05-20"
+        - kind: vaccine
+          names: ["kennel cough", "bordetella"]
+          givenOn: "2026-05-20"
+          nextDueOn: "2027-05-20"
+
+- description: A grocery list, not a card
+  vars:
+    card: not-a-card.jpg
+    today: "2026-10-29"
+    species: cat
+    breed: Puspin
+    isMixedBreed: true
+    birthDate: "2022-01-01"
+    expected:
+      items: []
