@@ -52,8 +52,8 @@ function redirectKeepingSession(from: NextResponse, to: URL): NextResponse {
 
 export const config = {
   matcher: [
-    // Everything except build assets, static files and Inngest's calls,
-    // which carry no session to refresh.
-    "/((?!_next/static|_next/image|favicon.ico|api/inngest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|riv|webmanifest)$).*)",
+    // Everything except build assets, static files, the service worker
+    // and Inngest's calls, which carry no session to refresh.
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|api/inngest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|riv|webmanifest)$).*)",
   ],
 };
