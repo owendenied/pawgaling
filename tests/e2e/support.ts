@@ -32,8 +32,8 @@ export interface TestOwner {
 }
 
 /**
- * Tests with a fresh owner account, deleted afterwards with their photos
- * (their rows go with the account).
+ * Tests with a fresh owner account, deleted afterwards with their pet and
+ * card photos (their rows go with the account).
  */
 export const ownerTest = base.extend<{ owner: TestOwner }>({
   // Playwright reads fixture dependencies from the first argument.
@@ -51,16 +51,49 @@ export const ownerTest = base.extend<{ owner: TestOwner }>({
 
     await provide({ id, email, password });
 
-    const folder = `${id}/photos`;
-    const { data: files } = await admin.storage.from("pet-media").list(folder);
-    if (files?.length) {
-      await admin.storage
+    for (const folder of [`${id}/photos`, `${id}/cards`]) {
+      const { data: files } = await admin.storage
         .from("pet-media")
-        .remove(files.map((file) => `${folder}/${file.name}`));
+        .list(folder);
+      if (files?.length) {
+        await admin.storage
+          .from("pet-media")
+          .remove(files.map((file) => `${folder}/${file.name}`));
+      }
     }
     await admin.auth.admin.deleteUser(id);
   },
 });
+
+/**
+ * Adds a dog named Kape for the owner, straight into the database.
+ *
+ * @returns The pet's id.
+ */
+export async function addTestPet(owner: TestOwner): Promise<string> {
+  const { data, error } = await adminClient()
+    .from("pets")
+    .insert({
+      owner_id: owner.id,
+      name: "Kape",
+      species: "dog",
+      breed: "Aspin",
+      is_mixed_breed: true,
+      birth_date: "2024-03-01",
+      traits: {
+        coatPrimary: "#C68642",
+        coatSecondary: "#F3E3C7",
+        pattern: 1,
+        ears: 1,
+        tail: 1,
+        build: 1,
+      },
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id;
+}
 
 /** Signs in through the form on the sign-in screen it was sent to. */
 export async function signIn(page: Page, owner: TestOwner) {

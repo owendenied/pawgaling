@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 import {
+  addTestPet,
   adminClient,
   ownersConfigured,
   ownerTest,
   signIn,
-  type TestOwner,
 } from "./support";
 
 test("the demo opens the record form but saves nothing", async ({ page }) => {
@@ -42,33 +42,8 @@ test.describe("an owner's records", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
 
-  async function addPet(owner: TestOwner): Promise<string> {
-    const { data, error } = await adminClient()
-      .from("pets")
-      .insert({
-        owner_id: owner.id,
-        name: "Kape",
-        species: "dog",
-        breed: "Aspin",
-        is_mixed_breed: true,
-        birth_date: "2024-03-01",
-        traits: {
-          coatPrimary: "#C68642",
-          coatSecondary: "#F3E3C7",
-          pattern: 1,
-          ears: 1,
-          tail: 1,
-          build: 1,
-        },
-      })
-      .select("id")
-      .single();
-    if (error) throw error;
-    return data.id;
-  }
-
   ownerTest("are added, edited and deleted", async ({ page, owner }) => {
-    const petId = await addPet(owner);
+    const petId = await addTestPet(owner);
     const admin = adminClient();
     await page.goto(`/records/new?pet=${petId}&kind=vaccine`);
     await signIn(page, owner);
