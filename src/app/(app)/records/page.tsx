@@ -1,10 +1,12 @@
-import { Mail, Smartphone } from "lucide-react";
+import { Mail, Pencil, Plus, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DueCalendar } from "@/components/records/due-calendar";
 import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { buttonVariants } from "@/components/ui/button";
 import { getPetRecords, getPets } from "@/lib/data";
 import {
   formatDayAndTime,
@@ -101,11 +103,23 @@ export default async function RecordsPage({
       </section>
 
       <section aria-labelledby="history" className="mt-8">
-        <h2 id="history" className="text-2xl font-extrabold">
-          History
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="history" className="text-2xl font-extrabold">
+            History
+          </h2>
+          <Link
+            href={`/records/new?pet=${pet.id}`}
+            className={buttonVariants({ size: "sm" })}
+          >
+            <Plus aria-hidden />
+            Add a record
+          </Link>
+        </div>
         {records.length === 0 && (
-          <p className="mt-2 text-muted-foreground">No records yet.</p>
+          <p className="mt-2 text-muted-foreground">
+            No records yet. Add vaccines, deworming and vet visits from{" "}
+            {pet.name}&apos;s card.
+          </p>
         )}
         {(Object.keys(KIND_HEADINGS) as RecordKind[]).map((kind) => {
           const list = records.filter((record) => record.kind === kind);
@@ -117,14 +131,26 @@ export default async function RecordsPage({
                 {list.map((record) => (
                   <li
                     key={record.id}
-                    className="rounded-2xl border-2 border-border bg-card p-4"
+                    className="flex items-start gap-3 rounded-2xl border-2 border-border bg-card p-4"
                   >
-                    <p className="font-extrabold">{record.name}</p>
-                    <p className="text-muted-foreground">
-                      Given {formatFullDate(record.givenOn)}
-                      {record.nextDueOn &&
-                        ` · Next due ${formatFullDate(record.nextDueOn)}`}
-                    </p>
+                    <div className="flex-1">
+                      <p className="font-extrabold">{record.name}</p>
+                      <p className="text-muted-foreground">
+                        Given {formatFullDate(record.givenOn)}
+                        {record.nextDueOn &&
+                          ` · Next due ${formatFullDate(record.nextDueOn)}`}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/records/${record.id}/edit`}
+                      aria-label={`Edit ${record.name}, given ${formatFullDate(record.givenOn)}`}
+                      className={buttonVariants({
+                        variant: "ghost",
+                        size: "icon-sm",
+                      })}
+                    >
+                      <Pencil aria-hidden />
+                    </Link>
                   </li>
                 ))}
               </ul>
