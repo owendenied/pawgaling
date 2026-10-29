@@ -46,11 +46,12 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
       )
       .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
       .at(-1) ?? null;
-  const earlier = checks.filter((check) => check.result);
   // The demo ends the flow on the pet's latest recorded non-emergency check.
   const demoResult =
     viewer.kind === "demo"
-      ? earlier.find((check) => check.result?.urgency !== "go_now")
+      ? checks.find(
+          (check) => check.result && check.result.urgency !== "go_now",
+        )
       : undefined;
 
   return (
@@ -72,13 +73,13 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
         />
       </div>
 
-      {earlier.length > 0 && (
+      {checks.length > 0 && (
         <section aria-labelledby="earlier-checks" className="mt-12">
           <h2 id="earlier-checks" className="text-2xl font-extrabold">
             Earlier checks
           </h2>
           <ul className="mt-3 flex flex-col gap-3">
-            {earlier.map((check) => (
+            {checks.map((check) => (
               <li key={check.id}>
                 <Link
                   href={`/check/${check.id}`}
@@ -88,8 +89,10 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
                     <UrgencyBadge urgency={check.result.urgency} />
                   )}
                   <span className="font-extrabold">
-                    {check.result?.ai?.summary ??
-                      check.result?.redFlagMatches[0]?.message}
+                    {check.result
+                      ? (check.result.ai?.summary ??
+                        check.result.redFlagMatches[0]?.message)
+                      : "Not finished yet. Open it to try again."}
                   </span>
                   <span className="text-muted-foreground">
                     {formatDayAndTime(check.createdAt, now)}
