@@ -2,6 +2,7 @@ import { Mail, Share, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AccountCard } from "@/components/settings/account-card";
 import { PreferenceSwitches } from "@/components/settings/preference-switches";
 import { Page } from "@/components/shell/page";
 import {
@@ -11,17 +12,22 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { requireViewer } from "@/lib/auth/viewer";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const viewer = await requireViewer();
+
   return (
     <Page
       mood="results"
       title="Settings"
-      description="Sound, motion and reminders."
+      description="Your account, sound, motion and reminders."
     >
       <div className="flex flex-col gap-6">
+        <AccountCard viewer={viewer} />
+
         <Card>
           <CardHeader>
             <CardTitle>Sound and motion</CardTitle>

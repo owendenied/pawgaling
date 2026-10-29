@@ -1,0 +1,237 @@
+import { APICallError, generateText, Output, type LanguageModel } from "ai";
+import { MockLanguageModelV3 } from "ai/test";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+
+import { OWNER_DAILY_CAP } from "./models";
+import { AiUnavailableError, routeCall, taskNearlyUsedUp } from "./router";
+import type { LoggedCall, NewCall, UsageStore } from "./usage";
+
+const OWNER = "owner-1";
+const NOW = new Date("2026-10-29T12:00:00+08:00");
+const MODELS = ["first-flash-lite", "second-flash-lite"];
+const schema = z.object({ answer: z.string() });
+
+const USAGE = {
+  inputTokens: {
+    total: 1,
+    noCache: 1,
+    cacheRead: undefined,
+    cacheWrite: undefined,
+  },
+  outputTokens: { total: 1, text: 1, reasoning: undefined },
+};
+
+function answers(text: string) {
+  return new MockLanguageModelV3({
+    doGenerate: async () => ({
+      content: [{ type: "text", text }],
+      finishReason: { unified: "stop", raw: undefined },
+      usage: USAGE,
+      warnings: [],
+    }),
+  });
+}
+
+function fails(error: Error) {
+  return new MockLanguageModelV3({
+    doGenerate: async () => {
+      throw error;
+    },
+  });
+}
+
+function httpError(statusCode: number) {
+  return new APICallError({
+    message: `HTTP ${statusCode}`,
+    url: "https://example.com",
+    requestBodyValues: {},
+    statusCode,
+    isRetryable: true,
+  });
+}
+
+function memoryStore(earlier: (LoggedCall & { ownerId?: string })[] = []) {
+  const logged: NewCall[] = [];
+  const store: UsageStore = {
+    async ownerCalls(ownerId) {
+      return (
+        earlier.filter((c) => c.ownerId === ownerId && c.outcome !== "busy")
+          .length + logged.filter((c) => c.outcome !== "busy").length
+      );
+    },
+    async modelCalls(models) {
+      return earlier.filter((c) => models.includes(c.model));
+    },
+    async log(call) {
+      logged.push(call);
+    },
+  };
+  return { store, logged };
+}
+
+function route(models: Record<string, LanguageModel>, store: UsageStore) {
+  return routeCall({
+    task: "traits",
+    ownerId: OWNER,
+    store,
+    models: Object.keys(models),
+    languageModel: (id) => models[id],
+    now: NOW,
+    call: async (model) => {
+      const { output } = await generateText({
+        model,
+        output: Output.object({ schema }),
+        prompt: "test",
+        maxRetries: 0,
+      });
+      return output;
+    },
+  });
+}
+
+describe("routeCall", () => {
+  it("answers with the first model and logs the call", async () => {
+    const { store, logged } = memoryStore();
+    const result = await route(
+      { [MODELS[0]]: answers('{"answer":"yes"}'), [MODELS[1]]: answers("{}") },
+      store,
+    );
+    expect(result).toMatchObject({
+      result: { answer: "yes" },
+      model: MODELS[0],
+    });
+    expect(logged).toMatchObject([
+      { model: MODELS[0], outcome: "ok", task: "traits", ownerId: OWNER },
+    ]);
+  });
+
+  it("moves to the next model on 429 and 503", async () => {
+    for (const status of [429, 503]) {
+      const { store, logged } = memoryStore();
+      const result = await route(
+        {
+          [MODELS[0]]: fails(httpError(status)),
+          [MODELS[1]]: answers('{"answer":"later"}'),
+        },
+        store,
+      );
+      expect(result.model).toBe(MODELS[1]);
+      expect(logged.map((c) => c.outcome)).toEqual(["busy", "ok"]);
+    }
+  });
+
+  it("skips models used up today or busy a moment ago", async () => {
+    const usedUp = Array.from({ length: 500 }, () => ({
+      model: MODELS[0],
+      outcome: "ok" as const,
+      createdAt: NOW,
+    }));
+    const { store, logged } = memoryStore(usedUp);
+    const result = await route(
+      {
+        [MODELS[0]]: answers('{"answer":"no"}'),
+        [MODELS[1]]: answers('{"answer":"yes"}'),
+      },
+      store,
+    );
+    expect(result.model).toBe(MODELS[1]);
+    expect(logged).toHaveLength(1);
+
+    const busy = memoryStore([
+      {
+        model: MODELS[0],
+        outcome: "busy",
+        createdAt: new Date(NOW.getTime() - 30_000),
+      },
+    ]);
+    expect(
+      (
+        await route(
+          {
+            [MODELS[0]]: answers('{"answer":"no"}'),
+            [MODELS[1]]: answers('{"answer":"yes"}'),
+          },
+          busy.store,
+        )
+      ).model,
+    ).toBe(MODELS[1]);
+  });
+
+  it("says busy when every model refuses", async () => {
+    const { store } = memoryStore();
+    await expect(
+      route(
+        {
+          [MODELS[0]]: fails(httpError(429)),
+          [MODELS[1]]: fails(httpError(429)),
+        },
+        store,
+      ),
+    ).rejects.toEqual(new AiUnavailableError("busy"));
+  });
+
+  it("doesn't spend another model on a timeout or a bad answer", async () => {
+    const timeout = new DOMException("Timed out", "TimeoutError");
+    for (const [model, reason] of [
+      [fails(timeout), "timeout"],
+      [answers("not json"), "invalid"],
+    ] as const) {
+      const { store, logged } = memoryStore();
+      const error = await route(
+        { [MODELS[0]]: model, [MODELS[1]]: answers('{"answer":"yes"}') },
+        store,
+      ).catch((caught: unknown) => caught);
+      expect(error).toEqual(new AiUnavailableError(reason));
+      expect(logged).toHaveLength(1);
+    }
+  });
+
+  it("keeps the raw text of an answer that doesn't fit", async () => {
+    const { store, logged } = memoryStore();
+    await route({ [MODELS[0]]: answers('{"answer":4}') }, store).catch(
+      () => {},
+    );
+    expect(logged[0]).toMatchObject({
+      outcome: "invalid_output",
+      rawOutput: '{"answer":4}',
+    });
+  });
+
+  it("stops an owner at the task's daily cap", async () => {
+    const earlier = Array.from({ length: OWNER_DAILY_CAP.traits }, () => ({
+      ownerId: OWNER,
+      model: MODELS[0],
+      outcome: "ok" as const,
+      createdAt: NOW,
+    }));
+    const { store, logged } = memoryStore(earlier);
+    await expect(
+      route({ [MODELS[0]]: answers('{"answer":"yes"}') }, store),
+    ).rejects.toEqual(new AiUnavailableError("limit"));
+    expect(logged).toHaveLength(0);
+  });
+});
+
+describe("taskNearlyUsedUp", () => {
+  it("warns once under 10% of the task's day is left", async () => {
+    const calls = (count: number) =>
+      Array.from({ length: count }, () => ({
+        model: MODELS[0],
+        outcome: "ok" as const,
+        createdAt: NOW,
+      }));
+    for (const [count, expected] of [
+      [899, false],
+      [901, true],
+    ] as const) {
+      const { store } = memoryStore([
+        ...calls(Math.min(count, 500)),
+        ...calls(count - 500).map((c) => ({ ...c, model: MODELS[1] })),
+      ]);
+      expect(
+        await taskNearlyUsedUp("traits", { store, models: MODELS, now: NOW }),
+      ).toBe(expected);
+    }
+  });
+});

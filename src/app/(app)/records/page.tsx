@@ -1,17 +1,17 @@
 import { Mail, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { DueCalendar } from "@/components/records/due-calendar";
 import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { getPetRecords, getPets } from "@/lib/data";
 import {
   formatDayAndTime,
   formatDueIn,
   formatFullDate,
   manilaDay,
 } from "@/lib/format/dates";
-import { createMockData } from "@/lib/mock";
 import type { RecordKind } from "@/lib/types/records";
 
 export const metadata: Metadata = { title: "Records" };
@@ -26,17 +26,19 @@ export default async function RecordsPage({
   searchParams,
 }: PageProps<"/records">) {
   const now = new Date();
-  // Sample data until accounts and the database are connected.
-  const data = createMockData(now);
-  const pet = choosePet(data.pets, (await searchParams).pet);
-  if (!pet) notFound();
+  const pets = await getPets();
+  const pet = choosePet(pets, (await searchParams).pet);
+  if (!pet) redirect("/onboarding");
+  const { healthRecords, reminders: allReminders } = await getPetRecords(
+    pet.id,
+  );
 
-  const reminders = data.reminders
-    .filter((item) => item.petId === pet.id && new Date(item.dueAt) >= now)
+  const reminders = allReminders
+    .filter((item) => new Date(item.dueAt) >= now)
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  const records = data.healthRecords
-    .filter((record) => record.petId === pet.id)
-    .sort((a, b) => b.givenOn.localeCompare(a.givenOn));
+  const records = healthRecords.toSorted((a, b) =>
+    b.givenOn.localeCompare(a.givenOn),
+  );
 
   return (
     <Page
@@ -44,7 +46,7 @@ export default async function RecordsPage({
       title="Records and reminders"
       description="Vaccines, deworming and vet visits, and what's due next."
     >
-      <PetSwitcher pets={data.pets} currentId={pet.id} path="/records" />
+      <PetSwitcher pets={pets} currentId={pet.id} path="/records" />
 
       <section aria-labelledby="coming-up" className="mt-6">
         <h2 id="coming-up" className="text-2xl font-extrabold">

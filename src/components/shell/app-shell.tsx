@@ -8,8 +8,15 @@ import { AppNav } from "./app-nav";
 /**
  * The frame of the signed-in app: a slim header and bottom tabs on
  * phones, a side rail on larger screens, and a skip link for keyboards.
+ * `banner` sits above every screen, e.g. the demo notice.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  banner,
+  children,
+}: {
+  banner?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <MotionPreferences>
       <a
@@ -24,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             Pawgaling
           </Link>
         </header>
+        {banner}
         <main id="main" className="flex flex-1 flex-col">
           {children}
         </main>

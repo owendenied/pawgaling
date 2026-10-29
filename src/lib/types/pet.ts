@@ -62,3 +62,20 @@ export const petSchema = z.object({
   createdAt: dateTimeSchema,
 });
 export type Pet = z.infer<typeof petSchema>;
+
+/**
+ * What onboarding sends to save a new pet. The server adds the owner and
+ * checks that the photo sits in the owner's folder.
+ */
+export const newPetSchema = petSchema.pick({
+  name: true,
+  species: true,
+  breed: true,
+  isMixedBreed: true,
+  birthDate: true,
+  sex: true,
+  weightKg: true,
+  photoPath: true,
+  traits: true,
+});
+export type NewPet = z.infer<typeof newPetSchema>;

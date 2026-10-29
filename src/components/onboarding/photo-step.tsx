@@ -40,12 +40,16 @@ export function PhotoStep({
   onPhoto,
   onBack,
   onContinue,
+  readingBusy = false,
 }: {
   draft: PetDraft;
   onChange: (changes: Partial<Omit<PetDraft, "photoUrl">>) => void;
   onPhoto: (photo: Blob) => void;
-  onBack: () => void;
+  /** Missing when there's no step before this one. */
+  onBack?: () => void;
   onContinue: () => void;
+  /** True when today's photo reading is nearly used up. */
+  readingBusy?: boolean;
 }) {
   const [preparing, setPreparing] = useState(false);
   const [problem, setProblem] = useState<PhotoProblem | null>(null);
@@ -102,6 +106,12 @@ export function PhotoStep({
             Just your pet, in good light, facing the camera. No people&apos;s
             faces.
           </p>
+          {readingBusy && (
+            <p className="text-muted-foreground">
+              Photo reading is busy today. If it can&apos;t read yours, you can
+              set the look yourself.
+            </p>
+          )}
           {draft.photoUrl && (
             // A local preview of the cleaned photo; there's nothing for the
             // image optimizer to do with a blob URL.
@@ -146,9 +156,16 @@ export function PhotoStep({
         </div>
 
         <div className="flex gap-3">
-          <Button type="button" variant="secondary" size="lg" onClick={onBack}>
-            Back
-          </Button>
+          {onBack && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={onBack}
+            >
+              Back
+            </Button>
+          )}
           <Button type="submit" size="lg" className="flex-1" disabled={!ready}>
             Continue
           </Button>

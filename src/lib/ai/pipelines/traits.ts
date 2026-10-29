@@ -1,0 +1,79 @@
+import "server-only";
+
+import { generateText, Output } from "ai";
+
+import { readCache, hashInput, writeCache } from "../cache";
+import { fixtures } from "../fixtures";
+import { routeCall } from "../router";
+import type { PetContext } from "../prompts/safety";
+import { TRAITS_PROMPT_VERSION, traitsPrompt } from "../prompts/traits.v1";
+import { traitsOutputSchema, type TraitsOutput } from "../schemas/traits";
+
+/** Gemini usually answers in a few seconds; past this, offer a retry. */
+const TIMEOUT_MS = 30_000;
+
+/**
+ * The recorded answer for mock mode and the demo: the sample Aspin's or
+ * Puspin's traits.
+ *
+ * @param pet - The pet; only its species is used.
+ * @returns The fixture, validated like a live answer.
+ */
+export function mockTraits(pet: Pick<PetContext, "species">): TraitsOutput {
+  return traitsOutputSchema.parse(
+    pet.species === "dog" ? fixtures.traits.aspin : fixtures.traits.puspin,
+  );
+}
+
+/**
+ * Photo → avatar traits, live. Answers from the cache when this owner's
+ * photo was read before with this prompt version; otherwise makes one
+ * routed call to the AI_MODELS_LIGHT models and caches the answer with
+ * its raw text.
+ *
+ * @param input - The owner, the pet as described, and the photo's bytes
+ *   as the server read them from storage.
+ * @returns The validated answer.
+ * @throws AiUnavailableError when no model answered usefully.
+ */
+export async function readTraits(input: {
+  ownerId: string;
+  pet: PetContext;
+  photo: Uint8Array<ArrayBuffer>;
+}): Promise<TraitsOutput> {
+  const key = {
+    ownerId: input.ownerId,
+    task: "traits" as const,
+    inputHash: await hashInput(input.photo),
+    promptVersion: TRAITS_PROMPT_VERSION,
+  };
+  const cached = await readCache(key, traitsOutputSchema);
+  if (cached) return cached.output;
+
+  const { result, model } = await routeCall({
+    task: "traits",
+    ownerId: input.ownerId,
+    call: async (languageModel) => {
+      const answer = await generateText({
+        model: languageModel,
+        ...traitsPrompt(input.pet, input.photo, new Date()),
+        output: Output.object({ schema: traitsOutputSchema }),
+        maxRetries: 0,
+        timeout: TIMEOUT_MS,
+      });
+      return { output: answer.output, raw: answer.text };
+    },
+  });
+
+  try {
+    await writeCache(key, {
+      model,
+      rawOutput: result.raw,
+      output: result.output,
+    });
+  } catch (error) {
+    // The owner still gets the answer; the next read just isn't cached.
+    console.error(error);
+  }
+  return result.output;
+}

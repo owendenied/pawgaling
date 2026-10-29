@@ -4,18 +4,39 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 
 ## Code layout
 
-| Folder                   | What's in it                                                                |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `src/app/(marketing)/`   | The landing page                                                            |
-| `src/app/(app)/`         | The app's screens, inside the app shell                                     |
-| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                             |
-| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                            |
-| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                     |
-| `src/components/avatar/` | `<PetAvatar />`, its contract types and the app-data-to-props mapping       |
-| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings |
-| `src/lib/ai/`            | AI output schemas and mock-mode fixtures (prompts and pipelines come next)  |
-| `src/lib/mock/`          | Sample data for building screens before the backend exists                  |
-| `src/lib/design/`        | Motion presets, mood rules, the preferences store                           |
+| Folder                   | What's in it                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `src/app/(marketing)/`   | The landing page                                                                 |
+| `src/app/(app)/`         | The app's screens, inside the app shell                                          |
+| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                  |
+| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                 |
+| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                          |
+| `src/components/avatar/` | `<PetAvatar />`, its contract types and the app-data-to-props mapping            |
+| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings      |
+| `src/lib/ai/`            | Prompts, schemas, pipelines, model routing and cache; mock-mode fixtures         |
+| `src/lib/mock/`          | Sample data for building screens before the backend exists                       |
+| `src/lib/design/`        | Motion presets, mood rules, the preferences store                                |
+| `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types       |
+| `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules        |
+| `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise           |
+| `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage              |
+| `src/lib/pets/`          | Breed choices and the pet details form rules                                     |
+| `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in            |
+| `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens         |
+| `supabase/`              | CLI config and migrations (see [database.md](database.md))                       |
+| `evals/`                 | promptfoo AI evaluations (see [testing.md](testing.md#ai-evaluations-promptfoo)) |
+
+## Supabase clients
+
+All three clients use the publishable key, so every query runs as the signed-in owner under row-level security. The secret key never reaches the browser.
+
+| Client  | File                         | Used in                                           |
+| ------- | ---------------------------- | ------------------------------------------------- |
+| Browser | `src/lib/supabase/client.ts` | Client components                                 |
+| Server  | `src/lib/supabase/server.ts` | Server Components, Server Actions, route handlers |
+| Proxy   | `src/lib/supabase/proxy.ts`  | `src/proxy.ts`, to refresh expired sessions       |
+
+Access tokens last an hour. On every request, the proxy verifies the token (`getClaims`), swaps an expired one for a new one, and writes the new cookies to both the request and the response. Server Components can't set cookies, so they rely on this. Without the Supabase variables (as in CI), the proxy does nothing and the app runs on sample data.
 
 ## Shared data shapes
 
@@ -37,15 +58,77 @@ The Zod schemas in `src/lib/types/` are the single source of truth: TypeScript t
 
 Dates are relative to `now`, so reminders stay "due in a week" whenever the app is opened. Results reuse the AI fixtures (see [pipelines.md](pipelines.md)).
 
+## Reading data
+
+Screens don't call `createMockData` or Supabase themselves. They call the loaders in [`src/lib/data/`](../src/lib/data/index.ts), which ask `getViewer()` (below) and return the same shapes either way:
+
+| Loader               | Demo                     | Owner                                       |
+| -------------------- | ------------------------ | ------------------------------------------- |
+| `getPets()`          | Bantay and Mingming      | Their pets, oldest first                    |
+| `getPetRecords(pet)` | The sample records       | That pet's `health_records` and `reminders` |
+| `getRecovery()`      | The sample recovery plan | None yet; the recovery tables come with F3  |
+
+- Rows are mapped and checked with the Zod schemas on the way in ([`rows.ts`](../src/lib/data/rows.ts)), so a bad row fails loudly instead of half-rendering a screen. A failed query shows the app's "This screen didn't load" screen with Try again (`src/app/(app)/error.tsx`).
+- Home and Records use the loaders. An owner with no pets yet is sent to `/onboarding` from either, and Home has "Add another pet".
+- Check, recovery, journal and the vet summary still show the sample data until their features are built.
+
+## Accounts and demo mode
+
+Every screen asks one question first: who is using the app? `getViewer()` ([`src/lib/auth/viewer.ts`](../src/lib/auth/viewer.ts)) answers it once per request:
+
+| Viewer                      | When                                                    | Screens show                       |
+| --------------------------- | ------------------------------------------------------- | ---------------------------------- |
+| `owner`                     | Signed in (verified with `getClaims`)                   | The owner's own data               |
+| `demo`, reason `chosen`     | "Try with a sample pet" set the `pawgaling-demo` cookie | The sample pets; nothing is saved  |
+| `demo`, reason `no-backend` | The Supabase variables are missing (CI, before setup)   | The sample pets; no sign-in at all |
+| none                        | Signed out, no demo                                     | Sent to `/sign-in?next=…`          |
+
+A signed-in owner always wins over the demo cookie, and signing in clears it.
+
+```mermaid
+flowchart LR
+    landing["Landing page"] -->|Get started| signup["/sign-up"]
+    landing -->|Try with a sample pet| demo["Home with sample pets"]
+    signup -->|email and password| onboarding["/onboarding"]
+    signup -->|Google| callback["/auth/callback"] --> onboarding
+    signin["/sign-in"] -->|email and password, or Google| next["The page they asked for"]
+```
+
+- **Sign-in** happens in Server Actions ([`src/lib/auth/actions.ts`](../src/lib/auth/actions.ts)): email and password, or Google through Supabase. Google and email confirmation links come back to `/auth/callback`, which swaps the one-time code for a session (PKCE). If email confirmation is on, sign-up shows "Check your email" until the link is opened.
+- **Guarding screens** happens three times: the proxy redirects signed-out visitors before any app screen renders (and sends signed-in owners past the sign-in screens); the `(app)` and `(onboarding)` layouts check again on the server; and row-level security guards the data itself. `next` only ever points at a path on this site (`safeNext`), so it can't be used to bounce owners to another site.
+- **The demo** starts from a form (a Server Action), not a link, so link prefetching can never switch it on. A banner says nothing is saved, and Settings can leave it.
+- **Signing out** is in Settings.
+
 ## Onboarding
 
-`/onboarding` runs three steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)):
+`/onboarding` runs four steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)). New owners arrive here right after creating an account.
 
-1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission).
-2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location.
-3. **Reveal**: mock mode answers from the traits fixture, then the owner can fix any trait before saving.
+1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission). For a signed-in owner, Continue saves a row in `consents` with the current `CONSENT_VERSION` ([`src/lib/consent.ts`](../src/lib/consent.ts)) and the database's timestamp; the step is skipped next time unless the version has changed.
+2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location. For a signed-in owner, the photo starts uploading when they continue.
+3. **Details**: breed, birthday or a rough age, sex, and an optional weight ([`src/lib/pets/details.ts`](../src/lib/pets/details.ts)). Breed is Aspin (dogs) or Puspin (cats), another mix, or a named breed with suggestions. The first two are saved as mixed breeds, so no breed-specific risks are assumed. A rough age becomes an estimated birth date, which is all triage needs.
+4. **Reveal**: the photo is read for avatar traits (live Gemini for owners when `AI_MODE=live`, the fixture otherwise; see [pipelines.md](pipelines.md#photo--avatar-traits)), then the owner can fix any trait. If the photo can't be read, they can try again or set the look themselves. "Looks like …!" saves the pet with the confirmed traits (`savePet`) and opens Home on it. If the photo upload failed, it's retried then.
 
-Pets aren't saved yet; that comes with accounts and storage.
+In the demo nothing is saved: not the consent, the photo or the pet.
+
+### Photo uploads
+
+Photos go from the browser straight to the private `pet-media` bucket, never through our server, whose functions reject bodies over 4.5 MB:
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Server Action
+  participant St as Supabase Storage
+  B->>S: createPhotoUpload()
+  S->>St: createSignedUploadUrl({owner}/photos/{uuid}.jpg)
+  St-->>S: path + token
+  S-->>B: path + token
+  B->>St: uploadToSignedUrl(path, token, JPEG)
+  B->>S: savePet({ ..., photoPath })
+  S->>S: check the path is in the owner's folder
+```
+
+The server picks the path, so a browser can't write outside its owner's folder, and the storage policies check the same thing. Code: [`upload-photo.ts`](../src/lib/media/upload-photo.ts) and [`upload-actions.ts`](../src/lib/media/upload-actions.ts).
 
 ## Symptom check
 

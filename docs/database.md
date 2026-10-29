@@ -1,0 +1,269 @@
+# Database
+
+Pawgaling stores its data in Supabase: Postgres with row-level security (RLS), Auth and Storage. Every schema change is a migration in [`supabase/migrations/`](../supabase/migrations/). Never change the hosted schema by hand.
+
+Schema v1 (October 2026) holds consents, pets, health records and reminders. The AI usage log and cache followed with the live AI pipelines. Symptom checks, recovery plans, check-ins and medications get their tables together with the features that write them.
+
+## Entity relationship diagram
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--o{ CONSENTS : "agrees to"
+    AUTH_USERS ||--o{ PETS : owns
+    PETS ||--o{ HEALTH_RECORDS : has
+    PETS ||--o{ REMINDERS : has
+    AUTH_USERS |o--o{ AI_CALLS : "made"
+    AUTH_USERS ||--o{ AI_CACHE : "owns"
+
+    AUTH_USERS {
+        uuid id PK
+        text email
+    }
+    CONSENTS {
+        uuid id PK
+        uuid owner_id FK
+        text version
+        timestamptz accepted_at
+    }
+    PETS {
+        uuid id PK
+        uuid owner_id FK
+        text name
+        species species
+        text breed
+        boolean is_mixed_breed
+        date birth_date
+        pet_sex sex
+        numeric weight_kg
+        text photo_path
+        jsonb traits
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    HEALTH_RECORDS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        record_kind kind
+        text name
+        date given_on
+        date next_due_on
+        record_source source
+        text source_image_path
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    REMINDERS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        reminder_kind kind
+        text title
+        timestamptz due_at
+        reminder_channel_array channels
+        timestamptz sent_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    AI_CALLS {
+        bigint id PK
+        uuid owner_id FK
+        ai_task task
+        text model
+        ai_call_outcome outcome
+        integer duration_ms
+        text raw_output
+        timestamptz created_at
+    }
+    AI_CACHE {
+        bigint id PK
+        uuid owner_id FK
+        ai_task task
+        text input_hash
+        text prompt_version
+        text model
+        text raw_output
+        jsonb output
+        timestamptz created_at
+    }
+```
+
+`auth.users` belongs to Supabase Auth. Pawgaling only references it; it never stores passwords or copies the email address.
+
+## How owners are kept apart
+
+- **Every table has an `owner_id`** that defaults to the signed-in owner (`auth.uid()`) and is deleted with the account (`on delete cascade`).
+- **RLS is on for every table.** Each policy allows a row only when `owner_id` is the signed-in owner. Policies use `(select auth.uid())` so Postgres checks it once per query, not once per row.
+- **Child rows can't point at someone else's pet.** `health_records` and `reminders` reference `pets (owner_id, id)` together, so the pet must belong to the same owner as the row.
+- **Visitors who aren't signed in (`anon`) get no table access at all**, not even an empty result through a policy.
+- **Consents can't be edited or back-dated.** Owners may insert a row and choose only its `version`; `owner_id` and `accepted_at` always come from the database.
+- **The AI tables are the server's, not the owners'.** `ai_calls` and `ai_cache` have RLS on with no policies, and owners have no grants. Only the server reads and writes them, with the secret key ([`src/lib/supabase/admin.ts`](../src/lib/supabase/admin.ts)). An owner who could write to `ai_calls` could reset their own daily cap. The Security Advisor lists them as "RLS enabled, no policy" (info), which is intended.
+- `tests/db/rls.test.ts` proves all of this against the real project (see [testing.md](testing.md#database-tests)).
+
+## Data dictionary
+
+Dates are `date` (no time). Times are `timestamptz`, stored in UTC and shown in Manila time by the app. The app's Zod schemas in [`src/lib/types/`](../src/lib/types/) match these tables.
+
+### Enums
+
+| Enum               | Values                                                             |
+| ------------------ | ------------------------------------------------------------------ |
+| `species`          | `dog`, `cat`                                                       |
+| `pet_sex`          | `male`, `female`, `unknown`                                        |
+| `record_kind`      | `vaccine`, `deworming`, `vet_visit`                                |
+| `record_source`    | `manual`, `scan`                                                   |
+| `reminder_kind`    | `vaccine`, `deworming`, `wellness_visit`, `check_in`, `medication` |
+| `reminder_channel` | `email`, `push`                                                    |
+
+### `consents`
+
+One row each time an owner agrees to a version of the consent screen. A new version of the wording means owners are asked again.
+
+| Column        | Type        | Rules                                 | Meaning                                  |
+| ------------- | ----------- | ------------------------------------- | ---------------------------------------- |
+| `id`          | uuid        | PK                                    |                                          |
+| `owner_id`    | uuid        | FK `auth.users`, default `auth.uid()` | The owner who agreed                     |
+| `version`     | text        | 1–40 characters                       | Which consent wording, e.g. `2026-10-04` |
+| `accepted_at` | timestamptz | default `now()`; owners can't set it  | When they agreed                         |
+
+Owners can read and insert; no one but the database edits or deletes a consent.
+
+### `pets`
+
+| Column           | Type         | Rules                                    | Meaning                                                            |
+| ---------------- | ------------ | ---------------------------------------- | ------------------------------------------------------------------ |
+| `id`             | uuid         | PK                                       |                                                                    |
+| `owner_id`       | uuid         | FK `auth.users`, default `auth.uid()`    |                                                                    |
+| `name`           | text         | 1–40 characters                          |                                                                    |
+| `species`        | `species`    |                                          | Dog or cat                                                         |
+| `breed`          | text         | 1–60 characters                          | As the owner names it, e.g. "Aspin" or "Shih Tzu"                  |
+| `is_mixed_breed` | boolean      |                                          | Aspins, Puspins and mixes: no breed-specific risks assumed         |
+| `birth_date`     | date         |                                          | An estimate is fine                                                |
+| `sex`            | `pet_sex`    | default `unknown`                        |                                                                    |
+| `weight_kg`      | numeric(5,2) | over 0, at most 150; optional            |                                                                    |
+| `photo_path`     | text         | must start with the owner's id; optional | The photo in the `pet-media` bucket                                |
+| `traits`         | jsonb        | an object with all six avatar trait keys | `coatPrimary`, `coatSecondary`, `pattern`, `ears`, `tail`, `build` |
+| `created_at`     | timestamptz  | default `now()`                          |                                                                    |
+| `updated_at`     | timestamptz  | set by a trigger on every update         |                                                                    |
+
+`traits` is JSON rather than columns because the trait set is expected to grow; the app validates it with `avatarTraitsSchema`. `unique (owner_id, id)` is the target of the child tables' foreign keys.
+
+### `health_records`
+
+One line from a vaccine or deworming card, or a vet visit.
+
+| Column              | Type            | Rules                                    | Meaning                                    |
+| ------------------- | --------------- | ---------------------------------------- | ------------------------------------------ |
+| `id`                | uuid            | PK                                       |                                            |
+| `owner_id`          | uuid            | FK `auth.users`, default `auth.uid()`    |                                            |
+| `pet_id`            | uuid            | FK `pets (owner_id, id)` with `owner_id` |                                            |
+| `kind`              | `record_kind`   |                                          |                                            |
+| `name`              | text            | 1–80 characters                          | e.g. "Anti-rabies"                         |
+| `given_on`          | date            |                                          |                                            |
+| `next_due_on`       | date            | on or after `given_on`; optional         |                                            |
+| `source`            | `record_source` | default `manual`                         | `scan` when read from a card and confirmed |
+| `source_image_path` | text            | must start with the owner's id; optional | The scanned card in the `pet-media` bucket |
+| `created_at`        | timestamptz     | default `now()`                          |                                            |
+| `updated_at`        | timestamptz     | set by a trigger on every update         |                                            |
+
+### `reminders`
+
+| Column       | Type                 | Rules                                    | Meaning                                   |
+| ------------ | -------------------- | ---------------------------------------- | ----------------------------------------- |
+| `id`         | uuid                 | PK                                       |                                           |
+| `owner_id`   | uuid                 | FK `auth.users`, default `auth.uid()`    |                                           |
+| `pet_id`     | uuid                 | FK `pets (owner_id, id)` with `owner_id` |                                           |
+| `kind`       | `reminder_kind`      |                                          |                                           |
+| `title`      | text                 | 1–120 characters                         | e.g. "Mingming's anti-rabies shot is due" |
+| `due_at`     | timestamptz          |                                          |                                           |
+| `channels`   | `reminder_channel[]` | default `{email}`; must include `email`  | Email always works; push is an extra      |
+| `sent_at`    | timestamptz          | optional                                 | Null until the reminder goes out          |
+| `created_at` | timestamptz          | default `now()`                          |                                           |
+| `updated_at` | timestamptz          | set by a trigger on every update         |                                           |
+
+### `ai_calls`
+
+One row per live Gemini call attempt, written by the server. It decides which model to try (each has its own daily quota) and caps each owner's calls per task per day. See [pipelines.md](pipelines.md#models-and-quota).
+
+| Column        | Type              | Rules                                     | Meaning                                                    |
+| ------------- | ----------------- | ----------------------------------------- | ---------------------------------------------------------- |
+| `id`          | bigint            | PK, identity                              |                                                            |
+| `owner_id`    | uuid              | FK `auth.users`, set to null when deleted | Who the call was for; null keeps the day's count anonymous |
+| `task`        | `ai_task`         |                                           | Which pipeline step                                        |
+| `model`       | text              | 1–100 characters                          | The exact model ID tried                                   |
+| `outcome`     | `ai_call_outcome` |                                           | What happened                                              |
+| `duration_ms` | integer           | ≥ 0                                       | How long the call took                                     |
+| `raw_output`  | text              | optional                                  | The model's text when it didn't fit the schema             |
+| `created_at`  | timestamptz       | default `now()`                           | Counts reset at midnight Pacific time                      |
+
+Indexed on `(model, created_at)` and `(owner_id, task, created_at)`.
+
+### `ai_cache`
+
+One answer per owner, task, input and prompt version, so the same photo or clip is never analyzed twice.
+
+| Column           | Type        | Rules                                     | Meaning                                                      |
+| ---------------- | ----------- | ----------------------------------------- | ------------------------------------------------------------ |
+| `id`             | bigint      | PK, identity                              |                                                              |
+| `owner_id`       | uuid        | FK `auth.users`, deleted with the account | Answers are never shared between owners                      |
+| `task`           | `ai_task`   |                                           |                                                              |
+| `input_hash`     | text        | 64 lowercase hex characters               | SHA-256 of the input the server read, e.g. the photo's bytes |
+| `prompt_version` | text        | 1–40 characters                           | A new prompt version means a fresh answer                    |
+| `model`          | text        | 1–100 characters                          | The model that answered                                      |
+| `raw_output`     | text        |                                           | The answer as the model wrote it                             |
+| `output`         | jsonb       |                                           | The answer after Zod validation                              |
+| `created_at`     | timestamptz | default `now()`                           |                                                              |
+
+Unique on `(owner_id, task, input_hash, prompt_version)`.
+
+## Storage
+
+| Bucket      | Public | Size cap | File types                                                        |
+| ----------- | ------ | -------- | ----------------------------------------------------------------- |
+| `pet-media` | No     | 10 MiB   | `image/jpeg`, `video/mp4`, `audio/webm`, `audio/mp4`, `audio/ogg` |
+
+- Files live under the owner's folder: `{owner_id}/{kind}/{file}`, e.g. `…/photos/3f1c….jpg`. Storage policies let owners read, upload and delete only inside their own folder. There's no update policy: every upload gets a new name.
+- Browsers upload straight to storage with a **signed upload URL** that the server makes, because Vercel functions reject request bodies over 4.5 MB. Files are read only through **short-lived signed URLs**.
+- The cap leaves room above the app's own output: photos are re-encoded to a 1024 px JPEG, clips to 15 s of 720p (about 2.5 MB).
+
+## Auth settings
+
+These live in the Supabase dashboard, not in migrations (checked October 2026):
+
+| Setting                                            | Value                                                                      |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| Authentication > URL Configuration > Site URL      | The production URL                                                         |
+| Authentication > URL Configuration > Redirect URLs | `http://localhost:3000/auth/callback` and `<production URL>/auth/callback` |
+| Authentication > Sign In / Providers > Email       | On, minimum password length 8                                              |
+| Authentication > Sign In / Providers > Google      | On, with the client ID and secret from Google Cloud                        |
+
+Google sign-in and email confirmation links come back to `/auth/callback` (see [architecture.md](architecture.md#accounts-and-demo-mode)).
+
+## Working with migrations
+
+One-time setup on each computer, after `pnpm install` (the Supabase CLI is a dev dependency):
+
+```bash
+pnpm exec supabase login          # opens the browser
+pnpm exec supabase link --project-ref <project-ref>
+```
+
+The project ref is the part before `.supabase.co` in `NEXT_PUBLIC_SUPABASE_URL`. `link` asks for the database password (Project Settings > Database).
+
+Then:
+
+```bash
+pnpm exec supabase migration new add_something   # creates an empty file; paste the SQL in
+pnpm db:push                                      # apply new migrations to the hosted project
+pnpm db:types                                     # regenerate src/lib/supabase/database.types.ts
+pnpm exec supabase db advisors --linked           # Security and Performance Advisor
+pnpm test:db                                      # RLS tests
+```
+
+- Never edit a migration that has been pushed. Write a new one.
+- Run `pnpm db:types` after every migration and commit the result with it.
+- Run `supabase migration new` from a terminal. When its input isn't a terminal it waits to read the SQL from standard input.
+
+## Supabase Free limits
+
+As of October 2026: 500 MB database, 1 GB storage, no automatic backups, and the project pauses after about 7 days without activity. The daily keep-alive job and weekly `supabase db dump` backups come with the background jobs.

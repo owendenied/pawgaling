@@ -22,6 +22,7 @@ pnpm test:watch   # re-run on save
 - Test files sit next to the code they test, named `*.test.ts` or `*.test.tsx` (e.g. `src/lib/utils.test.ts`). Only files under `src/` are picked up.
 - Tests run in jsdom, so components can be rendered with React Testing Library (see `src/components/avatar/pet-avatar.test.tsx`).
 - Vitest can't render `async` Server Components. Cover those with end-to-end tests instead.
+- jsdom can't run Rive's WASM, so [`pet-avatar-renderer.test.tsx`](../src/components/avatar/pet-avatar-renderer.test.tsx) swaps in a stand-in renderer to test when the avatar uses Rive and when it falls back to SVG.
 - Data shapes have their own tests: the safety rules built into the result schemas, every AI fixture against its schema (plus a check for medication or vet-avoidance wording), and the mock data at several dates, including New Year's Eve and a leap day.
 - Config: [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
 
@@ -34,6 +35,37 @@ pnpm test:browser
 ```
 
 They need the Playwright browsers (see below). CI runs them in the end-to-end job. [`prepare-video.browser.test.ts`](../src/lib/media/prepare-video.browser.test.ts) proves that a clip's location and other metadata are gone after `prepareVideo`, and checks first that a plain conversion would have kept them.
+
+## Database tests
+
+[`tests/db/rls.test.ts`](../tests/db/rls.test.ts) proves that row-level security keeps owners apart, against the linked Supabase project:
+
+```bash
+pnpm test:db
+```
+
+- It needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` in `.env.local`, and the migrations applied (`pnpm db:push`).
+- It creates two throwaway owners (`rls-…@example.com`) with the secret key, checks that neither can read, change or attach rows to the other's pets, records or media, and deletes them at the end with everything they made. If a run is cut short, it prints any user to delete by hand.
+- CI has no secrets, so it never runs these. Run them after every migration.
+
+## AI evaluations (promptfoo)
+
+`pnpm eval` checks the prompts against real photos with live Gemini calls, one per case, on the **first model** in each task's `AI_MODELS_*` list (the score we report). Run it whenever a prompt, schema or model changes, in small batches: each run spends quota.
+
+```bash
+pnpm eval                 # every eval, with a results table
+pnpm eval --no-table -o results.json
+```
+
+- It needs `GOOGLE_GENERATIVE_AI_API_KEY` and the `AI_MODELS_*` lists in `.env.local`. [`scripts/eval.mjs`](../scripts/eval.mjs) loads them and keeps promptfoo's telemetry off.
+- **Photo → traits** ([`evals/traits/`](../evals/traits/)): the provider loads the app's own prompt and schema from `src/lib/ai` (through Vite, which resolves the `@/` alias), so the eval sends exactly what the app sends. [`cases.yaml`](../evals/traits/cases.yaml) lists each photo with its expected traits. [`assert.mjs`](../evals/traits/assert.mjs) needs the species right, scores each shape exactly and each coat color by closeness (either order), and passes a case at 70%.
+- **The photos stay out of the repo.** They're the team's own pets, kept in `../pawgaling-evals/photos` next to the project folder (or wherever `PAWGALING_EVAL_PHOTOS` points), as JPEGs about 1024 px on the long side, like the app uploads. No people, names or places in them: Gemini's free tier may use what we send.
+
+Latest results:
+
+| Eval   | Prompt      | Model                 | Result                    | Date         |
+| ------ | ----------- | --------------------- | ------------------------- | ------------ |
+| Traits | `traits.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 | Oct 29, 2026 |
 
 ## End-to-end tests (Playwright)
 
@@ -55,6 +87,10 @@ pnpm exec playwright test --ui    # step through tests in a window
 - Every test runs three times: on an Android phone (`mobile`, Pixel 7 in Chromium), an iPhone (`iphone`, iPhone 15 in WebKit) and a desktop screen (`desktop`). Every iPhone browser uses WebKit, so `iphone` stands in for Safari and Chrome on iOS. Run one with `pnpm test:e2e --project=iphone`.
 - Playwright starts `pnpm dev` by itself, or reuses a dev server that's already running on port 3000. In CI it runs against the production build (`pnpm build`, then `pnpm start`). If port 3000 is busy, pick another with `PORT`: `PORT=3210 pnpm test:e2e`, or `$env:PORT=3210; pnpm test:e2e` in PowerShell.
 - Check for console errors in new page tests, like `tests/e2e/navigation.spec.ts` does. "No console errors" is part of done.
+- **Every test starts in demo mode** (the `pawgaling-demo` cookie is set in the config's `storageState`), so screen tests see the sample pets with or without Supabase. [`auth.spec.ts`](../tests/e2e/auth.spec.ts) clears it to test signing in. Its tests that need Supabase run only when `.env.local` has the variables (`accountsConfigured` in [`support.ts`](../tests/e2e/support.ts)); CI runs the "without accounts" test instead.
+- [`pets.spec.ts`](../tests/e2e/pets.spec.ts) runs onboarding as a real owner, checks the saved pet, photo and consent in the database, then sees the pet on Home and its empty Records. It also checks that a new owner with no pets is sent to onboarding. The `ownerTest` fixture in `support.ts` creates a throwaway owner (`e2e-…@example.com`) with the secret key and deletes it afterwards with its photos. It runs only when `.env.local` has `SUPABASE_SECRET_KEY`, so never in CI.
+- On a busy computer the dev server can take longer than Playwright's 5 s to compile a page the first time. Test the production build instead, as CI does: `pnpm build`, then `CI=1 pnpm test:e2e` (`$env:CI=1; pnpm test:e2e` in PowerShell).
+- [`avatar.spec.ts`](../tests/e2e/avatar.spec.ts) checks the avatar without the Rive file (SVG) and with it (Rive, with and without reduced motion). The Rive checks skip until `public/rive/pawgaling-pet.riv` exists, then fail if `RIVE_SPECIES` wasn't updated. The Rive WASM comes from `public/rive/`, which `pnpm dev` and `pnpm build` fill, so no network is needed.
 - Config: [`playwright.config.ts`](../playwright.config.ts).
 
 ## Troubleshooting

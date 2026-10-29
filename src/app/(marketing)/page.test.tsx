@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import LandingPage from "./page";
+
+vi.mock("@/lib/auth/actions", () => ({ startDemo: vi.fn() }));
 
 describe("LandingPage", () => {
   it("leads with the tagline and the positioning right under it", () => {
@@ -16,17 +18,18 @@ describe("LandingPage", () => {
     expect(screen.getByText(/supports, but does not replace/)).toBeDefined();
   });
 
-  it("offers onboarding and the sample pet", () => {
+  it("offers sign-up and the sample pet", () => {
     render(<LandingPage />);
 
     expect(
       screen.getByRole("link", { name: "Get started" }).getAttribute("href"),
-    ).toBe("/onboarding");
+    ).toBe("/sign-up");
+    // The demo starts from a form, so link prefetching can't start it.
     expect(
       screen
-        .getByRole("link", { name: "Try with a sample pet" })
-        .getAttribute("href"),
-    ).toBe("/home");
+        .getByRole("button", { name: "Try with a sample pet" })
+        .closest("form"),
+    ).not.toBeNull();
   });
 
   it("promises never to steer owners away from the vet", () => {

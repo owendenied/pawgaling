@@ -19,7 +19,7 @@ test("landing page leads to the sample pet without console errors", async ({
     }),
   ).toBeVisible();
 
-  await page.getByRole("link", { name: "Try with a sample pet" }).click();
+  await page.getByRole("button", { name: "Try with a sample pet" }).click();
   await expect(page).toHaveURL("/home");
   await expect(page.getByRole("img", { name: /^Bantay, / })).toBeVisible();
   expect(errors).toEqual([]);
