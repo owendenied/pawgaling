@@ -348,6 +348,27 @@ describe("symptom checks", () => {
   });
 });
 
+describe("red-flag rules", () => {
+  it("are read by everyone and changed only by migrations", async () => {
+    const { data } = await anon
+      .from("red_flag_rules")
+      .select("code, question, vet_reviewed");
+    expect(data?.map((rule) => rule.code)).toContain("breathing");
+
+    const added = await a.client.from("red_flag_rules").insert({
+      code: "made_up",
+      message: "Made up",
+      keywords: ["made up"],
+    });
+    expect(added.error?.code).toBe("42501");
+    const switchedOff = await a.client
+      .from("red_flag_rules")
+      .update({ active: false })
+      .eq("code", "breathing");
+    expect(switchedOff.error?.code).toBe("42501");
+  });
+});
+
 describe("AI usage and cache", () => {
   it("are out of owners' reach, even their own rows", async () => {
     // The server logs calls with the secret key. An owner who could write
