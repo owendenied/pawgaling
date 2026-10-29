@@ -128,7 +128,7 @@ sequenceDiagram
   S->>S: check the path is in the owner's folder
 ```
 
-The server picks the path, so a browser can't write outside its owner's folder, and the storage policies check the same thing. Code: [`upload-photo.ts`](../src/lib/media/upload-photo.ts) and [`upload-actions.ts`](../src/lib/media/upload-actions.ts).
+The server picks the path, so a browser can't write outside its owner's folder, and the storage policies check the same thing. Code: [`upload-media.ts`](../src/lib/media/upload-media.ts) and [`upload-actions.ts`](../src/lib/media/upload-actions.ts).
 
 ## Symptom check
 
@@ -141,7 +141,9 @@ The server picks the path, so a browser can't write outside its owner's folder, 
 
 The result page (`/check/[id]`) reads a finalized result, never raw AI output. A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
 
-In mock mode the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1` until results are saved.
+**Saving a check** (signed-in owners): when the owner taps "Check …", the clip or photo and the voice note upload straight to the private bucket with signed URLs, into `{owner}/checks/` (`uploadCheckMedia` in [`upload-media.ts`](../src/lib/media/upload-media.ts), the same way as pet photos). Then `saveCheck` ([`check/actions.ts`](<../src/app/(app)/check/actions.ts>)) saves the pet, region, description, bite answer and urgent-sign answers, with the media paths, and the flow opens `/check/[id]`. The check starts as `analyzing`; owners can never write its result (see [database.md](database.md#symptom_checks)). If an upload or the save fails, the owner lands back on the last step with a plain message.
+
+Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts`](../src/lib/data/checks.ts)): the sample checks in the demo, the owner's own otherwise. The demo saves nothing: the flow ends on the pet's latest recorded check, and the bite answer is passed as `?bitten=1`.
 
 ## Recovery, journal and vet summary
 
