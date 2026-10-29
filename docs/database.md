@@ -91,6 +91,19 @@ erDiagram
         numeric duration_seconds
         timestamptz created_at
     }
+    RED_FLAG_RULES {
+        uuid id PK
+        text code
+        species species
+        text question
+        text_array keywords
+        text message
+        boolean vet_reviewed
+        text reviewed_by
+        date reviewed_on
+        boolean active
+        smallint sort_order
+    }
     AI_CALLS {
         bigint id PK
         uuid owner_id FK
@@ -248,6 +261,26 @@ The clip or photo and the voice note of a check, at most one of each kind.
 | `created_at`       | timestamptz   | default `now()`                                     |                                     |
 
 Media can only be added while its check is `analyzing`, so a finished result never changes what it was based on.
+
+### `red_flag_rules`
+
+Signs that always mean "Go to a vet now". They are vet-reviewed data: the app reads them, and only migrations change them (see [safety.md](safety.md#changing-a-rule)). Not linked to owners.
+
+| Column                       | Type        | Rules                                                         | Meaning                                                                  |
+| ---------------------------- | ----------- | ------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `id`                         | uuid        | PK                                                            | Saved in a result's `redFlagMatches`                                     |
+| `code`                       | text        | unique, lowercase letters, digits and `_`                     | Stable name, used as the key in a check's `answers`                      |
+| `species`                    | `species`   | optional                                                      | Null when the rule is for dogs and cats                                  |
+| `question`                   | text        | 1–200 characters; optional                                    | The yes/no question asked before a check                                 |
+| `keywords`                   | text[]      | a question or at least one keyword                            | Words and phrases matched in the owner's description and the AI's answer |
+| `message`                    | text        | 1–200 characters                                              | What the emergency screen says                                           |
+| `vet_reviewed`               | boolean     | default false; true only with `reviewed_by` and `reviewed_on` | Whether a licensed vet has reviewed the rule                             |
+| `reviewed_by`, `reviewed_on` | text, date  | optional                                                      | Who reviewed it, and when                                                |
+| `active`                     | boolean     | default true                                                  | Inactive rules are ignored                                               |
+| `sort_order`                 | smallint    |                                                               | The order of the questions                                               |
+| `created_at`, `updated_at`   | timestamptz |                                                               |                                                                          |
+
+Everyone can read active rules, the demo included, since the questions are shown before every check. No one but a migration can change them.
 
 ### `ai_calls`
 
