@@ -108,7 +108,7 @@ Form errors use `destructive` (ink): an alert icon plus a message that says what
 
 - **Sizes:** `default` is 48px tall, `sm` 40px, `lg` 56px; icon sizes match. Use `default` or larger for touch targets on phones.
 - **Links that look like buttons:** put `buttonVariants({ variant })` on the `<Link>` instead of nesting a button in a link.
-- **Destructive actions** use the neutral `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. (Decided October 2026; add shadcn's `alert-dialog` with the first delete action.)
+- **Destructive actions** use the neutral `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. The dialog is shadcn's `alert-dialog` ([`src/components/ui/alert-dialog.tsx`](../src/components/ui/alert-dialog.tsx)), restyled like a card: it traps focus, closes on Escape and only fades (no zoom). Deleting a record is the first use ([`delete-record-button.tsx`](../src/components/records/delete-record-button.tsx)).
 
 ## Switches
 
