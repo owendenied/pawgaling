@@ -252,10 +252,99 @@ describe("visitors who aren't signed in", () => {
       "health_records",
       "reminders",
       "consents",
+      "symptom_checks",
+      "check_media",
     ] as const) {
       const { data } = await anon.from(table).select("id");
       expect(data ?? []).toEqual([]);
     }
+  });
+});
+
+describe("symptom checks", () => {
+  async function addCheck(owner: Owner, petId: string) {
+    return owner.client
+      .from("symptom_checks")
+      .insert({ pet_id: petId, description: "Limping", person_bitten: false })
+      .select("id, status, result")
+      .single();
+  }
+
+  it("are saved as analyzing and visible to their owner only", async () => {
+    const { data, error } = await addCheck(a, petOfA);
+    expect(error).toBeNull();
+    expect(data).toMatchObject({ status: "analyzing", result: null });
+
+    const { data: seen } = await b.client
+      .from("symptom_checks")
+      .select("id")
+      .eq("id", data!.id);
+    expect(seen).toEqual([]);
+  });
+
+  it("can't be added for another owner's pet", async () => {
+    const { error } = await addCheck(b, petOfA);
+    expect(error?.code).toBe("23503");
+  });
+
+  it("never take a status or result from the owner", async () => {
+    const { data } = await addCheck(a, petOfA);
+    const forged = await a.client
+      .from("symptom_checks")
+      .update({ status: "done", urgency: "monitor", result: {} })
+      .eq("id", data!.id);
+    expect(forged.error?.code).toBe("42501");
+
+    const done = await a.client.from("symptom_checks").insert({
+      pet_id: petOfA,
+      person_bitten: false,
+      status: "done",
+    });
+    expect(done.error?.code).toBe("42501");
+  });
+
+  it("only take media in their owner's folder while being analyzed", async () => {
+    const { data } = await addCheck(a, petOfA);
+    const media = (path: string, client = a.client) =>
+      client.from("check_media").insert({
+        check_id: data!.id,
+        kind: "video",
+        path,
+        duration_seconds: 12,
+      });
+
+    expect((await media(`${b.id}/checks/clip.mp4`)).error?.code).toBe("23514");
+    expect(
+      (await media(`${b.id}/checks/clip.mp4`, b.client)).error,
+    ).not.toBeNull();
+    expect((await media(`${a.id}/checks/clip.mp4`)).error).toBeNull();
+
+    // Once finalized (by the server), nothing more can be attached.
+    await admin
+      .from("symptom_checks")
+      .update({
+        status: "done",
+        urgency: "monitor",
+        result: { finalized: true },
+        finalized_at: new Date().toISOString(),
+      })
+      .eq("id", data!.id);
+    const late = await a.client.from("check_media").insert({
+      check_id: data!.id,
+      kind: "voice_note",
+      path: `${a.id}/checks/late.webm`,
+    });
+    expect(late.error?.code).toBe("42501");
+  });
+
+  it("can be deleted by their owner", async () => {
+    const { data } = await addCheck(a, petOfA);
+    await a.client.from("symptom_checks").delete().eq("id", data!.id);
+    const { data: left } = await admin
+      .from("symptom_checks")
+      .select("id")
+      .eq("id", data!.id);
+    expect(left).toEqual([]);
   });
 });
 
