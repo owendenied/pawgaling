@@ -107,12 +107,13 @@ Every next due date on a pet's records gets **two reminders, 7 days before and o
 
 ## Background jobs
 
-[Inngest](https://www.inngest.com/) runs the work that happens later, starting with reminders. Its functions live in [`src/lib/inngest/functions/`](../src/lib/inngest/functions/) and are served at `/api/inngest` (the proxy skips that route: Inngest's calls carry no session).
+[Inngest](https://www.inngest.com/) runs the work that happens later: sending reminders and keeping the database awake. Its functions live in [`src/lib/inngest/functions/`](../src/lib/inngest/functions/) and are served at `/api/inngest` (the proxy skips that route: Inngest's calls carry no session).
 
 | Function                 | Runs                                   | Does                                                                        |
 | ------------------------ | -------------------------------------- | --------------------------------------------------------------------------- |
 | `send-reminder`          | On each `pawgaling/reminder.due` event | Sleeps until the reminder is due, claims it, emails the owner               |
 | `schedule-due-reminders` | Daily at midnight, Manila time         | Sends one `reminder.due` event per unsent reminder due in the next 36 hours |
+| `keep-database-awake`    | Daily at 6:00 AM, Manila time          | Counts pets, so Supabase Free doesn't pause the project after a quiet week  |
 
 ```mermaid
 sequenceDiagram
