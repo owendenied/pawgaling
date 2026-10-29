@@ -5,12 +5,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { ReminderChannel } from "@/lib/types/records";
 
 import { diffReminders, planReminders } from "./plan";
+import { scheduleReminders, SCHEDULE_AHEAD_MS } from "./schedule";
 
 /**
  * Brings a pet's record reminders in line with its records, after a
- * record is added, edited, deleted or scanned. Runs as the owner, so RLS
- * keeps it to their own pet. A failure is logged, never thrown: the record
- * is already saved, and the next save fixes the reminders.
+ * record is added, edited, deleted or scanned, and schedules any due in
+ * the next 36 hours (later ones wait for the daily job). Runs as the
+ * owner, so RLS keeps it to their own pet. A failure is logged, never
+ * thrown: the record is already saved, and the next save fixes the
+ * reminders.
  *
  * @param ownerId - The signed-in owner.
  * @param petId - The pet whose records changed.
@@ -87,5 +90,27 @@ export async function syncPetReminders(
     }
   } catch (error) {
     console.error("Couldn't update reminders", error);
+    return;
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("reminders")
+      .select("id, due_at")
+      .eq("owner_id", ownerId)
+      .eq("pet_id", petId)
+      .is("sent_at", null)
+      .gt("due_at", now.toISOString())
+      .lte("due_at", new Date(now.getTime() + SCHEDULE_AHEAD_MS).toISOString());
+    if (error) throw error;
+    await scheduleReminders(
+      data.map((row) => ({ id: row.id, dueAt: row.due_at })),
+      now,
+    );
+  } catch (error) {
+    // Usually the Inngest dev server isn't running; the daily job still
+    // picks these up if they're due after its next run.
+    console.error("Couldn't schedule reminders", error);
   }
 }

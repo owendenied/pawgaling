@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/copy-rive-wasm.mjs && next dev",
+    "inngest:dev": "node scripts/inngest-dev.mjs",
     "build": "node scripts/copy-rive-wasm.mjs && next build",
     "start": "next start",
     "lint": "eslint",

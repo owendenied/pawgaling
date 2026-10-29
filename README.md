@@ -46,6 +46,7 @@ Without the Supabase variables, the app runs on sample data only. To work agains
 | ------------------- | -------------------------------------------------------------------- |
 | `pnpm dev`          | Copy the Rive runtime into `public/rive/`, then start the dev server |
 | `pnpm build`        | Copy the Rive runtime into `public/rive/`, then build for production |
+| `pnpm inngest:dev`  | Start the Inngest dev server for reminders and daily jobs            |
 | `pnpm start`        | Serve the production build                                           |
 | `pnpm lint`         | Lint with ESLint                                                     |
 | `pnpm typecheck`    | Generate route types and check types                                 |
@@ -72,13 +73,13 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 | `SUPABASE_SECRET_KEY`                                              | Server-only database access             |
 | `GOOGLE_GENERATIVE_AI_API_KEY`, `AI_MODE`, `AI_MODELS_*`           | Gemini calls, mock or live mode, models |
 | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_DEV`          | Scheduled check-ins and reminders       |
-| `RESEND_API_KEY`                                                   | Reminder emails                         |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                     | Reminder emails and their sender        |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                | Web push notifications                  |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`                      | Error tracking                          |
 
 ## Docs
 
-- [Architecture](docs/architecture.md): code layout, shared data shapes, mock data
+- [Architecture](docs/architecture.md): code layout, shared data shapes, mock data, reminders and background jobs
 - [Database](docs/database.md): ERD, data dictionary, row-level security, storage, migrations
 - [AI pipelines](docs/pipelines.md): output schemas, safety finalize step, mock-mode fixtures
 - [Design system](docs/design-system.md): tokens, buttons and cards, motion, moods, the avatar contract

@@ -21,6 +21,10 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 | `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise           |
 | `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage              |
 | `src/lib/pets/`          | Breed choices and the pet details form rules                                     |
+| `src/lib/records/`       | The record form's rules; scanned card photos                                     |
+| `src/lib/reminders/`     | Planning reminders from records, scheduling and sending them                     |
+| `src/lib/inngest/`       | The Inngest client, the reminder event and the background jobs                   |
+| `src/lib/notifications/` | Reminder emails (Resend)                                                         |
 | `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in            |
 | `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens         |
 | `supabase/`              | CLI config and migrations (see [database.md](database.md))                       |
@@ -100,6 +104,37 @@ Every next due date on a pet's records gets **two reminders, 7 days before and o
 - Reminders whose time has already passed aren't made: a record added late doesn't remind about a day that's gone.
 - After every add, edit, delete or scan, [`syncPetReminders`](../src/lib/reminders/sync.ts) compares the pet's saved record reminders with the plan (`diffReminders`) and adds, updates or removes unsent ones. Sent reminders are never changed. Each points at its record through `health_record_id`, and deleting the record deletes them. A failed sync is logged but never blocks the save; the next save fixes it.
 - The demo's reminders are sample data and aren't planned.
+
+## Background jobs
+
+[Inngest](https://www.inngest.com/) runs the work that happens later, starting with reminders. Its functions live in [`src/lib/inngest/functions/`](../src/lib/inngest/functions/) and are served at `/api/inngest` (the proxy skips that route: Inngest's calls carry no session).
+
+| Function                 | Runs                                   | Does                                                                        |
+| ------------------------ | -------------------------------------- | --------------------------------------------------------------------------- |
+| `send-reminder`          | On each `pawgaling/reminder.due` event | Sleeps until the reminder is due, claims it, emails the owner               |
+| `schedule-due-reminders` | Daily at midnight, Manila time         | Sends one `reminder.due` event per unsent reminder due in the next 36 hours |
+
+```mermaid
+sequenceDiagram
+  participant A as Server Action (save record)
+  participant D as Database
+  participant I as Inngest
+  participant F as send-reminder
+  participant R as Resend
+  A->>D: syncPetReminders: add, update, remove reminders
+  A->>I: reminder.due events, for reminders due within 36 h
+  Note over I: Daily at midnight: schedule-due-reminders sends the rest as they come close
+  I->>F: one run per event
+  F->>F: sleep until due (9:00 AM Manila)
+  F->>D: claim: set sent_at where still unsent and due then
+  F->>R: email the owner (idempotency key per reminder)
+```
+
+- **Each reminder is its own event.** On the free plan a run lasts at most 30 days, so reminders a year away can't sleep from the start. They get their event once they're within 36 hours: from the daily job, or straight away when a save makes one due that soon.
+- **A reminder goes out once.** The event id names the reminder and its due time, so Inngest drops repeats sent within a day. The claim is a single update (`sent_at` set only if still null and still due at that time), so when two runs wake together only one sends. A reminder that was edited or deleted meanwhile isn't claimed, and one more than 12 hours late (Inngest was down) is skipped. Claiming before sending means a send that fails every retry isn't tried again: a missed reminder is better than a repeated one.
+- **Email** goes through Resend ([`email.ts`](../src/lib/notifications/email.ts)) to the owner's sign-in address, with a link to the pet's Records. Rate limits and outages are retried by the step; Resend's idempotency key makes a retry that already went through a no-op. Until a sending domain is verified, `EMAIL_FROM` stays empty, emails come from Resend's test address and only reach the Resend account's own inbox, and Settings says so.
+
+Locally, run `pnpm inngest:dev` next to `pnpm dev`, with `INNGEST_DEV=1` in `.env.local` (set `PORT` for both if the app isn't on 3000). The dev server's dashboard at http://localhost:8288 shows every event and run, and can invoke the daily jobs by hand. Deployed, the Inngest Vercel integration sets `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`.
 
 ## Accounts and demo mode
 
