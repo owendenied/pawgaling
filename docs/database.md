@@ -12,6 +12,8 @@ erDiagram
     AUTH_USERS ||--o{ PETS : owns
     PETS ||--o{ HEALTH_RECORDS : has
     PETS ||--o{ REMINDERS : has
+    PETS ||--o{ SYMPTOM_CHECKS : has
+    SYMPTOM_CHECKS ||--o{ CHECK_MEDIA : has
     AUTH_USERS |o--o{ AI_CALLS : "made"
     AUTH_USERS ||--o{ AI_CACHE : "owns"
 
@@ -65,6 +67,30 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    SYMPTOM_CHECKS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        text description
+        body_region body_region
+        boolean person_bitten
+        jsonb answers
+        check_status status
+        urgency urgency
+        jsonb result
+        timestamptz finalized_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    CHECK_MEDIA {
+        uuid id PK
+        uuid owner_id FK
+        uuid check_id FK
+        media_kind kind
+        text path
+        numeric duration_seconds
+        timestamptz created_at
+    }
     AI_CALLS {
         bigint id PK
         uuid owner_id FK
@@ -106,14 +132,18 @@ Dates are `date` (no time). Times are `timestamptz`, stored in UTC and shown in 
 
 ### Enums
 
-| Enum               | Values                                                             |
-| ------------------ | ------------------------------------------------------------------ |
-| `species`          | `dog`, `cat`                                                       |
-| `pet_sex`          | `male`, `female`, `unknown`                                        |
-| `record_kind`      | `vaccine`, `deworming`, `vet_visit`                                |
-| `record_source`    | `manual`, `scan`                                                   |
-| `reminder_kind`    | `vaccine`, `deworming`, `wellness_visit`, `check_in`, `medication` |
-| `reminder_channel` | `email`, `push`                                                    |
+| Enum               | Values                                                                       |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `species`          | `dog`, `cat`                                                                 |
+| `pet_sex`          | `male`, `female`, `unknown`                                                  |
+| `record_kind`      | `vaccine`, `deworming`, `vet_visit`                                          |
+| `record_source`    | `manual`, `scan`                                                             |
+| `reminder_kind`    | `vaccine`, `deworming`, `wellness_visit`, `check_in`, `medication`           |
+| `reminder_channel` | `email`, `push`                                                              |
+| `body_region`      | the 12 avatar regions, `head` … `tail` (see `src/lib/types/body-regions.ts`) |
+| `urgency`          | `go_now`, `see_vet_soon`, `monitor`                                          |
+| `check_status`     | `analyzing`, `done`, `failed`                                                |
+| `media_kind`       | `video`, `photo`, `voice_note`                                               |
 
 ### `consents`
 
@@ -181,6 +211,44 @@ One line from a vaccine or deworming card, or a vet visit.
 | `created_at` | timestamptz          | default `now()`                          |                                           |
 | `updated_at` | timestamptz          | set by a trigger on every update         |                                           |
 
+### `symptom_checks`
+
+One symptom check: what the owner gave, and the result once the server has finalized it.
+
+| Column          | Type           | Rules                                  | Meaning                                                            |
+| --------------- | -------------- | -------------------------------------- | ------------------------------------------------------------------ |
+| `id`            | uuid           | PK                                     |                                                                    |
+| `owner_id`      | uuid           | FK `auth.users`, default `auth.uid()`  |                                                                    |
+| `pet_id`        | uuid           | FK `pets (owner_id, id)`               | The pet checked; must be the owner's                               |
+| `description`   | text           | up to 2,000 characters; may be empty   | The owner's words, in English, Filipino or Taglish                 |
+| `body_region`   | `body_region`  | optional                               | Where they tapped on the avatar                                    |
+| `person_bitten` | boolean        |                                        | A person was bitten: the result also points to a bite center       |
+| `answers`       | jsonb          | an object                              | Yes/no answers to the urgent-sign questions, by red-flag rule code |
+| `status`        | `check_status` | default `analyzing`                    | `done` exactly when there's a result                               |
+| `urgency`       | `urgency`      | set with `result`                      | The final urgency, after the red-flag rules                        |
+| `result`        | jsonb          | set only by the server's finalize step | The finalized result (`checkResultSchema`)                         |
+| `finalized_at`  | timestamptz    | set with `result`                      |                                                                    |
+| `created_at`    | timestamptz    | default `now()`                        |                                                                    |
+| `updated_at`    | timestamptz    | set by a trigger on every update       |                                                                    |
+
+Owners may insert (choosing only the pet, region, description, bite answer and answers), read and delete their own checks, **but never update one**: status and result are written by the server with the secret key, so a result can't be forged or edited from the browser.
+
+### `check_media`
+
+The clip or photo and the voice note of a check, at most one of each kind.
+
+| Column             | Type          | Rules                                               | Meaning                             |
+| ------------------ | ------------- | --------------------------------------------------- | ----------------------------------- |
+| `id`               | uuid          | PK                                                  |                                     |
+| `owner_id`         | uuid          | FK `auth.users`, default `auth.uid()`               |                                     |
+| `check_id`         | uuid          | FK `symptom_checks (owner_id, id)`, deleted with it |                                     |
+| `kind`             | `media_kind`  | unique per check                                    |                                     |
+| `path`             | text          | must start with `{owner_id}/checks/`                | The file in the `pet-media` bucket  |
+| `duration_seconds` | numeric(5, 2) | over 0, up to 120; optional                         | Null when the browser couldn't tell |
+| `created_at`       | timestamptz   | default `now()`                                     |                                     |
+
+Media can only be added while its check is `analyzing`, so a finished result never changes what it was based on.
+
 ### `ai_calls`
 
 One row per live Gemini call attempt, written by the server. It decides which model to try (each has its own daily quota) and caps each owner's calls per task per day. See [pipelines.md](pipelines.md#models-and-quota).
@@ -222,7 +290,7 @@ Unique on `(owner_id, task, input_hash, prompt_version)`.
 | ----------- | ------ | -------- | ----------------------------------------------------------------- |
 | `pet-media` | No     | 10 MiB   | `image/jpeg`, `video/mp4`, `audio/webm`, `audio/mp4`, `audio/ogg` |
 
-- Files live under the owner's folder: `{owner_id}/{kind}/{file}`, e.g. `…/photos/3f1c….jpg`. Storage policies let owners read, upload and delete only inside their own folder. There's no update policy: every upload gets a new name.
+- Files live under the owner's folder: `{owner_id}/{kind}/{file}`, e.g. `…/photos/3f1c….jpg` for pet photos and `…/checks/9a2e….mp4` for check clips, photos and voice notes. Storage policies let owners read, upload and delete only inside their own folder. There's no update policy: every upload gets a new name.
 - Browsers upload straight to storage with a **signed upload URL** that the server makes, because Vercel functions reject request bodies over 4.5 MB. Files are read only through **short-lived signed URLs**.
 - The cap leaves room above the app's own output: photos are re-encoded to a 1024 px JPEG, clips to 15 s of 720p (about 2.5 MB).
 
