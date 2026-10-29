@@ -84,6 +84,7 @@ Owners add, edit and delete vaccines, deworming and vet visits from Records:
 - One form serves both ([`record-form.tsx`](../src/components/records/record-form.tsx)): the kind, the name as written on the card (common Philippine names are suggested), the date given and an optional next due date. [`src/lib/records/form.ts`](../src/lib/records/form.ts) holds its rules: the date given can't be in the future, and next due can't be before it.
 - Saving and deleting are Server Actions ([`records/actions.ts`](<../src/app/(app)/records/actions.ts>)). They check the fields again with `recordFieldsSchema`, take only the pet and record ids from the browser, and redirect back to that pet's Records. Row-level security and the composite foreign key to `pets` mean an owner can only touch their own pets' records.
 - In the demo the forms open, but Save only says that nothing is saved, and there's no delete.
+- **Scan a card** (`/records/scan`) reads a vaccine or deworming card photo into lines the owner checks before saving them as records; see [pipelines.md](pipelines.md#card-photo--records). The form's fields are shared with each scanned line ([`record-fields.tsx`](../src/components/records/record-fields.tsx)).
 
 ## Accounts and demo mode
 

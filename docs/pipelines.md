@@ -90,9 +90,17 @@ How the eval works: [testing.md](testing.md#ai-evaluations-promptfoo).
 
 ## Card photo → records
 
-[`scanRecordCard`](../src/lib/ai/pipelines/record-scan.ts) reads the lines on one vaccine or deworming card photo, which the browser has already cleaned (no location data) and the server has read from the owner's private storage: cache first, then one routed call to `AI_MODELS_LIGHT` with a 30 s timeout. Mock mode and the demo use `mockRecordScan`, which gives `record-scan/vaccine-card.json`.
+On Records, **Scan a card** (`/records/scan?pet=…`) runs [`card-scan-flow.tsx`](../src/components/records/card-scan-flow.tsx):
 
-`cleanRecordScan` then takes amounts out of names ("Deworming 1 tab" → "Deworming"), cuts names to 80 characters, keeps only real `YYYY-MM-DD` dates, and drops a date given in the future or a next due date before the date given. Anything it drops marks the card as partly unreadable. The owner checks, and can change, every line before anything is saved.
+1. **Photo.** A reminder first: cover or crop out names, addresses and phone numbers, because Gemini's free tier may keep what it's sent. `preparePhoto` re-encodes the photo in the browser at up to 1600 px (more than pet photos, so small handwriting stays readable), which drops its location data. For a signed-in owner it uploads straight to `{owner_id}/cards/` in private storage.
+2. **Reading.** `readCard` ([`scan/actions.ts`](<../src/app/(app)/records/scan/actions.ts>)): the demo, `AI_MODE=mock` and a missing photo answer from `record-scan/vaccine-card.json` after a short pause. Otherwise the server checks the photo is in the owner's cards folder, reads it and the pet from the database as the owner, and calls [`scanRecordCard`](../src/lib/ai/pipelines/record-scan.ts): cache first, then one routed call to `AI_MODELS_LIGHT` with a 30 s timeout.
+3. **Cleaning.** `cleanRecordScan` takes amounts out of names ("Deworming 1 tab" → "Deworming"), cuts names to 80 characters, keeps only real `YYYY-MM-DD` dates, and drops a date given in the future or a next due date before the date given. Anything it drops marks the card as partly unreadable.
+4. **Confirm.** Every line is fully editable (the same fields as the record form), and lines can be removed or added. Lines whose date couldn't be read say so. The screen says the lines were read by AI and to check each against the card. Save stays off until every line is complete.
+5. **Save.** `saveScannedRecords` checks every line again and saves them with `source = 'scan'` and the card's path. The card photo is deleted when its last record is, or right away when the owner picks another photo.
+
+Busy, timeout and errors offer **Try again**; the daily cap and "no lines found" offer another photo; every problem offers **Type them in yourself**, so the scan never dead-ends on the AI. When today's card reading is nearly used up, the photo step says so first.
+
+The scan result isn't a medical result, so it carries the "read by AI, check every line" note rather than the triage disclaimer, as the traits reveal does.
 
 **Prompt:** [`record-scan.v1.ts`](../src/lib/ai/prompts/record-scan.v1.ts). It starts with the shared safety rules and the pet's species, breed and age, then tells the model to copy only what's written (never add or guess a vaccine or a date), to leave out amounts, lot numbers and the vet's notes, never to return names, addresses, phone numbers or clinic details, and that Philippine cards usually write dates month first. A photo that isn't a card gives no lines.
 

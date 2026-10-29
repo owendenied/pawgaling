@@ -1,4 +1,4 @@
-import { Mail, Pencil, Plus, Smartphone } from "lucide-react";
+import { Mail, Pencil, Plus, ScanText, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -107,13 +107,22 @@ export default async function RecordsPage({
           <h2 id="history" className="text-2xl font-extrabold">
             History
           </h2>
-          <Link
-            href={`/records/new?pet=${pet.id}`}
-            className={buttonVariants({ size: "sm" })}
-          >
-            <Plus aria-hidden />
-            Add a record
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/records/scan?pet=${pet.id}`}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              <ScanText aria-hidden />
+              Scan a card
+            </Link>
+            <Link
+              href={`/records/new?pet=${pet.id}`}
+              className={buttonVariants({ size: "sm" })}
+            >
+              <Plus aria-hidden />
+              Add a record
+            </Link>
+          </div>
         </div>
         {records.length === 0 && (
           <p className="mt-2 text-muted-foreground">
