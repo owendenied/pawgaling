@@ -27,6 +27,19 @@ describe("reminderEmail", () => {
     );
   });
 
+  it("sends a check-in reminder to the check-in", () => {
+    const { text } = reminderEmail({
+      title: "Time for Bantay's check-in",
+      kind: "check_in",
+      petName: "Bantay",
+      url: "https://pawgaling.example/recovery/check-in?pet=1",
+    });
+    expect(text).toContain(
+      "Open Bantay's check-in: https://pawgaling.example/recovery/check-in?pet=1",
+    );
+    expect(text).toContain("Bantay has a recovery plan in Pawgaling");
+  });
+
   it("points to the vet and says Pawgaling doesn't replace one", () => {
     expect(EMAIL.text).toContain("call your vet");
     expect(EMAIL.text).toContain(

@@ -44,4 +44,13 @@ describe("remindersUrl", () => {
       `https://pawgaling.example/records?pet=${ID}`,
     );
   });
+
+  it("links check-ins and doses to the pet's recovery", () => {
+    expect(remindersUrl(ID, "https://pawgaling.example", "check_in")).toBe(
+      `https://pawgaling.example/recovery/check-in?pet=${ID}`,
+    );
+    expect(remindersUrl(ID, "https://pawgaling.example", "medication")).toBe(
+      `https://pawgaling.example/recovery?pet=${ID}`,
+    );
+  });
 });

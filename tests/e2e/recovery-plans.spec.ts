@@ -87,6 +87,15 @@ test("an owner starts a recovery plan from a check's result", async ({
     .select("id")
     .eq("plan_id", plan!.id);
   expect(checkIns).toHaveLength(6);
+  // Each check-in gets its own reminder.
+  const { data: reminders } = await admin
+    .from("reminders")
+    .select("kind, check_in_id")
+    .eq("pet_id", petId);
+  expect(reminders).toHaveLength(6);
+  expect(new Set(reminders!.map((reminder) => reminder.kind))).toEqual(
+    new Set(["check_in"]),
+  );
 
   // One active plan per pet.
   await page.goto(`/recovery/new?check=${checkId}`);

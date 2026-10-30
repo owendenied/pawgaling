@@ -73,14 +73,37 @@ export async function claimReminder(
 }
 
 /**
- * Where a reminder's link goes: that pet's Records.
+ * The screen a reminder opens: the pet's check-in for a check-in, its
+ * recovery plan for a dose, its Records for everything else.
+ *
+ * @param petId - The pet.
+ * @param kind - What the reminder is for; Records when left out.
+ * @returns A path on this site.
+ */
+export function reminderPath(petId: string, kind?: ReminderKind): string {
+  const screen =
+    kind === "check_in"
+      ? "/recovery/check-in"
+      : kind === "medication"
+        ? "/recovery"
+        : "/records";
+  return `${screen}?pet=${petId}`;
+}
+
+/**
+ * Where a reminder email's link goes (see `reminderPath`).
  *
  * @param petId - The pet.
  * @param siteUrl - NEXT_PUBLIC_SITE_URL.
+ * @param kind - What the reminder is for; Records when left out.
  * @returns The full URL.
  */
-export function remindersUrl(petId: string, siteUrl: string): string {
-  return new URL(`/records?pet=${petId}`, siteUrl).toString();
+export function remindersUrl(
+  petId: string,
+  siteUrl: string,
+  kind?: ReminderKind,
+): string {
+  return new URL(reminderPath(petId, kind), siteUrl).toString();
 }
 
 /**
@@ -111,6 +134,7 @@ export async function emailReminder(
     url: remindersUrl(
       reminder.petId,
       process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+      reminder.kind,
     ),
   });
   return sendEmail(
@@ -122,7 +146,7 @@ export async function emailReminder(
 
 /**
  * Pushes a claimed reminder to every browser its owner turned push on in.
- * Short, like the email, and opens the pet's Records when tapped.
+ * Short, like the email, and opens the reminder's screen when tapped.
  *
  * @param reminder - From `claimReminder`.
  * @returns How many went out and how many dead subscriptions were removed.
@@ -139,7 +163,7 @@ export async function pushReminder(
     body: recordKind
       ? "If you haven't booked it yet, now is a good time to call your vet."
       : "Open Pawgaling to see what's due.",
-    url: `/records?pet=${reminder.petId}`,
+    url: reminderPath(reminder.petId, reminder.kind),
     tag: `reminder-${reminder.id}`,
   });
 }

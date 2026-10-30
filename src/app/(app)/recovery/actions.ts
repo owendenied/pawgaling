@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireOwnerId } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getCheck } from "@/lib/data/checks";
+import { remindCheckIns } from "@/lib/recovery/reminders";
 import { checkInScheduleSchema, checkInTimes } from "@/lib/recovery/schedule";
 import { FALLBACK_WATCH_FOR } from "@/lib/safety/medication-filter";
 import { createClient } from "@/lib/supabase/server";
@@ -36,14 +37,14 @@ function watchForOf(result: CheckResult): string[] {
 /**
  * Starts a recovery plan from a finished symptom check: the plan takes
  * the result's urgency and signs to watch for, and gets its check-ins on
- * the schedule the owner chose.
+ * the schedule the owner chose, each with its own reminder.
  *
  * @param input - The check, the plan's title and the check-in schedule;
  *   checked again here, since it comes from the browser.
  * @returns The pet, to open its plan, or an error to show.
  */
 export async function startPlan(input: StartPlan): Promise<StartPlanResult> {
-  await requireOwnerId();
+  const ownerId = await requireOwnerId();
   const parsed = startPlanSchema.safeParse(input);
   if (!parsed.success) {
     return { error: "Something in this plan doesn't look right. Try again." };
@@ -85,7 +86,8 @@ export async function startPlan(input: StartPlan): Promise<StartPlanResult> {
   );
   const checkIns = await supabase
     .from("check_ins")
-    .insert(times.map((dueAt) => ({ plan_id: plan.data.id, due_at: dueAt })));
+    .insert(times.map((dueAt) => ({ plan_id: plan.data.id, due_at: dueAt })))
+    .select("id, due_at");
   if (checkIns.error) {
     // A plan without its check-ins would never ask how the pet is doing.
     await supabase.from("recovery_plans").delete().eq("id", plan.data.id);
@@ -94,5 +96,6 @@ export async function startPlan(input: StartPlan): Promise<StartPlanResult> {
     };
   }
 
+  await remindCheckIns(ownerId, pet, checkIns.data);
   return { petId: pet.id };
 }
