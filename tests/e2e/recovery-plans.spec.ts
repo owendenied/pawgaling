@@ -1,0 +1,96 @@
+import { expect } from "@playwright/test";
+
+import limp from "../../src/lib/ai/fixtures/triage/see-vet-soon-limp.json";
+import { DISCLAIMERS } from "../../src/lib/safety/disclaimers";
+import {
+  addTestPet,
+  adminClient,
+  ownersConfigured,
+  ownerTest as test,
+  signIn,
+} from "./support";
+
+// Starts signed out, outside the demo, with a fresh owner.
+test.use({ storageState: { cookies: [], origins: [] } });
+test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
+
+// A check finalized the way the server does it, with the sample limp.
+async function addFinishedCheck(ownerId: string, petId: string) {
+  const { data, error } = await adminClient()
+    .from("symptom_checks")
+    .insert({
+      owner_id: ownerId,
+      pet_id: petId,
+      description: "Paika-ika siya since kahapon.",
+      body_region: "back_left_leg",
+      person_bitten: false,
+      status: "done",
+      urgency: "see_vet_soon",
+      finalized_at: new Date().toISOString(),
+      result: {
+        urgency: "see_vet_soon",
+        redFlagMatches: [],
+        ai: limp,
+        model: "mock",
+        promptVersion: "mock",
+        disclaimer: DISCLAIMERS,
+      },
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id;
+}
+
+test("an owner starts a recovery plan from a check's result", async ({
+  page,
+  owner,
+}) => {
+  const petId = await addTestPet(owner);
+  const checkId = await addFinishedCheck(owner.id, petId);
+  await page.goto(`/check/${checkId}`);
+  await signIn(page, owner);
+  await page.getByRole("link", { name: "Start a recovery plan" }).click();
+
+  const title = page.getByLabel(/What's Kape recovering from/);
+  await expect(title).toHaveValue("Back left leg");
+  await title.fill("Limping, back left leg");
+  await page.getByText("Twice a day", { exact: true }).click();
+  await page.getByText("3 days", { exact: true }).click();
+  await expect(page.getByText(/^6 check-ins\. The first is/)).toBeVisible();
+  await page.getByRole("button", { name: "Start the plan" }).click();
+
+  await expect(page).toHaveURL(`/recovery?pet=${petId}`, { timeout: 20_000 });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Pagaling ka, Kape!" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Not putting any weight on the leg at all"),
+  ).toBeVisible();
+  await expect(page.getByText(/^Next check-in:/)).toBeVisible();
+
+  const admin = adminClient();
+  const { data: plan } = await admin
+    .from("recovery_plans")
+    .select("id, title, urgency, status, source_check_id, watch_for")
+    .eq("pet_id", petId)
+    .single();
+  expect(plan).toMatchObject({
+    title: "Limping, back left leg",
+    urgency: "see_vet_soon",
+    status: "active",
+    source_check_id: checkId,
+    watch_for: limp.watchFor,
+  });
+  const { data: checkIns } = await admin
+    .from("check_ins")
+    .select("id")
+    .eq("plan_id", plan!.id);
+  expect(checkIns).toHaveLength(6);
+
+  // One active plan per pet.
+  await page.goto(`/recovery/new?check=${checkId}`);
+  await expect(
+    page.getByText(/Kape already has a recovery plan/),
+  ).toBeVisible();
+});
