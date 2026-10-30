@@ -1,27 +1,15 @@
 "use client";
 
-import { Link2, Printer } from "lucide-react";
-import { useState } from "react";
+import { Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-/** Copy the summary's link, or print it (which also saves as PDF). */
+/** Print the summary, which also saves it as a PDF from the print dialog. */
 export function SummaryActions() {
-  const [copied, setCopied] = useState(false);
   return (
-    <div className="mt-6 flex flex-wrap gap-3 print:hidden">
-      <Button
-        variant="secondary"
-        onClick={async () => {
-          await navigator.clipboard.writeText(window.location.href);
-          setCopied(true);
-        }}
-      >
-        <Link2 aria-hidden />
-        <span aria-live="polite">{copied ? "Link copied" : "Copy link"}</span>
-      </Button>
+    <div className="flex flex-wrap gap-3 print:hidden">
       <Button variant="secondary" onClick={() => window.print()}>
-        <Printer aria-hidden /> Print or save as PDF
+        <Printer aria-hidden /> Print
       </Button>
     </div>
   );
