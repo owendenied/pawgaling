@@ -80,7 +80,7 @@ A recovery check-in's follow-up comparison goes through the same steps, in [`fin
 - **Any red flag,** a matched rule or one the AI noticed itself, means `go_now`.
 - **Worse means escalate.** When the AI or the owner says it's worse, or one of the plan's "See a vet if…" signs appeared, the urgency goes at least one level above the plan's: from "Monitor" to "See a vet within 24–48 hours", and from that to "Go to a vet now".
 - **Better can bring it down:** the AI's re-assessed urgency stands, so a plan comes down as the pet heals. It never goes below "Monitor at home", which still lists when to see a vet.
-- **Urgent signs at a check-in** are saved as an urgent symptom check (no AI), and any "Go to a vet now" check during a recovery raises the active plan to `go_now` too.
+- **Urgent signs at a check-in** are saved as an urgent symptom check (no AI), and any "Go to a vet now" check during a recovery raises the active plan to `go_now` too. A red flag in the owner's notes finalizes the check-in as `go_now` without the AI, like a symptom check's description.
 
 ## Vet review log
 

@@ -189,8 +189,11 @@ function oneLevelUp(urgency: Urgency): Urgency {
 }
 
 export interface CheckInResultInput {
-  /** The follow-up comparison, before any safety step. */
-  answer: TriageAnswer;
+  /**
+   * The follow-up comparison, before any safety step; null when the
+   * owner's notes matched a red flag and no AI call was made.
+   */
+  answer: TriageAnswer | null;
   rules: readonly RedFlagRule[];
   species: Species;
   /** What the owner answered at this check-in. */
@@ -214,12 +217,30 @@ export interface CheckInResultInput {
  *    urgency stands, so a plan can come down as the pet heals.
  * 4. The medication filter, the disclaimer, and the result schema.
  *
+ * Without a comparison (the owner's notes matched a red flag first), the
+ * result is `go_now` with the rule's message; the schema refuses this
+ * when no rule matched.
+ *
  * @param input - The comparison, the rules, and the check-in.
  * @returns The result as it will be saved and shown.
  * @throws ZodError when the answer doesn't fit or the result would break
  *   a safety rule.
  */
 export function buildCheckInResult(input: CheckInResultInput): CheckInResult {
+  if (!input.answer) {
+    return checkInResultSchema.parse({
+      urgency: "go_now",
+      redFlagMatches: matchRedFlags(input.rules, {
+        species: input.species,
+        answers: {},
+        texts: [input.notes ?? ""],
+      }),
+      ai: null,
+      model: null,
+      promptVersion: null,
+      disclaimer: DISCLAIMERS,
+    });
+  }
   const ai = followUpOutputSchema.parse(input.answer.output);
   const redFlagMatches = matchRedFlags(input.rules, {
     species: input.species,

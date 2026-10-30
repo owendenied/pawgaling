@@ -163,7 +163,10 @@ describe("check-in results", () => {
     changes: Partial<CheckInResultInput> = {},
   ): CheckInResultInput {
     return {
-      answer: { output, model: "gemini-test", promptVersion: "follow-up.v1" },
+      answer:
+        output === null
+          ? null
+          : { output, model: "gemini-test", promptVersion: "follow-up.v1" },
       rules: RULES,
       species: "dog",
       answers: fine,
@@ -227,6 +230,15 @@ describe("check-in results", () => {
     );
     expect(result.urgency).toBe("go_now");
     expect(result.ai?.summary).toBe("He ate some chocolate.");
+  });
+
+  it("finalizes a red flag in the notes as go_now without the AI", () => {
+    expect(
+      buildCheckInResult(
+        checkIn(null, { notes: "Hirap huminga siya ngayon." }),
+      ),
+    ).toMatchObject({ urgency: "go_now", redFlagMatches: [match], ai: null });
+    expect(() => buildCheckInResult(checkIn(null))).toThrow(ZodError);
   });
 
   it("refuses a comparison that doesn't fit the schema", () => {
