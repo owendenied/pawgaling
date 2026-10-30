@@ -337,7 +337,9 @@ describe("summary links", () => {
       expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
     };
     // Owners can't make links: a link could then carry made-up results.
-    const own = await a.client.from("summary_links").insert(link);
+    const own = await a.client
+      .from("summary_links")
+      .insert({ ...link, owner_id: a.id });
     expect(own.error?.code).toBe("42501");
 
     const made = await admin
