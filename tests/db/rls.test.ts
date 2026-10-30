@@ -263,6 +263,42 @@ describe("record reminders", () => {
   });
 });
 
+describe("push subscriptions", () => {
+  it("are written by the server and visible to their owner only", async () => {
+    const endpoint = `https://push.example/${run}`;
+    // Owners can't add rows: the server saves them with the secret key.
+    const own = await a.client
+      .from("push_subscriptions")
+      .insert({ endpoint, p256dh: "p", auth: "a" });
+    expect(own.error?.code).toBe("42501");
+
+    const saved = await admin
+      .from("push_subscriptions")
+      .insert({ owner_id: a.id, endpoint, p256dh: "p", auth: "a" });
+    expect(saved.error).toBeNull();
+
+    expect(
+      (await a.client.from("push_subscriptions").select("endpoint")).data,
+    ).toEqual([{ endpoint }]);
+    expect(
+      (await b.client.from("push_subscriptions").select("id")).data,
+    ).toEqual([]);
+    expect(
+      (await anon.from("push_subscriptions").select("id")).data ?? [],
+    ).toEqual([]);
+
+    // Another owner can't delete it; its owner can.
+    await b.client.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    expect(
+      (await a.client.from("push_subscriptions").select("id")).data,
+    ).toHaveLength(1);
+    await a.client.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    expect(
+      (await a.client.from("push_subscriptions").select("id")).data,
+    ).toEqual([]);
+  });
+});
+
 describe("consents", () => {
   it("are recorded with the server's time and can't be edited", async () => {
     const insert = await a.client

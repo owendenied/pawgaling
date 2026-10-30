@@ -1,9 +1,10 @@
-import { Info, Mail, Share, Smartphone } from "lucide-react";
+import { Info, Mail, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountCard } from "@/components/settings/account-card";
 import { PreferenceSwitches } from "@/components/settings/preference-switches";
+import { PushSettings } from "@/components/settings/push-settings";
 import { Page } from "@/components/shell/page";
 import {
   Card,
@@ -70,25 +71,17 @@ export default async function SettingsPage() {
                     Email reminders are still being set up.
                   </span>{" "}
                   Until Pawgaling&apos;s sending address is verified, they only
-                  reach the Pawgaling team&apos;s inbox, not yours.
+                  reach the Pawgaling team&apos;s inbox, not yours. Turn on push
+                  notifications to get reminders on this device.
                 </span>
               </p>
             )}
-            <p className="flex gap-3">
-              <Smartphone aria-hidden className="mt-1 size-5 shrink-0" />
-              <span>
-                <span className="font-extrabold">Push notifications</span> can
-                come too, on phones that allow them.
-              </span>
-            </p>
-            <p className="flex gap-3 rounded-2xl bg-secondary p-4">
-              <Share aria-hidden className="mt-1 size-5 shrink-0" />
-              <span>
-                <span className="font-extrabold">On iPhone,</span> add Pawgaling
-                to your Home Screen first: tap Share, then Add to Home Screen.
-                Push notifications only work from there.
-              </span>
-            </p>
+            <div className="flex gap-3">
+              <Smartphone aria-hidden className="mt-4 size-5 shrink-0" />
+              <div className="flex-1">
+                <PushSettings saving={viewer.kind === "owner"} />
+              </div>
+            </div>
           </CardContent>
         </Card>
 

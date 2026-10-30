@@ -1,0 +1,43 @@
+/*
+ * Pawgaling's service worker. For now it only shows reminder push
+ * notifications and opens the app when one is tapped; offline support can
+ * build on it with the PWA work. Messages come from
+ * src/lib/notifications/push.ts as { title, body, url, tag }.
+ */
+
+self.addEventListener("push", (event) => {
+  const message = event.data ? event.data.json() : {};
+  event.waitUntil(
+    self.registration.showNotification(message.title || "Pawgaling", {
+      body: message.body,
+      tag: message.tag,
+      lang: "en",
+      data: { url: message.url || "/home" },
+    }),
+  );
+});
+
+// Focus an open Pawgaling window on the reminder's page, or open one.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(
+    event.notification.data?.url || "/home",
+    self.location.origin,
+  ).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      const open = windows.find(
+        (client) => new URL(client.url).origin === self.location.origin,
+      );
+      if (open) {
+        await open.navigate(url);
+        return open.focus();
+      }
+      return self.clients.openWindow(url);
+    })(),
+  );
+});
