@@ -131,6 +131,97 @@ export type Database = {
         };
         Relationships: [];
       };
+      check_in_media: {
+        Row: {
+          check_in_id: string;
+          created_at: string;
+          duration_seconds: number | null;
+          id: string;
+          kind: Database["public"]["Enums"]["media_kind"];
+          owner_id: string;
+          path: string;
+        };
+        Insert: {
+          check_in_id: string;
+          created_at?: string;
+          duration_seconds?: number | null;
+          id?: string;
+          kind: Database["public"]["Enums"]["media_kind"];
+          owner_id?: string;
+          path: string;
+        };
+        Update: {
+          check_in_id?: string;
+          created_at?: string;
+          duration_seconds?: number | null;
+          id?: string;
+          kind?: Database["public"]["Enums"]["media_kind"];
+          owner_id?: string;
+          path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "check_in_media_owner_id_check_in_id_fkey";
+            columns: ["owner_id", "check_in_id"];
+            isOneToOne: false;
+            referencedRelation: "check_ins";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      check_ins: {
+        Row: {
+          answers: Json | null;
+          completed_at: string | null;
+          created_at: string;
+          due_at: string;
+          finalized_at: string | null;
+          id: string;
+          notes: string | null;
+          owner_id: string;
+          plan_id: string;
+          result: Json | null;
+          updated_at: string;
+          urgency: Database["public"]["Enums"]["urgency"] | null;
+        };
+        Insert: {
+          answers?: Json | null;
+          completed_at?: string | null;
+          created_at?: string;
+          due_at: string;
+          finalized_at?: string | null;
+          id?: string;
+          notes?: string | null;
+          owner_id?: string;
+          plan_id: string;
+          result?: Json | null;
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["urgency"] | null;
+        };
+        Update: {
+          answers?: Json | null;
+          completed_at?: string | null;
+          created_at?: string;
+          due_at?: string;
+          finalized_at?: string | null;
+          id?: string;
+          notes?: string | null;
+          owner_id?: string;
+          plan_id?: string;
+          result?: Json | null;
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["urgency"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "check_ins_owner_id_plan_id_fkey";
+            columns: ["owner_id", "plan_id"];
+            isOneToOne: false;
+            referencedRelation: "recovery_plans";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       check_media: {
         Row: {
           check_id: string;
@@ -190,6 +281,41 @@ export type Database = {
         };
         Relationships: [];
       };
+      dose_logs: {
+        Row: {
+          created_at: string;
+          given_at: string;
+          id: string;
+          medication_id: string;
+          owner_id: string;
+          scheduled_for: string;
+        };
+        Insert: {
+          created_at?: string;
+          given_at?: string;
+          id?: string;
+          medication_id: string;
+          owner_id?: string;
+          scheduled_for: string;
+        };
+        Update: {
+          created_at?: string;
+          given_at?: string;
+          id?: string;
+          medication_id?: string;
+          owner_id?: string;
+          scheduled_for?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dose_logs_owner_id_medication_id_fkey";
+            columns: ["owner_id", "medication_id"];
+            isOneToOne: false;
+            referencedRelation: "medications";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       health_records: {
         Row: {
           created_at: string;
@@ -236,6 +362,53 @@ export type Database = {
             columns: ["owner_id", "pet_id"];
             isOneToOne: false;
             referencedRelation: "pets";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      medications: {
+        Row: {
+          created_at: string;
+          dose_times: string[];
+          end_on: string | null;
+          id: string;
+          instructions: string;
+          name: string;
+          owner_id: string;
+          plan_id: string;
+          start_on: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          dose_times: string[];
+          end_on?: string | null;
+          id?: string;
+          instructions: string;
+          name: string;
+          owner_id?: string;
+          plan_id: string;
+          start_on: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          dose_times?: string[];
+          end_on?: string | null;
+          id?: string;
+          instructions?: string;
+          name?: string;
+          owner_id?: string;
+          plan_id?: string;
+          start_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medications_owner_id_plan_id_fkey";
+            columns: ["owner_id", "plan_id"];
+            isOneToOne: false;
+            referencedRelation: "recovery_plans";
             referencedColumns: ["owner_id", "id"];
           },
         ];
@@ -315,6 +488,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      recovery_plans: {
+        Row: {
+          body_region: Database["public"]["Enums"]["body_region"] | null;
+          created_at: string;
+          ended_on: string | null;
+          id: string;
+          owner_id: string;
+          pet_id: string;
+          source_check_id: string | null;
+          started_on: string;
+          status: Database["public"]["Enums"]["recovery_status"];
+          title: string;
+          updated_at: string;
+          urgency: Database["public"]["Enums"]["urgency"];
+          watch_for: string[];
+        };
+        Insert: {
+          body_region?: Database["public"]["Enums"]["body_region"] | null;
+          created_at?: string;
+          ended_on?: string | null;
+          id?: string;
+          owner_id?: string;
+          pet_id: string;
+          source_check_id?: string | null;
+          started_on?: string;
+          status?: Database["public"]["Enums"]["recovery_status"];
+          title: string;
+          updated_at?: string;
+          urgency: Database["public"]["Enums"]["urgency"];
+          watch_for: string[];
+        };
+        Update: {
+          body_region?: Database["public"]["Enums"]["body_region"] | null;
+          created_at?: string;
+          ended_on?: string | null;
+          id?: string;
+          owner_id?: string;
+          pet_id?: string;
+          source_check_id?: string | null;
+          started_on?: string;
+          status?: Database["public"]["Enums"]["recovery_status"];
+          title?: string;
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["urgency"];
+          watch_for?: string[];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recovery_plans_owner_id_pet_id_fkey";
+            columns: ["owner_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "recovery_plans_owner_id_source_check_id_fkey";
+            columns: ["owner_id", "source_check_id"];
+            isOneToOne: false;
+            referencedRelation: "symptom_checks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       red_flag_rules: {
         Row: {
           active: boolean;
@@ -366,11 +602,13 @@ export type Database = {
       reminders: {
         Row: {
           channels: Database["public"]["Enums"]["reminder_channel"][];
+          check_in_id: string | null;
           created_at: string;
           due_at: string;
           health_record_id: string | null;
           id: string;
           kind: Database["public"]["Enums"]["reminder_kind"];
+          medication_id: string | null;
           owner_id: string;
           pet_id: string;
           sent_at: string | null;
@@ -379,11 +617,13 @@ export type Database = {
         };
         Insert: {
           channels?: Database["public"]["Enums"]["reminder_channel"][];
+          check_in_id?: string | null;
           created_at?: string;
           due_at: string;
           health_record_id?: string | null;
           id?: string;
           kind: Database["public"]["Enums"]["reminder_kind"];
+          medication_id?: string | null;
           owner_id?: string;
           pet_id: string;
           sent_at?: string | null;
@@ -392,11 +632,13 @@ export type Database = {
         };
         Update: {
           channels?: Database["public"]["Enums"]["reminder_channel"][];
+          check_in_id?: string | null;
           created_at?: string;
           due_at?: string;
           health_record_id?: string | null;
           id?: string;
           kind?: Database["public"]["Enums"]["reminder_kind"];
+          medication_id?: string | null;
           owner_id?: string;
           pet_id?: string;
           sent_at?: string | null;
@@ -405,10 +647,24 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: "reminders_owner_id_check_in_id_fkey";
+            columns: ["owner_id", "check_in_id"];
+            isOneToOne: false;
+            referencedRelation: "check_ins";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
             foreignKeyName: "reminders_owner_id_health_record_id_fkey";
             columns: ["owner_id", "health_record_id"];
             isOneToOne: false;
             referencedRelation: "health_records";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "reminders_owner_id_medication_id_fkey";
+            columns: ["owner_id", "medication_id"];
+            isOneToOne: false;
+            referencedRelation: "medications";
             referencedColumns: ["owner_id", "id"];
           },
           {
@@ -510,6 +766,7 @@ export type Database = {
       pet_sex: "male" | "female" | "unknown";
       record_kind: "vaccine" | "deworming" | "vet_visit";
       record_source: "manual" | "scan";
+      recovery_status: "active" | "recovered" | "stopped";
       reminder_channel: "email" | "push";
       reminder_kind:
         "vaccine" | "deworming" | "wellness_visit" | "check_in" | "medication";
@@ -670,6 +927,7 @@ export const Constants = {
       pet_sex: ["male", "female", "unknown"],
       record_kind: ["vaccine", "deworming", "vet_visit"],
       record_source: ["manual", "scan"],
+      recovery_status: ["active", "recovered", "stopped"],
       reminder_channel: ["email", "push"],
       reminder_kind: [
         "vaccine",
