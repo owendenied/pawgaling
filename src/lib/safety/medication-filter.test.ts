@@ -5,6 +5,7 @@ import { triageOutputSchema, type TriageOutput } from "@/lib/ai/schemas/triage";
 
 import {
   FALLBACK_WATCH_FOR,
+  filterFollowUpOutput,
   filterTriageOutput,
   hasUnsafeWording,
   REMOVED_TEXT,
@@ -98,5 +99,27 @@ describe("filterTriageOutput", () => {
   it("uses fallbacks the filter itself would let through", () => {
     expect(hasUnsafeWording(REMOVED_TEXT)).toBe(false);
     expect(hasUnsafeWording(FALLBACK_WATCH_FOR)).toBe(false);
+  });
+});
+
+describe("filterFollowUpOutput", () => {
+  it("cleans a follow-up comparison the same way", () => {
+    expect(
+      filterFollowUpOutput({
+        trend: "better",
+        urgency: "monitor",
+        summary: "Keep giving the tablets. He walks better.",
+        observations: ["Finish the antibiotics."],
+        watchFor: ["Ask about a lower dose"],
+        redFlags: [],
+      }),
+    ).toEqual({
+      trend: "better",
+      urgency: "monitor",
+      summary: "He walks better.",
+      observations: [REMOVED_TEXT],
+      watchFor: [FALLBACK_WATCH_FOR],
+      redFlags: [],
+    });
   });
 });

@@ -4,7 +4,12 @@ import { ZodError } from "zod";
 import { fixtures } from "@/lib/ai/fixtures";
 
 import { DISCLAIMER_EN, DISCLAIMER_FIL } from "./disclaimers";
-import { buildCheckResult, type ResultInput } from "./finalize";
+import {
+  buildCheckInResult,
+  buildCheckResult,
+  type CheckInResultInput,
+  type ResultInput,
+} from "./finalize";
 import { REMOVED_TEXT } from "./medication-filter";
 import type { RedFlagRule } from "./red-flags";
 
@@ -140,5 +145,93 @@ describe("with an AI answer", () => {
       withAnswer({ ...limp, summary: "Half a tablet with food will help." }),
     );
     expect(result.ai?.summary).toBe(REMOVED_TEXT);
+  });
+});
+
+describe("check-in results", () => {
+  const better = fixtures.followUp.better;
+  const worse = fixtures.followUp.worse;
+  const fine = {
+    trend: "better",
+    eating: "normal",
+    energy: "normal",
+    watchSeen: false,
+  } as const;
+
+  function checkIn(
+    output: unknown,
+    changes: Partial<CheckInResultInput> = {},
+  ): CheckInResultInput {
+    return {
+      answer: { output, model: "gemini-test", promptVersion: "follow-up.v1" },
+      rules: RULES,
+      species: "dog",
+      answers: fine,
+      notes: null,
+      planUrgency: "see_vet_soon",
+      ...changes,
+    };
+  }
+
+  it("lets a better check-in bring the plan down, with the disclaimer", () => {
+    const result = buildCheckInResult(checkIn(better));
+    expect(result).toMatchObject({
+      urgency: better.urgency,
+      redFlagMatches: [],
+      model: "gemini-test",
+      disclaimer: { en: DISCLAIMER_EN, fil: DISCLAIMER_FIL },
+    });
+  });
+
+  it("raises a worse check-in at least one level above the plan", () => {
+    expect(buildCheckInResult(checkIn(worse)).urgency).toBe("go_now");
+    expect(
+      buildCheckInResult(checkIn(worse, { planUrgency: "monitor" })).urgency,
+    ).toBe("see_vet_soon");
+  });
+
+  it("listens to the owner even when the AI calls it better", () => {
+    expect(
+      buildCheckInResult(
+        checkIn(better, { answers: { ...fine, trend: "worse" } }),
+      ).urgency,
+    ).toBe("go_now");
+    expect(
+      buildCheckInResult(
+        checkIn(better, {
+          planUrgency: "monitor",
+          answers: { ...fine, watchSeen: true },
+        }),
+      ).urgency,
+    ).toBe("see_vet_soon");
+  });
+
+  it("goes to go_now on a red flag in the notes or the AI's answer", () => {
+    const fromNotes = buildCheckInResult(
+      checkIn(better, { notes: "Parang hirap huminga siya kagabi." }),
+    );
+    expect(fromNotes.urgency).toBe("go_now");
+    expect(fromNotes.redFlagMatches).toEqual([match]);
+    expect(
+      buildCheckInResult(checkIn({ ...better, redFlags: ["Pale gums"] }))
+        .urgency,
+    ).toBe("go_now");
+  });
+
+  it("filters medicine wording after the red-flag check", () => {
+    const result = buildCheckInResult(
+      checkIn({
+        ...better,
+        summary: "He ate some chocolate. Give him a tablet.",
+      }),
+    );
+    expect(result.urgency).toBe("go_now");
+    expect(result.ai?.summary).toBe("He ate some chocolate.");
+  });
+
+  it("refuses a comparison that doesn't fit the schema", () => {
+    expect(() =>
+      buildCheckInResult(checkIn({ ...better, trend: "cured" })),
+    ).toThrow(ZodError);
   });
 });

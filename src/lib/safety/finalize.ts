@@ -1,13 +1,20 @@
 import "server-only";
 
+import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
 import { triageOutputSchema, type TriageOutput } from "@/lib/ai/schemas/triage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkResultSchema, type CheckResult } from "@/lib/types/check";
 import type { Species } from "@/lib/types/common";
+import {
+  checkInResultSchema,
+  type CheckInAnswers,
+  type CheckInResult,
+} from "@/lib/types/recovery";
 import type { RedFlagMatch } from "@/lib/types/results";
+import { URGENCY_LEVELS, type Urgency } from "@/lib/types/urgency";
 
 import { DISCLAIMERS } from "./disclaimers";
-import { filterTriageOutput } from "./medication-filter";
+import { filterFollowUpOutput, filterTriageOutput } from "./medication-filter";
 import { matchRedFlags, type RedFlagRule } from "./red-flags";
 
 /** The AI's triage answer, before any safety step. */
@@ -142,10 +149,147 @@ export async function finalizeCheck(
     .eq("id", input.checkId)
     .eq("owner_id", input.ownerId)
     .eq("status", "analyzing")
-    .select("id");
+    .select("pet_id");
   if (error) throw new Error(`Couldn't save the result: ${error.message}`);
   if (data.length === 0) {
     throw new Error(`Check ${input.checkId} isn't waiting for a result`);
+  }
+  if (result.urgency === "go_now") {
+    await raiseActivePlan(input.ownerId, data[0].pet_id);
+  }
+  return result;
+}
+
+/*
+ * An emergency during a recovery means the plan is at "Go to a vet now"
+ * too, whatever its check-ins said. A failure is logged: the check's own
+ * result, which the owner sees, is already saved.
+ */
+async function raiseActivePlan(ownerId: string, petId: string) {
+  const { error } = await createAdminClient()
+    .from("recovery_plans")
+    .update({ urgency: "go_now" })
+    .eq("owner_id", ownerId)
+    .eq("pet_id", petId)
+    .eq("status", "active");
+  if (error)
+    console.error(`Couldn't raise the recovery plan: ${error.message}`);
+}
+
+const rank = (urgency: Urgency) => URGENCY_LEVELS.indexOf(urgency);
+
+/** The more urgent of two levels. */
+function moreUrgent(a: Urgency, b: Urgency): Urgency {
+  return rank(a) <= rank(b) ? a : b;
+}
+
+/** One level more urgent, e.g. "monitor" → "see_vet_soon". */
+function oneLevelUp(urgency: Urgency): Urgency {
+  return URGENCY_LEVELS[Math.max(0, rank(urgency) - 1)];
+}
+
+export interface CheckInResultInput {
+  /** The follow-up comparison, before any safety step. */
+  answer: TriageAnswer;
+  rules: readonly RedFlagRule[];
+  species: Species;
+  /** What the owner answered at this check-in. */
+  answers: CheckInAnswers;
+  notes: string | null;
+  /** The plan's urgency before this check-in. */
+  planUrgency: Urgency;
+}
+
+/**
+ * Builds a finalized check-in result, in the same order as a symptom
+ * check's:
+ *
+ * 1. The comparison is validated against the follow-up schema.
+ * 2. The red-flag rules run on what the AI wrote and the owner's notes,
+ *    before anything is removed. Any match, or a red flag the AI noticed
+ *    itself, means `go_now`.
+ * 3. Otherwise, when it's worse (the AI or the owner says so) or one of
+ *    the plan's "See a vet if…" signs appeared, the urgency goes at least
+ *    one level above the plan's. When it's better, the AI's re-assessed
+ *    urgency stands, so a plan can come down as the pet heals.
+ * 4. The medication filter, the disclaimer, and the result schema.
+ *
+ * @param input - The comparison, the rules, and the check-in.
+ * @returns The result as it will be saved and shown.
+ * @throws ZodError when the answer doesn't fit or the result would break
+ *   a safety rule.
+ */
+export function buildCheckInResult(input: CheckInResultInput): CheckInResult {
+  const ai = followUpOutputSchema.parse(input.answer.output);
+  const redFlagMatches = matchRedFlags(input.rules, {
+    species: input.species,
+    answers: {},
+    texts: [ai.summary, ...ai.observations, ...ai.redFlags, input.notes ?? ""],
+  });
+  const worse =
+    ai.trend === "worse" ||
+    input.answers.trend === "worse" ||
+    input.answers.watchSeen;
+  const urgency =
+    redFlagMatches.length > 0 || ai.redFlags.length > 0
+      ? "go_now"
+      : worse
+        ? moreUrgent(ai.urgency, oneLevelUp(input.planUrgency))
+        : ai.urgency;
+  return checkInResultSchema.parse({
+    urgency,
+    redFlagMatches,
+    ai: filterFollowUpOutput(ai),
+    model: input.answer.model,
+    promptVersion: input.answer.promptVersion,
+    disclaimer: DISCLAIMERS,
+  });
+}
+
+/**
+ * Finalizes an answered check-in and saves its result, then sets the
+ * plan's urgency to the result's. Like `finalizeCheck`, it's the only
+ * code that writes a check-in result, with the secret key, and only for
+ * a check-in that was answered and has no result yet.
+ *
+ * @param input - The check-in, its plan and owner, and the comparison.
+ * @returns The saved result.
+ * @throws Error when the check-in isn't waiting for a result, or the save fails.
+ */
+export async function finalizeCheckIn(
+  input: CheckInResultInput & {
+    checkInId: string;
+    planId: string;
+    ownerId: string;
+  },
+): Promise<CheckInResult> {
+  const result = buildCheckInResult(input);
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("check_ins")
+    .update({
+      urgency: result.urgency,
+      result,
+      finalized_at: new Date().toISOString(),
+    })
+    .eq("id", input.checkInId)
+    .eq("owner_id", input.ownerId)
+    .not("completed_at", "is", null)
+    .is("result", null)
+    .select("id");
+  if (error) throw new Error(`Couldn't save the result: ${error.message}`);
+  if (data.length === 0) {
+    throw new Error(`Check-in ${input.checkInId} isn't waiting for a result`);
+  }
+
+  const plan = await admin
+    .from("recovery_plans")
+    .update({ urgency: result.urgency })
+    .eq("id", input.planId)
+    .eq("owner_id", input.ownerId)
+    .eq("status", "active");
+  if (plan.error) {
+    console.error(`Couldn't update the plan's urgency: ${plan.error.message}`);
   }
   return result;
 }
