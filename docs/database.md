@@ -195,19 +195,19 @@ Owners can read and insert; no one but the database edits or deletes a consent.
 
 One line from a vaccine or deworming card, or a vet visit.
 
-| Column              | Type            | Rules                                    | Meaning                                    |
-| ------------------- | --------------- | ---------------------------------------- | ------------------------------------------ |
-| `id`                | uuid            | PK                                       |                                            |
-| `owner_id`          | uuid            | FK `auth.users`, default `auth.uid()`    |                                            |
-| `pet_id`            | uuid            | FK `pets (owner_id, id)` with `owner_id` |                                            |
-| `kind`              | `record_kind`   |                                          |                                            |
-| `name`              | text            | 1–80 characters                          | e.g. "Anti-rabies"                         |
-| `given_on`          | date            |                                          |                                            |
-| `next_due_on`       | date            | on or after `given_on`; optional         |                                            |
-| `source`            | `record_source` | default `manual`                         | `scan` when read from a card and confirmed |
-| `source_image_path` | text            | must start with the owner's id; optional | The scanned card in the `pet-media` bucket |
-| `created_at`        | timestamptz     | default `now()`                          |                                            |
-| `updated_at`        | timestamptz     | set by a trigger on every update         |                                            |
+| Column              | Type            | Rules                                    | Meaning                                                                                                                                        |
+| ------------------- | --------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | uuid            | PK                                       |                                                                                                                                                |
+| `owner_id`          | uuid            | FK `auth.users`, default `auth.uid()`    |                                                                                                                                                |
+| `pet_id`            | uuid            | FK `pets (owner_id, id)` with `owner_id` |                                                                                                                                                |
+| `kind`              | `record_kind`   |                                          |                                                                                                                                                |
+| `name`              | text            | 1–80 characters                          | e.g. "Anti-rabies"                                                                                                                             |
+| `given_on`          | date            |                                          |                                                                                                                                                |
+| `next_due_on`       | date            | on or after `given_on`; optional         |                                                                                                                                                |
+| `source`            | `record_source` | default `manual`                         | `scan` when read from a card and confirmed                                                                                                     |
+| `source_image_path` | text            | must start with the owner's id; optional | The scanned card, in `{owner_id}/cards/` in the `pet-media` bucket; one card can serve several records, and it's deleted with the last of them |
+| `created_at`        | timestamptz     | default `now()`                          |                                                                                                                                                |
+| `updated_at`        | timestamptz     | set by a trigger on every update         |                                                                                                                                                |
 
 ### `reminders`
 

@@ -25,6 +25,36 @@ export function adminClient() {
   });
 }
 
+/**
+ * Adds a dog named Kape for the owner, straight into the database.
+ *
+ * @returns The pet's id.
+ */
+export async function addTestPet(owner: TestOwner): Promise<string> {
+  const { data, error } = await adminClient()
+    .from("pets")
+    .insert({
+      owner_id: owner.id,
+      name: "Kape",
+      species: "dog",
+      breed: "Aspin",
+      is_mixed_breed: true,
+      birth_date: "2024-03-01",
+      traits: {
+        coatPrimary: "#C68642",
+        coatSecondary: "#F3E3C7",
+        pattern: 1,
+        ears: 1,
+        tail: 1,
+        build: 1,
+      },
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id;
+}
+
 export interface TestOwner {
   id: string;
   email: string;

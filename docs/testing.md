@@ -96,6 +96,7 @@ pnpm exec playwright test --ui    # step through tests in a window
 - On a busy computer the dev server can take longer than Playwright's 5 s to compile a page the first time. Test the production build instead, as CI does: `pnpm build`, then `CI=1 pnpm test:e2e` (`$env:CI=1; pnpm test:e2e` in PowerShell).
 - [`avatar.spec.ts`](../tests/e2e/avatar.spec.ts) checks the avatar without the Rive file (SVG) and with it (Rive, with and without reduced motion). The Rive checks skip until `public/rive/pawgaling-pet.riv` exists, then fail if `RIVE_SPECIES` wasn't updated. The Rive WASM comes from `public/rive/`, which `pnpm dev` and `pnpm build` fill, so no network is needed.
 - [`records.spec.ts`](../tests/e2e/records.spec.ts) opens the record form in the demo (nothing saved, no delete), then, as a real owner, adds, edits and deletes a record and checks each step in the database. Its owner test also needs `SUPABASE_SECRET_KEY`.
+- [`records-scan.spec.ts`](../tests/e2e/records-scan.spec.ts) scans the recorded card in the demo (nothing saved), then, as a real owner in mock mode, uploads a card, drops it with "Use another photo" (it leaves storage), scans again, saves the lines and checks that the card photo goes with its last record.
 - Config: [`playwright.config.ts`](../playwright.config.ts).
 
 ## Troubleshooting

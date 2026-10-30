@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { getViewer } from "@/lib/auth/viewer";
 import { manilaDay } from "@/lib/format/dates";
+import { removeCardIfUnused } from "@/lib/records/cards";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/types/common";
 import { recordFieldsSchema, type RecordFields } from "@/lib/types/records";
@@ -80,7 +81,8 @@ export async function saveRecord(input: {
 }
 
 /**
- * Deletes one of the owner's records, then opens that pet's Records.
+ * Deletes one of the owner's records, then opens that pet's Records. A
+ * scanned card photo goes too once its last record is deleted.
  *
  * @param recordId - The record.
  * @returns An error to show; on success it redirects instead.
@@ -100,7 +102,7 @@ export async function deleteRecord(
     .delete()
     .eq("owner_id", owner)
     .eq("id", recordId)
-    .select("pet_id")
+    .select("pet_id, source_image_path")
     .maybeSingle();
   if (error) {
     return {
@@ -108,5 +110,8 @@ export async function deleteRecord(
     };
   }
   if (!data) return { error: "That record was already deleted." };
+  if (data.source_image_path) {
+    await removeCardIfUnused(owner, data.source_image_path);
+  }
   redirect(`/records?pet=${data.pet_id}`);
 }
