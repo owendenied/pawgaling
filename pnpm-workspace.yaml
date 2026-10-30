@@ -3,6 +3,8 @@ ignoredBuiltDependencies:
   - esbuild
   - sharp
   - unrs-resolver
+  # Inngest's tracing pulls it in; its install script only checks versions.
+  - protobufjs
 # The Supabase CLI downloads its binary in a postinstall script.
 onlyBuiltDependencies:
   - supabase

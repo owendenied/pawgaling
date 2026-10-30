@@ -1,4 +1,4 @@
-import { Mail, Share, Smartphone } from "lucide-react";
+import { Info, Mail, Share, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -13,11 +13,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireViewer } from "@/lib/auth/viewer";
+import { emailInTesting } from "@/lib/notifications/email";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const viewer = await requireViewer();
+  const email = viewer.kind === "owner" ? viewer.email : null;
 
   return (
     <Page
@@ -41,7 +43,8 @@ export default async function SettingsPage() {
           <CardHeader>
             <CardTitle>Reminders</CardTitle>
             <CardDescription>
-              For vaccines, medicine and check-ins.
+              For vaccines, deworming and vet visits: a week before they&apos;re
+              due and on the day, at 9:00 AM.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -49,9 +52,28 @@ export default async function SettingsPage() {
               <Mail aria-hidden className="mt-1 size-5 shrink-0" />
               <span>
                 <span className="font-extrabold">Email</span> is how reminders
-                always reach you.
+                always reach you
+                {email ? (
+                  <>
+                    , at <span className="font-extrabold">{email}</span>.
+                  </>
+                ) : (
+                  "."
+                )}
               </span>
             </p>
+            {emailInTesting() && (
+              <p className="flex gap-3 rounded-2xl bg-secondary p-4">
+                <Info aria-hidden className="mt-1 size-5 shrink-0" />
+                <span>
+                  <span className="font-extrabold">
+                    Email reminders are still being set up.
+                  </span>{" "}
+                  Until Pawgaling&apos;s sending address is verified, they only
+                  reach the Pawgaling team&apos;s inbox, not yours.
+                </span>
+              </p>
+            )}
             <p className="flex gap-3">
               <Smartphone aria-hidden className="mt-1 size-5 shrink-0" />
               <span>
