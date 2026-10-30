@@ -45,10 +45,25 @@ Never edit rules in the dashboard: every change goes through a migration, so it'
 
 [`finalizeCheck`](../src/lib/safety/finalize.ts) is the only code that saves a symptom check's result. Owners can't update checks at all (see [database.md](database.md#symptom_checks)), so it saves with the secret key, and only a check that is still being analyzed.
 
-1. Red-flag matches decide the urgency: any match means `go_now`.
-2. The bilingual disclaimer is attached, word for word.
-3. The result is validated against `checkResultSchema`, which itself refuses a red-flag match that isn't `go_now`, and a result with no AI answer unless a rule matched first.
-4. The result is saved, then shown.
+When a rule matched the owner's answers or description, no AI call is made: the result is `go_now` with the rule's message. Otherwise the AI's answer goes through every step, in this order:
+
+1. **Validate.** The answer is parsed with the triage schema again, even when it came from the cache or a fixture.
+2. **Red flags again.** The rules run on everything the AI wrote (summary, reasoning, video moments, the red flags it noticed) and on the voice note's transcript and summary, before anything is removed. The pre-AI check can't hear a voice note, so this is where "kumain ng chocolate" in a voice note is caught. "See a vet if…" signs are left out: they name emergencies that haven't happened. Any match, or any red flag the AI noticed itself, means `go_now`, whatever urgency the AI chose.
+3. **Medication filter.** See below.
+4. **Disclaimer.** The bilingual disclaimer is attached, word for word.
+5. **Check the whole result** against `checkResultSchema`, which itself refuses a red-flag match that isn't `go_now`, and a result with no AI answer unless a rule matched first.
+6. **Save, then show.** The result page reads only the saved result. The model's raw answer is kept in `ai_cache` (see [pipelines.md](pipelines.md#models-and-quota)).
+
+The saved `ai` keeps the AI's own urgency; the top-level `urgency` is the one shown.
+
+### Medication filter
+
+[`medication-filter.ts`](../src/lib/safety/medication-filter.ts) removes every sentence the AI wrote that has:
+
+- **Medicine, dose or treatment wording,** in English and Filipino: doses ("250 mg", "5 ml"), "dose", "medicine", "gamot", "tablet", "syrup", medicine types (antibiotics, painkillers, dewormers) and common names (paracetamol, ibuprofen, amoxicillin and more), and first aid only a vet should direct ("induce vomiting", "hydrogen peroxide").
+- **"No vet needed" wording,** such as "no need to see a vet", "a vet visit isn't needed" or "hindi na kailangan ng vet".
+
+It errs on the safe side: a sentence that only mentions a medicine goes too. A field left empty gets a neutral sentence ("Part of this answer was left out because it gave care advice only a vet should give."), and an empty "See a vet if…" list gets "Your pet seems worse, or you're worried", so there is always one. The voice note's transcript is the owner's own words and is kept as spoken; the red-flag rules still read it.
 
 ## Vet review log
 

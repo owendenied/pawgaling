@@ -6,29 +6,38 @@ import { useEffect, useState } from "react";
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 
-// Mock mode walks through the steps a real check streams back.
+// The demo walks through the steps a real check streams back.
 const STEP_MS = 900;
 
 /** While the check runs: the avatar is examined and the steps tick off. */
 export function WaitingStep({
   petState,
   steps,
+  current: reported,
   onDone,
 }: {
   petState: PetStateInput;
   steps: readonly string[];
-  onDone: () => void;
+  /**
+   * The step in progress, as a real run reports it. Without it the steps
+   * tick off on a timer, as in the demo.
+   */
+  current?: number;
+  /** Called when the timed steps have all ticked off. */
+  onDone?: () => void;
 }) {
-  const [current, setCurrent] = useState(0);
+  const [timed, setTimed] = useState(0);
+  const current = reported ?? timed;
 
   useEffect(() => {
-    if (current >= steps.length) {
-      onDone();
+    if (reported !== undefined) return;
+    if (timed >= steps.length) {
+      onDone?.();
       return;
     }
-    const timer = window.setTimeout(() => setCurrent(current + 1), STEP_MS);
+    const timer = window.setTimeout(() => setTimed(timed + 1), STEP_MS);
     return () => window.clearTimeout(timer);
-  }, [current, steps.length, onDone]);
+  }, [reported, timed, steps.length, onDone]);
 
   return (
     <div className="flex flex-col gap-6">

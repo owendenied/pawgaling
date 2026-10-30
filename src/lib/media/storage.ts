@@ -46,3 +46,18 @@ export function uploadType(mimeType: string): UploadType | null {
   const base = mimeType.split(";")[0].trim().toLowerCase();
   return base in UPLOAD_TYPES ? (base as UploadType) : null;
 }
+
+/**
+ * The type a saved file was uploaded as, from the extension the server
+ * gave it.
+ *
+ * @param path - A storage path, e.g. "{owner}/checks/{uuid}.mp4".
+ * @returns The upload type, or null for an extension the app never uses.
+ */
+export function typeOfPath(path: string): UploadType | null {
+  const extension = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
+  const match = Object.entries(UPLOAD_TYPES).find(
+    ([, saved]) => saved === extension,
+  );
+  return match ? (match[0] as UploadType) : null;
+}
