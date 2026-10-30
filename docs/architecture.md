@@ -280,7 +280,11 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
   - Then the **follow-up comparison** streams from `POST /api/check-ins/[id]/follow-up` (see [pipelines.md](pipelines.md#follow-up-comparison)) while the waiting screen follows its steps. The result is saved through `finalizeCheckIn`, which also sets the plan's urgency, and shown at `/recovery/check-in/[id]`. "Go to a vet now" opens emergency mode there.
   - If the comparison couldn't finish, the same retry screens as triage apply, and the check-in's page offers **Compare it now**.
   - The demo saves nothing. It shows the recorded "worse" comparison when the owner reports worse, not eating or a watched sign, and "better" otherwise, with the disclaimer and a note when the urgency went up.
-- **Health Journal** (`/journal`): `journalEntries` gathers checks, recoveries, check-ins and records, newest first; entries with media are polaroids.
+- **Ending a plan:** "{name} is all better" or "Stop the plan", each after a confirmation. `endPlan` ([`recovery/actions.ts`](<../src/app/(app)/recovery/actions.ts>)) marks the plan `recovered` or `stopped` with today's Manila date.
+  - Check-ins not answered yet go, with their reminders, and so do medicine reminders still to come.
+  - Answered check-ins, medicines and dose logs stay for the journal and the vet summary.
+  - "All better" opens the **Galing!** celebration (`/recovery/galing`): the healed avatar celebrates once (Rive skips it with reduced motion), above a storybook recap card with the plan's dates, days, check-ins and doses marked. The demo saves nothing and goes straight to it.
+- **Health Journal** (`/journal`): `journalEntries` gathers the pet's real checks, recoveries (a "Galing! All better" entry when one ends in recovery), check-ins and records, newest first; entries with media are polaroids.
 - **Vet summary** (`/summary/[id]`, for a check or a plan): pet details, the AI overview, the check, the recovery with doses given and questions for the vet, with the disclaimer as its footer. Printing uses the browser until the backend makes PDFs and expiring share links.
 
 ## From data to the avatar
