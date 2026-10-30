@@ -17,6 +17,7 @@ import {
   RECOVERY_STATUS,
   SEX_WORDS,
   medicationLine,
+  writtenBy,
 } from "./summary-words";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -129,6 +130,24 @@ export function SummaryDocument({
         (summary.written && (
           <Section title="Summary">
             <p>{summary.written.overview}</p>
+            {summary.written.timeline.length > 0 && (
+              <>
+                <h3 className="mt-4 font-extrabold">Timeline</h3>
+                <ol className="mt-1 flex flex-col gap-1">
+                  {summary.written.timeline.map((line) => (
+                    <li key={`${line.date}-${line.event}`}>
+                      <span className="font-extrabold">
+                        {formatFullDate(line.date)}:
+                      </span>{" "}
+                      {line.event}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+            <p className="mt-3 text-sm text-muted-foreground">
+              {writtenBy(summary.written)}
+            </p>
           </Section>
         ))}
 

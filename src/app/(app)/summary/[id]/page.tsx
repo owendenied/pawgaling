@@ -5,6 +5,7 @@ import { Page } from "@/components/shell/page";
 import { SharePanel } from "@/components/summary/share-panel";
 import { SummaryActions } from "@/components/summary/summary-actions";
 import { SummaryDocument } from "@/components/summary/summary-document";
+import { WrittenEditor } from "@/components/summary/written-editor";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getSummaryLinks, getVetSummary } from "@/lib/data/summary";
@@ -50,7 +51,20 @@ export default async function SummaryPage({
         </CardContent>
       </Card>
       <div className="mt-6">
-        <SummaryDocument summary={summary} />
+        <SummaryDocument
+          summary={summary}
+          written={
+            viewer.kind === "owner" ? (
+              // A new draft or a save changes the key, which starts the
+              // editor afresh with what was saved.
+              <WrittenEditor
+                key={JSON.stringify(summary.written)}
+                summaryId={id}
+                written={summary.written}
+              />
+            ) : undefined
+          }
+        />
       </div>
     </Page>
   );

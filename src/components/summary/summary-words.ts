@@ -1,6 +1,10 @@
 import { formatFullDate, formatFullDateAndTime } from "@/lib/format/dates";
 import type { Pet } from "@/lib/types/pet";
-import type { SummaryMedication, SummaryRecovery } from "@/lib/types/summary";
+import type {
+  SummaryMedication,
+  SummaryRecovery,
+  SummaryWritten,
+} from "@/lib/types/summary";
 
 /*
  * The plain words a vet summary uses, shared by the page and the PDF so
@@ -59,4 +63,18 @@ export function medicationLine(medication: SummaryMedication): string {
     ? `, last ${formatFullDateAndTime(medication.lastGivenAt)}`
     : "";
   return `${medication.name} (${medication.instructions}), ${dates}: ${doses}${last}`;
+}
+
+/**
+ * Who wrote the summary's text, so the vet knows how far to rely on it.
+ *
+ * @param written - The written part.
+ * @returns e.g. "Drafted with AI from these records, then checked and
+ *   edited by the owner."
+ */
+export function writtenBy(written: SummaryWritten): string {
+  if (written.model === null) return "Written by the owner.";
+  return written.edited
+    ? "Drafted with AI from these records, then checked and edited by the owner."
+    : "Drafted with AI from these records.";
 }

@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import {
   checkInWords,
   medicationLine,
+  writtenBy,
   RECOVERY_STATUS,
   SEX_WORDS,
 } from "@/components/summary/summary-words";
@@ -172,6 +173,19 @@ export function SummaryPdf({ summary }: { summary: VetSummary }) {
         {written && (
           <Section title="Summary">
             <Text>{written.overview}</Text>
+            {written.timeline.length > 0 && (
+              <Text style={[styles.subheading, { marginTop: 6 }]}>
+                Timeline
+              </Text>
+            )}
+            {written.timeline.map((line) => (
+              <Bullet key={`${line.date}-${line.event}`}>
+                {formatFullDate(line.date)}: {line.event}
+              </Bullet>
+            ))}
+            <Text style={[styles.muted, { marginTop: 4 }]}>
+              {writtenBy(written)}
+            </Text>
           </Section>
         )}
 

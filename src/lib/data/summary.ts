@@ -1,14 +1,48 @@
 import "server-only";
 
+import { sampleVetSummary } from "@/lib/ai/pipelines/vet-summary";
+import { vetSummaryOutputSchema } from "@/lib/ai/schemas/writing";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPetRecords, getPets, getRecovery } from "@/lib/data";
+import { MOCK_IDS } from "@/lib/mock";
 import { buildVetSummary } from "@/lib/summary/build";
 import { createClient } from "@/lib/supabase/server";
 import type { Pet } from "@/lib/types/pet";
-import type { VetSummary } from "@/lib/types/summary";
+import type { SummaryWritten, VetSummary } from "@/lib/types/summary";
 
 import { getCheck, getChecks } from "./checks";
 import { getPetRecovery } from "./recovery";
+
+/**
+ * The written part of a pet's summary, as the owner last saved it. The
+ * demo's sample pet has the recorded one.
+ *
+ * @param petId - The pet.
+ * @returns The written part, or null when there is none yet.
+ * @throws Error when the database can't be read.
+ */
+async function getWritten(petId: string): Promise<SummaryWritten | null> {
+  const viewer = await requireViewer();
+  if (viewer.kind === "demo") {
+    return petId === MOCK_IDS.pets.bantay
+      ? { ...sampleVetSummary(), model: "sample", edited: false }
+      : null;
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("vet_summaries")
+    .select("written, model, edited_at")
+    .eq("owner_id", viewer.userId)
+    .eq("pet_id", petId)
+    .maybeSingle();
+  if (error) throw new Error(`Couldn't load the summary: ${error.message}`);
+  if (!data) return null;
+  return {
+    ...vetSummaryOutputSchema.parse(data.written),
+    model: data.model,
+    edited: data.edited_at !== null,
+  };
+}
 
 /**
  * The vet summary a link points at. Links come from three places, so the
@@ -44,10 +78,11 @@ export async function getVetSummary(
   }
   if (!pet) return null;
 
-  const [checks, recovery, { healthRecords }] = await Promise.all([
+  const [checks, recovery, { healthRecords }, written] = await Promise.all([
     getChecks(pet.id),
     getPetRecovery(pet.id),
     getPetRecords(pet.id),
+    getWritten(pet.id),
   ]);
   const summary = buildVetSummary(
     {
@@ -55,7 +90,7 @@ export async function getVetSummary(
       checks,
       recovery,
       records: healthRecords,
-      written: null,
+      written,
       focusCheckId,
     },
     now,
