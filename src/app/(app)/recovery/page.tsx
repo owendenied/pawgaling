@@ -15,8 +15,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getPets } from "@/lib/data";
+import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { formatDay, formatDayAndTime } from "@/lib/format/dates";
-import { createMockData } from "@/lib/mock";
 import { checkInStatus } from "@/lib/types/recovery";
 
 export const metadata: Metadata = { title: "Recovery plan" };
@@ -27,18 +28,22 @@ export default async function RecoveryPage({
   searchParams,
 }: PageProps<"/recovery">) {
   const now = new Date();
-  // Sample data until accounts and the database are connected.
-  const data = createMockData(now);
-  const pet = choosePet(data.pets, (await searchParams).pet);
+  const pets = await getPets();
+  const pet = choosePet(pets, (await searchParams).pet);
   if (!pet) notFound();
-  const plan = data.plans.find(
-    (item) => item.petId === pet.id && item.status === "active",
-  );
+  const recovery = await getPetRecovery(pet.id);
+  const {
+    plan,
+    checkIns,
+    latestCheckIn,
+    nextCheckIn: next,
+    medications,
+  } = activeRecovery(recovery);
 
   if (!plan) {
     return (
       <Page mood="petWorld" title="Recovery plan">
-        <PetSwitcher pets={data.pets} currentId={pet.id} path="/recovery" />
+        <PetSwitcher pets={pets} currentId={pet.id} path="/recovery" />
         <p className="mt-6 text-lg">
           {pet.name} has no recovery plan right now.
         </p>
@@ -52,12 +57,7 @@ export default async function RecoveryPage({
     );
   }
 
-  const checkIns = data.checkIns
-    .filter((checkIn) => checkIn.planId === plan.id)
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const done = checkIns.filter((checkIn) => checkIn.completedAt).reverse();
-  const next = checkIns.find((checkIn) => !checkIn.completedAt);
-  const medications = data.medications.filter((med) => med.planId === plan.id);
 
   return (
     <Page
@@ -65,11 +65,11 @@ export default async function RecoveryPage({
       title={`Pagaling ka, ${pet.name}!`}
       description={`Recovery plan: ${plan.title}`}
     >
-      <PetSwitcher pets={data.pets} currentId={pet.id} path="/recovery" />
+      <PetSwitcher pets={pets} currentId={pet.id} path="/recovery" />
       <LivePetAvatar
         pet={pet}
         activePlan={plan}
-        latestCheckIn={done[0] ?? null}
+        latestCheckIn={latestCheckIn}
         className="mx-auto mt-4 max-w-xs"
       />
       <div className="mt-6 flex flex-col gap-6">
@@ -87,6 +87,18 @@ export default async function RecoveryPage({
                 : `Next check-in: ${formatDayAndTime(next.dueAt, now)}`}
             </CardContent>
           )}
+          <CardContent>
+            <h2 className="text-lg font-extrabold">
+              {plan.urgency === "monitor"
+                ? "See a vet if:"
+                : "Go to a vet now if:"}
+            </h2>
+            <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
+              {plan.watchFor.map((sign) => (
+                <li key={sign}>{sign}</li>
+              ))}
+            </ul>
+          </CardContent>
           <CardFooter>
             <Link
               href={`/recovery/check-in?pet=${pet.id}`}
@@ -101,7 +113,7 @@ export default async function RecoveryPage({
           <DoseTracker
             key={medication.id}
             medication={medication}
-            givenAt={data.doseLogs
+            givenAt={recovery.doseLogs
               .filter((log) => log.medicationId === medication.id)
               .map((log) => log.givenAt)}
             nowIso={now.toISOString()}
