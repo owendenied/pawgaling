@@ -10,8 +10,8 @@ import { formatFullDate, manilaDay } from "@/lib/format/dates";
 export const metadata: Metadata = { title: "Vet summary" };
 
 /**
- * A pet's vet summary, to show or hand to the vet. Opened from Records
- * (a pet), a check result (that check) or a recovery plan.
+ * A pet's vet summary, to download or print for the vet. Opened
+ * from Records (a pet), a check result (that check) or a recovery plan.
  */
 export default async function SummaryPage({
   params,
@@ -27,7 +27,7 @@ export default async function SummaryPage({
       title={`Vet summary: ${pet.name}`}
       description={`Prepared ${formatFullDate(manilaDay(summary.preparedAt))} with Pawgaling`}
     >
-      <SummaryActions />
+      <SummaryActions pdfHref={`/summary/${id}/pdf`} />
       <div className="mt-6">
         <SummaryDocument summary={summary} />
       </div>
