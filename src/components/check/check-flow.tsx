@@ -13,11 +13,13 @@ import type { CheckAnswers, NewCheck } from "@/lib/types/check";
 
 import { CaptureStep, type CheckMedia } from "./capture-step";
 import { DescribeStep, type Description } from "./describe-step";
+import { TriageProblem } from "./triage-problem";
 import {
   UrgentStep,
   type UrgentAnswer,
   type UrgentQuestion,
 } from "./urgent-step";
+import { triageStepIndex, triageStepLabels, useTriage } from "./use-triage";
 import { WaitingStep } from "./waiting-step";
 import { WhereStep } from "./where-step";
 
@@ -33,19 +35,22 @@ const TITLES: Record<Step, string> = {
 };
 
 /** Where the check goes once it's saved (or, in the demo, checked). */
-type Outcome = { href: string; urgent: boolean } | { error: string };
+type Outcome =
+  { href: string; urgent: boolean; checkId: string | null } | { error: string };
 
 /**
  * The symptom check: urgent signs first, then capture, describe or voice,
  * tap-to-point, and the waiting state. Any red-flag match goes straight
- * to emergency mode. A signed-in owner's media is uploaded and the check
- * saved; the demo saves nothing and ends on the pet's recorded check.
+ * to emergency mode. A signed-in owner's media is uploaded, the check
+ * saved, then triaged while the waiting screen follows each step; the
+ * demo saves nothing and ends on the pet's recorded check.
  */
 export function CheckFlow({
   petState,
   questions,
   saving,
   demoResultId,
+  busyToday = false,
 }: {
   petState: PetStateInput;
   /** The red-flag questions for this pet's species. */
@@ -54,6 +59,8 @@ export function CheckFlow({
   saving: boolean;
   /** The recorded check the demo ends on. */
   demoResultId: string | null;
+  /** True when today's triage quota is nearly used up. */
+  busyToday?: boolean;
 }) {
   const router = useRouter();
   const { pet } = petState;
@@ -67,6 +74,9 @@ export function CheckFlow({
   });
   const [region, setRegion] = useState<BodyRegion | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // The saved check that triage runs on; a retry never uploads again.
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const triage = useTriage();
   const outcome = useRef<Promise<Outcome> | null>(null);
   const submittedFrom = useRef<Step>("where");
   // Where an urgent check goes if it can't be saved.
@@ -120,7 +130,11 @@ export function CheckFlow({
       });
       return "error" in saved
         ? saved
-        : { href: `/check/${saved.checkId}`, urgent: saved.urgent };
+        : {
+            href: `/check/${saved.checkId}`,
+            urgent: saved.urgent,
+            checkId: saved.checkId,
+          };
     } catch {
       return {
         error:
@@ -137,10 +151,11 @@ export function CheckFlow({
       description: description.text,
     }).catch(() => []);
     return flags.length > 0
-      ? { href: urgentHref(flags), urgent: true }
+      ? { href: urgentHref(flags), urgent: true, checkId: null }
       : {
           href: `/check/${demoResultId}${bitten && `?${bitten}`}`,
           urgent: false,
+          checkId: null,
         };
   }
 
@@ -163,6 +178,10 @@ export function CheckFlow({
     router.push(result.href);
   }, [router]);
 
+  async function analyze(checkId: string) {
+    if (await triage.run(checkId)) router.push(`/check/${checkId}`);
+  }
+
   function submit(from: Step) {
     submittedFrom.current = from;
     emergencyFallback.current = ticked.length > 0 ? urgentHref(ticked) : null;
@@ -170,11 +189,25 @@ export function CheckFlow({
     setStep("waiting");
     const pending = saving ? save() : preview();
     outcome.current = pending;
-    // An emergency doesn't wait for the waiting screen to finish.
     void pending.then((result) => {
-      if (!("error" in result) && result.urgent) void leave();
+      if ("error" in result) {
+        // The demo's timer ends its wait; an owner's failed save shows now.
+        if (saving) void leave();
+      } else if (result.urgent) {
+        // An emergency doesn't wait for anything else.
+        void leave();
+      } else if (result.checkId) {
+        setSavedId(result.checkId);
+        void analyze(result.checkId);
+      }
     });
   }
+
+  const look = media
+    ? `Looking at the ${media.kind}`
+    : description.voiceNote
+      ? "Listening to your voice note"
+      : "Reading your description";
 
   return (
     <section aria-labelledby="check-step" className="flex flex-col gap-4">
@@ -193,6 +226,12 @@ export function CheckFlow({
         <p role="alert" className="flex gap-2">
           <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
           {problem}
+        </p>
+      )}
+      {busyToday && step === "urgent" && (
+        <p className="text-muted-foreground">
+          Symptom checks are busy today. If yours can&apos;t finish right away,
+          it stays saved so you can try again.
         </p>
       )}
       {step === "urgent" && (
@@ -232,18 +271,32 @@ export function CheckFlow({
           onContinue={() => submit("where")}
         />
       )}
-      {step === "waiting" && (
-        <WaitingStep
-          petState={petState}
-          steps={[
-            "Checking for urgent signs",
-            media ? `Looking at the ${media.kind}` : "Reading your description",
-            "Reading what you told us",
-            "Writing up what we found",
-          ]}
-          onDone={leave}
-        />
-      )}
+      {step === "waiting" &&
+        (savedId && triage.problem ? (
+          <TriageProblem
+            problem={triage.problem}
+            name={pet.name}
+            petId={pet.id}
+            onRetry={() => void analyze(savedId)}
+          />
+        ) : saving ? (
+          <WaitingStep
+            petState={petState}
+            steps={["Saving your check", ...triageStepLabels(look)]}
+            current={savedId ? 1 + triageStepIndex(triage.step) : 0}
+          />
+        ) : (
+          <WaitingStep
+            petState={petState}
+            steps={[
+              "Checking for urgent signs",
+              look,
+              "Reading what you told us",
+              "Writing up what we found",
+            ]}
+            onDone={leave}
+          />
+        ))}
     </section>
   );
 }
