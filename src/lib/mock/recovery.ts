@@ -35,6 +35,7 @@ export function createMockRecovery(now: Date): {
         watchFor: fixtures.triage.seeVetSoonLimp.watchFor,
         startedOn: manilaDate(now, -2),
         endedOn: null,
+        recap: null,
       },
     ],
     checkIns: [

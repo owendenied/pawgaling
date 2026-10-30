@@ -1,5 +1,6 @@
 import type { FollowUpOutput } from "@/lib/ai/schemas/follow-up";
 import type { TriageOutput } from "@/lib/ai/schemas/triage";
+import type { RecoveryRecapOutput } from "@/lib/ai/schemas/writing";
 
 /**
  * Medicine, dose and treatment wording, in English and Filipino. The
@@ -124,5 +125,25 @@ export function filterFollowUpOutput(output: FollowUpOutput): FollowUpOutput {
     observations: observations.length > 0 ? observations : [REMOVED_TEXT],
     watchFor: watchFor.length > 0 ? watchFor : [FALLBACK_WATCH_FOR],
     redFlags: filterList(output.redFlags),
+  };
+}
+
+/**
+ * The medication filter for a recovery recap: unsafe sentences go from
+ * the title, story and highlights. A recap never needs medicine words;
+ * the card counts doses itself.
+ *
+ * @param output - The validated recap.
+ * @returns The recap with unsafe sentences removed, still matching its
+ *   schema: an emptied title or story gets a neutral line.
+ */
+export function filterRecapOutput(
+  output: RecoveryRecapOutput,
+): RecoveryRecapOutput {
+  const highlights = filterList(output.highlights);
+  return {
+    title: removeUnsafeSentences(output.title) || "All better!",
+    story: removeUnsafeSentences(output.story) || REMOVED_TEXT,
+    highlights: highlights.length > 0 ? highlights : ["Back to normal"],
   };
 }

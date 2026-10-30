@@ -8,6 +8,7 @@ import { getCheck } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { manilaDay } from "@/lib/format/dates";
 import { checkFolder } from "@/lib/media/storage";
+import { writeRecap } from "@/lib/recovery/recap";
 import { remindCheckIns } from "@/lib/recovery/reminders";
 import { checkInScheduleSchema, checkInTimes } from "@/lib/recovery/schedule";
 import { finalizeCheckIn } from "@/lib/safety/finalize";
@@ -259,7 +260,8 @@ export type EndPlanResult = { petId: string } | { error: string };
  * Ends the pet's active plan, as recovered or stopped early. Check-ins not
  * answered yet go, with their reminders, and so do medicine reminders
  * still to come. Answered check-ins, medicines and dose logs stay for the
- * journal and the vet summary.
+ * journal and the vet summary. A plan that ends in recovery gets its
+ * recap written for the "Galing!" celebration.
  *
  * @param planId - The active plan.
  * @param outcome - "recovered" (all better) or "stopped".
@@ -314,6 +316,9 @@ export async function endPlan(
       )
       .is("sent_at", null);
     if (doses.error) console.error(doses.error);
+  }
+  if (outcome === "recovered") {
+    await writeRecap(ownerId, ended.data[0].pet_id, planId);
   }
   return { petId: ended.data[0].pet_id };
 }

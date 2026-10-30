@@ -305,13 +305,18 @@ test("an owner finishes a plan and celebrates", async ({ page, owner }) => {
     page.getByRole("heading", { level: 1, name: "Galing!" }),
   ).toBeVisible({ timeout: 20_000 });
 
+  // Mock mode: the recorded recap, saved through finalizeRecap.
+  await expect(
+    page.getByText("Bantay is back on all four paws!"),
+  ).toBeVisible();
   const { data: ended } = await admin
     .from("recovery_plans")
-    .select("status, ended_on")
+    .select("status, ended_on, recap")
     .eq("id", plan!.id)
     .single();
   expect(ended?.status).toBe("recovered");
   expect(ended?.ended_on).not.toBeNull();
+  expect(ended?.recap).toMatchObject({ model: "mock" });
   // The check-in still to come went with the plan.
   const { data: left } = await admin
     .from("check_ins")

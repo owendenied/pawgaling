@@ -7,6 +7,7 @@ import { DISCLAIMER_EN, DISCLAIMER_FIL } from "./disclaimers";
 import {
   buildCheckInResult,
   buildCheckResult,
+  buildRecap,
   type CheckInResultInput,
   type ResultInput,
 } from "./finalize";
@@ -245,5 +246,32 @@ describe("check-in results", () => {
     expect(() =>
       buildCheckInResult(checkIn({ ...better, trend: "cured" })),
     ).toThrow(ZodError);
+  });
+});
+
+describe("recovery recaps", () => {
+  const recap = fixtures.writing.recoveryRecap;
+  const answer = (output: unknown) => ({
+    output,
+    model: "gemma-test",
+    promptVersion: "recovery-recap.v1",
+  });
+
+  it("keeps the story and drops medicine wording, with the disclaimer", () => {
+    const result = buildRecap(answer(recap));
+    expect(result).toMatchObject({
+      ai: { title: recap.title, story: recap.story },
+      model: "gemma-test",
+      disclaimer: { en: DISCLAIMER_EN, fil: DISCLAIMER_FIL },
+    });
+    // "Every prescribed dose given" is the card's to count, not the AI's.
+    expect(result.ai.highlights).not.toContain("Every prescribed dose given");
+    expect(result.ai.highlights.length).toBeGreaterThan(0);
+  });
+
+  it("refuses a recap that doesn't fit", () => {
+    expect(() => buildRecap(answer({ ...recap, highlights: [] }))).toThrow(
+      ZodError,
+    );
   });
 });
