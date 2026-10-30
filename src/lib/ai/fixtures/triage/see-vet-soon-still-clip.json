@@ -1,0 +1,27 @@
+{
+  "urgency": "see_vet_soon",
+  "summary": "Kape is resting on the grass in the video, but the clip does not show him walking. Based on your description, he has been limping on his back left leg since yesterday.",
+  "reasoning": [
+    "Kape has been limping on his back left leg for more than 24 hours.",
+    "Persistent limping can be a sign of discomfort, injury, or strain that a veterinarian should check.",
+    "Although Kape appears bright and is still eating, a vet can safely examine his leg to find what is causing the discomfort."
+  ],
+  "moments": [
+    {
+      "time": "0:02",
+      "observation": "Kape is resting calmly on the grass, but he remains seated so his walking gait is not visible."
+    }
+  ],
+  "watchFor": [
+    "He completely stops putting any weight on his leg",
+    "The leg or paw becomes visibly swollen, warm, or painful to touch",
+    "He stops eating or drinking",
+    "He whimpers, cries, or shows clear signs of worsening pain"
+  ],
+  "followUp": { "checkInAfterHours": 24 },
+  "redFlags": [],
+  "voiceNote": {
+    "transcript": "Kahapon pa siya paika-ika sa likod na kaliwang paa. Kumakain naman siya, pero ayaw na...",
+    "englishSummary": "The owner shares that Kape has been limping on his back left leg since yesterday, though he is still eating."
+  }
+}
