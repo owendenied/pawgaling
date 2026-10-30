@@ -1,16 +1,15 @@
 import { mockTriage, runTriage } from "@/lib/ai/pipelines/triage";
 import { aiMode } from "@/lib/ai/models";
-import { AiUnavailableError } from "@/lib/ai/router";
+import { streamRun } from "@/lib/ai/stream-run";
 import { getViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getBreedRisks } from "@/lib/data/breed-risks";
 import { getCheck } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
-import { PET_MEDIA_BUCKET, typeOfPath } from "@/lib/media/storage";
+import { readStoredFiles } from "@/lib/media/read-files";
 import { breedRisksFor } from "@/lib/pets/breed-risks";
 import { finalizeCheck } from "@/lib/safety/finalize";
 import { matchRedFlags } from "@/lib/safety/red-flags";
-import { createClient } from "@/lib/supabase/server";
 import type { SymptomCheck, TriageEvent } from "@/lib/types/check";
 import type { Pet } from "@/lib/types/pet";
 
@@ -19,24 +18,6 @@ import type { Pet } from "@/lib/types/pet";
  * inside this; Vercel Hobby stops functions at 300 s.
  */
 export const maxDuration = 120;
-
-/*
- * Reads the check's files as the owner, so storage policies apply, and
- * sends them inline: they were capped and compressed before upload.
- */
-async function readMedia(media: SymptomCheck["media"]) {
-  const supabase = await createClient();
-  return Promise.all(
-    media.map(async ({ kind, path }) => {
-      const type = typeOfPath(path);
-      const { data, error } = await supabase.storage
-        .from(PET_MEDIA_BUCKET)
-        .download(path);
-      if (error || !type) throw new Error(`Couldn't read ${path}`);
-      return { kind, type, bytes: new Uint8Array(await data.arrayBuffer()) };
-    }),
-  );
-}
 
 /*
  * The whole run, reporting each step. The red-flag rules run first again,
@@ -71,7 +52,7 @@ async function triageCheck(
     breedRisks: breedRisksFor(await getBreedRisks(), pet).map(
       ({ risk, note }) => ({ risk, note }),
     ),
-    media: await readMedia(check.media),
+    media: await readStoredFiles(check.media),
   };
 
   send({ type: "step", step: "ai" });
@@ -106,43 +87,10 @@ export async function POST(
   const pet = (await getPets()).find((item) => item.id === check?.petId);
   if (!check || !pet) return new Response(null, { status: 404 });
 
-  const encoder = new TextEncoder();
-  // If the owner leaves, the run still finishes, so the result is saved
-  // for the check's page; there's just no one to tell.
-  let listening = true;
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const send = (event: TriageEvent) => {
-        if (!listening) return;
-        try {
-          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-        } catch {
-          listening = false;
-        }
-      };
-      try {
-        if (check.status === "analyzing") {
-          await triageCheck(viewer.userId, check, pet, send);
-        }
-        send({ type: "done" });
-      } catch (error) {
-        if (!(error instanceof AiUnavailableError)) console.error(error);
-        send({
-          type: "problem",
-          reason: error instanceof AiUnavailableError ? error.reason : "error",
-        });
-      } finally {
-        if (listening) controller.close();
-      }
-    },
-    cancel() {
-      listening = false;
-    },
-  });
-  return new Response(stream, {
-    headers: {
-      "content-type": "application/x-ndjson; charset=utf-8",
-      "cache-control": "no-store",
-    },
+  // A finished check only reports "done": no second AI call.
+  return streamRun(async (send) => {
+    if (check.status === "analyzing") {
+      await triageCheck(viewer.userId, check, pet, send);
+    }
   });
 }
