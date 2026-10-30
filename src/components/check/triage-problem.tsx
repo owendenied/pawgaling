@@ -43,11 +43,14 @@ export function TriageProblem({
   name,
   petId,
   onRetry,
+  back,
 }: {
   problem: Problem;
   name: string;
   petId: string;
   onRetry: () => void;
+  /** Where "back" goes; the pet's symptom checks unless given. */
+  back?: { href: string; label: string };
 }) {
   const { title, body, retry } = COPY[problem];
   return (
@@ -66,13 +69,13 @@ export function TriageProblem({
           </Button>
         )}
         <Link
-          href={`/check?pet=${petId}`}
+          href={back?.href ?? `/check?pet=${petId}`}
           className={buttonVariants({
             size: "lg",
             variant: retry ? "secondary" : "default",
           })}
         >
-          Back to symptom checks
+          {back?.label ?? "Back to symptom checks"}
         </Link>
       </div>
     </div>

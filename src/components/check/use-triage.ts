@@ -48,37 +48,50 @@ async function* readEvents(body: ReadableStream<Uint8Array>) {
   }
 }
 
+/** Where a symptom check's triage runs. */
+export const triageEndpoint = (checkId: string) =>
+  `/api/checks/${checkId}/triage`;
+
+/** Where a check-in's follow-up comparison runs. */
+export const followUpEndpoint = (checkInId: string) =>
+  `/api/check-ins/${checkInId}/follow-up`;
+
 /**
- * Runs triage on a saved check through the streaming route, following
- * its steps for the waiting screen.
+ * Runs triage on a saved check (or the follow-up comparison on an
+ * answered check-in) through its streaming route, following its steps
+ * for the waiting screen.
  *
  * @returns The last step, the problem if the run couldn't finish, and
  *   `run`, which resolves true once the result is saved.
  */
-export function useTriage() {
+export function useTriage(endpoint: (id: string) => string = triageEndpoint) {
   const [step, setStep] = useState<TriageStep | null>(null);
   const [problem, setProblem] = useState<TriageProblem | null>(null);
 
-  const run = useCallback(async (checkId: string): Promise<boolean> => {
-    setStep(null);
-    setProblem(null);
-    let last: TriageEvent | null = null;
-    try {
-      const response = await fetch(`/api/checks/${checkId}/triage`, {
-        method: "POST",
-      });
-      if (!response.ok || !response.body) throw new Error(response.statusText);
-      for await (const event of readEvents(response.body)) {
-        last = event;
-        if (event.type === "step") setStep(event.step);
+  const run = useCallback(
+    async (checkId: string): Promise<boolean> => {
+      setStep(null);
+      setProblem(null);
+      let last: TriageEvent | null = null;
+      try {
+        const response = await fetch(endpoint(checkId), {
+          method: "POST",
+        });
+        if (!response.ok || !response.body)
+          throw new Error(response.statusText);
+        for await (const event of readEvents(response.body)) {
+          last = event;
+          if (event.type === "step") setStep(event.step);
+        }
+      } catch {
+        // A dropped connection is a problem the owner can retry.
       }
-    } catch {
-      // A dropped connection is a problem the owner can retry.
-    }
-    if (last?.type === "done") return true;
-    setProblem(last?.type === "problem" ? last.reason : "error");
-    return false;
-  }, []);
+      if (last?.type === "done") return true;
+      setProblem(last?.type === "problem" ? last.reason : "error");
+      return false;
+    },
+    [endpoint],
+  );
 
   return { step, problem, run };
 }

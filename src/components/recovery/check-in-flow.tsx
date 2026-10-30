@@ -1,7 +1,6 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
@@ -9,22 +8,20 @@ import { saveCheck } from "@/app/(app)/check/actions";
 import { saveCheckIn } from "@/app/(app)/recovery/actions";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { CaptureStep, type CheckMedia } from "@/components/check/capture-step";
-import { ResultDisclaimer } from "@/components/check/result-disclaimer";
+import { TriageProblem } from "@/components/check/triage-problem";
 import {
   UrgentStep,
   type UrgentAnswer,
   type UrgentQuestion,
 } from "@/components/check/urgent-step";
-import { WaitingStep } from "@/components/check/waiting-step";
-import { UrgencyBadge } from "@/components/design/urgency-badge";
-import { Button, buttonVariants } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  followUpEndpoint,
+  triageStepIndex,
+  triageStepLabels,
+  useTriage,
+} from "@/components/check/use-triage";
+import { WaitingStep } from "@/components/check/waiting-step";
+import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { mediaDuration } from "@/lib/media/duration";
 import { uploadCheckMedia } from "@/lib/media/upload-media";
@@ -33,7 +30,8 @@ import type {
   CheckInResult,
   RecoveryPlan,
 } from "@/lib/types/recovery";
-import { URGENCY_LEVELS, type Urgency } from "@/lib/types/urgency";
+
+import { FollowUpResult } from "./follow-up-result";
 
 type Answers = { [K in keyof CheckInAnswers]: CheckInAnswers[K] | null };
 
@@ -57,70 +55,15 @@ const YES_NO = [
   { value: "yes", label: "Yes" },
 ] as const;
 
-function FollowUpResult({
-  name,
-  result,
-  planUrgency,
-}: {
-  name: string;
-  result: CheckInResult;
-  planUrgency: Urgency;
-}) {
-  const raised =
-    URGENCY_LEVELS.indexOf(result.urgency) <
-    URGENCY_LEVELS.indexOf(planUrgency);
-  return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader className="justify-items-start">
-          <UrgencyBadge urgency={result.urgency} />
-          {result.ai && (
-            <CardTitle className="mt-2 text-xl">{result.ai.summary}</CardTitle>
-          )}
-        </CardHeader>
-        {result.ai && (
-          <CardContent className="flex flex-col gap-4">
-            {raised && (
-              <p className="font-extrabold">
-                Pawgaling raised the urgency because {name} isn&apos;t
-                improving.
-              </p>
-            )}
-            <ul className="flex list-disc flex-col gap-1 pl-5">
-              {result.ai.observations.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <h3 className="text-lg font-extrabold">
-              {result.urgency === "monitor"
-                ? "See a vet if:"
-                : "Go to a vet now if:"}
-            </h3>
-            <ul className="flex list-disc flex-col gap-1 pl-5">
-              {result.ai.watchFor.map((sign) => (
-                <li key={sign}>{sign}</li>
-              ))}
-            </ul>
-          </CardContent>
-        )}
-        <CardFooter>
-          <ResultDisclaimer disclaimer={result.disclaimer} />
-        </CardFooter>
-      </Card>
-      <Link href="/recovery" className={buttonVariants({ size: "lg" })}>
-        Back to the recovery plan
-      </Link>
-    </div>
-  );
-}
-
 /**
  * A recovery check-in: urgent signs first, then how it's going, the
  * plan's signs to watch for, and an optional new clip or photo.
  *
  * - Any urgent sign is saved as an urgent symptom check and opens
  *   emergency mode at once; the scheduled check-in stays open.
- * - A signed-in owner's answers and file are saved to the open check-in.
+ * - A signed-in owner's answers and file are saved to the open check-in,
+ *   then the follow-up comparison runs while the waiting screen follows
+ *   it, and the check-in's page shows the result.
  * - The demo saves nothing and shows the recorded "better" or "worse"
  *   comparison, picked from the answers.
  */
@@ -143,7 +86,7 @@ export function CheckInFlow({
   const router = useRouter();
   const { pet } = petState;
   const [step, setStep] = useState<
-    "urgent" | "questions" | "clip" | "waiting" | "result" | "saved"
+    "urgent" | "questions" | "clip" | "waiting" | "result"
   >("urgent");
   const [urgent, setUrgent] = useState<UrgentAnswer>(null);
   const [answers, setAnswers] = useState<Answers>({
@@ -155,6 +98,9 @@ export function CheckInFlow({
   const [notes, setNotes] = useState("");
   const [media, setMedia] = useState<CheckMedia | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // Once saved, a retry only reruns the comparison.
+  const [saved, setSaved] = useState(false);
+  const followUp = useTriage(followUpEndpoint);
   const done = useCallback(() => setStep("result"), []);
   const set =
     <K extends keyof Answers>(key: K) =>
@@ -189,6 +135,10 @@ export function CheckInFlow({
     );
   }
 
+  async function compare(id: string) {
+    if (await followUp.run(id)) router.push(`/recovery/check-in/${id}`);
+  }
+
   async function submit() {
     const { trend, eating, energy, watchSeen } = answers;
     if (!trend || !eating || !energy || watchSeen === null) return;
@@ -205,19 +155,20 @@ export function CheckInFlow({
             },
           ]
         : [];
-      const saved = await saveCheckIn({
+      const result = await saveCheckIn({
         checkInId,
         answers: { trend, eating, energy, watchSeen },
         notes: notes.trim(),
         media: uploaded,
       });
-      if ("error" in saved) {
-        setProblem(saved.error);
+      if ("error" in result) {
+        setProblem(result.error);
         setStep("questions");
-      } else if (saved.flags.length > 0) {
-        router.push(emergency(saved.flags));
+      } else if (result.flags.length > 0) {
+        router.push(emergency(result.flags));
       } else {
-        setStep("saved");
+        setSaved(true);
+        void compare(checkInId);
       }
     } catch {
       setProblem(
@@ -231,25 +182,33 @@ export function CheckInFlow({
     return (
       <FollowUpResult
         name={pet.name}
+        petId={pet.id}
         result={worse ? results.worse : results.better}
-        planUrgency={plan.urgency}
+        before={plan.urgency}
       />
     );
   }
-  if (step === "saved") {
-    return (
-      <div className="flex flex-col gap-6">
-        <p className="text-lg">
-          Check-in saved. Pagaling ka, {pet.name}! If {pet.name} seems worse, or
-          you&apos;re worried, see a vet.
-        </p>
-        <Link
-          href={`/recovery?pet=${pet.id}`}
-          className={buttonVariants({ size: "lg" })}
-        >
-          Back to the recovery plan
-        </Link>
-      </div>
+  if (step === "waiting" && checkInId) {
+    return saved && followUp.problem ? (
+      <TriageProblem
+        problem={followUp.problem}
+        name={pet.name}
+        petId={pet.id}
+        onRetry={() => void compare(checkInId)}
+        back={{
+          href: `/recovery?pet=${pet.id}`,
+          label: "Back to the recovery plan",
+        }}
+      />
+    ) : (
+      <WaitingStep
+        petState={petState}
+        steps={[
+          "Saving your check-in",
+          ...triageStepLabels("Comparing with the first clip"),
+        ]}
+        current={saved ? 1 + triageStepIndex(followUp.step) : 0}
+      />
     );
   }
   if (step === "waiting") {
@@ -261,8 +220,7 @@ export function CheckInFlow({
           "Reading your answers",
           "Writing up how it's going",
         ]}
-        // An owner's check-in moves on once it's saved, not on a timer.
-        onDone={checkInId ? undefined : done}
+        onDone={done}
       />
     );
   }

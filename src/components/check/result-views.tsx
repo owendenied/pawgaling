@@ -203,9 +203,13 @@ export function EmergencyView({
   check,
   result,
   bitten,
-}: Omit<ViewProps, "check" | "when"> & {
+}: Omit<ViewProps, "check" | "when" | "result"> & {
   /** Null when nothing was saved (the demo, or a save that failed). */
   check: SymptomCheck | null;
+  /** A check's result, or a check-in's that turned urgent. */
+  result: Pick<CheckResult, "redFlagMatches" | "disclaimer"> & {
+    ai: { summary: string } | null;
+  };
 }) {
   const reasons = [
     ...result.redFlagMatches.map((match) => match.message),
