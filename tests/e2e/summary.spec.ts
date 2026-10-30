@@ -41,6 +41,21 @@ test("records open the pet's vet summary", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("the demo's summary downloads as a PDF but can't be shared", async ({
+  page,
+}) => {
+  await page.goto("/summary/29796ee1-c4ff-44dd-901a-e78f7420ad09");
+  const download = page.getByRole("link", { name: "Download PDF" });
+  const response = await page.request.get(
+    (await download.getAttribute("href"))!,
+  );
+  expect(response.headers()["content-type"]).toBe("application/pdf");
+  expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  await expect(
+    page.getByText(/In the demo, summaries can't be shared/),
+  ).toBeVisible();
+});
+
 test.describe("an owner's vet summary", () => {
   // Starts signed out, outside the demo, with a fresh owner.
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -104,4 +119,77 @@ test.describe("an owner's vet summary", () => {
       page.getByRole("heading", { name: "This page could not be found." }),
     ).toBeVisible();
   });
+
+  ownerTest(
+    "shares a frozen link that opens without an account, until it's turned off",
+    async ({ page, browser, owner }) => {
+      const admin = adminClient();
+      const petId = await addTestPet(owner);
+      await admin.from("health_records").insert({
+        owner_id: owner.id,
+        pet_id: petId,
+        kind: "deworming",
+        name: "Deworming",
+        given_on: "2026-10-01",
+      });
+
+      await page.goto(`/summary/${petId}`);
+      await signIn(page, owner);
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Share with your vet" }),
+      ).toBeVisible();
+      // 7 days unless the owner picks otherwise.
+      await expect(page.getByRole("radio", { name: "7 days" })).toBeChecked();
+      await page.getByText("1 day", { exact: true }).click();
+      await page.getByRole("button", { name: "Make a share link" }).click();
+      const url = await page.getByLabel("Your link").inputValue();
+      expect(url).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
+
+      const { data: links } = await admin
+        .from("summary_links")
+        .select("token_hash, expires_at, created_at, content")
+        .eq("owner_id", owner.id);
+      expect(links).toHaveLength(1);
+      const [link] = links!;
+      // Only the token's hash is kept.
+      expect(link.token_hash).not.toContain(url.split("/s/")[1]);
+      expect(Date.parse(link.expires_at) - Date.parse(link.created_at)).toBe(
+        86_400_000,
+      );
+      expect(JSON.stringify(link.content)).not.toContain(owner.email);
+
+      // A vet with no account.
+      const vet = await browser.newContext({
+        storageState: { cookies: [], origins: [] },
+      });
+      const vetPage = await vet.newPage();
+      await vetPage.goto(url);
+      await expect(
+        vetPage.getByRole("heading", { level: 1, name: "Vet summary: Kape" }),
+      ).toBeVisible();
+      await expect(vetPage.getByText(/^Deworming: Oct 1, 2026/)).toBeVisible();
+      const pdf = await vetPage.request.get(`${url}/pdf`);
+      expect(pdf.headers()["content-type"]).toBe("application/pdf");
+
+      await page.reload();
+      await page.getByRole("button", { name: "Stop sharing" }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Stop sharing" })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Open links" }),
+      ).toHaveCount(0);
+
+      await vetPage.reload();
+      await expect(
+        vetPage.getByRole("heading", {
+          level: 1,
+          name: "This link doesn't open any more",
+        }),
+      ).toBeVisible();
+      expect((await vetPage.request.get(`${url}/pdf`)).status()).toBe(404);
+      await vet.close();
+    },
+  );
 });
