@@ -6,14 +6,24 @@ import { CheckFlow } from "@/components/check/check-flow";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { aiMode } from "@/lib/ai/models";
+import { taskNearlyUsedUp } from "@/lib/ai/router";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets, getRecovery } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
 import { questionsFor } from "@/lib/safety/red-flags";
+import { recentCheck } from "@/lib/types/check";
 
 export const metadata: Metadata = { title: "Symptom check" };
+
+// Warns before a check when live triage is nearly used up today. A failed
+// check just skips the warning.
+async function triageBusy(): Promise<boolean> {
+  if (aiMode() !== "live") return false;
+  return taskNearlyUsedUp("triage").catch(() => false);
+}
 
 export default async function CheckPage({ searchParams }: PageProps<"/check">) {
   const now = new Date();
@@ -37,11 +47,12 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
       )
       .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
       .at(-1) ?? null;
-  const earlier = checks.filter((check) => check.result);
   // The demo ends the flow on the pet's latest recorded non-emergency check.
   const demoResult =
     viewer.kind === "demo"
-      ? earlier.find((check) => check.result?.urgency !== "go_now")
+      ? checks.find(
+          (check) => check.result && check.result.urgency !== "go_now",
+        )
       : undefined;
 
   return (
@@ -53,22 +64,28 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
       <PetSwitcher pets={pets} currentId={pet.id} path="/check" />
       <div className="mt-6">
         <CheckFlow
-          petState={{ pet, activePlan, latestCheckIn }}
+          petState={{
+            pet,
+            activePlan,
+            latestCheckIn,
+            recentCheck: activePlan ? null : recentCheck(checks, now),
+          }}
           questions={questionsFor(rules, pet.species).map(
             ({ code, question }) => ({ code, question }),
           )}
           saving={viewer.kind === "owner"}
           demoResultId={demoResult?.id ?? null}
+          busyToday={viewer.kind === "owner" && (await triageBusy())}
         />
       </div>
 
-      {earlier.length > 0 && (
+      {checks.length > 0 && (
         <section aria-labelledby="earlier-checks" className="mt-12">
           <h2 id="earlier-checks" className="text-2xl font-extrabold">
             Earlier checks
           </h2>
           <ul className="mt-3 flex flex-col gap-3">
-            {earlier.map((check) => (
+            {checks.map((check) => (
               <li key={check.id}>
                 <Link
                   href={`/check/${check.id}`}
@@ -78,8 +95,10 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
                     <UrgencyBadge urgency={check.result.urgency} />
                   )}
                   <span className="font-extrabold">
-                    {check.result?.ai?.summary ??
-                      check.result?.redFlagMatches[0]?.message}
+                    {check.result
+                      ? (check.result.ai?.summary ??
+                        check.result.redFlagMatches[0]?.message)
+                      : "Not finished yet. Open it to try again."}
                   </span>
                   <span className="text-muted-foreground">
                     {formatDayAndTime(check.createdAt, now)}

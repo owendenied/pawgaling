@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { TriageOutput } from "@/lib/ai/schemas/triage";
 import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 
-import { checkResultSchema, newCheckSchema } from "./check";
+import {
+  checkResultSchema,
+  newCheckSchema,
+  recentCheck,
+  type SymptomCheck,
+} from "./check";
 
 const triage: TriageOutput = {
   urgency: "see_vet_soon",
@@ -108,5 +113,46 @@ describe("newCheckSchema", () => {
       newCheckSchema.safeParse({ ...check, answers: { "Not a code": true } })
         .success,
     ).toBe(false);
+  });
+});
+
+describe("recentCheck", () => {
+  const NOW = new Date("2026-10-29T12:00:00Z");
+  const result = {
+    urgency: "see_vet_soon" as const,
+    redFlagMatches: [],
+    ai: triage,
+    model: "mock",
+    promptVersion: "mock",
+    disclaimer: DISCLAIMERS,
+  };
+  function check(id: string, createdAt: string, done = true): SymptomCheck {
+    return {
+      id,
+      petId: "a3c1f0f2-5a4e-4d8e-9a43-7f0b8e2c1d55",
+      createdAt,
+      status: done ? "done" : "analyzing",
+      description: "",
+      bodyRegion: null,
+      personBitten: false,
+      answers: {},
+      media: [],
+      result: done ? result : null,
+    };
+  }
+
+  it("picks the newest finished check from the last three days", () => {
+    const checks = [
+      check("older", "2026-10-28T08:00:00Z"),
+      // 7 PM in Manila is 11 AM UTC: newer than "older", in another offset.
+      check("newest", "2026-10-29T19:00:00+08:00"),
+      check("unfinished", "2026-10-29T11:30:00Z", false),
+    ];
+    expect(recentCheck(checks, NOW)?.id).toBe("newest");
+  });
+
+  it("lets the avatar recover once the check is over three days old", () => {
+    expect(recentCheck([check("old", "2026-10-26T11:59:00Z")], NOW)).toBeNull();
+    expect(recentCheck([], NOW)).toBeNull();
   });
 });
