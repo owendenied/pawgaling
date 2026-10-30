@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { DoseTracker } from "@/components/recovery/dose-tracker";
+import { EndPlanButtons } from "@/components/recovery/end-plan-buttons";
 import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
@@ -168,6 +169,13 @@ export default async function RecoveryPage({
             ))}
           </ul>
         </section>
+
+        <EndPlanButtons
+          planId={plan.id}
+          petId={pet.id}
+          petName={pet.name}
+          saving={viewer.kind === "owner"}
+        />
 
         <Card>
           <CardHeader>

@@ -6,6 +6,7 @@ import { requireOwnerId } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getCheck } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
+import { manilaDay } from "@/lib/format/dates";
 import { checkFolder } from "@/lib/media/storage";
 import { remindCheckIns } from "@/lib/recovery/reminders";
 import { checkInScheduleSchema, checkInTimes } from "@/lib/recovery/schedule";
@@ -250,4 +251,69 @@ export async function saveCheckIn(
       .filter((rule) => matched.has(rule.id))
       .map((rule) => rule.code),
   };
+}
+
+export type EndPlanResult = { petId: string } | { error: string };
+
+/**
+ * Ends the pet's active plan, as recovered or stopped early. Check-ins not
+ * answered yet go, with their reminders, and so do medicine reminders
+ * still to come. Answered check-ins, medicines and dose logs stay for the
+ * journal and the vet summary.
+ *
+ * @param planId - The active plan.
+ * @param outcome - "recovered" (all better) or "stopped".
+ * @returns The pet, or an error to show.
+ */
+export async function endPlan(
+  planId: string,
+  outcome: "recovered" | "stopped",
+): Promise<EndPlanResult> {
+  const ownerId = await requireOwnerId();
+  if (
+    !idSchema.safeParse(planId).success ||
+    (outcome !== "recovered" && outcome !== "stopped")
+  ) {
+    return { error: "Something doesn't look right. Try again." };
+  }
+
+  const supabase = await createClient();
+  const ended = await supabase
+    .from("recovery_plans")
+    .update({ status: outcome, ended_on: manilaDay(new Date()) })
+    .eq("owner_id", ownerId)
+    .eq("id", planId)
+    .eq("status", "active")
+    .select("pet_id");
+  if (ended.error || ended.data.length === 0) {
+    return { error: "This plan has already ended." };
+  }
+
+  // Cleanup failures are logged: the plan has ended either way, and a
+  // reminder for an ended plan finds nothing to open.
+  const open = await supabase
+    .from("check_ins")
+    .delete()
+    .eq("owner_id", ownerId)
+    .eq("plan_id", planId)
+    .is("completed_at", null);
+  if (open.error) console.error(open.error);
+  const medicines = await supabase
+    .from("medications")
+    .select("id")
+    .eq("owner_id", ownerId)
+    .eq("plan_id", planId);
+  if (medicines.data?.length) {
+    const doses = await supabase
+      .from("reminders")
+      .delete()
+      .eq("owner_id", ownerId)
+      .in(
+        "medication_id",
+        medicines.data.map((medicine) => medicine.id),
+      )
+      .is("sent_at", null);
+    if (doses.error) console.error(doses.error);
+  }
+  return { petId: ended.data[0].pet_id };
 }
