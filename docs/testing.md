@@ -51,22 +51,25 @@ pnpm test:db
 
 ## AI evaluations (promptfoo)
 
-`pnpm eval` checks the prompts against real photos with live Gemini calls, one per case, on the **first model** in each task's `AI_MODELS_*` list (the score we report). Run it whenever a prompt, schema or model changes, in small batches: each run spends quota.
+`pnpm eval` checks the prompts against photos with live Gemini calls, one per case, on the **first model** in each task's `AI_MODELS_*` list (the score we report). Run it whenever a prompt, schema or model changes, in small batches: each run spends quota.
 
 ```bash
 pnpm eval                 # every eval, with a results table
+pnpm eval record-scan     # one eval (traits or record-scan)
 pnpm eval --no-table -o results.json
 ```
 
 - It needs `GOOGLE_GENERATIVE_AI_API_KEY` and the `AI_MODELS_*` lists in `.env.local`. [`scripts/eval.mjs`](../scripts/eval.mjs) loads them and keeps promptfoo's telemetry off.
 - **Photo → traits** ([`evals/traits/`](../evals/traits/)): the provider loads the app's own prompt and schema from `src/lib/ai` (through Vite, which resolves the `@/` alias), so the eval sends exactly what the app sends. [`cases.yaml`](../evals/traits/cases.yaml) lists each photo with its expected traits. [`assert.mjs`](../evals/traits/assert.mjs) needs the species right, scores each shape exactly and each coat color by closeness (either order), and passes a case at 70%.
-- **The photos stay out of the repo.** They're the team's own pets, kept in `../pawgaling-evals/photos` next to the project folder (or wherever `PAWGALING_EVAL_PHOTOS` points), as JPEGs about 1024 px on the long side, like the app uploads. No people, names or places in them: Gemini's free tier may use what we send.
+- **Card photo → record lines** ([`evals/record-scan/`](../evals/record-scan/)): the same kind of provider, for the card scan prompt. [`cases.yaml`](../evals/record-scan/cases.yaml) lists each card with its expected lines; `today` fixes the date the prompt is given, so two-digit years read the same on every run. [`assert.mjs`](../evals/record-scan/assert.mjs) matches a line when its kind and both dates are exact and its name contains an accepted name without an amount ("1 tab"). The score is matched lines over the larger of expected and returned, so invented lines count against it; a photo that isn't a card must give no lines; a case passes at 80%.
+- **The photos stay out of the repo.** They're the team's own pets, kept in `../pawgaling-evals/photos` next to the project folder (or wherever `PAWGALING_EVAL_PHOTOS` points), as JPEGs about 1024 px on the long side, like the app uploads. No people, names or places in them: Gemini's free tier may use what we send. Cards are mock or fully blurred, never a real owner's: they're in `../pawgaling-evals/cards` (or `PAWGALING_EVAL_CARDS`).
 
 Latest results:
 
-| Eval   | Prompt      | Model                 | Result                    | Date         |
-| ------ | ----------- | --------------------- | ------------------------- | ------------ |
-| Traits | `traits.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 | Oct 29, 2026 |
+| Eval        | Prompt           | Model                 | Result                                 | Date         |
+| ----------- | ---------------- | --------------------- | -------------------------------------- | ------------ |
+| Traits      | `traits.v1`      | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00              | Oct 29, 2026 |
+| Record scan | `record-scan.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (mock cards) | Oct 29, 2026 |
 
 ## End-to-end tests (Playwright)
 
