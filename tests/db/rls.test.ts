@@ -299,6 +299,104 @@ describe("push subscriptions", () => {
   });
 });
 
+describe("vet summaries", () => {
+  const written = {
+    overview: "Bantay has been limping on his back left leg.",
+    timeline: [],
+    questionsForVet: [],
+  };
+
+  it("are their owner's only, one per pet", async () => {
+    const forA = await b.client
+      .from("vet_summaries")
+      .insert({ pet_id: petOfA, written });
+    // (owner b, pet of a) doesn't exist in pets.
+    expect(forA.error?.code).toBe("23503");
+
+    const own = await a.client
+      .from("vet_summaries")
+      .insert({ pet_id: petOfA, written });
+    expect(own.error).toBeNull();
+    const second = await a.client
+      .from("vet_summaries")
+      .insert({ pet_id: petOfA, written });
+    expect(second.error?.code).toBe("23505");
+
+    expect((await b.client.from("vet_summaries").select("id")).data).toEqual(
+      [],
+    );
+  });
+});
+
+describe("summary links", () => {
+  it("are made by the server and can only be revoked by their owner", async () => {
+    const link = {
+      pet_id: petOfA,
+      token_hash: "a".repeat(64),
+      content: { pet: { name: "Bantay" } },
+      expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    };
+    // Owners can't make links: a link could then carry made-up results.
+    const own = await a.client.from("summary_links").insert(link);
+    expect(own.error?.code).toBe("42501");
+
+    const made = await admin
+      .from("summary_links")
+      .insert({ ...link, owner_id: a.id })
+      .select("id")
+      .single();
+    expect(made.error).toBeNull();
+    const id = made.data!.id;
+
+    expect((await a.client.from("summary_links").select("id")).data).toEqual([
+      { id },
+    ]);
+    expect((await b.client.from("summary_links").select("id")).data).toEqual(
+      [],
+    );
+    expect((await anon.from("summary_links").select("id")).data ?? []).toEqual(
+      [],
+    );
+
+    const longer = await a.client
+      .from("summary_links")
+      .update({
+        expires_at: new Date(Date.now() + 29 * 86_400_000).toISOString(),
+      })
+      .eq("id", id);
+    expect(longer.error?.code).toBe("42501");
+    const content = await a.client
+      .from("summary_links")
+      .update({ content: { pet: { name: "Taken" } } })
+      .eq("id", id);
+    expect(content.error?.code).toBe("42501");
+
+    await b.client
+      .from("summary_links")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id);
+    const revoke = await a.client
+      .from("summary_links")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id)
+      .select("revoked_at")
+      .single();
+    expect(revoke.error).toBeNull();
+    expect(revoke.data?.revoked_at).not.toBeNull();
+  });
+
+  it("can't outlive 30 days", async () => {
+    const { error } = await admin.from("summary_links").insert({
+      owner_id: a.id,
+      pet_id: petOfA,
+      token_hash: "b".repeat(64),
+      content: {},
+      expires_at: new Date(Date.now() + 31 * 86_400_000).toISOString(),
+    });
+    expect(error?.code).toBe("23514");
+  });
+});
+
 describe("consents", () => {
   it("are recorded with the server's time and can't be edited", async () => {
     const insert = await a.client
