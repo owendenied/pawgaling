@@ -1,25 +1,144 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 
+import { fixtures } from "@/lib/ai/fixtures";
+
 import { DISCLAIMER_EN, DISCLAIMER_FIL } from "./disclaimers";
-import { buildCheckResult } from "./finalize";
+import { buildCheckResult, type ResultInput } from "./finalize";
+import { REMOVED_TEXT } from "./medication-filter";
+import type { RedFlagRule } from "./red-flags";
 
 const match = {
   ruleId: "5b0f2c1e-7d4a-4f3e-9c61-2a8e0d9b4c17",
   message: "Trouble breathing. This needs a vet right away.",
 };
 
-it("finalizes a red-flag match as go_now with no AI call", () => {
-  expect(buildCheckResult({ redFlagMatches: [match] })).toEqual({
-    urgency: "go_now",
-    redFlagMatches: [match],
-    ai: null,
-    model: null,
-    promptVersion: null,
-    disclaimer: { en: DISCLAIMER_EN, fil: DISCLAIMER_FIL },
+const RULES: RedFlagRule[] = [
+  {
+    id: match.ruleId,
+    code: "breathing",
+    species: null,
+    question: "Struggling to breathe?",
+    keywords: ["struggling to breathe", "hirap huminga"],
+    message: match.message,
+    vetReviewed: false,
+  },
+  {
+    id: "0c7d3a52-61b4-4e8f-a2d9-5f1e8b3c7a40",
+    code: "poisoning",
+    species: null,
+    question: null,
+    keywords: ["chocolate", "lason"],
+    message: "Possible poisoning. This needs a vet right away.",
+    vetReviewed: false,
+  },
+];
+
+const limp = fixtures.triage.seeVetSoonLimp;
+
+function withAnswer(output: unknown): ResultInput {
+  return {
+    redFlagMatches: [],
+    triage: {
+      answer: { output, model: "gemini-test", promptVersion: "triage.v1" },
+      rules: RULES,
+      species: "dog",
+    },
+  };
+}
+
+describe("without an AI answer", () => {
+  it("finalizes a red-flag match as go_now", () => {
+    expect(buildCheckResult({ redFlagMatches: [match] })).toEqual({
+      urgency: "go_now",
+      redFlagMatches: [match],
+      ai: null,
+      model: null,
+      promptVersion: null,
+      disclaimer: { en: DISCLAIMER_EN, fil: DISCLAIMER_FIL },
+    });
+  });
+
+  it("refuses a result with neither an AI answer nor a red flag", () => {
+    expect(() => buildCheckResult({ redFlagMatches: [] })).toThrow(ZodError);
   });
 });
 
-it("refuses a result with neither an AI answer nor a red flag", () => {
-  expect(() => buildCheckResult({ redFlagMatches: [] })).toThrow(ZodError);
+describe("with an AI answer", () => {
+  it("keeps a safe answer's urgency and attaches the disclaimer", () => {
+    expect(buildCheckResult(withAnswer(limp))).toEqual({
+      urgency: "see_vet_soon",
+      redFlagMatches: [],
+      ai: limp,
+      model: "gemini-test",
+      promptVersion: "triage.v1",
+      disclaimer: { en: DISCLAIMER_EN, fil: DISCLAIMER_FIL },
+    });
+  });
+
+  it("refuses an answer that doesn't fit the schema", () => {
+    expect(() =>
+      buildCheckResult(withAnswer({ ...limp, urgency: "no_vet_needed" })),
+    ).toThrow(ZodError);
+  });
+
+  it("raises the urgency when the AI's words match a red flag", () => {
+    const result = buildCheckResult(
+      withAnswer({
+        ...limp,
+        reasoning: [...limp.reasoning, "You said he ate some chocolate."],
+      }),
+    );
+    expect(result.urgency).toBe("go_now");
+    expect(result.redFlagMatches.map((m) => m.message)).toEqual([
+      "Possible poisoning. This needs a vet right away.",
+    ]);
+  });
+
+  it("re-checks the voice note's transcript", () => {
+    const result = buildCheckResult(
+      withAnswer({
+        ...limp,
+        voiceNote: {
+          transcript: "Parang hirap huminga siya kanina.",
+          englishSummary: "He seemed to have trouble with his breath earlier.",
+        },
+      }),
+    );
+    expect(result.urgency).toBe("go_now");
+    expect(result.redFlagMatches).toEqual([match]);
+  });
+
+  it("doesn't treat the signs to watch for as red flags", () => {
+    const result = buildCheckResult(
+      withAnswer({ ...limp, watchFor: ["Struggling to breathe"] }),
+    );
+    expect(result.urgency).toBe("see_vet_soon");
+    expect(result.redFlagMatches).toEqual([]);
+  });
+
+  it("never lowers the urgency below a red flag the AI noticed", () => {
+    const result = buildCheckResult(
+      withAnswer({ ...limp, urgency: "monitor", redFlags: ["Pale gums"] }),
+    );
+    expect(result.urgency).toBe("go_now");
+  });
+
+  it("runs the red flags before the medication filter removes anything", () => {
+    const result = buildCheckResult(
+      withAnswer({
+        ...limp,
+        summary: "He may have eaten chocolate. Give him a tablet.",
+      }),
+    );
+    expect(result.urgency).toBe("go_now");
+    expect(result.ai?.summary).toBe("He may have eaten chocolate.");
+  });
+
+  it("filters medication wording out of the saved answer", () => {
+    const result = buildCheckResult(
+      withAnswer({ ...limp, summary: "Half a tablet with food will help." }),
+    );
+    expect(result.ai?.summary).toBe(REMOVED_TEXT);
+  });
 });

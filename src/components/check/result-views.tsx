@@ -13,8 +13,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { CheckResult, SymptomCheck } from "@/lib/types/check";
+import type { MediaKind } from "@/lib/types/media";
 import type { Pet } from "@/lib/types/pet";
 
+import { ClipMoments } from "./clip-moments";
 import { ResultDisclaimer } from "./result-disclaimer";
 
 // A map of nearby clinics; the phone decides what "near" means.
@@ -28,6 +30,8 @@ interface ViewProps {
   /** Someone was bitten: also point them to an Animal Bite Treatment Center. */
   bitten: boolean;
   when: string;
+  /** Signed links to the check's files; none in the demo. */
+  media?: Partial<Record<MediaKind, string>>;
 }
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -57,8 +61,16 @@ function BiteNotice({ pet }: { pet: Pet }) {
 }
 
 /** A result in the calm results mood, with the disclaimer built into the card. */
-export function ResultView({ pet, check, result, bitten, when }: ViewProps) {
+export function ResultView({
+  pet,
+  check,
+  result,
+  bitten,
+  when,
+  media = {},
+}: ViewProps) {
   const ai = result.ai;
+  const video = check.media.find((item) => item.kind === "video");
   return (
     <Page mood="results" title={`${pet.name}'s check`} description={when}>
       <div className="flex flex-col gap-6">
@@ -77,18 +89,45 @@ export function ResultView({ pet, check, result, bitten, when }: ViewProps) {
                   ))}
                 </ul>
               </Part>
-              {ai.moments.length > 0 && (
-                <Part title="What we noticed in the video">
-                  <ul className="flex flex-col gap-2">
-                    {ai.moments.map((moment) => (
-                      <li key={moment.time} className="flex gap-3">
-                        <span className="rounded-lg bg-muted px-2 font-extrabold">
-                          {moment.time}
-                        </span>
-                        {moment.observation}
-                      </li>
-                    ))}
-                  </ul>
+              {media.video ? (
+                <Part
+                  title={
+                    ai.moments.length > 0
+                      ? "What we noticed in the video"
+                      : "Your video"
+                  }
+                >
+                  <ClipMoments
+                    url={media.video}
+                    moments={ai.moments}
+                    durationSeconds={video?.durationSeconds ?? null}
+                    name={pet.name}
+                  />
+                </Part>
+              ) : (
+                ai.moments.length > 0 && (
+                  <Part title="What we noticed in the video">
+                    <ul className="flex flex-col gap-2">
+                      {ai.moments.map((moment) => (
+                        <li key={moment.time} className="flex gap-3">
+                          <span className="rounded-lg bg-muted px-2 font-extrabold">
+                            {moment.time}
+                          </span>
+                          {moment.observation}
+                        </li>
+                      ))}
+                    </ul>
+                  </Part>
+                )
+              )}
+              {media.photo && (
+                <Part title="Your photo">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link */}
+                  <img
+                    src={media.photo}
+                    alt={`Your photo of ${pet.name}`}
+                    className="max-h-72 rounded-2xl object-contain"
+                  />
                 </Part>
               )}
               <Part
@@ -107,22 +146,33 @@ export function ResultView({ pet, check, result, bitten, when }: ViewProps) {
               <Part title="Next">
                 <p>Check in again in {ai.followUp.checkInAfterHours} hours.</p>
               </Part>
-              <Part title="What you told us">
-                {ai.voiceNote ? (
-                  <>
-                    <p lang="fil">“{ai.voiceNote.transcript}”</p>
-                    <p className="mt-1 text-muted-foreground">
-                      {ai.voiceNote.englishSummary}
-                    </p>
-                  </>
-                ) : (
-                  <p>“{check.description}”</p>
-                )}
-              </Part>
+              {(check.description || ai.voiceNote || media.voice_note) && (
+                <Part title="What you told us">
+                  <div className="flex flex-col gap-3">
+                    {check.description && <p>“{check.description}”</p>}
+                    {media.voice_note && (
+                      <audio
+                        src={media.voice_note}
+                        controls
+                        aria-label="Your voice note"
+                        className="w-full"
+                      />
+                    )}
+                    {ai.voiceNote && (
+                      <div>
+                        <p lang="fil">“{ai.voiceNote.transcript}”</p>
+                        <p className="mt-1 text-muted-foreground">
+                          {ai.voiceNote.englishSummary}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </Part>
+              )}
             </CardContent>
           )}
           <CardFooter>
-            <ResultDisclaimer />
+            <ResultDisclaimer disclaimer={result.disclaimer} />
           </CardFooter>
         </Card>
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -205,7 +255,7 @@ export function EmergencyView({
             Make a vet summary
           </Link>
         )}
-        {result.ai && <ResultDisclaimer />}
+        {result.ai && <ResultDisclaimer disclaimer={result.disclaimer} />}
       </div>
     </Page>
   );

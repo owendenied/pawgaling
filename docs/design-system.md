@@ -237,4 +237,6 @@ State machine inputs are deprecated in Rive, so everything goes through one view
 | Recent check, no plan yet | Set by the check's urgency                                                                               | None            |
 | Nothing going on          | Happy and healthy                                                                                        | None            |
 
+A "recent check" is the pet's newest finished symptom check from the last 72 hours (`recentCheck` in [`check.ts`](../src/lib/types/check.ts)): the "within 24–48 hours" window, plus a day. Home and the check screen pass it in; after that the avatar is back to healthy unless a recovery plan says otherwise.
+
 By urgency: `go_now` → unwell, `see_vet_soon` → worried, `monitor` → neutral. Missed check-ins and doses never change the avatar: they get a gentle nudge elsewhere, never a sad pet.

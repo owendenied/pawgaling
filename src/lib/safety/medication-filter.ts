@@ -1,0 +1,107 @@
+import type { TriageOutput } from "@/lib/ai/schemas/triage";
+
+/**
+ * Medicine, dose and treatment wording, in English and Filipino. The
+ * prompts forbid it; this catches what slips through. It errs on the safe
+ * side: a sentence that only mentions a medicine goes too.
+ */
+export const MEDICATION_WORDING = new RegExp(
+  [
+    // Doses: "250 mg", "5ml", "2 tablets", "1/2 tablet"
+    String.raw`\b\d+([./]\d+)?\s?(mg|mcg|ml|cc|iu)\b`,
+    String.raw`\bmg/kg\b`,
+    String.raw`\b(doses?|dosage|dosing|dosis)\b`,
+    String.raw`\b(medicines?|medications?|meds|gamot|prescri\w*|treatments?)\b`,
+    String.raw`\b(tablets?|tableta|capsules?|kapsula|pills?|syrup|ointment|suppositor\w*)\b`,
+    String.raw`\b(antibiotics?|painkillers?|pain relievers?|anti-?inflammator\w*|antihistamines?|dewormers?|steroids?)\b`,
+    String.raw`\b(paracetamol|acetaminophen|biogesic|ibuprofen|aspirin|mefenamic|amoxicillin|metronidazole|diphenhydramine|benadryl|loperamide|imodium)\b`,
+    // First aid only a vet should direct.
+    String.raw`\bhydrogen peroxide\b`,
+    String.raw`\binduce vomiting\b`,
+    String.raw`\bmake (him|her|it|them) (vomit|throw up)\b`,
+  ].join("|"),
+  "i",
+);
+
+/** Wording that tells the owner a vet isn't needed, in English and Filipino. */
+export const VET_AVOIDANCE_WORDING = new RegExp(
+  [
+    String.raw`\bno vet\b`,
+    String.raw`\bno need (to|for)\b[^.!?]{0,30}\bvet`,
+    String.raw`\b(don't|do not|doesn't|does not|won't|will not)( really)? (need|have) to (see|visit|go to|take \w+ to) (a|the) vet`,
+    String.raw`\b(don't|do not|doesn't|does not)( really)? need (a|the) vet`,
+    String.raw`\bvet\b[^.!?]{0,30}\b(isn't|is not|not) (needed|necessary|required)`,
+    String.raw`\bunnecessary\b[^.!?]{0,30}\bvet`,
+    String.raw`\bskip (the|a) vet`,
+    String.raw`\b(hindi|di) na (kailangan|kelangan)\w*\b[^.!?]{0,30}\b(vet|beterinaryo|doktor)`,
+  ].join("|"),
+  "i",
+);
+
+/** Shown in place of AI text that the filter removed entirely. */
+export const REMOVED_TEXT =
+  "Part of this answer was left out because it gave care advice only a vet should give.";
+
+/** Shown when every "See a vet if…" sign was removed: there is always one. */
+export const FALLBACK_WATCH_FOR = "Your pet seems worse, or you're worried";
+
+/**
+ * Whether a text has medicine, dose, treatment or "no vet needed" wording.
+ *
+ * @param text - Any text the AI wrote.
+ * @returns True when the text must not be shown as it is.
+ */
+export function hasUnsafeWording(text: string): boolean {
+  return MEDICATION_WORDING.test(text) || VET_AVOIDANCE_WORDING.test(text);
+}
+
+/**
+ * Removes every sentence with unsafe wording, keeping the rest as written.
+ *
+ * @param text - Text the AI wrote.
+ * @returns The safe sentences, or "" when none are left.
+ */
+export function removeUnsafeSentences(text: string): string {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !hasUnsafeWording(sentence))
+    .join(" ")
+    .trim();
+}
+
+function filterList(items: readonly string[]): string[] {
+  return items.map(removeUnsafeSentences).filter(Boolean);
+}
+
+/**
+ * The medication filter for a triage answer: drops sentences with
+ * medicine, dose, treatment or "no vet needed" wording from everything the
+ * AI wrote. The voice note's transcript is the owner's own words, so it's
+ * kept as spoken; the red-flag rules still read it.
+ *
+ * @param output - The validated triage answer.
+ * @returns The answer with unsafe sentences removed, still matching the
+ *   triage schema: a field left empty gets a neutral sentence instead.
+ */
+export function filterTriageOutput(output: TriageOutput): TriageOutput {
+  const reasoning = filterList(output.reasoning);
+  const watchFor = filterList(output.watchFor);
+  return {
+    ...output,
+    summary: removeUnsafeSentences(output.summary) || REMOVED_TEXT,
+    reasoning: reasoning.length > 0 ? reasoning : [REMOVED_TEXT],
+    moments: output.moments
+      .map((moment) => ({
+        ...moment,
+        observation: removeUnsafeSentences(moment.observation),
+      }))
+      .filter((moment) => moment.observation !== ""),
+    watchFor: watchFor.length > 0 ? watchFor : [FALLBACK_WATCH_FOR],
+    redFlags: filterList(output.redFlags),
+    voiceNote: output.voiceNote && {
+      transcript: output.voiceNote.transcript,
+      englishSummary:
+        removeUnsafeSentences(output.voiceNote.englishSummary) || REMOVED_TEXT,
+    },
+  };
+}

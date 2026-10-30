@@ -3,6 +3,7 @@ import { z } from "zod";
 import { idSchema, storagePathSchema } from "./common";
 
 export const mediaKindSchema = z.enum(["video", "photo", "voice_note"]);
+export type MediaKind = z.infer<typeof mediaKindSchema>;
 
 /** A clip, photo or voice note attached to a symptom check or check-in. */
 export const mediaSchema = z.object({
