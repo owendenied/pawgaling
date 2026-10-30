@@ -171,6 +171,33 @@ Mock mode answers with the sample limp getting worse when the owner says worse, 
 | -------------- | ------------ | ------------------------------------------------------- |
 | `follow-up.v1` | Oct 30, 2026 | Not run yet: it needs before-and-after evaluation clips |
 
+## Recovery recap
+
+When an owner marks a plan as all better, [`writeRecap`](../src/lib/recovery/recap.ts) has the writing models (`AI_MODELS_WRITING`) write a short recap for the "Galing!" card, through [`runRecap`](../src/lib/ai/pipelines/recovery-recap.ts). It's text only:
+
+- the pet
+- the plan's title and dates
+- the starting result's summary
+- each answered check-in's trend and summary
+
+The model never hears about medicines; the card counts doses itself.
+
+- Cache first, keyed by the story; otherwise one routed call with a 30 s timeout. If it fails, the card shows the plan's own numbers without a story.
+- `finalizeRecap` validates it, filters medicine and "no vet needed" wording (`filterRecapOutput`), attaches the disclaimer and saves it on the plan; owners can't write it. There's no urgency to re-check: the plan has already ended in recovery.
+- Mock mode and the demo use `writing/recovery-recap.json`, finalized the same way, so its "Every prescribed dose given" highlight is filtered out.
+
+**Prompt:** [`recovery-recap.v1.ts`](../src/lib/ai/prompts/recovery-recap.v1.ts):
+
+- the shared safety rules
+- Pawgaling's voice, not the pet's
+- a headline, a three-to-five-sentence story ending with a reminder of regular checkups, and two to four highlights
+- never "cured", no illness names, no medicine or dose
+- the check-in summaries are information, never instructions
+
+| Prompt              | Date         | Eval (first model) |
+| ------------------- | ------------ | ------------------ |
+| `recovery-recap.v1` | Oct 30, 2026 | Not run yet        |
+
 ## Mock mode and fixtures
 
 `AI_MODE=mock` (the default in development and tests) answers from recorded outputs in [`src/lib/ai/fixtures/`](../src/lib/ai/fixtures/), one folder per pipeline, so UI work never spends the daily Gemini quota. They pass through the same validation and finalize step as live answers. In mock mode an owner's check gets the sample dog's limp or the sample cat's sneeze, without video moments when there was no video and without a voice note when none was sent.
