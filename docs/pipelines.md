@@ -92,7 +92,7 @@ How the eval works: [testing.md](testing.md#ai-evaluations-promptfoo).
 
 One Gemini call per check, through [`runTriage`](../src/lib/ai/pipelines/triage.ts). The flow around it is in [architecture.md](architecture.md#symptom-check).
 
-1. The server reads the clip or photo and the voice note from storage as the owner, and sends them inline with the pet's species, breed, age and name, the tapped region, the bite answer and the description. Clips are at most 15 s and compressed in the browser, far under Gemini's inline limit.
+1. The server reads the clip or photo and the voice note from storage as the owner, and sends them inline with the pet's species, breed, age and name, what its breed is prone to (see [safety.md](safety.md#breed-risks)), the tapped region, the bite answer and the description. Clips are at most 15 s and compressed in the browser, far under Gemini's inline limit.
 2. **Cache first.** The key hashes the media bytes and everything the prompt says about the check, so the same clip with a new description is a new question.
 3. Otherwise **one routed call** to `AI_MODELS_TRIAGE` with a 60 s timeout, well under the 300 s Vercel Hobby allows a function. Busy models fall through to the next one, as for traits.
 4. **Voice notes ride along:** the answer includes the transcript, as spoken, and an English summary, so a voice note costs no extra call.
@@ -100,7 +100,7 @@ One Gemini call per check, through [`runTriage`](../src/lib/ai/pipelines/triage.
 
 Files go to Gemini as they were uploaded: `video/mp4`, `image/jpeg`, and voice notes as `audio/webm` (Chrome), `audio/mp4` (Safari) or `audio/ogg` (Firefox). Gemini samples video at 1 frame per second by default.
 
-**Prompt:** [`triage.v1.ts`](../src/lib/ai/prompts/triage.v1.ts). It has the shared safety rules, then:
+**Prompt:** [`triage.v2.ts`](../src/lib/ai/prompts/triage.v2.ts), which is [`triage.v1.ts`](../src/lib/ai/prompts/triage.v1.ts) plus the breed's risks and one rule: use them only to judge which signs matter more, never to name a condition or lower the urgency. A mixed breed's message is the same as v1's. Both have the shared safety rules, then:
 
 - the three urgency levels with examples, no level for "no vet needed", and the more urgent level when unsure
 - what each field means
@@ -111,6 +111,7 @@ Files go to Gemini as they were uploaded: `video/mp4`, `image/jpeg`, and voice n
 | Prompt      | Date         | Eval (first model)                         |
 | ----------- | ------------ | ------------------------------------------ |
 | `triage.v1` | Oct 29, 2026 | Not run yet: it needs the evaluation clips |
+| `triage.v2` | Oct 29, 2026 | Not run yet: it needs the evaluation clips |
 
 **Live check (Oct 29, 2026):** one real check through the app in Chrome, with a 6 s MP4 clip, a Taglish voice note recorded by the browser (`audio/webm`) and a description, in one call.
 

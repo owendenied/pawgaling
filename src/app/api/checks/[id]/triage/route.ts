@@ -3,9 +3,11 @@ import { aiMode } from "@/lib/ai/models";
 import { AiUnavailableError } from "@/lib/ai/router";
 import { getViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
+import { getBreedRisks } from "@/lib/data/breed-risks";
 import { getCheck } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { PET_MEDIA_BUCKET, typeOfPath } from "@/lib/media/storage";
+import { breedRisksFor } from "@/lib/pets/breed-risks";
 import { finalizeCheck } from "@/lib/safety/finalize";
 import { matchRedFlags } from "@/lib/safety/red-flags";
 import { createClient } from "@/lib/supabase/server";
@@ -66,6 +68,9 @@ async function triageCheck(
     description: check.description,
     bodyRegion: check.bodyRegion,
     personBitten: check.personBitten,
+    breedRisks: breedRisksFor(await getBreedRisks(), pet).map(
+      ({ risk, note }) => ({ risk, note }),
+    ),
     media: await readMedia(check.media),
   };
 

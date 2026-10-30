@@ -460,6 +460,32 @@ describe("red-flag rules", () => {
   });
 });
 
+describe("breed risks", () => {
+  it("are read by everyone and changed only by migrations", async () => {
+    const { data } = await anon
+      .from("breed_risks")
+      .select("breed, risk, vet_reviewed");
+    expect(data).toContainEqual({
+      breed: "Shih Tzu",
+      risk: "Flat face",
+      vet_reviewed: false,
+    });
+
+    const added = await a.client.from("breed_risks").insert({
+      species: "dog",
+      breed: "Made up",
+      risk: "Made up",
+      note: "Made up",
+    });
+    expect(added.error?.code).toBe("42501");
+    const rewritten = await a.client
+      .from("breed_risks")
+      .update({ note: "Nothing to worry about" })
+      .eq("breed", "Shih Tzu");
+    expect(rewritten.error?.code).toBe("42501");
+  });
+});
+
 describe("AI usage and cache", () => {
   it("are out of owners' reach, even their own rows", async () => {
     // The server logs calls with the secret key. An owner who could write

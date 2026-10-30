@@ -83,6 +83,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      breed_risks: {
+        Row: {
+          active: boolean;
+          aliases: string[];
+          breed: string;
+          created_at: string;
+          id: string;
+          note: string;
+          reviewed_by: string | null;
+          reviewed_on: string | null;
+          risk: string;
+          sort_order: number;
+          species: Database["public"]["Enums"]["species"];
+          updated_at: string;
+          vet_reviewed: boolean;
+        };
+        Insert: {
+          active?: boolean;
+          aliases?: string[];
+          breed: string;
+          created_at?: string;
+          id?: string;
+          note: string;
+          reviewed_by?: string | null;
+          reviewed_on?: string | null;
+          risk: string;
+          sort_order?: number;
+          species: Database["public"]["Enums"]["species"];
+          updated_at?: string;
+          vet_reviewed?: boolean;
+        };
+        Update: {
+          active?: boolean;
+          aliases?: string[];
+          breed?: string;
+          created_at?: string;
+          id?: string;
+          note?: string;
+          reviewed_by?: string | null;
+          reviewed_on?: string | null;
+          risk?: string;
+          sort_order?: number;
+          species?: Database["public"]["Enums"]["species"];
+          updated_at?: string;
+          vet_reviewed?: boolean;
+        };
+        Relationships: [];
+      };
       check_media: {
         Row: {
           check_id: string;

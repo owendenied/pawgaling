@@ -11,7 +11,7 @@ import {
   TRIAGE_PROMPT_VERSION,
   triagePrompt,
   type TriagePromptInput,
-} from "../prompts/triage.v1";
+} from "../prompts/triage.v2";
 import { triageOutputSchema, type TriageOutput } from "../schemas/triage";
 
 /**
@@ -65,13 +65,15 @@ export async function mockTriage(
  * question.
  */
 async function hashTriageInput(input: TriageInput): Promise<string> {
-  const { pet, description, bodyRegion, personBitten, media } = input;
+  const { pet, description, bodyRegion, personBitten, breedRisks, media } =
+    input;
   const text = new TextEncoder().encode(
     JSON.stringify({
       pet,
       description,
       bodyRegion,
       personBitten,
+      breedRisks,
       media: media.map(({ kind, type, bytes }) => [kind, type, bytes.length]),
     }),
   );
