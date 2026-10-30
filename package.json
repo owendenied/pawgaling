@@ -17,7 +17,7 @@
     "eval": "node scripts/eval.mjs",
     "format": "node scripts/format.mjs --write",
     "format:check": "node scripts/format.mjs --check",
-    "db:push": "supabase db push",
+    "db:push": "supabase db push --linked",
     "db:types": "node scripts/db-types.mjs",
     "prepare": "husky"
   },

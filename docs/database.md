@@ -417,13 +417,15 @@ Then:
 
 ```bash
 pnpm exec supabase migration new add_something   # creates an empty file; paste the SQL in
-pnpm db:push                                      # apply new migrations to the hosted project
+pnpm exec supabase migration list --linked        # local and hosted versions side by side
+pnpm db:push                                      # apply new migrations to the hosted project (--linked)
 pnpm db:types                                     # regenerate src/lib/supabase/database.types.ts
 pnpm exec supabase db advisors --linked           # Security and Performance Advisor
 pnpm test:db                                      # RLS tests
 ```
 
 - Never edit a migration that has been pushed. Write a new one.
+- **Before pushing, check `supabase migration list --linked`.** Other branches push migrations too. Every hosted version needs a file on your branch, or the push stops. A file that reuses another branch's version is treated as already applied and silently skipped. Give a new migration a version later than the newest hosted one, and not a round hour (`20261029183700`, not `20261029180000`), and after pushing, check the new tables exist (`pnpm db:types` shows them).
 - Run `pnpm db:types` after every migration and commit the result with it.
 - Run `supabase migration new` from a terminal. When its input isn't a terminal it waits to read the SQL from standard input.
 
