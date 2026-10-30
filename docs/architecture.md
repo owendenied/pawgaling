@@ -286,3 +286,29 @@ Screens never set avatar props by hand. They pass the pet's data to `LivePetAvat
 - The shape holds no ids, file paths or owner details, so the same object can be printed, saved as a PDF or frozen into a share link. Dates are written out in full ("Mar 14, 2026, 9:00 AM"), never "Yesterday", since a vet may read it days later.
 - [`SummaryDocument`](../src/components/summary/summary-document.tsx) renders it, ending with "Prepared … from the owner's records in Pawgaling", the companion-not-a-vet line and the AI disclaimer. Empty parts say so ("No symptom checks in the last 90 days.").
 - Owners' recovery data arrives with the recovery feature, which fills in `getPetRecovery`; until then owners see "No recovery plan in the last 90 days" and the demo shows the sample recovery.
+
+### PDF and share links
+
+- **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too.
+- **Share with your vet** makes a link that opens the summary without an account: `/s/{token}`, and `/s/{token}/pdf` for its PDF. The owner picks how long it works (1, **7** or 30 days) and can **stop sharing** any open link, which takes effect straight away.
+
+```mermaid
+sequenceDiagram
+  participant O as Owner
+  participant A as shareSummary (Server Action)
+  participant D as Database
+  participant V as Vet (no account)
+  O->>A: share for 7 days
+  A->>A: getVetSummary: build from the owner's own rows
+  A->>D: summary_links: SHA-256 of a new random token, frozen summary, expiry (secret key)
+  A-->>O: /s/{token}, shown once
+  O->>V: sends the link
+  V->>D: /s/{token}: look up the token's hash (secret key)
+  D-->>V: the frozen summary, while it's open
+```
+
+- **What a link shows** is frozen when it's made: later checks or edits don't change a link already sent. It holds no owner name, email, photos or videos, and the share panel says so.
+- **The token** is 32 random bytes; only its SHA-256 is stored ([`links.ts`](../src/lib/summary/links.ts)), so the link can't be shown again. Open links are listed with when they stop working, and the owner can make a new one any time.
+- **Unknown, expired and turned-off links** all show the same "This link doesn't open any more" page (and a 404 for the PDF), so a link's history isn't given away.
+- **Shared pages** sit outside the app shell, ask search engines not to index them, and send no Referer, so the token can't leak to another site. Their PDF isn't cached.
+- In the demo, the PDF works but sharing doesn't.

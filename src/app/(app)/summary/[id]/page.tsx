@@ -2,24 +2,31 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { Page } from "@/components/shell/page";
+import { SharePanel } from "@/components/summary/share-panel";
 import { SummaryActions } from "@/components/summary/summary-actions";
 import { SummaryDocument } from "@/components/summary/summary-document";
-import { getVetSummary } from "@/lib/data/summary";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireViewer } from "@/lib/auth/viewer";
+import { getSummaryLinks, getVetSummary } from "@/lib/data/summary";
 import { formatFullDate, manilaDay } from "@/lib/format/dates";
 
 export const metadata: Metadata = { title: "Vet summary" };
 
 /**
- * A pet's vet summary, to download or print for the vet. Opened
+ * A pet's vet summary, to download, print or share with the vet. Opened
  * from Records (a pet), a check result (that check) or a recovery plan.
  */
 export default async function SummaryPage({
   params,
 }: PageProps<"/summary/[id]">) {
   const { id } = await params;
-  const found = await getVetSummary(id);
+  const [viewer, found] = await Promise.all([
+    requireViewer(),
+    getVetSummary(id),
+  ]);
   if (!found) notFound();
   const { summary, pet } = found;
+  const links = await getSummaryLinks(pet.id);
 
   return (
     <Page
@@ -28,6 +35,20 @@ export default async function SummaryPage({
       description={`Prepared ${formatFullDate(manilaDay(summary.preparedAt))} with Pawgaling`}
     >
       <SummaryActions pdfHref={`/summary/${id}/pdf`} />
+      <Card className="mt-6 print:hidden">
+        <CardHeader>
+          <CardTitle>
+            <h2>Share with your vet</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <SharePanel
+            summaryId={id}
+            links={links}
+            saving={viewer.kind === "owner"}
+          />
+        </CardContent>
+      </Card>
       <div className="mt-6">
         <SummaryDocument summary={summary} />
       </div>
