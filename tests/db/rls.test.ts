@@ -208,6 +208,61 @@ describe("health records and reminders", () => {
   });
 });
 
+describe("record reminders", () => {
+  async function recordOfA(): Promise<string> {
+    const { data, error } = await a.client
+      .from("health_records")
+      .insert({
+        pet_id: petOfA,
+        kind: "vaccine",
+        name: "5-in-1",
+        given_on: "2026-10-01",
+        next_due_on: "2027-10-01",
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id;
+  }
+
+  it("can't point at another owner's record", async () => {
+    const record = await recordOfA();
+    const petOfB = await addPet(b, "Kulot");
+    const { error } = await b.client.from("reminders").insert({
+      pet_id: petOfB,
+      health_record_id: record,
+      kind: "vaccine",
+      title: "Taken reminder",
+      due_at: "2027-10-01T09:00:00+08:00",
+    });
+    // (owner b, record of a) doesn't exist in health_records.
+    expect(error?.code).toBe("23503");
+  });
+
+  it("go with the record they come from, once per moment", async () => {
+    const record = await recordOfA();
+    const reminder = {
+      pet_id: petOfA,
+      health_record_id: record,
+      kind: "vaccine" as const,
+      title: "Bantay's 5-in-1 vaccine is due today",
+      due_at: "2027-10-01T09:00:00+08:00",
+    };
+    expect(
+      (await a.client.from("reminders").insert(reminder)).error,
+    ).toBeNull();
+    const twice = await a.client.from("reminders").insert(reminder);
+    expect(twice.error?.code).toBe("23505");
+
+    await a.client.from("health_records").delete().eq("id", record);
+    const { data } = await a.client
+      .from("reminders")
+      .select("id")
+      .eq("health_record_id", record);
+    expect(data).toEqual([]);
+  });
+});
+
 describe("consents", () => {
   it("are recorded with the server's time and can't be edited", async () => {
     const insert = await a.client

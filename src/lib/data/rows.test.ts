@@ -79,6 +79,7 @@ describe("records", () => {
         id: "d3c2e4f5-6b7c-4d8e-9f0a-1b2c3d4e5f60",
         owner_id: OWNER,
         pet_id: PET,
+        health_record_id: "c2b1d3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
         kind: "vaccine",
         title: "Anti-rabies booster",
         due_at: "2027-03-01T01:00:00+00:00",
@@ -87,6 +88,10 @@ describe("records", () => {
         created_at: "2026-10-29T01:52:13.481227+00:00",
         updated_at: "2026-10-29T01:52:13.481227+00:00",
       }),
-    ).toMatchObject({ dueAt: "2027-03-01T01:00:00+00:00", sentAt: null });
+    ).toMatchObject({
+      healthRecordId: "c2b1d3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+      dueAt: "2027-03-01T01:00:00+00:00",
+      sentAt: null,
+    });
   });
 });

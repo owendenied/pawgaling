@@ -73,6 +73,33 @@ test.describe("an owner's records", () => {
       source: "manual",
     });
 
+    // Two reminders: a week before and on the day, at 9:00 AM Manila.
+    await expect(
+      page.getByText("Kape's Anti-rabies vaccine is due in a week"),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Kape's Anti-rabies vaccine is due today"),
+    ).toBeVisible();
+    const { data: reminders } = await admin
+      .from("reminders")
+      .select("health_record_id, kind, due_at, channels")
+      .eq("owner_id", owner.id)
+      .order("due_at");
+    expect(reminders).toEqual([
+      {
+        health_record_id: saved![0].id,
+        kind: "vaccine",
+        due_at: "2027-03-07T01:00:00+00:00",
+        channels: ["email"],
+      },
+      {
+        health_record_id: saved![0].id,
+        kind: "vaccine",
+        due_at: "2027-03-14T01:00:00+00:00",
+        channels: ["email"],
+      },
+    ]);
+
     await page.getByRole("link", { name: /^Edit Anti-rabies/ }).click();
     await page.getByText("Deworming", { exact: true }).click();
     await page.getByLabel("Name on the card").fill("Deworming");
@@ -86,6 +113,8 @@ test.describe("an owner's records", () => {
     await expect(
       page.getByText("Given Mar 14, 2026", { exact: true }),
     ).toBeVisible();
+    // No next due date any more, so no reminders.
+    await expect(page.getByText("Nothing due soon.")).toBeVisible();
 
     await page.getByRole("link", { name: /^Edit Deworming/ }).click();
     await page.getByRole("button", { name: "Delete record" }).click();

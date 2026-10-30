@@ -16,6 +16,7 @@ erDiagram
     SYMPTOM_CHECKS ||--o{ CHECK_MEDIA : has
     AUTH_USERS |o--o{ AI_CALLS : "made"
     AUTH_USERS ||--o{ AI_CACHE : "owns"
+    HEALTH_RECORDS |o--o{ REMINDERS : "reminds about"
 
     AUTH_USERS {
         uuid id PK
@@ -59,6 +60,7 @@ erDiagram
         uuid id PK
         uuid owner_id FK
         uuid pet_id FK
+        uuid health_record_id FK
         reminder_kind kind
         text title
         timestamptz due_at
@@ -133,7 +135,7 @@ erDiagram
 
 - **Every table has an `owner_id`** that defaults to the signed-in owner (`auth.uid()`) and is deleted with the account (`on delete cascade`).
 - **RLS is on for every table.** Each policy allows a row only when `owner_id` is the signed-in owner. Policies use `(select auth.uid())` so Postgres checks it once per query, not once per row.
-- **Child rows can't point at someone else's pet.** `health_records` and `reminders` reference `pets (owner_id, id)` together, so the pet must belong to the same owner as the row.
+- **Child rows can't point at someone else's pet.** `health_records` and `reminders` reference `pets (owner_id, id)` together, so the pet must belong to the same owner as the row. In the same way, a reminder's `health_record_id` references `health_records (owner_id, id)`.
 - **Visitors who aren't signed in (`anon`) get no table access at all**, not even an empty result through a policy.
 - **Consents can't be edited or back-dated.** Owners may insert a row and choose only its `version`; `owner_id` and `accepted_at` always come from the database.
 - **The AI tables are the server's, not the owners'.** `ai_calls` and `ai_cache` have RLS on with no policies, and owners have no grants. Only the server reads and writes them, with the secret key ([`src/lib/supabase/admin.ts`](../src/lib/supabase/admin.ts)). An owner who could write to `ai_calls` could reset their own daily cap. The Security Advisor lists them as "RLS enabled, no policy" (info), which is intended.
@@ -211,18 +213,21 @@ One line from a vaccine or deworming card, or a vet visit.
 
 ### `reminders`
 
-| Column       | Type                 | Rules                                    | Meaning                                   |
-| ------------ | -------------------- | ---------------------------------------- | ----------------------------------------- |
-| `id`         | uuid                 | PK                                       |                                           |
-| `owner_id`   | uuid                 | FK `auth.users`, default `auth.uid()`    |                                           |
-| `pet_id`     | uuid                 | FK `pets (owner_id, id)` with `owner_id` |                                           |
-| `kind`       | `reminder_kind`      |                                          |                                           |
-| `title`      | text                 | 1–120 characters                         | e.g. "Mingming's anti-rabies shot is due" |
-| `due_at`     | timestamptz          |                                          |                                           |
-| `channels`   | `reminder_channel[]` | default `{email}`; must include `email`  | Email always works; push is an extra      |
-| `sent_at`    | timestamptz          | optional                                 | Null until the reminder goes out          |
-| `created_at` | timestamptz          | default `now()`                          |                                           |
-| `updated_at` | timestamptz          | set by a trigger on every update         |                                           |
+| Column             | Type                 | Rules                                                                                 | Meaning                                                                                          |
+| ------------------ | -------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `id`               | uuid                 | PK                                                                                    |                                                                                                  |
+| `owner_id`         | uuid                 | FK `auth.users`, default `auth.uid()`                                                 |                                                                                                  |
+| `pet_id`           | uuid                 | FK `pets (owner_id, id)` with `owner_id`                                              |                                                                                                  |
+| `health_record_id` | uuid                 | FK `health_records (owner_id, id)` with `owner_id`; optional; deleted with the record | The record a vaccine, deworming or wellness reminder comes from; null for check-ins and medicine |
+| `kind`             | `reminder_kind`      |                                                                                       |                                                                                                  |
+| `title`            | text                 | 1–120 characters                                                                      | e.g. "Mingming's anti-rabies shot is due"                                                        |
+| `due_at`           | timestamptz          |                                                                                       |                                                                                                  |
+| `channels`         | `reminder_channel[]` | default `{email}`; must include `email`                                               | Email always works; push is an extra                                                             |
+| `sent_at`          | timestamptz          | optional                                                                              | Null until the reminder goes out                                                                 |
+| `created_at`       | timestamptz          | default `now()`                                                                       |                                                                                                  |
+| `updated_at`       | timestamptz          | set by a trigger on every update                                                      |                                                                                                  |
+
+Unique on `(health_record_id, due_at)`: one reminder per record per moment. A partial index on `due_at` where `sent_at` is null serves the daily scheduling job. How reminders are planned: [architecture.md](architecture.md#reminders).
 
 ### `symptom_checks`
 

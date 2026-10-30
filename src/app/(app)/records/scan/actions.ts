@@ -16,6 +16,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { manilaDay } from "@/lib/format/dates";
 import { PET_MEDIA_BUCKET } from "@/lib/media/storage";
 import { cardFolder } from "@/lib/records/cards";
+import { syncPetReminders } from "@/lib/reminders/sync";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema, storagePathSchema } from "@/lib/types/common";
 import { recordFieldsSchema, type RecordFields } from "@/lib/types/records";
@@ -149,5 +150,6 @@ export async function saveScannedRecords(input: {
       error: "We couldn't save these. Check your connection and try again.",
     };
   }
+  await syncPetReminders(viewer.userId, petId);
   redirect(`/records?pet=${petId}`);
 }

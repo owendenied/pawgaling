@@ -48,10 +48,16 @@ export type ReminderKind = z.infer<typeof reminderKindSchema>;
 
 /** Email is the dependable default; push only works where supported. */
 export const reminderChannelSchema = z.enum(["email", "push"]);
+export type ReminderChannel = z.infer<typeof reminderChannelSchema>;
 
 export const reminderSchema = z.object({
   id: idSchema,
   petId: idSchema,
+  /**
+   * The record a vaccine, deworming or wellness reminder comes from; null
+   * for reminders made for other reasons (check-ins, medicine).
+   */
+  healthRecordId: idSchema.nullable(),
   kind: reminderKindSchema,
   title: z.string().trim().min(1).max(120),
   dueAt: dateTimeSchema,
