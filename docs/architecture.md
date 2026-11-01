@@ -281,8 +281,53 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
   - If the comparison couldn't finish, the same retry screens as triage apply, and the check-in's page offers **Compare it now**.
   - The demo saves nothing. It shows the recorded "worse" comparison when the owner reports worse, not eating or a watched sign, and "better" otherwise, with the disclaimer and a note when the urgency went up.
 - **Health Journal** (`/journal`): `journalEntries` gathers checks, recoveries, check-ins and records, newest first; entries with media are polaroids.
-- **Vet summary** (`/summary/[id]`, for a check or a plan): pet details, the AI overview, the check, the recovery with doses given and questions for the vet, with the disclaimer as its footer. Printing uses the browser until the backend makes PDFs and expiring share links.
+- **Vet summary** (`/summary/[id]`): see [Vet summary](#vet-summary).
 
 ## From data to the avatar
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
+
+## Vet summary
+
+`/summary/[id]` puts a pet's records together for the vet. The id can be a pet's (Records has "Vet summary for …"), a check's (the result's "Make a vet summary") or a recovery plan's; a check or plan makes sure that check is included. [`getVetSummary`](../src/lib/data/summary.ts) finds the pet, loads its checks, recovery ([`getPetRecovery`](../src/lib/data/recovery.ts)) and records, and [`buildVetSummary`](../src/lib/summary/build.ts) turns them into one plain-text shape, `VetSummary` ([`src/lib/types/summary.ts`](../src/lib/types/summary.ts)):
+
+| Part           | What's in it                                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The pet        | Name, species, breed (mixed or not), age and birth date (may be an estimate), sex, weight                                                                                                              |
+| Symptom checks | Finalized checks from the last 90 days, at most 5, newest first: urgency (label and color), the owner's words, where, a bite, urgent signs, what the check saw, the video's moments, what to watch for |
+| Recovery       | Plans active or ended in the last 90 days: urgency, status, dates, completed check-ins (trend, eating, energy), and each medicine as entered with doses given out of doses due so far                  |
+| Health records | Vaccines, deworming and vet visits, newest first, with next due dates                                                                                                                                  |
+
+- The shape holds no ids, file paths or owner details, so the same object can be printed, saved as a PDF or frozen into a share link. Dates are written out in full ("Mar 14, 2026, 9:00 AM"), never "Yesterday", since a vet may read it days later.
+- [`SummaryDocument`](../src/components/summary/summary-document.tsx) renders it, ending with "Prepared … from the owner's records in Pawgaling", the companion-not-a-vet line and the AI disclaimer. Empty parts say so ("No symptom checks in the last 90 days.").
+- Owners' recovery data arrives with the recovery feature, which fills in `getPetRecovery`; until then owners see "No recovery plan in the last 90 days" and the demo shows the sample recovery.
+
+### The written part
+
+Above the records, the summary can have a short **overview, timeline and questions for the vet**. AI drafts them from the summary's facts, and the owner checks and can change every line before sharing ([pipelines.md](pipelines.md#vet-summary-writing)). The owner's page shows the editor ([`written-editor.tsx`](../src/components/summary/written-editor.tsx)), keyed by the saved text so a new draft or a save starts it afresh. The shared page and the PDF show the saved text and who wrote it. The demo shows the sample pet's recorded text, read-only.
+
+### PDF and share links
+
+- **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too.
+- **Share with your vet** makes a link that opens the summary without an account: `/s/{token}`, and `/s/{token}/pdf` for its PDF. The owner picks how long it works (1, **7** or 30 days) and can **stop sharing** any open link, which takes effect straight away.
+
+```mermaid
+sequenceDiagram
+  participant O as Owner
+  participant A as shareSummary (Server Action)
+  participant D as Database
+  participant V as Vet (no account)
+  O->>A: share for 7 days
+  A->>A: getVetSummary: build from the owner's own rows
+  A->>D: summary_links: SHA-256 of a new random token, frozen summary, expiry (secret key)
+  A-->>O: /s/{token}, shown once
+  O->>V: sends the link
+  V->>D: /s/{token}: look up the token's hash (secret key)
+  D-->>V: the frozen summary, while it's open
+```
+
+- **What a link shows** is frozen when it's made: later checks or edits don't change a link already sent. It holds no owner name, email, photos or videos, and the share panel says so.
+- **The token** is 32 random bytes; only its SHA-256 is stored ([`links.ts`](../src/lib/summary/links.ts)), so the link can't be shown again. Open links are listed with when they stop working, and the owner can make a new one any time.
+- **Unknown, expired and turned-off links** all show the same "This link doesn't open any more" page (and a 404 for the PDF), so a link's history isn't given away.
+- **Shared pages** sit outside the app shell, ask search engines not to index them, and send no Referer, so the token can't leak to another site. Their PDF isn't cached.
+- In the demo, the PDF works but sharing doesn't.

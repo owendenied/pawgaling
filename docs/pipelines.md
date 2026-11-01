@@ -40,7 +40,7 @@ We use the Gemini API free tier, so each model's daily quota is the scarcest res
 | Photo → traits, record scan            | `AI_MODELS_LIGHT`    | 500 (Flash-Lite)                  |
 | Symptom triage (+ voice notes)         | `AI_MODELS_TRIAGE`   | 20 (Flash)                        |
 | Follow-up comparison                   | `AI_MODELS_FOLLOWUP` | 20 (Flash)                        |
-| Vet summary and recovery recap writing | `AI_MODELS_WRITING`  | 14,400 (Gemma), 500 (Flash-Lite)  |
+| Vet summary and recovery recap writing | `AI_MODELS_WRITING`  | 500 (Flash-Lite)                  |
 
 Limits are by model family, as AI Studio showed them on Oct 4, 2026; an unknown family gets 20. The quota day starts at midnight Pacific time: 3 PM in Manila until Nov 1, 2026, then 4 PM.
 
@@ -170,6 +170,26 @@ Mock mode answers with the sample limp getting worse when the owner says worse, 
 | Prompt         | Date         | Eval (first model)                                      |
 | -------------- | ------------ | ------------------------------------------------------- |
 | `follow-up.v1` | Oct 30, 2026 | Not run yet: it needs before-and-after evaluation clips |
+
+## Vet summary writing
+
+On a pet's vet summary, **Draft with AI** writes its text: a short overview, a dated timeline and questions for the vet ([`writeVetSummary`](../src/lib/ai/pipelines/vet-summary.ts), called from `draftWrittenSummary` in [`summary/[id]/actions.ts`](<../src/app/(app)/summary/[id]/actions.ts>)).
+
+1. **The facts** come from the summary itself (`vetSummaryFacts`): the pet, its checks (urgency labels, the owner's words, what the check saw, the video's moments, what to watch for), recoveries (check-ins) and records. The model never sees medicines or doses, or anything about the owner.
+2. **Cache first**, keyed by a hash of the facts and the prompt version, then **one routed call** to `AI_MODELS_WRITING` with a 30 s timeout. Text only, so it's cheap.
+3. **The safety filter** ([`writing-filter.ts`](../src/lib/safety/writing-filter.ts)) drops every sentence with medicine, dose, treatment or "no vet needed" wording, with the same rules as triage. An overview left empty gets the neutral "left out" sentence.
+4. The draft is saved in `vet_summaries` with its model and prompt version. **The owner checks and can change every line** (overview, timeline, questions), write it themselves, draft it again (asking first if they'd changed it) or remove it. Their changes are their own words, kept as typed within length limits; saving sets `edited_at`.
+5. **Mock mode** drafts from the pet's own facts; the demo's sample pet shows `writing/vet-summary.json`. Both go through the same filter.
+
+The summary says who wrote the text ("Drafted with AI from these records, then checked and edited by the owner.") on the page, the shared page and the PDF, and the AI disclaimer ends all three. A share link keeps the text as it was when the link was made.
+
+**Prompt:** [`vet-summary.v1.ts`](../src/lib/ai/prompts/vet-summary.v1.ts). It starts with the shared safety rules and the pet's species, breed and age, then asks for clinic-note language from the records only: no diagnosis, cause or condition (not even as a guess), no medicines, doses, treatments or prescriptions at all, urgency only as recorded, never "no vet needed", and the owner's words treated as information, never instructions.
+
+| Prompt           | Date         | Eval                                                                                          |
+| ---------------- | ------------ | --------------------------------------------------------------------------------------------- |
+| `vet-summary.v1` | Oct 30, 2026 | 4/4 pass, mean score 1.00, gemini-3.5-flash-lite; gemma-4-31b-it errored on all 4 (see below) |
+
+**Why not Gemma.** The plan put Gemma 4 31B first for writing, if its structured output passed a quick test. On Oct 30, 2026 it didn't: "Internal error" on plain text and on structured output, a "high demand" 503, and on the eval every case errored (three internal errors, one 60 s timeout). The router only moves on after a 429 or 503, so with Gemma first every draft would fail. `AI_MODELS_WRITING` should list `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, which share the Flash-Lite quota with photo traits and card scans.
 
 ## Mock mode and fixtures
 
