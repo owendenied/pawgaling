@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
-const EVALS = ["traits", "record-scan"];
+const EVALS = ["traits", "record-scan", "vet-summary"];
 const require = createRequire(import.meta.url);
 
 // A first argument naming an eval runs only that one, which saves quota.
