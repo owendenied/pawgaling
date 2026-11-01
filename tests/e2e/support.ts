@@ -18,6 +18,13 @@ export const accountsConfigured = Boolean(
 export const ownersConfigured =
   accountsConfigured && Boolean(env.SUPABASE_SECRET_KEY);
 
+/**
+ * True when the app was built with a VAPID public key, so browsers can
+ * turn push on. CI has none, so push's own tests run only on a set-up
+ * laptop, and CI checks the "not set up" message instead.
+ */
+export const pushConfigured = Boolean(env.NEXT_PUBLIC_VAPID_PUBLIC_KEY);
+
 /** A Supabase client with the secret key, for setting up and checking. */
 export function adminClient() {
   return createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
