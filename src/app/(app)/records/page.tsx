@@ -1,4 +1,11 @@
-import { Mail, Pencil, Plus, ScanText, Smartphone } from "lucide-react";
+import {
+  FileText,
+  Mail,
+  Pencil,
+  Plus,
+  ScanText,
+  Smartphone,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -49,6 +56,13 @@ export default async function RecordsPage({
       description="Vaccines, deworming and vet visits, and what's due next."
     >
       <PetSwitcher pets={pets} currentId={pet.id} path="/records" />
+      <Link
+        href={`/summary/${pet.id}`}
+        className={buttonVariants({ variant: "secondary", className: "mt-4" })}
+      >
+        <FileText aria-hidden />
+        Vet summary for {pet.name}
+      </Link>
 
       <section aria-labelledby="coming-up" className="mt-6">
         <h2 id="coming-up" className="text-2xl font-extrabold">
