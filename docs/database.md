@@ -18,6 +18,8 @@ erDiagram
     AUTH_USERS ||--o{ AI_CACHE : "owns"
     HEALTH_RECORDS |o--o{ REMINDERS : "reminds about"
     AUTH_USERS ||--o{ PUSH_SUBSCRIPTIONS : "gets push at"
+    PETS ||--o| VET_SUMMARIES : "is summed up in"
+    PETS ||--o{ SUMMARY_LINKS : "is shared through"
 
     AUTH_USERS {
         uuid id PK
@@ -149,6 +151,27 @@ erDiagram
         text auth
         timestamptz created_at
     }
+    VET_SUMMARIES {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        jsonb written
+        text model
+        text prompt_version
+        timestamptz edited_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    SUMMARY_LINKS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        text token_hash
+        jsonb content
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
 ```
 
 `auth.users` belongs to Supabase Auth. Pawgaling only references it; it never stores passwords or copies the email address.
@@ -161,6 +184,7 @@ erDiagram
 - **Visitors who aren't signed in (`anon`) get no table access at all**, not even an empty result through a policy.
 - **Consents can't be edited or back-dated.** Owners may insert a row and choose only its `version`; `owner_id` and `accepted_at` always come from the database.
 - **The AI tables are the server's, not the owners'.** `ai_calls` and `ai_cache` have RLS on with no policies, and owners have no grants. Only the server reads and writes them, with the secret key ([`src/lib/supabase/admin.ts`](../src/lib/supabase/admin.ts)). An owner who could write to `ai_calls` could reset their own daily cap. The Security Advisor lists them as "RLS enabled, no policy" (info), which is intended.
+- **Summary links are made by the server, not owners.** A link freezes a vet summary built from the owner's own rows. Owners can read their links, revoke them (`revoked_at` is the only column they can change) and delete them, but can't add one, so a shared summary can't carry made-up checks or results. Anyone with the link reads it through the server, never the database.
 - `tests/db/rls.test.ts` proves all of this against the real project (see [testing.md](testing.md#database-tests)).
 
 ## Data dictionary
@@ -378,6 +402,36 @@ One row per browser that turned on reminder push notifications (Settings). Email
 | `created_at` | timestamptz | default `now()`                              |                                                    |
 
 Owners can read and delete their own rows but not add them: the server saves them with the secret key, so when someone else turns push on in the same browser the row moves to them and a device never gets another account's reminders.
+
+### `vet_summaries`
+
+The written part of a pet's vet summary: drafted by AI from the pet's records, then checked and edited by the owner. One per pet; writing it again replaces it.
+
+| Column                    | Type        | Rules                                            | Meaning                                                                 |
+| ------------------------- | ----------- | ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `id`                      | uuid        | PK                                               |                                                                         |
+| `owner_id`                | uuid        | FK `auth.users`, default `auth.uid()`            |                                                                         |
+| `pet_id`                  | uuid        | unique; FK `pets (owner_id, id)` with `owner_id` |                                                                         |
+| `written`                 | jsonb       | an object                                        | Overview, timeline and questions for the vet (`vetSummaryOutputSchema`) |
+| `model`, `prompt_version` | text        | optional                                         | Which model and prompt drafted it; null when the owner wrote it all     |
+| `edited_at`               | timestamptz | optional                                         | When the owner last changed the draft                                   |
+| `created_at`              | timestamptz | default `now()`                                  |                                                                         |
+| `updated_at`              | timestamptz | set by a trigger on every update                 |                                                                         |
+
+### `summary_links`
+
+A vet summary shared without an account: `/s/{token}` opens a read-only page and its PDF.
+
+| Column       | Type        | Rules                                       | Meaning                                                                   |
+| ------------ | ----------- | ------------------------------------------- | ------------------------------------------------------------------------- |
+| `id`         | uuid        | PK                                          |                                                                           |
+| `owner_id`   | uuid        | FK `auth.users`                             | Set by the server                                                         |
+| `pet_id`     | uuid        | FK `pets (owner_id, id)` with `owner_id`    |                                                                           |
+| `token_hash` | text        | unique, 64 lowercase hex characters         | SHA-256 of the random token in the link; the token itself is never stored |
+| `content`    | jsonb       | an object                                   | The whole summary as it was when the link was made (`vetSummarySchema`)   |
+| `created_at` | timestamptz | default `now()`                             |                                                                           |
+| `expires_at` | timestamptz | after `created_at`, at most 30 days later   | 7 days unless the owner picks otherwise                                   |
+| `revoked_at` | timestamptz | optional; the only column owners can change | Set when the owner stops sharing                                          |
 
 ## Storage
 
