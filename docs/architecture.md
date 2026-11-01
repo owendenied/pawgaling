@@ -266,8 +266,23 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
 - **Recovery plan** (`/recovery`): the plan's urgency and the next check-in, with a gentle nudge when one is missed. Each medicine appears exactly as entered, with today's doses and a streak (`doseStreak`).
 - **Check-in** (`/recovery/check-in`): better, same or worse; eating; energy; one question from the latest result's `watchFor` list; then a new clip through the symptom check's capture step. The comparison shows with the disclaimer and says when the urgency went up. Mock mode shows the recorded "worse" comparison when the owner reports worse, not eating or the watched sign.
 - **Health Journal** (`/journal`): `journalEntries` gathers checks, recoveries, check-ins and records, newest first; entries with media are polaroids.
-- **Vet summary** (`/summary/[id]`, for a check or a plan): pet details, the AI overview, the check, the recovery with doses given and questions for the vet, with the disclaimer as its footer. Printing uses the browser until the backend makes PDFs and expiring share links.
+- **Vet summary** (`/summary/[id]`): see [Vet summary](#vet-summary).
 
 ## From data to the avatar
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
+
+## Vet summary
+
+`/summary/[id]` puts a pet's records together for the vet. The id can be a pet's (Records has "Vet summary for …"), a check's (the result's "Make a vet summary") or a recovery plan's; a check or plan makes sure that check is included. [`getVetSummary`](../src/lib/data/summary.ts) finds the pet, loads its checks, recovery ([`getPetRecovery`](../src/lib/data/recovery.ts)) and records, and [`buildVetSummary`](../src/lib/summary/build.ts) turns them into one plain-text shape, `VetSummary` ([`src/lib/types/summary.ts`](../src/lib/types/summary.ts)):
+
+| Part           | What's in it                                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The pet        | Name, species, breed (mixed or not), age and birth date (may be an estimate), sex, weight                                                                                                              |
+| Symptom checks | Finalized checks from the last 90 days, at most 5, newest first: urgency (label and color), the owner's words, where, a bite, urgent signs, what the check saw, the video's moments, what to watch for |
+| Recovery       | Plans active or ended in the last 90 days: urgency, status, dates, completed check-ins (trend, eating, energy), and each medicine as entered with doses given out of doses due so far                  |
+| Health records | Vaccines, deworming and vet visits, newest first, with next due dates                                                                                                                                  |
+
+- The shape holds no ids, file paths or owner details, so the same object can be printed, saved as a PDF or frozen into a share link. Dates are written out in full ("Mar 14, 2026, 9:00 AM"), never "Yesterday", since a vet may read it days later.
+- [`SummaryDocument`](../src/components/summary/summary-document.tsx) renders it, ending with "Prepared … from the owner's records in Pawgaling", the companion-not-a-vet line and the AI disclaimer. Empty parts say so ("No symptom checks in the last 90 days.").
+- Owners' recovery data arrives with the recovery feature, which fills in `getPetRecovery`; until then owners see "No recovery plan in the last 90 days" and the demo shows the sample recovery.

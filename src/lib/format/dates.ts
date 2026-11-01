@@ -69,6 +69,14 @@ export function formatFullDate(day: string): string {
   return fullDate.format(new Date(`${day}T12:00:00+08:00`));
 }
 
+/**
+ * A full date and time for documents read later, like the vet summary,
+ * where "Yesterday" would go stale: e.g. "Mar 14, 2026, 9:00 AM".
+ */
+export function formatFullDateAndTime(iso: string): string {
+  return `${formatFullDate(manilaDay(iso))}, ${clockTime.format(new Date(iso))}`;
+}
+
 /** How far away something due is: "Due today", "Due in 7 days", "Overdue by 2 days". */
 export function formatDueIn(value: Date | string, now: Date): string {
   const days = daysFrom(now, value);
