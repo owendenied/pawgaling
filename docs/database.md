@@ -249,7 +249,7 @@ One line from a vaccine or deworming card, or a vet visit.
 | `created_at`       | timestamptz          | default `now()`                                                                       |                                                                                                  |
 | `updated_at`       | timestamptz          | set by a trigger on every update                                                      |                                                                                                  |
 
-Unique on `(health_record_id, due_at)`: one reminder per record per moment. A partial index on `due_at` where `sent_at` is null serves the daily scheduling job. How reminders are planned: [architecture.md](architecture.md#reminders).
+Unique on `(health_record_id, due_at)`: one reminder per record per moment. A partial index on `due_at` where `sent_at` is null serves the daily scheduling job. An index on `(owner_id, health_record_id)` covers the foreign key to `health_records`, so deleting a record finds its reminders without a table scan. How reminders are planned: [architecture.md](architecture.md#reminders).
 
 ### `symptom_checks`
 
