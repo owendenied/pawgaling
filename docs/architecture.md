@@ -287,6 +287,10 @@ Screens never set avatar props by hand. They pass the pet's data to `LivePetAvat
 - [`SummaryDocument`](../src/components/summary/summary-document.tsx) renders it, ending with "Prepared … from the owner's records in Pawgaling", the companion-not-a-vet line and the AI disclaimer. Empty parts say so ("No symptom checks in the last 90 days.").
 - Owners' recovery data arrives with the recovery feature, which fills in `getPetRecovery`; until then owners see "No recovery plan in the last 90 days" and the demo shows the sample recovery.
 
+### The written part
+
+Above the records, the summary can have a short **overview, timeline and questions for the vet**. AI drafts them from the summary's facts, and the owner checks and can change every line before sharing ([pipelines.md](pipelines.md#vet-summary-writing)). The owner's page shows the editor ([`written-editor.tsx`](../src/components/summary/written-editor.tsx)), keyed by the saved text so a new draft or a save starts it afresh. The shared page and the PDF show the saved text and who wrote it. The demo shows the sample pet's recorded text, read-only.
+
 ### PDF and share links
 
 - **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too.

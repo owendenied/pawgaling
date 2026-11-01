@@ -101,3 +101,21 @@ export const vetSummarySchema = z.object({
   written: summaryWrittenSchema.nullable(),
 });
 export type VetSummary = z.infer<typeof vetSummarySchema>;
+
+/**
+ * The written part as the owner saves it, with limits so a summary stays
+ * something a vet can read at a glance.
+ */
+export const writtenInputSchema = z.object({
+  overview: z.string().trim().min(1).max(1500),
+  timeline: z
+    .array(
+      z.object({
+        date: dateSchema,
+        event: z.string().trim().min(1).max(200),
+      }),
+    )
+    .max(20),
+  questionsForVet: z.array(z.string().trim().min(1).max(200)).max(10),
+});
+export type WrittenInput = z.infer<typeof writtenInputSchema>;
