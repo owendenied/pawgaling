@@ -154,7 +154,16 @@ export function PushSettings({ saving }: { saving: boolean }) {
       </p>
     );
   }
-  if (state === "unavailable" || state === "unsupported") {
+  if (state === "unavailable") {
+    // This copy of the app has no VAPID key, so no browser can subscribe.
+    return (
+      <p className="text-muted-foreground">
+        Push notifications aren&apos;t set up in this copy of Pawgaling yet.
+        Email still works.
+      </p>
+    );
+  }
+  if (state === "unsupported") {
     return (
       <p className="text-muted-foreground">
         Push notifications aren&apos;t available in this browser. Email still
