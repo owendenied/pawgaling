@@ -3,7 +3,7 @@ import "server-only";
 import { sampleVetSummary } from "@/lib/ai/pipelines/vet-summary";
 import { vetSummaryOutputSchema } from "@/lib/ai/schemas/writing";
 import { requireViewer } from "@/lib/auth/viewer";
-import { getPetRecords, getPets, getRecovery } from "@/lib/data";
+import { getPetRecords, getPets } from "@/lib/data";
 import { MOCK_IDS } from "@/lib/mock";
 import { buildVetSummary } from "@/lib/summary/build";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ import type { Pet } from "@/lib/types/pet";
 import type { SummaryWritten, VetSummary } from "@/lib/types/summary";
 
 import { getCheck, getChecks } from "./checks";
-import { getPetRecovery } from "./recovery";
+import { getPetRecovery, getPlan } from "./recovery";
 
 /**
  * The written part of a pet's summary, as the owner last saved it. The
@@ -70,7 +70,7 @@ export async function getVetSummary(
     }
   }
   if (!pet) {
-    const plan = (await getRecovery()).plans.find((item) => item.id === id);
+    const plan = await getPlan(id);
     if (plan) {
       pet = pets.find((item) => item.id === plan.petId);
       focusCheckId = plan.sourceCheckId;
