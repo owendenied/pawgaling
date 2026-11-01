@@ -57,7 +57,13 @@ test("an owner starts a recovery plan from a check's result", async ({
   await title.fill("Limping, back left leg");
   await page.getByText("Twice a day", { exact: true }).click();
   await page.getByText("3 days", { exact: true }).click();
-  await expect(page.getByText(/^6 check-ins\. The first is/)).toBeVisible();
+  // Twice a day for 3 days: 5 or 6 check-ins, depending on whether the
+  // first morning is far enough away from now.
+  const preview = page.getByText(/^\d+ check-ins\. The first is/);
+  await expect(preview).toBeVisible();
+  const scheduled = Number((await preview.textContent())!.split(" ")[0]);
+  expect(scheduled).toBeGreaterThanOrEqual(5);
+  expect(scheduled).toBeLessThanOrEqual(6);
   await page.getByRole("button", { name: "Start the plan" }).click();
 
   await expect(page).toHaveURL(`/recovery?pet=${petId}`, { timeout: 20_000 });
@@ -86,7 +92,7 @@ test("an owner starts a recovery plan from a check's result", async ({
     .from("check_ins")
     .select("id")
     .eq("plan_id", plan!.id);
-  expect(checkIns).toHaveLength(6);
+  expect(checkIns).toHaveLength(scheduled);
 
   // One active plan per pet.
   await page.goto(`/recovery/new?check=${checkId}`);
