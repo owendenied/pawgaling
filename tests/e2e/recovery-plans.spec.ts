@@ -57,7 +57,13 @@ test("an owner starts a recovery plan from a check's result", async ({
   await title.fill("Limping, back left leg");
   await page.getByText("Twice a day", { exact: true }).click();
   await page.getByText("3 days", { exact: true }).click();
-  await expect(page.getByText(/^6 check-ins\. The first is/)).toBeVisible();
+  // Twice a day for 3 days: 5 or 6 check-ins, depending on whether the
+  // first morning is far enough away from now.
+  const preview = page.getByText(/^\d+ check-ins\. The first is/);
+  await expect(preview).toBeVisible();
+  const scheduled = Number((await preview.textContent())!.split(" ")[0]);
+  expect(scheduled).toBeGreaterThanOrEqual(5);
+  expect(scheduled).toBeLessThanOrEqual(6);
   await page.getByRole("button", { name: "Start the plan" }).click();
 
   await expect(page).toHaveURL(`/recovery?pet=${petId}`, { timeout: 20_000 });
@@ -87,13 +93,13 @@ test("an owner starts a recovery plan from a check's result", async ({
     .select("id")
     .eq("plan_id", plan!.id)
     .order("due_at");
-  expect(checkIns).toHaveLength(6);
+  expect(checkIns).toHaveLength(scheduled);
   // Each check-in gets its own reminder.
   const { data: reminders } = await admin
     .from("reminders")
     .select("kind, check_in_id")
     .eq("pet_id", petId);
-  expect(reminders).toHaveLength(6);
+  expect(reminders).toHaveLength(scheduled);
   expect(new Set(reminders!.map((reminder) => reminder.kind))).toEqual(
     new Set(["check_in"]),
   );
@@ -140,7 +146,7 @@ test("an owner starts a recovery plan from a check's result", async ({
     .from("reminders")
     .select("check_in_id")
     .eq("pet_id", petId);
-  expect(left).toHaveLength(5);
+  expect(left).toHaveLength(scheduled - 1);
   expect(left!.map((reminder) => reminder.check_in_id)).not.toContain(
     checkIns![0].id,
   );
