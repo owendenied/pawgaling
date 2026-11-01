@@ -679,6 +679,47 @@ export type Database = {
           },
         ];
       };
+      summary_links: {
+        Row: {
+          content: Json;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          owner_id: string;
+          pet_id: string;
+          revoked_at: string | null;
+          token_hash: string;
+        };
+        Insert: {
+          content: Json;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          owner_id: string;
+          pet_id: string;
+          revoked_at?: string | null;
+          token_hash: string;
+        };
+        Update: {
+          content?: Json;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          owner_id?: string;
+          pet_id?: string;
+          revoked_at?: string | null;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "summary_links_owner_id_pet_id_fkey";
+            columns: ["owner_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       symptom_checks: {
         Row: {
           answers: Json;
@@ -728,6 +769,50 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "symptom_checks_owner_id_pet_id_fkey";
+            columns: ["owner_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      vet_summaries: {
+        Row: {
+          created_at: string;
+          edited_at: string | null;
+          id: string;
+          model: string | null;
+          owner_id: string;
+          pet_id: string;
+          prompt_version: string | null;
+          updated_at: string;
+          written: Json;
+        };
+        Insert: {
+          created_at?: string;
+          edited_at?: string | null;
+          id?: string;
+          model?: string | null;
+          owner_id?: string;
+          pet_id: string;
+          prompt_version?: string | null;
+          updated_at?: string;
+          written: Json;
+        };
+        Update: {
+          created_at?: string;
+          edited_at?: string | null;
+          id?: string;
+          model?: string | null;
+          owner_id?: string;
+          pet_id?: string;
+          prompt_version?: string | null;
+          updated_at?: string;
+          written?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vet_summaries_owner_id_pet_id_fkey";
             columns: ["owner_id", "pet_id"];
             isOneToOne: false;
             referencedRelation: "pets";
