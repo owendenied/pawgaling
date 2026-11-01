@@ -27,6 +27,14 @@ import {
 const BUSY_COOLDOWN_MS = 60_000;
 
 /**
+ * HTTP statuses that mean this model can't serve the call right now, so
+ * the next one should: used up or rate-limited (429), or failing on its
+ * side (500, 502, 503, 504). None of them gave an answer, so they're
+ * logged as `busy` and don't count against the model's quota.
+ */
+const TRY_NEXT_MODEL = new Set([429, 500, 502, 503, 504]);
+
+/**
  * Why no AI answer came back, as the UI explains it:
  * - `busy`: every model refused or is used up for today; try again later.
  * - `timeout`: no answer in time; trying again may work.
@@ -76,7 +84,8 @@ function unwrap(error: unknown): unknown {
 function outcomeOf(cause: unknown): Exclude<AiCallOutcome, "ok"> {
   if (
     APICallError.isInstance(cause) &&
-    (cause.statusCode === 429 || cause.statusCode === 503)
+    cause.statusCode !== undefined &&
+    TRY_NEXT_MODEL.has(cause.statusCode)
   ) {
     return "busy";
   }
@@ -101,7 +110,8 @@ const REASONS: Record<
 
 /**
  * Makes one AI call for an owner's action, moving down the task's model
- * list when a model is used up for the day or refuses (429 or 503). It
+ * list when a model is used up for the day, refuses (429) or fails on its
+ * side (500, 502, 503, 504). It
  * logs every attempt in ai_calls. A timeout or a bad answer isn't retried
  * on another model: the owner gets a friendly retry screen instead, so
  * one action never costs more than one answered call.
