@@ -8,6 +8,7 @@ import {
   formatDayAndTime,
   formatDueIn,
   formatFullDate,
+  formatFullDateAndTime,
   manilaDay,
 } from "./dates";
 
@@ -49,6 +50,14 @@ describe("Manila dates", () => {
 
   it("writes full dates for records", () => {
     expect(formatFullDate("2026-03-14")).toBe("Mar 14, 2026");
+  });
+});
+
+describe("formatFullDateAndTime", () => {
+  it("shows the Manila date and time, whatever the offset", () => {
+    expect(formatFullDateAndTime("2026-03-14T01:00:00+00:00")).toBe(
+      "Mar 14, 2026, 9:00 AM",
+    );
   });
 });
 
