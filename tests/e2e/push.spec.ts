@@ -5,6 +5,7 @@ import {
   adminClient,
   ownersConfigured,
   ownerTest,
+  pushConfigured,
   signIn,
 } from "./support";
 
@@ -15,27 +16,60 @@ function allowNotifications() {
   Notification.requestPermission = async () => "granted";
 }
 
-test("settings explain push for each kind of phone", async ({ page }) => {
-  await page.addInitScript(allowNotifications);
-  await page.goto("/settings");
-  if (test.info().project.name === "iphone") {
-    // Apple only allows push from the Home Screen app.
+test.describe("with push set up", () => {
+  test.skip(
+    !pushConfigured,
+    "Needs NEXT_PUBLIC_VAPID_PUBLIC_KEY in .env.local",
+  );
+
+  test("settings explain push for each kind of phone", async ({ page }) => {
+    await page.addInitScript(allowNotifications);
+    await page.goto("/settings");
+    if (test.info().project.name === "iphone") {
+      // Apple only allows push from the Home Screen app.
+      await expect(
+        page.getByText(/add Pawgaling to your Home Screen first/),
+      ).toBeVisible();
+      return;
+    }
+    const push = page.getByRole("switch", { name: /Push notifications/ });
+    await expect(push).toBeDisabled();
     await expect(
-      page.getByText(/add Pawgaling to your Home Screen first/),
+      page.getByText("Create an account to get reminders."),
     ).toBeVisible();
-    return;
-  }
-  const push = page.getByRole("switch", { name: /Push notifications/ });
-  await expect(push).toBeDisabled();
-  await expect(
-    page.getByText("Create an account to get reminders."),
-  ).toBeVisible();
+  });
+});
+
+test.describe("without push set up", () => {
+  test.skip(pushConfigured, "Runs when there's no VAPID key, as in CI");
+
+  test("settings say push isn't set up, and email still works", async ({
+    page,
+  }) => {
+    await page.addInitScript(allowNotifications);
+    await page.goto("/settings");
+    await expect(
+      page.getByText(
+        "Push notifications aren't set up in this copy of Pawgaling yet. Email still works.",
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("switch", { name: /Push notifications/ }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText(/is how reminders always reach you/),
+    ).toBeVisible();
+  });
 });
 
 test.describe("an owner's push setting", () => {
   // Starts signed out, outside the demo, with a fresh owner.
   test.use({ storageState: { cookies: [], origins: [] } });
   test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
+  test.skip(
+    !pushConfigured,
+    "Needs NEXT_PUBLIC_VAPID_PUBLIC_KEY in .env.local",
+  );
   test.skip(
     ({ browserName }) => browserName !== "chromium",
     "The iPhone shows the Home Screen hint instead",
