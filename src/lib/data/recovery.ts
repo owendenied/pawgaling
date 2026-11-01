@@ -245,3 +245,30 @@ export async function getCheckIn(
     plan: planFromRow(data.recovery_plans),
   };
 }
+
+/**
+ * One plan by its id, if the viewer may see it: a sample plan in the
+ * demo, the owner's own otherwise. For screens that are given a plan's
+ * id without its pet, like the vet summary.
+ *
+ * @param id - The plan's id.
+ * @returns The plan, or null when there's no such plan for this viewer.
+ * @throws Error when the database can't be read.
+ */
+export async function getPlan(id: string): Promise<RecoveryPlan | null> {
+  const viewer = await requireViewer();
+  if (viewer.kind === "demo") {
+    return createMockData().plans.find((plan) => plan.id === id) ?? null;
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("recovery_plans")
+    .select("*")
+    .eq("owner_id", viewer.userId)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`Couldn't load the plan: ${error.message}`);
+  return data && planFromRow(data);
+}
