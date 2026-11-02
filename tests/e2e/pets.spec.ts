@@ -28,6 +28,7 @@ test("a new owner is sent to add their first pet", async ({ page, owner }) => {
 test("an owner's onboarding pet is saved and shown at home", async ({
   page,
   owner,
+  isMobile,
 }) => {
   await page.goto("/onboarding");
   await signIn(page, owner);
@@ -81,11 +82,25 @@ test("an owner's onboarding pet is saved and shown at home", async ({
     .download(pet.photo_path);
   expect(photo?.type).toBe("image/jpeg");
 
-  // Home and Records show the saved pet, with nothing recorded yet.
+  // Home and Records show the saved pet, with nothing recorded yet. Its
+  // breed and age are with the pet's name: in the sidebar on desktop, in
+  // the pet menu on phones.
   await expect(
-    page.getByRole("heading", { level: 1, name: "Kape" }),
+    page.getByRole("heading", { level: 1, name: "Kape's room" }),
   ).toBeVisible();
-  await expect(page.getByText("Aspin", { exact: true })).toBeVisible();
+  if (isMobile) {
+    await page
+      .getByRole("button", { name: "Switch pet or open your account" })
+      .click();
+    await expect(
+      page.getByRole("menuitem", { name: /^Kape Aspin · / }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+  } else {
+    await expect(
+      page.getByRole("navigation", { name: "Pets" }).getByText(/^Aspin · /),
+    ).toBeVisible();
+  }
   await expect(page.getByRole("img", { name: /^Kape/ })).toBeVisible();
   await expect(page.getByText("Nothing due soon.")).toBeVisible();
   await page.getByRole("link", { name: "See all records" }).click();
