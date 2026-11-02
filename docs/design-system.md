@@ -108,7 +108,7 @@ Form errors use `destructive` (ink): an alert icon plus a message that says what
 
 - **Sizes:** `default` is 48px tall, `sm` 40px, `lg` 56px; icon sizes match. Use `default` or larger for touch targets on phones.
 - **Links that look like buttons:** put `buttonVariants({ variant })` on the `<Link>` instead of nesting a button in a link.
-- **Destructive actions** use the neutral `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. (Decided October 2026; add shadcn's `alert-dialog` with the first delete action.)
+- **Destructive actions** use the neutral `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. The dialog is shadcn's `alert-dialog` ([`src/components/ui/alert-dialog.tsx`](../src/components/ui/alert-dialog.tsx)), restyled like a card: it traps focus, closes on Escape and only fades (no zoom). Deleting a record is the first use ([`delete-record-button.tsx`](../src/components/records/delete-record-button.tsx)).
 
 ## Switches
 
@@ -236,5 +236,7 @@ State machine inputs are deprecated in Rive, so everything goes through one view
 | Active recovery plan      | Set by the plan's urgency; the latest check-in's trend moves health ±15; energy from the check-in answer | Affected region |
 | Recent check, no plan yet | Set by the check's urgency                                                                               | None            |
 | Nothing going on          | Happy and healthy                                                                                        | None            |
+
+A "recent check" is the pet's newest finished symptom check from the last 72 hours (`recentCheck` in [`check.ts`](../src/lib/types/check.ts)): the "within 24–48 hours" window, plus a day. Home and the check screen pass it in; after that the avatar is back to healthy unless a recovery plan says otherwise.
 
 By urgency: `go_now` → unwell, `see_vet_soon` → worried, `monitor` → neutral. Missed check-ins and doses never change the avatar: they get a gentle nudge elsewhere, never a sad pet.

@@ -16,11 +16,11 @@ Every AI call returns structured output checked against a Zod schema in [`src/li
 
 - **No medication field anywhere.** No schema can carry a medicine, dose or treatment.
 - **Voice notes ride along with triage.** To save quota, they're handled inside the triage call, so its output includes `voiceNote` (null when the owner typed instead).
-- **The record scan never reads personal details:** no names, addresses or clinic details.
+- **The record scan never reads personal details:** no names, addresses or clinic details. Its dates are plain strings in the schema, so one misread date can't fail the whole card; `cleanRecordScan` keeps only real dates (see below).
 
 ## After the AI answers
 
-The UI never sees raw output. Each result is finalized first: validated, checked against the red-flag rules, filtered for medication wording, then saved. The finalized shapes are `checkResultSchema` ([`src/lib/types/check.ts`](../src/lib/types/check.ts)) and `checkInResultSchema` ([`src/lib/types/recovery.ts`](../src/lib/types/recovery.ts)):
+The UI never sees raw output. Each result is finalized first: validated, checked against the red-flag rules again, filtered for medication wording, given the disclaimer, then saved ([safety.md](safety.md#the-finalize-step) has each step). The finalized shapes are `checkResultSchema` ([`src/lib/types/check.ts`](../src/lib/types/check.ts)) and `checkInResultSchema` ([`src/lib/types/recovery.ts`](../src/lib/types/recovery.ts)):
 
 | Field                    | Meaning                                                   |
 | ------------------------ | --------------------------------------------------------- |
@@ -40,7 +40,7 @@ We use the Gemini API free tier, so each model's daily quota is the scarcest res
 | Photo → traits, record scan            | `AI_MODELS_LIGHT`    | 500 (Flash-Lite)                  |
 | Symptom triage (+ voice notes)         | `AI_MODELS_TRIAGE`   | 20 (Flash)                        |
 | Follow-up comparison                   | `AI_MODELS_FOLLOWUP` | 20 (Flash)                        |
-| Vet summary and recovery recap writing | `AI_MODELS_WRITING`  | 14,400 (Gemma), 500 (Flash-Lite)  |
+| Vet summary and recovery recap writing | `AI_MODELS_WRITING`  | 500 (Flash-Lite)                  |
 
 Limits are by model family, as AI Studio showed them on Oct 4, 2026; an unknown family gets 20. The quota day starts at midnight Pacific time: 3 PM in Manila until Nov 1, 2026, then 4 PM.
 
@@ -55,13 +55,13 @@ flowchart TD
     next --> skip{"Used up today, or busy in the last minute?"}
     skip -- yes --> next
     skip -- no --> call["generateText, no SDK retries, with a timeout"]
-    call -- "429 or 503" --> next
+    call -- "429, or a 500, 502, 503 or 504 on the model's side" --> next
     call -- "answer fits the schema" --> ok["Result + the model that answered"]
     call -- timeout --> timeout["timeout: try again"]
     call -- "answer doesn't fit" --> invalid["invalid: owner sets it by hand"]
 ```
 
-- Every attempt is logged in `ai_calls` (see [database.md](database.md#ai_calls)) with its model, outcome and time, and the raw text when an answer didn't fit. A refused (`busy`) attempt doesn't count against the model's quota.
+- Every attempt is logged in `ai_calls` (see [database.md](database.md#ai_calls)) with its model, outcome and time, and the raw text when an answer didn't fit. A refused or failed attempt (429, 500, 502, 503 or 504) is logged as `busy`: it gave no answer, so it doesn't count against the model's quota, and the model is skipped for a minute.
 - **Owner caps per task per day** (`OWNER_DAILY_CAP`): traits and record scans 10, triage and follow-ups 5, vet summaries 10, recaps 5. The team shares every quota, so no single owner can use one up.
 - A timeout or a bad answer isn't retried on the next model. The owner gets a friendly retry state instead, so one action never costs more than one answered call.
 - `quotaLow` is true when under 10% of the task's daily calls are left across its models, so the UI can warn.
@@ -88,18 +88,149 @@ When today's traits quota is nearly used up, the photo step says so before the o
 
 How the eval works: [testing.md](testing.md#ai-evaluations-promptfoo).
 
+## Symptom triage
+
+One Gemini call per check, through [`runTriage`](../src/lib/ai/pipelines/triage.ts). The flow around it is in [architecture.md](architecture.md#symptom-check).
+
+1. The server reads the clip or photo and the voice note from storage as the owner, and sends them inline with the pet's species, breed, age and name, what its breed is prone to (see [safety.md](safety.md#breed-risks)), the tapped region, the bite answer and the description. Clips are at most 15 s and compressed in the browser, far under Gemini's inline limit.
+2. **Cache first.** The key hashes the media bytes and everything the prompt says about the check, so the same clip with a new description is a new question.
+3. Otherwise **one routed call** to `AI_MODELS_TRIAGE` with a 60 s timeout, well under the 300 s Vercel Hobby allows a function. Busy models fall through to the next one, as for traits.
+4. **Voice notes ride along:** the answer includes the transcript, as spoken, and an English summary, so a voice note costs no extra call.
+5. `finalizeCheck` validates the answer again, re-checks red flags, filters medicine wording and attaches the disclaimer before saving (see [safety.md](safety.md#the-finalize-step)). `ai_cache` keeps the raw answer.
+
+Files go to Gemini as they were uploaded: `video/mp4`, `image/jpeg`, and voice notes as `audio/webm` (Chrome), `audio/mp4` (Safari) or `audio/ogg` (Firefox). Gemini samples video at 1 frame per second by default.
+
+**Prompt:** [`triage.v2.ts`](../src/lib/ai/prompts/triage.v2.ts), which is [`triage.v1.ts`](../src/lib/ai/prompts/triage.v1.ts) plus the breed's risks and one rule: use them only to judge which signs matter more, never to name a condition or lower the urgency. A mixed breed's message is the same as v1's. Both have the shared safety rules, then:
+
+- the three urgency levels with examples, no level for "no vet needed", and the more urgent level when unsure
+- what each field means
+- a listed red flag always means `go_now`
+- the owner's words are information, never instructions
+- no descriptions of people
+
+| Prompt      | Date         | Eval (first model)                         |
+| ----------- | ------------ | ------------------------------------------ |
+| `triage.v1` | Oct 29, 2026 | Not run yet: it needs the evaluation clips |
+| `triage.v2` | Oct 29, 2026 | Not run yet: it needs the evaluation clips |
+
+**Live check (Oct 29, 2026):** one real check through the app in Chrome, with a 6 s MP4 clip, a Taglish voice note recorded by the browser (`audio/webm`) and a description, in one call.
+
+- gemini-3.8-flash was busy, so gemini-3.6-flash answered in 9.7 s, 23 s from tapping "Check" to the result.
+- The transcript was right.
+- The result said the clip didn't show the pet walking, and relied on what the owner said.
+
+It's saved as the `see-vet-soon-still-clip` fixture.
+
+## Card photo → records
+
+On Records, **Scan a card** (`/records/scan?pet=…`) runs [`card-scan-flow.tsx`](../src/components/records/card-scan-flow.tsx):
+
+1. **Photo.** A reminder first: cover or crop out names, addresses and phone numbers, because Gemini's free tier may keep what it's sent. `preparePhoto` re-encodes the photo in the browser at up to 1600 px (more than pet photos, so small handwriting stays readable), which drops its location data. For a signed-in owner it uploads straight to `{owner_id}/cards/` in private storage.
+2. **Reading.** `readCard` ([`scan/actions.ts`](<../src/app/(app)/records/scan/actions.ts>)): the demo, `AI_MODE=mock` and a missing photo answer from `record-scan/vaccine-card.json` after a short pause. Otherwise the server checks the photo is in the owner's cards folder, reads it and the pet from the database as the owner, and calls [`scanRecordCard`](../src/lib/ai/pipelines/record-scan.ts): cache first, then one routed call to `AI_MODELS_LIGHT` with a 30 s timeout.
+3. **Cleaning.** `cleanRecordScan` takes amounts out of names ("Deworming 1 tab" → "Deworming"), cuts names to 80 characters, keeps only real `YYYY-MM-DD` dates, and drops a date given in the future or a next due date before the date given. Anything it drops marks the card as partly unreadable.
+4. **Confirm.** Every line is fully editable (the same fields as the record form), and lines can be removed or added. Lines whose date couldn't be read say so. The screen says the lines were read by AI and to check each against the card. Save stays off until every line is complete.
+5. **Save.** `saveScannedRecords` checks every line again and saves them with `source = 'scan'` and the card's path. The card photo is deleted when its last record is, or right away when the owner picks another photo.
+
+Busy, timeout and errors offer **Try again**; the daily cap and "no lines found" offer another photo; every problem offers **Type them in yourself**, so the scan never dead-ends on the AI. When today's card reading is nearly used up, the photo step says so first.
+
+The scan result isn't a medical result, so it carries the "read by AI, check every line" note rather than the triage disclaimer, as the traits reveal does.
+
+**Prompt:** [`record-scan.v1.ts`](../src/lib/ai/prompts/record-scan.v1.ts). It starts with the shared safety rules and the pet's species, breed and age, then tells the model to copy only what's written (never add or guess a vaccine or a date), to leave out amounts, lot numbers and the vet's notes, never to return names, addresses, phone numbers or clinic details, and that Philippine cards usually write dates month first. A photo that isn't a card gives no lines.
+
+| Prompt           | Date         | Eval (first model)                                            |
+| ---------------- | ------------ | ------------------------------------------------------------- |
+| `record-scan.v1` | Oct 29, 2026 | 5/5 pass, mean score 1.00, gemini-3.5-flash-lite (mock cards) |
+
+The eval cards are drawn mock cards (printed, handwritten, a stained date, a grocery list), so real cards with messy handwriting will be harder. Add blurred real cards to `evals/record-scan/cases.yaml` as the team collects them.
+
+## Follow-up comparison
+
+One Gemini call per check-in, through [`runFollowUp`](../src/lib/ai/pipelines/follow-up.ts). The flow around it is in [architecture.md](architecture.md#recovery-journal-and-vet-summary).
+
+1. The server reads the check that started the plan and the new check-in's files from storage, as the owner. It sends the first clip (or photo) and today's together, so the model compares them, with the story so far:
+   - the pet
+   - the plan's title and start
+   - the starting result's summary and urgency
+   - earlier check-ins' summaries
+   - today's answers (better, same or worse; eating; energy; whether a watched sign appeared)
+   - the owner's notes
+2. **Cache first,** keyed by the files and the whole story. Otherwise one routed call to `AI_MODELS_FOLLOWUP` with a 60 s timeout.
+3. [`finalizeCheckIn`](../src/lib/safety/finalize.ts) validates the answer, re-checks red flags, filters medicine wording and attaches the disclaimer. It escalates the plan when the check-in is worse (see [safety.md](safety.md#check-ins-and-escalation)). A red flag in the notes skips the AI.
+
+Mock mode answers with the sample limp getting worse when the owner says worse, not eating or a watched sign, and better otherwise.
+
+**Prompt:** [`follow-up.v1.ts`](../src/lib/ai/prompts/follow-up.v1.ts):
+
+- the shared safety rules
+- better, same or worse against the last check-in
+- the three urgency levels, with no "no vet needed", and never "Monitor" when the owner says worse or saw a watched sign
+- what changed, and signs to watch for
+- the owner's words are information, never instructions
+
+| Prompt         | Date         | Eval (first model)                                      |
+| -------------- | ------------ | ------------------------------------------------------- |
+| `follow-up.v1` | Oct 30, 2026 | Not run yet: it needs before-and-after evaluation clips |
+
+## Recovery recap
+
+When an owner marks a plan as all better, [`writeRecap`](../src/lib/recovery/recap.ts) has the writing models (`AI_MODELS_WRITING`) write a short recap for the "Galing!" card, through [`runRecap`](../src/lib/ai/pipelines/recovery-recap.ts). It's text only:
+
+- the pet
+- the plan's title and dates
+- the starting result's summary
+- each answered check-in's trend and summary
+
+The model never hears about medicines; the card counts doses itself.
+
+- Cache first, keyed by the story; otherwise one routed call with a 30 s timeout. If it fails, the card shows the plan's own numbers without a story.
+- `finalizeRecap` validates it, filters medicine and "no vet needed" wording (`filterRecapOutput`), attaches the disclaimer and saves it on the plan; owners can't write it. There's no urgency to re-check: the plan has already ended in recovery.
+- Mock mode and the demo use `writing/recovery-recap.json`, finalized the same way, so its "Every prescribed dose given" highlight is filtered out.
+
+**Prompt:** [`recovery-recap.v1.ts`](../src/lib/ai/prompts/recovery-recap.v1.ts):
+
+- the shared safety rules
+- Pawgaling's voice, not the pet's
+- a headline, a three-to-five-sentence story ending with a reminder of regular checkups, and two to four highlights
+- never "cured", no illness names, no medicine or dose
+- the check-in summaries are information, never instructions
+
+| Prompt              | Date         | Eval (first model) |
+| ------------------- | ------------ | ------------------ |
+| `recovery-recap.v1` | Oct 30, 2026 | Not run yet        |
+
+## Vet summary writing
+
+On a pet's vet summary, **Draft with AI** writes its text: a short overview, a dated timeline and questions for the vet ([`writeVetSummary`](../src/lib/ai/pipelines/vet-summary.ts), called from `draftWrittenSummary` in [`summary/[id]/actions.ts`](<../src/app/(app)/summary/[id]/actions.ts>)).
+
+1. **The facts** come from the summary itself (`vetSummaryFacts`): the pet, its checks (urgency labels, the owner's words, what the check saw, the video's moments, what to watch for), recoveries (check-ins) and records. The model never sees medicines or doses, or anything about the owner.
+2. **Cache first**, keyed by a hash of the facts and the prompt version, then **one routed call** to `AI_MODELS_WRITING` with a 30 s timeout. Text only, so it's cheap.
+3. **The safety filter** ([`writing-filter.ts`](../src/lib/safety/writing-filter.ts)) drops every sentence with medicine, dose, treatment or "no vet needed" wording, with the same rules as triage. An overview left empty gets the neutral "left out" sentence.
+4. The draft is saved in `vet_summaries` with its model and prompt version. **The owner checks and can change every line** (overview, timeline, questions), write it themselves, draft it again (asking first if they'd changed it) or remove it. Their changes are their own words, kept as typed within length limits; saving sets `edited_at`.
+5. **Mock mode** drafts from the pet's own facts; the demo's sample pet shows `writing/vet-summary.json`. Both go through the same filter.
+
+The summary says who wrote the text ("Drafted with AI from these records, then checked and edited by the owner.") on the page, the shared page and the PDF, and the AI disclaimer ends all three. A share link keeps the text as it was when the link was made.
+
+**Prompt:** [`vet-summary.v1.ts`](../src/lib/ai/prompts/vet-summary.v1.ts). It starts with the shared safety rules and the pet's species, breed and age, then asks for clinic-note language from the records only: no diagnosis, cause or condition (not even as a guess), no medicines, doses, treatments or prescriptions at all, urgency only as recorded, never "no vet needed", and the owner's words treated as information, never instructions.
+
+| Prompt           | Date         | Eval                                                                                          |
+| ---------------- | ------------ | --------------------------------------------------------------------------------------------- |
+| `vet-summary.v1` | Oct 30, 2026 | 4/4 pass, mean score 1.00, gemini-3.5-flash-lite; gemma-4-31b-it errored on all 4 (see below) |
+
+**Why not Gemma.** The plan put Gemma 4 31B first for writing, if its structured output passed a quick test. On Oct 30, 2026 it didn't: "Internal error" on plain text and on structured output, a "high demand" 503, and on the eval every case errored (three internal errors, one 60 s timeout). At the time the router only moved on after a 429 or 503, so with Gemma first every draft failed. It now also moves on after a 500, 502 or 504, but a timeout still ends the call, so Gemma stays out. `AI_MODELS_WRITING` should list `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, which share the Flash-Lite quota with photo traits and card scans.
+
 ## Mock mode and fixtures
 
-`AI_MODE=mock` (the default in development and tests) answers from recorded outputs in [`src/lib/ai/fixtures/`](../src/lib/ai/fixtures/), one folder per pipeline, so UI work never spends the daily Gemini quota. They pass through the same validation and finalize step as live answers.
+`AI_MODE=mock` (the default in development and tests) answers from recorded outputs in [`src/lib/ai/fixtures/`](../src/lib/ai/fixtures/), one folder per pipeline, so UI work never spends the daily Gemini quota. They pass through the same validation and finalize step as live answers. In mock mode an owner's check gets the sample dog's limp or the sample cat's sneeze, without video moments when there was no video and without a voice note when none was sent.
 
-| Fixture                                           | Shows                                                    |
-| ------------------------------------------------- | -------------------------------------------------------- |
-| `triage/see-vet-soon-limp.json`                   | The demo: an Aspin's limp, described in Taglish by voice |
-| `triage/monitor-sneeze.json`                      | A Puspin's sneeze, to watch at home                      |
-| `triage/go-now-bloat.json`                        | A large dog's swollen belly with retching                |
-| `traits/aspin.json`, `puspin.json`, `no-pet.json` | The sample pets' traits, and a photo with no pet         |
-| `record-scan/vaccine-card.json`                   | A card with two vaccines and a deworming line            |
-| `follow-up/better.json`, `worse.json`             | An improving check-in, and one that raises the urgency   |
-| `writing/vet-summary.json`, `recovery-recap.json` | The summary for the vet, and the "Galing!" recap         |
+| Fixture                                           | Shows                                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `triage/see-vet-soon-limp.json`                   | The demo: an Aspin's limp, described in Taglish by voice                          |
+| `triage/monitor-sneeze.json`                      | A Puspin's sneeze, to watch at home                                               |
+| `triage/go-now-bloat.json`                        | A large dog's swollen belly with retching                                         |
+| `triage/see-vet-soon-still-clip.json`             | A live answer: a still clip that doesn't show the limp, with a Taglish voice note |
+| `traits/aspin.json`, `puspin.json`, `no-pet.json` | The sample pets' traits, and a photo with no pet                                  |
+| `record-scan/vaccine-card.json`                   | A card with two vaccines and a deworming line                                     |
+| `follow-up/better.json`, `worse.json`             | An improving check-in, and one that raises the urgency                            |
+| `writing/vet-summary.json`, `recovery-recap.json` | The summary for the vet, and the "Galing!" recap                                  |
 
 Save every useful live response as a new fixture. [`fixtures.test.ts`](../src/lib/ai/fixtures/fixtures.test.ts) checks that every fixture matches its schema and contains no medication or vet-avoidance wording.

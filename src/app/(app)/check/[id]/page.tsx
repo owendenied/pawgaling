@@ -1,30 +1,91 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { FinishCheck } from "@/components/check/finish-check";
 import { EmergencyView, ResultView } from "@/components/check/result-views";
+import { Page } from "@/components/shell/page";
+import { buttonVariants } from "@/components/ui/button";
+import { getPets } from "@/lib/data";
+import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
+import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
-import { createMockData } from "@/lib/mock";
+import { buildCheckResult } from "@/lib/safety/finalize";
+import { matchRedFlags } from "@/lib/safety/red-flags";
+import type { SymptomCheck } from "@/lib/types/check";
 
 export const metadata: Metadata = { title: "Check result" };
+
+// The waiting screen's line for the AI step, from what the owner sent.
+function lookLabel(check: SymptomCheck): string {
+  const kinds = new Set(check.media.map((media) => media.kind));
+  if (kinds.has("video")) return "Looking at the video";
+  if (kinds.has("photo")) return "Looking at the photo";
+  if (kinds.has("voice_note")) return "Listening to your voice note";
+  return "Reading your description";
+}
 
 export default async function CheckResultPage({
   params,
   searchParams,
 }: PageProps<"/check/[id]">) {
   const now = new Date();
-  // Sample data until results are saved.
-  const data = createMockData(now);
-  const { id } = await params;
-  const check = data.checks.find((item) => item.id === id);
-  const pet = data.pets.find((item) => item.id === check?.petId);
-  if (!check?.result || !pet) notFound();
+  const check = await getCheck((await params).id);
+  const pet = (await getPets()).find((item) => item.id === check?.petId);
+  if (!check || !pet) notFound();
+
+  if (!check.result) {
+    // An unfinished check that matches a red-flag rule still shows
+    // emergency mode, even if saving its result failed.
+    const redFlagMatches = matchRedFlags(await getRedFlagRules(), {
+      species: pet.species,
+      answers: check.answers,
+      texts: [check.description],
+    });
+    if (redFlagMatches.length > 0) {
+      return (
+        <EmergencyView
+          pet={pet}
+          check={check}
+          result={buildCheckResult({ redFlagMatches })}
+          bitten={check.personBitten}
+        />
+      );
+    }
+    return (
+      <Page
+        mood="results"
+        title={`${pet.name}'s check`}
+        description={formatDayAndTime(check.createdAt, now)}
+      >
+        {check.status === "failed" ? (
+          <>
+            <p className="text-lg">
+              We couldn&apos;t finish this check. Start a new one, and if your
+              pet seems in danger, go to a vet now.
+            </p>
+            <Link
+              href={`/check?pet=${pet.id}`}
+              className={buttonVariants({ size: "lg", className: "mt-6" })}
+            >
+              Back to symptom checks
+            </Link>
+          </>
+        ) : (
+          <FinishCheck checkId={check.id} pet={pet} look={lookLabel(check)} />
+        )}
+      </Page>
+    );
+  }
 
   const props = {
     pet,
     check,
     result: check.result,
+    // The demo's bite answer comes in the URL, since nothing is saved.
     bitten: check.personBitten || (await searchParams).bitten === "1",
     when: formatDayAndTime(check.createdAt, now),
+    media: await getCheckMediaUrls(check),
   };
   return check.result.urgency === "go_now" ? (
     <EmergencyView {...props} />

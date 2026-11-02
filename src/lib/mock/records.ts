@@ -82,6 +82,7 @@ export function createMockRecords(now: Date): {
       {
         id: reminderIds.bantayMedicine,
         petId: bantay,
+        healthRecordId: null,
         kind: "medication",
         title: "Bantay's 8:00 AM medicine",
         dueAt: manilaDateTime(now, 1, "08:00"),
@@ -91,6 +92,7 @@ export function createMockRecords(now: Date): {
       {
         id: reminderIds.bantayCheckIn,
         petId: bantay,
+        healthRecordId: null,
         kind: "check_in",
         title: "Pagaling ka, Bantay! Time for a quick check-in.",
         dueAt: manilaDateTime(now, 1, "09:00"),
@@ -100,6 +102,7 @@ export function createMockRecords(now: Date): {
       {
         id: reminderIds.mingmingRabies,
         petId: mingming,
+        healthRecordId: ids.mingmingRabies,
         kind: "vaccine",
         title: "Mingming's anti-rabies shot is due",
         dueAt: manilaDateTime(now, 7, "09:00"),
@@ -109,6 +112,7 @@ export function createMockRecords(now: Date): {
       {
         id: reminderIds.mingmingWellness,
         petId: mingming,
+        healthRecordId: ids.mingmingWellness,
         kind: "wellness_visit",
         title: "Time for Mingming's yearly wellness visit",
         dueAt: manilaDateTime(now, 7, "09:00"),
@@ -118,6 +122,7 @@ export function createMockRecords(now: Date): {
       {
         id: reminderIds.bantayDeworming,
         petId: bantay,
+        healthRecordId: ids.bantayDeworming,
         kind: "deworming",
         title: "Bantay's deworming is due",
         dueAt: manilaDateTime(now, 30, "09:00"),

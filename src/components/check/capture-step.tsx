@@ -52,10 +52,13 @@ export function CaptureStep({
   media,
   onMedia,
   onContinue,
+  skipLabel = "Skip, I'll describe it",
 }: {
   media: CheckMedia | null;
   onMedia: (media: CheckMedia | null) => void;
   onContinue: () => void;
+  /** The button for going on without a clip or photo. */
+  skipLabel?: string;
 }) {
   const [longClip, setLongClip] = useState<{
     file: File;
@@ -211,7 +214,7 @@ export function CaptureStep({
           Continue
         </Button>
         <Button size="lg" variant="ghost" onClick={onContinue}>
-          Skip, I&apos;ll describe it
+          {skipLabel}
         </Button>
       </div>
     </div>

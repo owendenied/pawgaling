@@ -46,6 +46,7 @@ Without the Supabase variables, the app runs on sample data only. To work agains
 | ------------------- | -------------------------------------------------------------------- |
 | `pnpm dev`          | Copy the Rive runtime into `public/rive/`, then start the dev server |
 | `pnpm build`        | Copy the Rive runtime into `public/rive/`, then build for production |
+| `pnpm inngest:dev`  | Start the Inngest dev server for reminders and daily jobs            |
 | `pnpm start`        | Serve the production build                                           |
 | `pnpm lint`         | Lint with ESLint                                                     |
 | `pnpm typecheck`    | Generate route types and check types                                 |
@@ -65,22 +66,23 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 
 [`.env.example`](.env.example) lists every variable, with a comment on what each one is for. Copy it to `.env.local` and fill in the values; `.env.local` is never committed. As of October 2026, `pnpm dev` runs without any of them; each one is needed once its feature is built.
 
-| Variables                                                          | Used for                                |
-| ------------------------------------------------------------------ | --------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                                             | Links in emails and vet summaries       |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Database, sign-in and storage (browser) |
-| `SUPABASE_SECRET_KEY`                                              | Server-only database access             |
-| `GOOGLE_GENERATIVE_AI_API_KEY`, `AI_MODE`, `AI_MODELS_*`           | Gemini calls, mock or live mode, models |
-| `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_DEV`          | Scheduled check-ins and reminders       |
-| `RESEND_API_KEY`                                                   | Reminder emails                         |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                | Web push notifications                  |
-| `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`                      | Error tracking                          |
+| Variables                                                            | Used for                                |
+| -------------------------------------------------------------------- | --------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                               | Links in emails and vet summaries       |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`   | Database, sign-in and storage (browser) |
+| `SUPABASE_SECRET_KEY`                                                | Server-only database access             |
+| `GOOGLE_GENERATIVE_AI_API_KEY`, `AI_MODE`, `AI_MODELS_*`             | Gemini calls, mock or live mode, models |
+| `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_DEV`            | Scheduled check-ins and reminders       |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                       | Reminder emails and their sender        |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push notifications                  |
+| `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`                        | Error tracking                          |
 
 ## Docs
 
-- [Architecture](docs/architecture.md): code layout, shared data shapes, mock data
+- [Architecture](docs/architecture.md): code layout, shared data shapes, mock data, reminders and background jobs
 - [Database](docs/database.md): ERD, data dictionary, row-level security, storage, migrations
-- [AI pipelines](docs/pipelines.md): output schemas, safety finalize step, mock-mode fixtures
+- [AI pipelines](docs/pipelines.md): output schemas, models and quota, prompts, mock-mode fixtures
+- [Safety](docs/safety.md): the safety rules, red-flag rules and their vet review, the finalize step
 - [Design system](docs/design-system.md): tokens, buttons and cards, motion, moods, the avatar contract
 - [Testing](docs/testing.md): unit and end-to-end tests
 

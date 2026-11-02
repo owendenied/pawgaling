@@ -17,6 +17,8 @@ test("a check goes from photo to a result with the disclaimer", async ({
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto("/check");
+  await page.getByLabel("None of these").check();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.locator("#still").setInputFiles({
     name: "bantay.png",
     mimeType: "image/png",
@@ -48,6 +50,23 @@ test("a check goes from photo to a result with the disclaimer", async ({
   // Someone was bitten, so the result points to a bite center too.
   await expect(page.getByText(/Animal Bite Treatment Center/)).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("an urgent sign goes straight to emergency mode", async ({ page }) => {
+  await page.goto("/check");
+  await page.getByLabel(/Struggling to breathe/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Bantay needs a vet now" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Trouble breathing. This needs a vet right away."),
+  ).toBeVisible();
+  // Nothing was saved in the demo, so there's no summary to make.
+  await expect(
+    page.getByRole("link", { name: "Make a vet summary" }),
+  ).toHaveCount(0);
 });
 
 test("emergency mode is still, with one clear action", async ({ page }) => {

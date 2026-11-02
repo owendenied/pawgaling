@@ -5,7 +5,7 @@ import type { Urgency } from "@/lib/types/urgency";
 
 export interface JournalEntry {
   id: string;
-  kind: "check" | "check-in" | "recovery" | "record";
+  kind: "check" | "check-in" | "recovery" | "recovered" | "record";
   /** A date or timestamp; entries sort by it, newest first. */
   at: string;
   title: string;
@@ -67,6 +67,17 @@ export function journalEntries(
       urgency: null,
       hasMedia: false,
     })),
+    ...plans
+      .filter((plan) => plan.status === "recovered" && plan.endedOn)
+      .map((plan) => ({
+        id: `${plan.id}-recovered`,
+        kind: "recovered" as const,
+        at: plan.endedOn ?? plan.startedOn,
+        title: "Galing! All better",
+        text: plan.title,
+        urgency: null,
+        hasMedia: false,
+      })),
     ...data.checkIns
       .filter((checkIn) => planIds.has(checkIn.planId) && checkIn.completedAt)
       .map((checkIn) => ({

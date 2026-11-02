@@ -26,4 +26,18 @@ describe("journalEntries", () => {
       entries.some((entry) => entry.id === MOCK_IDS.checks.bantayLimp),
     ).toBe(false);
   });
+
+  it("adds a Galing entry when a plan ends in recovery", () => {
+    const plans = data.plans.map((plan) => ({
+      ...plan,
+      status: "recovered" as const,
+      endedOn: "2026-10-04",
+    }));
+    const entries = journalEntries({ ...data, plans }, MOCK_IDS.pets.bantay);
+    expect(entries[0]).toMatchObject({
+      kind: "recovered",
+      title: "Galing! All better",
+      text: "Limping, back left leg",
+    });
+  });
 });

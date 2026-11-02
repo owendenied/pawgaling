@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
+import { followUpOutputSchema, trendSchema } from "@/lib/ai/schemas/follow-up";
+import { recoveryRecapOutputSchema } from "@/lib/ai/schemas/writing";
 
 import { bodyRegionSchema } from "./body-regions";
 import { dateSchema, dateTimeSchema, idSchema } from "./common";
@@ -9,6 +10,19 @@ import { enforceRedFlagRules, finalizedResultFields } from "./results";
 import { urgencySchema } from "./urgency";
 
 export const recoveryStatusSchema = z.enum(["active", "recovered", "stopped"]);
+
+/**
+ * A finished plan's recap for the "Galing!" celebration, after the safety
+ * finalize step: the AI's words with medicine wording filtered out, the
+ * model and prompt that wrote it, and the disclaimer.
+ */
+export const recoveryRecapSchema = z.object({
+  ai: recoveryRecapOutputSchema,
+  model: z.string().min(1),
+  promptVersion: z.string().min(1),
+  disclaimer: finalizedResultFields.disclaimer,
+});
+export type RecoveryRecap = z.infer<typeof recoveryRecapSchema>;
 
 export const recoveryPlanSchema = z.object({
   id: idSchema,
@@ -21,15 +35,23 @@ export const recoveryPlanSchema = z.object({
   status: recoveryStatusSchema,
   /** The latest urgency; a check-in that isn't improving can raise it. */
   urgency: urgencySchema,
+  /** "See a vet if…" signs from the result; check-ins ask about them. */
+  watchFor: z.array(z.string().trim().min(1)).min(1).max(8),
   startedOn: dateSchema,
   endedOn: dateSchema.nullable(),
+  /** Written by the server when the plan ends in recovery. */
+  recap: recoveryRecapSchema.nullable(),
 });
 export type RecoveryPlan = z.infer<typeof recoveryPlanSchema>;
 
 /** The quick questions asked at every check-in, next to the new clip. */
 export const checkInAnswersSchema = z.object({
+  /** How the owner thinks it's going since the last check-in. */
+  trend: trendSchema,
   eating: z.enum(["normal", "less", "not_eating"]),
   energy: z.enum(["normal", "lower", "very_low"]),
+  /** Whether the owner noticed any of the plan's "See a vet if…" signs. */
+  watchSeen: z.boolean(),
 });
 export type CheckInAnswers = z.infer<typeof checkInAnswersSchema>;
 

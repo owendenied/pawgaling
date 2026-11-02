@@ -208,6 +208,197 @@ describe("health records and reminders", () => {
   });
 });
 
+describe("record reminders", () => {
+  async function recordOfA(): Promise<string> {
+    const { data, error } = await a.client
+      .from("health_records")
+      .insert({
+        pet_id: petOfA,
+        kind: "vaccine",
+        name: "5-in-1",
+        given_on: "2026-10-01",
+        next_due_on: "2027-10-01",
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id;
+  }
+
+  it("can't point at another owner's record", async () => {
+    const record = await recordOfA();
+    const petOfB = await addPet(b, "Kulot");
+    const { error } = await b.client.from("reminders").insert({
+      pet_id: petOfB,
+      health_record_id: record,
+      kind: "vaccine",
+      title: "Taken reminder",
+      due_at: "2027-10-01T09:00:00+08:00",
+    });
+    // (owner b, record of a) doesn't exist in health_records.
+    expect(error?.code).toBe("23503");
+  });
+
+  it("go with the record they come from, once per moment", async () => {
+    const record = await recordOfA();
+    const reminder = {
+      pet_id: petOfA,
+      health_record_id: record,
+      kind: "vaccine" as const,
+      title: "Bantay's 5-in-1 vaccine is due today",
+      due_at: "2027-10-01T09:00:00+08:00",
+    };
+    expect(
+      (await a.client.from("reminders").insert(reminder)).error,
+    ).toBeNull();
+    const twice = await a.client.from("reminders").insert(reminder);
+    expect(twice.error?.code).toBe("23505");
+
+    await a.client.from("health_records").delete().eq("id", record);
+    const { data } = await a.client
+      .from("reminders")
+      .select("id")
+      .eq("health_record_id", record);
+    expect(data).toEqual([]);
+  });
+});
+
+describe("push subscriptions", () => {
+  it("are written by the server and visible to their owner only", async () => {
+    const endpoint = `https://push.example/${run}`;
+    // Owners can't add rows: the server saves them with the secret key.
+    const own = await a.client
+      .from("push_subscriptions")
+      .insert({ endpoint, p256dh: "p", auth: "a" });
+    expect(own.error?.code).toBe("42501");
+
+    const saved = await admin
+      .from("push_subscriptions")
+      .insert({ owner_id: a.id, endpoint, p256dh: "p", auth: "a" });
+    expect(saved.error).toBeNull();
+
+    expect(
+      (await a.client.from("push_subscriptions").select("endpoint")).data,
+    ).toEqual([{ endpoint }]);
+    expect(
+      (await b.client.from("push_subscriptions").select("id")).data,
+    ).toEqual([]);
+    expect(
+      (await anon.from("push_subscriptions").select("id")).data ?? [],
+    ).toEqual([]);
+
+    // Another owner can't delete it; its owner can.
+    await b.client.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    expect(
+      (await a.client.from("push_subscriptions").select("id")).data,
+    ).toHaveLength(1);
+    await a.client.from("push_subscriptions").delete().eq("endpoint", endpoint);
+    expect(
+      (await a.client.from("push_subscriptions").select("id")).data,
+    ).toEqual([]);
+  });
+});
+
+describe("vet summaries", () => {
+  const written = {
+    overview: "Bantay has been limping on his back left leg.",
+    timeline: [],
+    questionsForVet: [],
+  };
+
+  it("are their owner's only, one per pet", async () => {
+    const forA = await b.client
+      .from("vet_summaries")
+      .insert({ pet_id: petOfA, written });
+    // (owner b, pet of a) doesn't exist in pets.
+    expect(forA.error?.code).toBe("23503");
+
+    const own = await a.client
+      .from("vet_summaries")
+      .insert({ pet_id: petOfA, written });
+    expect(own.error).toBeNull();
+    const second = await a.client
+      .from("vet_summaries")
+      .insert({ pet_id: petOfA, written });
+    expect(second.error?.code).toBe("23505");
+
+    expect((await b.client.from("vet_summaries").select("id")).data).toEqual(
+      [],
+    );
+  });
+});
+
+describe("summary links", () => {
+  it("are made by the server and can only be revoked by their owner", async () => {
+    const link = {
+      pet_id: petOfA,
+      token_hash: "a".repeat(64),
+      content: { pet: { name: "Bantay" } },
+      expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    };
+    // Owners can't make links: a link could then carry made-up results.
+    const own = await a.client
+      .from("summary_links")
+      .insert({ ...link, owner_id: a.id });
+    expect(own.error?.code).toBe("42501");
+
+    const made = await admin
+      .from("summary_links")
+      .insert({ ...link, owner_id: a.id })
+      .select("id")
+      .single();
+    expect(made.error).toBeNull();
+    const id = made.data!.id;
+
+    expect((await a.client.from("summary_links").select("id")).data).toEqual([
+      { id },
+    ]);
+    expect((await b.client.from("summary_links").select("id")).data).toEqual(
+      [],
+    );
+    expect((await anon.from("summary_links").select("id")).data ?? []).toEqual(
+      [],
+    );
+
+    const longer = await a.client
+      .from("summary_links")
+      .update({
+        expires_at: new Date(Date.now() + 29 * 86_400_000).toISOString(),
+      })
+      .eq("id", id);
+    expect(longer.error?.code).toBe("42501");
+    const content = await a.client
+      .from("summary_links")
+      .update({ content: { pet: { name: "Taken" } } })
+      .eq("id", id);
+    expect(content.error?.code).toBe("42501");
+
+    await b.client
+      .from("summary_links")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id);
+    const revoke = await a.client
+      .from("summary_links")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", id)
+      .select("revoked_at")
+      .single();
+    expect(revoke.error).toBeNull();
+    expect(revoke.data?.revoked_at).not.toBeNull();
+  });
+
+  it("can't outlive 30 days", async () => {
+    const { error } = await admin.from("summary_links").insert({
+      owner_id: a.id,
+      pet_id: petOfA,
+      token_hash: "b".repeat(64),
+      content: {},
+      expires_at: new Date(Date.now() + 31 * 86_400_000).toISOString(),
+    });
+    expect(error?.code).toBe("23514");
+  });
+});
+
 describe("consents", () => {
   it("are recorded with the server's time and can't be edited", async () => {
     const insert = await a.client
@@ -252,10 +443,338 @@ describe("visitors who aren't signed in", () => {
       "health_records",
       "reminders",
       "consents",
+      "symptom_checks",
+      "check_media",
+      "recovery_plans",
+      "check_ins",
+      "check_in_media",
+      "medications",
+      "dose_logs",
     ] as const) {
       const { data } = await anon.from(table).select("id");
       expect(data ?? []).toEqual([]);
     }
+  });
+});
+
+describe("symptom checks", () => {
+  async function addCheck(owner: Owner, petId: string) {
+    return owner.client
+      .from("symptom_checks")
+      .insert({ pet_id: petId, description: "Limping", person_bitten: false })
+      .select("id, status, result")
+      .single();
+  }
+
+  it("are saved as analyzing and visible to their owner only", async () => {
+    const { data, error } = await addCheck(a, petOfA);
+    expect(error).toBeNull();
+    expect(data).toMatchObject({ status: "analyzing", result: null });
+
+    const { data: seen } = await b.client
+      .from("symptom_checks")
+      .select("id")
+      .eq("id", data!.id);
+    expect(seen).toEqual([]);
+  });
+
+  it("can't be added for another owner's pet", async () => {
+    const { error } = await addCheck(b, petOfA);
+    expect(error?.code).toBe("23503");
+  });
+
+  it("never take a status or result from the owner", async () => {
+    const { data } = await addCheck(a, petOfA);
+    const forged = await a.client
+      .from("symptom_checks")
+      .update({ status: "done", urgency: "monitor", result: {} })
+      .eq("id", data!.id);
+    expect(forged.error?.code).toBe("42501");
+
+    const done = await a.client.from("symptom_checks").insert({
+      pet_id: petOfA,
+      person_bitten: false,
+      status: "done",
+    });
+    expect(done.error?.code).toBe("42501");
+  });
+
+  it("only take media in their owner's folder while being analyzed", async () => {
+    const { data } = await addCheck(a, petOfA);
+    const media = (path: string, client = a.client) =>
+      client.from("check_media").insert({
+        check_id: data!.id,
+        kind: "video",
+        path,
+        duration_seconds: 12,
+      });
+
+    expect((await media(`${b.id}/checks/clip.mp4`)).error?.code).toBe("23514");
+    expect(
+      (await media(`${b.id}/checks/clip.mp4`, b.client)).error,
+    ).not.toBeNull();
+    expect((await media(`${a.id}/checks/clip.mp4`)).error).toBeNull();
+
+    // Once finalized (by the server), nothing more can be attached.
+    await admin
+      .from("symptom_checks")
+      .update({
+        status: "done",
+        urgency: "monitor",
+        result: { finalized: true },
+        finalized_at: new Date().toISOString(),
+      })
+      .eq("id", data!.id);
+    const late = await a.client.from("check_media").insert({
+      check_id: data!.id,
+      kind: "voice_note",
+      path: `${a.id}/checks/late.webm`,
+    });
+    expect(late.error?.code).toBe("42501");
+  });
+
+  it("can be deleted by their owner", async () => {
+    const { data } = await addCheck(a, petOfA);
+    await a.client.from("symptom_checks").delete().eq("id", data!.id);
+    const { data: left } = await admin
+      .from("symptom_checks")
+      .select("id")
+      .eq("id", data!.id);
+    expect(left).toEqual([]);
+  });
+});
+
+describe("recovery", () => {
+  const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString();
+
+  // A pet of its own for each plan, since a pet has one active plan.
+  async function startPlan(owner: Owner, petId?: string) {
+    const pet = petId ?? (await addPet(owner, "Kape"));
+    const { data, error } = await owner.client
+      .from("recovery_plans")
+      .insert({
+        pet_id: pet,
+        title: "Limping, back left leg",
+        urgency: "see_vet_soon",
+        watch_for: ["Not putting any weight on the leg"],
+      })
+      .select("id, pet_id, status, ended_on")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function scheduleCheckIn(owner: Owner, planId: string) {
+    return owner.client
+      .from("check_ins")
+      .insert({ plan_id: planId, due_at: tomorrow() })
+      .select("id")
+      .single();
+  }
+
+  it("plans are their owner's only, one active per pet", async () => {
+    const plan = await startPlan(a);
+    expect(plan).toMatchObject({ status: "active", ended_on: null });
+
+    const { data: seen } = await b.client
+      .from("recovery_plans")
+      .select("id")
+      .eq("id", plan.id);
+    expect(seen).toEqual([]);
+
+    // A pet of A's with no plan yet, so only ownership can stop B.
+    const forPetOfA = await b.client.from("recovery_plans").insert({
+      pet_id: await addPet(a, "Mochi"),
+      title: "Not mine",
+      urgency: "monitor",
+      watch_for: ["Anything"],
+    });
+    expect(forPetOfA.error?.code).toBe("23503");
+
+    const second = await a.client.from("recovery_plans").insert({
+      pet_id: plan.pet_id,
+      title: "Another",
+      urgency: "monitor",
+      watch_for: ["Anything"],
+    });
+    expect(second.error?.code).toBe("23505");
+  });
+
+  it("can be finished by their owner, whose urgency only the server sets", async () => {
+    const plan = await startPlan(a);
+    const lowered = await a.client
+      .from("recovery_plans")
+      .update({ urgency: "monitor" })
+      .eq("id", plan.id);
+    expect(lowered.error?.code).toBe("42501");
+    // Nor the recap, which only the server writes.
+    const recap = await a.client
+      .from("recovery_plans")
+      .update({ recap: { story: "Made up" } })
+      .eq("id", plan.id);
+    expect(recap.error?.code).toBe("42501");
+
+    // started_on is Manila's date, so ended_on must be too.
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+    }).format(new Date());
+    const finished = await a.client
+      .from("recovery_plans")
+      .update({ status: "recovered", ended_on: today })
+      .eq("id", plan.id)
+      .select("status");
+    expect(finished.data).toEqual([{ status: "recovered" }]);
+    // Finishing frees the pet for a new plan.
+    await expect(startPlan(a, plan.pet_id)).resolves.toBeTruthy();
+  });
+
+  it("check-ins are answered once by their owner, never with a result", async () => {
+    const plan = await startPlan(a);
+    expect((await scheduleCheckIn(b, plan.id)).error?.code).toBe("23503");
+    const { data: checkIn } = await scheduleCheckIn(a, plan.id);
+
+    const forged = await a.client
+      .from("check_ins")
+      .update({ urgency: "monitor", result: {} })
+      .eq("id", checkIn!.id);
+    expect(forged.error?.code).toBe("42501");
+
+    const answer = () =>
+      a.client
+        .from("check_ins")
+        .update({
+          completed_at: new Date().toISOString(),
+          answers: { eating: "normal", energy: "normal" },
+        })
+        .eq("id", checkIn!.id)
+        .select("id");
+    expect((await answer()).data).toHaveLength(1);
+    // Answered once: a second answer changes nothing.
+    expect((await answer()).data).toEqual([]);
+
+    const late = await a.client.from("check_in_media").insert({
+      check_in_id: checkIn!.id,
+      kind: "video",
+      path: `${a.id}/checks/late.mp4`,
+    });
+    expect(late.error?.code).toBe("42501");
+  });
+
+  it("check-in media stays in its owner's folder", async () => {
+    const plan = await startPlan(a);
+    const { data: checkIn } = await scheduleCheckIn(a, plan.id);
+    const media = (path: string) =>
+      a.client
+        .from("check_in_media")
+        .insert({ check_in_id: checkIn!.id, kind: "photo", path });
+    expect((await media(`${b.id}/checks/photo.jpg`)).error?.code).toBe("23514");
+    expect((await media(`${a.id}/checks/photo.jpg`)).error).toBeNull();
+  });
+
+  it("medicines and dose logs are their owner's only", async () => {
+    const plan = await startPlan(a);
+    const medicine = {
+      plan_id: plan.id,
+      name: "As on the prescription",
+      instructions: "As written by the vet",
+      dose_times: ["08:00", "20:00"],
+      start_on: "2026-10-30",
+    };
+    const theirs = await b.client.from("medications").insert(medicine);
+    expect(theirs.error?.code).toBe("23503");
+    const badTime = await a.client
+      .from("medications")
+      .insert({ ...medicine, dose_times: ["8am"] });
+    expect(badTime.error?.code).toBe("23514");
+    const { data: med } = await a.client
+      .from("medications")
+      .insert(medicine)
+      .select("id")
+      .single();
+
+    const dose = { medication_id: med!.id, scheduled_for: tomorrow() };
+    expect((await a.client.from("dose_logs").insert(dose)).error).toBeNull();
+    // Marking the same dose twice keeps one log.
+    expect((await a.client.from("dose_logs").insert(dose)).error?.code).toBe(
+      "23505",
+    );
+    // Another time, so only ownership can stop B.
+    const theirDose = { ...dose, scheduled_for: new Date().toISOString() };
+    expect(
+      (await b.client.from("dose_logs").insert(theirDose)).error?.code,
+    ).toBe("23503");
+    const { data: seen } = await b.client
+      .from("medications")
+      .select("id")
+      .eq("id", med!.id);
+    expect(seen).toEqual([]);
+  });
+
+  it("reminders can only point at their owner's check-in", async () => {
+    const plan = await startPlan(a);
+    const { data: checkIn } = await scheduleCheckIn(a, plan.id);
+    const petOfB = await addPet(b, "Mingming");
+    const reminder = {
+      kind: "check_in" as const,
+      title: "Check-in",
+      due_at: tomorrow(),
+      check_in_id: checkIn!.id,
+    };
+    const theirs = await b.client
+      .from("reminders")
+      .insert({ ...reminder, pet_id: petOfB });
+    expect(theirs.error?.code).toBe("23503");
+    const ours = await a.client
+      .from("reminders")
+      .insert({ ...reminder, pet_id: plan.pet_id });
+    expect(ours.error).toBeNull();
+  });
+});
+
+describe("red-flag rules", () => {
+  it("are read by everyone and changed only by migrations", async () => {
+    const { data } = await anon
+      .from("red_flag_rules")
+      .select("code, question, vet_reviewed");
+    expect(data?.map((rule) => rule.code)).toContain("breathing");
+
+    const added = await a.client.from("red_flag_rules").insert({
+      code: "made_up",
+      message: "Made up",
+      keywords: ["made up"],
+    });
+    expect(added.error?.code).toBe("42501");
+    const switchedOff = await a.client
+      .from("red_flag_rules")
+      .update({ active: false })
+      .eq("code", "breathing");
+    expect(switchedOff.error?.code).toBe("42501");
+  });
+});
+
+describe("breed risks", () => {
+  it("are read by everyone and changed only by migrations", async () => {
+    const { data } = await anon
+      .from("breed_risks")
+      .select("breed, risk, vet_reviewed");
+    expect(data).toContainEqual({
+      breed: "Shih Tzu",
+      risk: "Flat face",
+      vet_reviewed: false,
+    });
+
+    const added = await a.client.from("breed_risks").insert({
+      species: "dog",
+      breed: "Made up",
+      risk: "Made up",
+      note: "Made up",
+    });
+    expect(added.error?.code).toBe("42501");
+    const rewritten = await a.client
+      .from("breed_risks")
+      .update({ note: "Nothing to worry about" })
+      .eq("breed", "Shih Tzu");
+    expect(rewritten.error?.code).toBe("42501");
   });
 });
 
