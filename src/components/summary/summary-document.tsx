@@ -30,7 +30,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="text-muted-foreground">{children}</p>;
+  return <p className="text-muted">{children}</p>;
 }
 
 const RECORD_HEADINGS: Record<RecordKind, string> = {
@@ -46,7 +46,7 @@ function Recovery({ plan }: { plan: SummaryRecovery }) {
         <h3 className="text-lg font-extrabold">{plan.title}</h3>
         <UrgencyBadge urgency={plan.urgency} />
       </div>
-      <p className="text-muted-foreground">
+      <p className="text-muted">
         {RECOVERY_STATUS[plan.status]} · started{" "}
         {formatFullDate(plan.startedOn)}
         {plan.endedOn && `, ended ${formatFullDate(plan.endedOn)}`}
@@ -145,7 +145,7 @@ export function SummaryDocument({
                 </ol>
               </>
             )}
-            <p className="mt-3 text-sm text-muted-foreground">
+            <p className="mt-3 text-sm text-muted">
               {writtenBy(summary.written)}
             </p>
           </Section>
@@ -245,7 +245,7 @@ export function SummaryDocument({
         )}
 
       <footer className="flex flex-col gap-3 border-t-2 pt-4">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted">
           Prepared {formatFullDate(manilaDay(at))} from the owner&apos;s records
           in Pawgaling. Pawgaling is a companion to veterinary care: it
           doesn&apos;t diagnose or prescribe.

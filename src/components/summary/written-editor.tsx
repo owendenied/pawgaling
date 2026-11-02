@@ -204,7 +204,7 @@ export function WrittenEditor({
   return (
     <Shell>
       {written && (
-        <p className="text-muted-foreground">
+        <p className="text-muted">
           {writtenBy(written)} Check every line against what you know, and
           change anything that&apos;s off. Links you already shared keep the
           version they were made with.

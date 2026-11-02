@@ -10,7 +10,7 @@ export function DemoBanner() {
         </span>
         <Link
           href="/sign-up"
-          className="font-extrabold text-ube-edge underline underline-offset-4"
+          className="font-extrabold text-ube-press underline underline-offset-4"
         >
           Create an account
         </Link>

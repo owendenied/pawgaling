@@ -79,7 +79,7 @@ export default async function RecoveryPage({
         <Card>
           <CardHeader className="justify-items-start">
             <UrgencyBadge urgency={plan.urgency} />
-            <p className="text-muted-foreground">
+            <p className="text-muted">
               Started {formatDay(plan.startedOn, now)}
             </p>
           </CardHeader>
@@ -117,7 +117,7 @@ export default async function RecoveryPage({
             Medicines from your vet
           </h2>
           {medications.length === 0 && (
-            <p className="text-muted-foreground">
+            <p className="text-muted">
               If your vet prescribed a medicine, add it here for dose reminders
               and a streak.
             </p>
@@ -162,9 +162,7 @@ export default async function RecoveryPage({
                     : "Done"}{" "}
                   · {formatDay(checkIn.completedAt ?? checkIn.dueAt, now)}
                 </p>
-                <p className="text-muted-foreground">
-                  {checkIn.result?.ai?.summary}
-                </p>
+                <p className="text-muted">{checkIn.result?.ai?.summary}</p>
               </li>
             ))}
           </ul>

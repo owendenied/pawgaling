@@ -263,7 +263,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
           cy="110"
           r="104"
           fill="none"
-          className="stroke-sky"
+          className="stroke-sky-ink"
           strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray="10 14"

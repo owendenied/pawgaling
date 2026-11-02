@@ -26,7 +26,7 @@ export function AppShell({
         Skip to content
       </a>
       <div className="flex min-h-dvh flex-col md:pl-64 print:pl-0">
-        <header className="sticky top-0 z-30 border-b-2 border-border bg-cream px-4 py-3 md:hidden print:hidden">
+        <header className="sticky top-0 z-30 border-b-2 border-border bg-paper px-4 py-3 md:hidden print:hidden">
           <Link href="/home" className="text-xl font-extrabold text-ube">
             Pawgaling
           </Link>

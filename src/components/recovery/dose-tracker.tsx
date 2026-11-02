@@ -92,7 +92,7 @@ export function DoseTracker({
         <CardDescription>{medication.instructions}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted">
           Entered exactly as your vet prescribed. Pawgaling only reminds you; it
           never changes a dose.
         </p>

@@ -36,7 +36,7 @@ export function AuthScreen({
     <ScreenMood mood="results">
       <div className="mx-auto w-full max-w-md px-4 py-8 md:py-12">
         <h1 className="text-3xl font-extrabold">{title}</h1>
-        <p className="mt-1 text-lg text-muted-foreground">{description}</p>
+        <p className="mt-1 text-lg text-muted">{description}</p>
 
         {notice && (
           <p role="status" className="mt-6 rounded-2xl bg-secondary p-4">
@@ -47,7 +47,7 @@ export function AuthScreen({
         {configured ? (
           <div className="mt-6 flex flex-col gap-6">
             <GoogleButton next={next} />
-            <p className="flex items-center gap-3 text-muted-foreground before:h-0.5 before:flex-1 before:bg-border after:h-0.5 after:flex-1 after:bg-border">
+            <p className="flex items-center gap-3 text-muted before:h-0.5 before:flex-1 before:bg-border after:h-0.5 after:flex-1 after:bg-border">
               or use your email
             </p>
             {children}
@@ -69,7 +69,7 @@ export function AuthScreen({
         )}
 
         <form action={startDemo} className="mt-8 border-t-2 border-border pt-6">
-          <p className="mb-3 text-muted-foreground">
+          <p className="mb-3 text-muted">
             Just looking? Nothing is saved in the demo.
           </p>
           <button

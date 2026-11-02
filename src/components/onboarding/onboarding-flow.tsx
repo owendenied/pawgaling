@@ -147,11 +147,11 @@ export function OnboardingFlow({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-border bg-cream px-4 py-3">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-border bg-paper px-4 py-3">
         <Link href="/" className="text-xl font-extrabold text-ube">
           Pawgaling
         </Link>
-        <p className="text-sm font-extrabold text-muted-foreground">
+        <p className="text-sm font-extrabold text-muted">
           Step {steps.indexOf(step) + 1} of {steps.length}
         </p>
       </header>

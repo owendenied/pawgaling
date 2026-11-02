@@ -91,7 +91,7 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
                         check.result.redFlagMatches[0]?.message)
                       : "Not finished yet. Open it to try again."}
                   </span>
-                  <span className="text-muted-foreground">
+                  <span className="text-muted">
                     {formatDayAndTime(check.createdAt, now)}
                   </span>
                 </Link>

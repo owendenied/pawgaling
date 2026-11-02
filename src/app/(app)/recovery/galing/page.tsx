@@ -75,7 +75,7 @@ export default async function GalingPage({
           <h2 className={cn("font-hand", recap ? "text-2xl" : "text-3xl")}>
             {pet.name}&apos;s recovery: {plan.title}
           </h2>
-          <p className="mt-1 text-muted-foreground">
+          <p className="mt-1 text-muted">
             {formatFullDate(plan.startedOn)} to {formatFullDate(endedOn)}
           </p>
           {recap && (

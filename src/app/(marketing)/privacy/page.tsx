@@ -17,7 +17,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-dvh bg-cream">
+    <div className="min-h-dvh bg-paper">
       <header className="mx-auto max-w-2xl px-4 py-4">
         <Link href="/" className="text-2xl font-extrabold text-ube">
           Pawgaling
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
       </header>
       <main className="mx-auto max-w-2xl px-4 pb-16">
         <h1 className="mt-4 text-4xl font-extrabold">Privacy notice</h1>
-        <p className="mt-2 text-muted-foreground">Last updated October 2026</p>
+        <p className="mt-2 text-muted">Last updated October 2026</p>
         <p className="mt-4 text-lg">
           Pawgaling helps you look after your dog or cat between vet visits.
           This notice explains what we collect, why, and your rights, following

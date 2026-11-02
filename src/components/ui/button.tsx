@@ -15,17 +15,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground [--edge:var(--color-ube-edge)] hover:brightness-95",
+          "bg-primary text-primary-foreground [--edge:var(--color-ube-press)] hover:brightness-95",
         secondary:
-          "border-border bg-card text-ink [--edge:var(--color-border)] hover:bg-muted",
+          "border-border bg-card text-ink [--edge:var(--color-border)] hover:bg-paper",
         outline:
-          "border-border bg-transparent text-ink [--edge:var(--color-border)] hover:bg-muted",
+          "border-border bg-transparent text-ink [--edge:var(--color-border)] hover:bg-ube-tint",
         ghost:
-          "text-ink shadow-none hover:bg-muted active:translate-y-0 active:shadow-none",
+          "text-ink shadow-none hover:bg-ube-tint active:translate-y-0 active:shadow-none",
         // Deletes and other destructive actions: neutral ink, never red,
         // and always followed by a confirmation step.
         destructive:
-          "border-ink bg-card text-ink [--edge:var(--color-ink)] hover:bg-muted",
+          "border-ink bg-card text-ink [--edge:var(--color-ink)] hover:bg-paper",
         // "Go to a vet now". White on gumamela only passes contrast as large
         // bold text, so the size is fixed in compoundVariants below.
         emergency:

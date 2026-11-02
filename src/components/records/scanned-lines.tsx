@@ -88,7 +88,7 @@ export function ScannedLines({
       </div>
 
       {lines.length === 0 && (
-        <p className="text-muted-foreground">
+        <p className="text-muted">
           No lines left. Add one, or use another photo.
         </p>
       )}

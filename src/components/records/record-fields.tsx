@@ -148,7 +148,7 @@ export function RecordFields({
                 className={INPUT}
               />
             </label>
-            <p id={hint} className="text-muted-foreground">
+            <p id={hint} className="text-muted">
               Copy it from the card, or ask your vet.
             </p>
             {problems.nextDueOn && (

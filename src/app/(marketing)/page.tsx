@@ -81,7 +81,7 @@ export default function LandingPage() {
               their dog&apos;s or cat&apos;s health records in one place, and
               arrive at the vet prepared.
             </p>
-            <p className="mt-3 text-sm text-muted-foreground">
+            <p className="mt-3 text-sm text-muted">
               Pawgaling supports, but does not replace, care from a licensed
               veterinarian.
             </p>
@@ -130,13 +130,13 @@ export default function LandingPage() {
               {STEPS.map(({ icon: Icon, title, text }, index) => (
                 <li
                   key={title}
-                  className="rounded-3xl border-2 border-border bg-cream p-5"
+                  className="rounded-3xl border-2 border-border bg-paper p-5"
                 >
                   <Icon aria-hidden className="size-8 text-ube" />
                   <h3 className="mt-3 text-lg font-extrabold">
                     {index + 1}. {title}
                   </h3>
-                  <p className="mt-1 text-muted-foreground">{text}</p>
+                  <p className="mt-1 text-muted">{text}</p>
                 </li>
               ))}
             </ol>
@@ -164,7 +164,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t-2 border-border px-4 py-8 text-center text-sm text-muted-foreground">
+      <footer className="border-t-2 border-border px-4 py-8 text-center text-sm text-muted">
         <p>
           Pawgaling is a companion to veterinary care. It doesn&apos;t diagnose
           illness, prescribe treatment, or replace checkups, vaccines or

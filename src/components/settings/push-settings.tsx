@@ -140,7 +140,7 @@ export function PushSettings({ saving }: { saving: boolean }) {
   }
 
   if (state === "checking") {
-    return <p className="text-muted-foreground">Checking this browser…</p>;
+    return <p className="text-muted">Checking this browser…</p>;
   }
   if (state === "home-screen") {
     return (
@@ -157,7 +157,7 @@ export function PushSettings({ saving }: { saving: boolean }) {
   if (state === "unavailable") {
     // This copy of the app has no VAPID key, so no browser can subscribe.
     return (
-      <p className="text-muted-foreground">
+      <p className="text-muted">
         Push notifications aren&apos;t set up in this copy of Pawgaling yet.
         Email still works.
       </p>
@@ -165,7 +165,7 @@ export function PushSettings({ saving }: { saving: boolean }) {
   }
   if (state === "unsupported") {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-muted">
         Push notifications aren&apos;t available in this browser. Email still
         works.
       </p>
@@ -173,7 +173,7 @@ export function PushSettings({ saving }: { saving: boolean }) {
   }
   if (state === "blocked") {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-muted">
         Notifications are blocked for Pawgaling. Allow them in this
         browser&apos;s site settings, then come back to turn push on.
       </p>
@@ -204,7 +204,7 @@ export function PushSettings({ saving }: { saving: boolean }) {
           Send a test notification
         </Button>
       )}
-      <p aria-live="polite" className="min-h-6 text-muted-foreground">
+      <p aria-live="polite" className="min-h-6 text-muted">
         {message}
       </p>
     </div>

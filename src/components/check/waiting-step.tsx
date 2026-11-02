@@ -55,9 +55,7 @@ export function WaitingStep({
             ) : (
               <Circle aria-hidden className="size-6 shrink-0 text-input" />
             )}
-            <span
-              className={index > current ? "text-muted-foreground" : undefined}
-            >
+            <span className={index > current ? "text-muted" : undefined}>
               {step}
             </span>
           </li>

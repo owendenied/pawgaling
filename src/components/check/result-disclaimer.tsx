@@ -12,7 +12,7 @@ export function ResultDisclaimer({
   disclaimer?: { en: string; fil: string };
 }) {
   return (
-    <div className="flex gap-2 text-sm text-muted-foreground">
+    <div className="flex gap-2 text-sm text-muted">
       <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div className="flex flex-col gap-1">
         <p>{disclaimer.en}</p>

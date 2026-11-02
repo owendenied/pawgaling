@@ -66,7 +66,7 @@ export function DescribeStep({
     <div className="flex flex-col gap-6">
       <label className="flex flex-col gap-2 font-extrabold">
         Describe it in your own words
-        <span className="font-normal text-muted-foreground">
+        <span className="font-normal text-muted">
           English, Filipino or Taglish are all fine.
         </span>
         <textarea
@@ -91,7 +91,7 @@ export function DescribeStep({
             {value.voiceNote ? "Record again" : "Record a voice note"}
           </Button>
         )}
-        <p aria-live="polite" className="text-muted-foreground">
+        <p aria-live="polite" className="text-muted">
           {recording
             ? "Recording… up to a minute."
             : "You can always type instead."}

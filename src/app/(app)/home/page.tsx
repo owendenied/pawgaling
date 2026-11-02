@@ -141,13 +141,13 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
           </CardHeader>
           <CardContent>
             {comingUp.length === 0 ? (
-              <p className="text-muted-foreground">Nothing due soon.</p>
+              <p className="text-muted">Nothing due soon.</p>
             ) : (
               <ul className="flex flex-col gap-3">
                 {comingUp.map((reminder) => (
                   <li key={reminder.id}>
                     <p className="font-extrabold">{reminder.title}</p>
-                    <p className="text-muted-foreground">
+                    <p className="text-muted">
                       {formatDayAndTime(reminder.dueAt, now)}
                     </p>
                   </li>
