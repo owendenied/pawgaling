@@ -2,7 +2,7 @@
 
 Pawgaling stores its data in Supabase: Postgres with row-level security (RLS), Auth and Storage. Every schema change is a migration in [`supabase/migrations/`](../supabase/migrations/). Never change the hosted schema by hand.
 
-Schema v1 (October 2026) holds consents, pets, health records and reminders. The AI usage log and cache followed with the live AI pipelines. Symptom checks, recovery plans, check-ins and medications get their tables together with the features that write them.
+Schema v1 (October 2026) holds consents, pets, health records and reminders. The AI usage log and cache followed with the live AI pipelines. Symptom checks came with the symptom check, and recovery plans, check-ins, medicines and dose logs with the recovery loop. Each table arrived with the feature that writes it.
 
 ## Entity relationship diagram
 
@@ -14,6 +14,14 @@ erDiagram
     PETS ||--o{ REMINDERS : has
     PETS ||--o{ SYMPTOM_CHECKS : has
     SYMPTOM_CHECKS ||--o{ CHECK_MEDIA : has
+    PETS ||--o{ RECOVERY_PLANS : has
+    SYMPTOM_CHECKS |o--o{ RECOVERY_PLANS : starts
+    RECOVERY_PLANS ||--o{ CHECK_INS : schedules
+    CHECK_INS ||--o{ CHECK_IN_MEDIA : has
+    RECOVERY_PLANS ||--o{ MEDICATIONS : lists
+    MEDICATIONS ||--o{ DOSE_LOGS : "given as"
+    CHECK_INS |o--o{ REMINDERS : "reminds about"
+    MEDICATIONS |o--o{ REMINDERS : "reminds about"
     AUTH_USERS |o--o{ AI_CALLS : "made"
     AUTH_USERS ||--o{ AI_CACHE : "owns"
     HEALTH_RECORDS |o--o{ REMINDERS : "reminds about"
@@ -108,6 +116,52 @@ erDiagram
         date reviewed_on
         boolean active
         smallint sort_order
+    }
+    RECOVERY_PLANS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        uuid source_check_id FK
+        text title
+        recovery_status status
+        urgency urgency
+        text_array watch_for
+        date started_on
+        date ended_on
+    }
+    CHECK_INS {
+        uuid id PK
+        uuid owner_id FK
+        uuid plan_id FK
+        timestamptz due_at
+        timestamptz completed_at
+        jsonb answers
+        urgency urgency
+        jsonb result
+    }
+    CHECK_IN_MEDIA {
+        uuid id PK
+        uuid owner_id FK
+        uuid check_in_id FK
+        media_kind kind
+        text path
+    }
+    MEDICATIONS {
+        uuid id PK
+        uuid owner_id FK
+        uuid plan_id FK
+        text name
+        text instructions
+        text_array dose_times
+        date start_on
+        date end_on
+    }
+    DOSE_LOGS {
+        uuid id PK
+        uuid owner_id FK
+        uuid medication_id FK
+        timestamptz scheduled_for
+        timestamptz given_at
     }
     RED_FLAG_RULES {
         uuid id PK
@@ -205,6 +259,7 @@ Dates are `date` (no time). Times are `timestamptz`, stored in UTC and shown in 
 | `urgency`          | `go_now`, `see_vet_soon`, `monitor`                                          |
 | `check_status`     | `analyzing`, `done`, `failed`                                                |
 | `media_kind`       | `video`, `photo`, `voice_note`                                               |
+| `recovery_status`  | `active`, `recovered`, `stopped`                                             |
 
 ### `consents`
 
@@ -265,6 +320,8 @@ One line from a vaccine or deworming card, or a vet visit.
 | `owner_id`         | uuid                 | FK `auth.users`, default `auth.uid()`                                                 |                                                                                                  |
 | `pet_id`           | uuid                 | FK `pets (owner_id, id)` with `owner_id`                                              |                                                                                                  |
 | `health_record_id` | uuid                 | FK `health_records (owner_id, id)` with `owner_id`; optional; deleted with the record | The record a vaccine, deworming or wellness reminder comes from; null for check-ins and medicine |
+| `check_in_id`      | uuid                 | FK `check_ins (owner_id, id)` with `owner_id`; optional; deleted with the check-in    | The check-in a `check_in` reminder is for                                                        |
+| `medication_id`    | uuid                 | FK `medications (owner_id, id)` with `owner_id`; optional; deleted with the medicine  | The medicine a `medication` reminder is for                                                      |
 | `kind`             | `reminder_kind`      |                                                                                       |                                                                                                  |
 | `title`            | text                 | 1–120 characters                                                                      | e.g. "Mingming's anti-rabies shot is due"                                                        |
 | `due_at`           | timestamptz          |                                                                                       |                                                                                                  |
@@ -273,7 +330,7 @@ One line from a vaccine or deworming card, or a vet visit.
 | `created_at`       | timestamptz          | default `now()`                                                                       |                                                                                                  |
 | `updated_at`       | timestamptz          | set by a trigger on every update                                                      |                                                                                                  |
 
-Unique on `(health_record_id, due_at)`: one reminder per record per moment. A partial index on `due_at` where `sent_at` is null serves the daily scheduling job. An index on `(owner_id, health_record_id)` covers the foreign key to `health_records`, so deleting a record finds its reminders without a table scan. How reminders are planned: [architecture.md](architecture.md#reminders).
+Unique on `(health_record_id, due_at)`: one reminder per record per moment. A reminder points at no more than one record, check-in or medicine; one per check-in, and one per medicine per dose time. A partial index on `due_at` where `sent_at` is null serves the daily scheduling job. An index on `(owner_id, health_record_id)` covers the foreign key to `health_records`, so deleting a record finds its reminders without a table scan. How reminders are planned: [architecture.md](architecture.md#reminders).
 
 ### `symptom_checks`
 
@@ -312,6 +369,74 @@ The clip or photo and the voice note of a check, at most one of each kind.
 | `created_at`       | timestamptz   | default `now()`                                     |                                     |
 
 Media can only be added while its check is `analyzing`, so a finished result never changes what it was based on.
+
+### `recovery_plans`
+
+A recovery, started from a symptom check's result. Owners name, finish and stop their plans; the urgency is written by the server, from the result that started the plan and then from each check-in, so owners can't lower it.
+
+| Column                     | Type              | Rules                                                                             | Meaning                                                         |
+| -------------------------- | ----------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `id`                       | uuid              | PK                                                                                |                                                                 |
+| `owner_id`                 | uuid              | FK `auth.users`, default `auth.uid()`                                             |                                                                 |
+| `pet_id`                   | uuid              | FK `pets (owner_id, id)`                                                          | One active plan per pet                                         |
+| `source_check_id`          | uuid              | FK `symptom_checks (owner_id, id)`; optional; set to null if the check is deleted | The check whose result started the plan                         |
+| `title`                    | text              | 1–80 characters                                                                   | e.g. "Limping, back left leg"                                   |
+| `body_region`              | `body_region`     | optional                                                                          |                                                                 |
+| `status`                   | `recovery_status` | default `active`; `active` exactly when `ended_on` is null                        | `active`, `recovered` or `stopped`                              |
+| `urgency`                  | `urgency`         | owners can't update it                                                            | The latest urgency                                              |
+| `watch_for`                | text[]            | 1–8 items                                                                         | "See a vet if…" signs from the result; check-ins ask about them |
+| `started_on`               | date              | default today in Manila                                                           |                                                                 |
+| `ended_on`                 | date              | optional; not before `started_on`                                                 |                                                                 |
+| `created_at`, `updated_at` | timestamptz       |                                                                                   |                                                                 |
+
+### `check_ins`
+
+A scheduled follow-up. The plan creates them as rows with a due time; the owner answers each once, and the server writes the result of the follow-up comparison.
+
+| Column                              | Type                        | Rules                                                             | Meaning                                |
+| ----------------------------------- | --------------------------- | ----------------------------------------------------------------- | -------------------------------------- |
+| `id`                                | uuid                        | PK                                                                |                                        |
+| `owner_id`                          | uuid                        | FK `auth.users`, default `auth.uid()`                             |                                        |
+| `plan_id`                           | uuid                        | FK `recovery_plans (owner_id, id)`, deleted with the plan         |                                        |
+| `due_at`                            | timestamptz                 |                                                                   | When the check-in is due               |
+| `completed_at`, `answers`           | timestamptz, jsonb          | set together; owners can update them only while unanswered        | The owner's answers (`CheckInAnswers`) |
+| `notes`                             | text                        | up to 1,000 characters; optional                                  |                                        |
+| `urgency`, `result`, `finalized_at` | urgency, jsonb, timestamptz | set together by the server, never by owners; only after answering | The finalized follow-up comparison     |
+| `created_at`, `updated_at`          | timestamptz                 |                                                                   |                                        |
+
+Owners can delete a check-in only while it's unanswered, e.g. when a plan ends early.
+
+### `check_in_media`
+
+The new clip or photo, and an optional voice note, for one check-in. Like `check_media`: in the owner's `checks/` folder, one file of each kind, and added only while the check-in is unanswered.
+
+### `medications`
+
+A medicine exactly as the vet prescribed it, typed in by the owner. Pawgaling only records and reminds; it never suggests a medicine or dose.
+
+| Column                     | Type        | Rules                                                     | Meaning                               |
+| -------------------------- | ----------- | --------------------------------------------------------- | ------------------------------------- |
+| `id`                       | uuid        | PK                                                        |                                       |
+| `owner_id`                 | uuid        | FK `auth.users`, default `auth.uid()`                     |                                       |
+| `plan_id`                  | uuid        | FK `recovery_plans (owner_id, id)`, deleted with the plan |                                       |
+| `name`                     | text        | 1–80 characters                                           | As written on the prescription        |
+| `instructions`             | text        | 1–300 characters                                          | As written on the prescription        |
+| `dose_times`               | text[]      | 1–6 times as `HH:MM`                                      | When to remind the owner, Manila time |
+| `start_on`, `end_on`       | date        | `end_on` optional, not before `start_on`                  |                                       |
+| `created_at`, `updated_at` | timestamptz |                                                           |                                       |
+
+### `dose_logs`
+
+A dose the owner marked as given, for the medication streak. Unique on `(medication_id, scheduled_for)`, so marking a dose twice keeps one log; owners can delete a log to undo a mistake.
+
+| Column          | Type        | Rules                                                      | Meaning                |
+| --------------- | ----------- | ---------------------------------------------------------- | ---------------------- |
+| `id`            | uuid        | PK                                                         |                        |
+| `owner_id`      | uuid        | FK `auth.users`, default `auth.uid()`                      |                        |
+| `medication_id` | uuid        | FK `medications (owner_id, id)`, deleted with the medicine |                        |
+| `scheduled_for` | timestamptz |                                                            | The dose time it's for |
+| `given_at`      | timestamptz | default `now()`                                            |                        |
+| `created_at`    | timestamptz |                                                            |                        |
 
 ### `red_flag_rules`
 
