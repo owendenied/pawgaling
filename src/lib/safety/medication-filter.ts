@@ -1,3 +1,4 @@
+import type { FollowUpOutput } from "@/lib/ai/schemas/follow-up";
 import type { TriageOutput } from "@/lib/ai/schemas/triage";
 
 /**
@@ -103,5 +104,25 @@ export function filterTriageOutput(output: TriageOutput): TriageOutput {
       englishSummary:
         removeUnsafeSentences(output.voiceNote.englishSummary) || REMOVED_TEXT,
     },
+  };
+}
+
+/**
+ * The medication filter for a follow-up comparison, the same way as for
+ * triage: unsafe sentences go from everything the AI wrote, and a list
+ * left empty gets a neutral sentence so the answer keeps its shape.
+ *
+ * @param output - The validated follow-up answer.
+ * @returns The answer with unsafe sentences removed.
+ */
+export function filterFollowUpOutput(output: FollowUpOutput): FollowUpOutput {
+  const observations = filterList(output.observations);
+  const watchFor = filterList(output.watchFor);
+  return {
+    ...output,
+    summary: removeUnsafeSentences(output.summary) || REMOVED_TEXT,
+    observations: observations.length > 0 ? observations : [REMOVED_TEXT],
+    watchFor: watchFor.length > 0 ? watchFor : [FALLBACK_WATCH_FOR],
+    redFlags: filterList(output.redFlags),
   };
 }

@@ -73,6 +73,15 @@ The saved `ai` keeps the AI's own urgency; the top-level `urgency` is the one sh
 
 It errs on the safe side: a sentence that only mentions a medicine goes too. A field left empty gets a neutral sentence ("Part of this answer was left out because it gave care advice only a vet should give."), and an empty "See a vet if…" list gets "Your pet seems worse, or you're worried", so there is always one. The voice note's transcript is the owner's own words and is kept as spoken; the red-flag rules still read it.
 
+### Check-ins and escalation
+
+A recovery check-in's follow-up comparison goes through the same steps, in [`finalizeCheckIn`](../src/lib/safety/finalize.ts): validate, red flags again (on what the AI wrote and the owner's notes), the medication filter, the disclaimer, then save. The result also sets the plan's urgency, which owners can't change themselves:
+
+- **Any red flag,** a matched rule or one the AI noticed itself, means `go_now`.
+- **Worse means escalate.** When the AI or the owner says it's worse, or one of the plan's "See a vet if…" signs appeared, the urgency goes at least one level above the plan's: from "Monitor" to "See a vet within 24–48 hours", and from that to "Go to a vet now".
+- **Better can bring it down:** the AI's re-assessed urgency stands, so a plan comes down as the pet heals. It never goes below "Monitor at home", which still lists when to see a vet.
+- **Urgent signs at a check-in** are saved as an urgent symptom check (no AI), and any "Go to a vet now" check during a recovery raises the active plan to `go_now` too. A red flag in the owner's notes finalizes the check-in as `go_now` without the AI, like a symptom check's description.
+
 ## Vet review log
 
 | Date | Rules                                                | Reviewed by      | Notes                                                                                                      |
