@@ -159,7 +159,7 @@ Every screen asks one question first: who is using the app? `getViewer()` ([`src
 | `demo`, reason `no-backend` | The Supabase variables are missing (CI, before setup)   | The sample pets; no sign-in at all |
 | none                        | Signed out, no demo                                     | Sent to `/sign-in?next=…`          |
 
-A signed-in owner always wins over the demo cookie, and signing in clears it.
+A signed-in owner always wins over the demo cookie, and signing in clears it. An owner's viewer also carries a `firstName` from the sign-in profile (Google sign-ins have one, email sign-ups don't), used only for Home's greeting.
 
 ```mermaid
 flowchart LR

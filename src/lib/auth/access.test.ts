@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { isAuthPath, isProtectedPath, resolveViewer, safeNext } from "./access";
+import {
+  firstNameFrom,
+  isAuthPath,
+  isProtectedPath,
+  resolveViewer,
+  safeNext,
+} from "./access";
 
 describe("resolveViewer", () => {
   const claims = { sub: "owner-1", email: "owner@example.com" };
@@ -14,7 +20,25 @@ describe("resolveViewer", () => {
   it("prefers a signed-in owner over the demo cookie", () => {
     expect(
       resolveViewer({ configured: true, claims, demoCookie: true }),
-    ).toEqual({ kind: "owner", userId: "owner-1", email: "owner@example.com" });
+    ).toEqual({
+      kind: "owner",
+      userId: "owner-1",
+      email: "owner@example.com",
+      firstName: null,
+    });
+  });
+
+  it("takes the owner's first name from the sign-in profile", () => {
+    expect(
+      resolveViewer({
+        configured: true,
+        claims: {
+          ...claims,
+          user_metadata: { full_name: "Kierzene Dela Cruz" },
+        },
+        demoCookie: false,
+      }),
+    ).toMatchObject({ kind: "owner", firstName: "Kierzene" });
   });
 
   it("uses the demo when chosen and nobody is signed in", () => {
@@ -27,6 +51,21 @@ describe("resolveViewer", () => {
     expect(
       resolveViewer({ configured: true, claims: null, demoCookie: false }),
     ).toBeNull();
+  });
+});
+
+describe("firstNameFrom", () => {
+  it("prefers the given name, then the full name", () => {
+    expect(
+      firstNameFrom({ given_name: "Kier", full_name: "Kierzene D." }),
+    ).toBe("Kier");
+    expect(firstNameFrom({ name: "  Ana  Reyes " })).toBe("Ana");
+  });
+
+  it("is null without a usable name", () => {
+    expect(firstNameFrom(undefined)).toBeNull();
+    expect(firstNameFrom({ full_name: "   " })).toBeNull();
+    expect(firstNameFrom({ full_name: 42 })).toBeNull();
   });
 });
 
