@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { Wordmark } from "@/components/brand/wordmark";
 import { cn } from "@/lib/utils";
 
 import { NAV_ITEMS } from "./nav-items";
@@ -25,9 +26,10 @@ export function AppNav() {
     >
       <Link
         href="/home"
-        className="hidden px-6 pt-8 pb-6 text-2xl font-extrabold text-ube md:block"
+        aria-label="pawgaling, home"
+        className="mx-4 mt-8 mb-6 hidden w-fit rounded-lg outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube md:flex"
       >
-        Pawgaling
+        <Wordmark className="text-[32px]" />
       </Link>
       <ul className="grid grid-cols-5 items-end md:flex md:flex-col md:items-stretch md:gap-2 md:px-4">
         {NAV_ITEMS.map(({ href, label, icon: Icon, primary }) => {

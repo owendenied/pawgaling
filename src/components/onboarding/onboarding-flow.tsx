@@ -10,6 +10,7 @@ import {
   savePet,
   type TraitsReading,
 } from "@/app/(onboarding)/onboarding/actions";
+import { Wordmark } from "@/components/brand/wordmark";
 import { manilaDay } from "@/lib/format/dates";
 import { uploadPhoto } from "@/lib/media/upload-media";
 import {
@@ -148,8 +149,12 @@ export function OnboardingFlow({
   return (
     <>
       <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-border bg-paper px-4 py-3">
-        <Link href="/" className="text-xl font-extrabold text-ube">
-          Pawgaling
+        <Link
+          href="/"
+          aria-label="pawgaling, home"
+          className="inline-flex rounded-lg outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube"
+        >
+          <Wordmark className="text-2xl" />
         </Link>
         <p className="text-sm font-extrabold text-muted">
           Step {steps.indexOf(step) + 1} of {steps.length}

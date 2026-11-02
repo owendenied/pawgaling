@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Wordmark } from "@/components/brand/wordmark";
 import { GEMINI_TERMS_URL, PRIVACY_CONTACT_EMAIL } from "@/lib/privacy";
 
 export const metadata: Metadata = { title: "Privacy notice" };
@@ -19,8 +20,12 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-dvh bg-paper">
       <header className="mx-auto max-w-2xl px-4 py-4">
-        <Link href="/" className="text-2xl font-extrabold text-ube">
-          Pawgaling
+        <Link
+          href="/"
+          aria-label="pawgaling, home"
+          className="inline-flex rounded-lg outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube"
+        >
+          <Wordmark className="text-[28px]" />
         </Link>
       </header>
       <main className="mx-auto max-w-2xl px-4 pb-16">

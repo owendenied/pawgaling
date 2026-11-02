@@ -5,6 +5,8 @@ import { motion } from "motion/react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { PawMark } from "@/components/brand/paw-mark";
+import { Wordmark } from "@/components/brand/wordmark";
 import {
   AVATAR_MOODS,
   type PetAvatarHandle,
@@ -304,6 +306,25 @@ export function DesignPreview({
           >
             Sound
           </Toggle>
+        </div>
+      </Section>
+
+      <Section title="Logo">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col items-start gap-4 rounded-3xl bg-paper p-6">
+            <Wordmark className="text-[42px]" />
+            <Wordmark className="text-lg" />
+          </div>
+          <div className="rounded-3xl bg-ube p-6">
+            <Wordmark tone="white" className="text-[42px]" />
+          </div>
+          <span
+            role="img"
+            aria-label="pawgaling app icon"
+            className="flex size-24 items-center justify-center rounded-3xl bg-ube text-white"
+          >
+            <PawMark className="h-14 w-[3.85rem]" />
+          </span>
         </div>
       </Section>
 

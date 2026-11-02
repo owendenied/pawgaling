@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { Wordmark } from "@/components/brand/wordmark";
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import { AVATAR_MOODS } from "@/components/avatar/types";
 import { buttonVariants } from "@/components/ui/button";
@@ -51,7 +52,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-dvh bg-paper">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <span className="text-2xl font-extrabold text-ube">Pawgaling</span>
+        <Wordmark className="text-[28px]" />
         <div className="flex items-center gap-1">
           <form action={startDemo}>
             <button
