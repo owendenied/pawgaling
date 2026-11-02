@@ -1,3 +1,7 @@
+import { cn } from "@/lib/utils";
+
+import { CHIP, CHIP_IDLE } from "./chip";
+
 interface ChoicePillsProps<T extends string | number> {
   legend: string;
   /** Groups the radios; unique on the page. */
@@ -8,8 +12,9 @@ interface ChoicePillsProps<T extends string | number> {
 }
 
 /**
- * Pick one of a few options, shown as chunky pills. Native radio inputs
- * underneath give arrow-key navigation and screen reader support for free.
+ * Pick one of a few options, shown as round chips (./chip.ts). Native
+ * radio inputs underneath give arrow-key navigation and screen reader
+ * support for free.
  */
 export function ChoicePills<T extends string | number>({
   legend,
@@ -32,7 +37,13 @@ export function ChoicePills<T extends string | number>({
               onChange={() => onChange(option.value)}
               className="peer sr-only"
             />
-            <span className="inline-flex h-11 items-center rounded-xl border-2 border-border bg-card px-4 font-extrabold text-ink shadow-[0_4px_0_var(--color-border)] group-active:translate-y-1 group-active:shadow-none peer-checked:border-ube peer-checked:bg-secondary peer-checked:text-ube-press peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube">
+            <span
+              className={cn(
+                CHIP,
+                CHIP_IDLE,
+                "group-active:scale-[0.97] peer-checked:border-ube peer-checked:bg-ube-tint peer-checked:text-ube-press peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ube",
+              )}
+            >
               {option.label}
             </span>
           </label>
