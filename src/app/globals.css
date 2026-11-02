@@ -104,7 +104,8 @@
  */
 @theme inline {
   --font-sans: var(--font-nunito), ui-sans-serif, sans-serif;
-  --font-heading: var(--font-nunito), ui-sans-serif, sans-serif;
+  /* Headings, buttons, the wordmark and polaroid captions. */
+  --font-heading: var(--font-fredoka), var(--font-nunito), sans-serif;
   /* Patrick Hand: Health Journal and recovery recap headings only. */
   --font-hand: var(--font-patrick-hand), cursive;
 
@@ -162,6 +163,11 @@
   }
   html {
     @apply font-sans;
+    /*
+     * Fredoka is loaded at 600 only. Without this, a heading that still
+     * asks for 800 would get a smeared, browser-made bold.
+     */
+    font-synthesis-weight: none;
     /* The parts the browser draws follow the palette too. */
     accent-color: var(--color-ube);
     caret-color: var(--color-ube);
@@ -173,6 +179,17 @@
   ::selection {
     background-color: var(--color-ube-tint);
     color: var(--color-ink);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  /* No single word left alone on the last line of a paragraph. */
+  p {
+    text-wrap: pretty;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
