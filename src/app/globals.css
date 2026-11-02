@@ -9,6 +9,21 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Reduced motion, from the device's setting or the in-app one (which
+ * <MotionPreferences> puts on <html> as data-reduce-motion). Use
+ * `reduce-motion:` instead of `motion-reduce:`, which only knows the
+ * device's.
+ */
+@custom-variant reduce-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-reduce-motion] *) {
+    @slot;
+  }
+}
+
+/*
  * Brand tokens (docs/design-system.md). The default Tailwind palette is
  * switched off so every color in the UI comes from this list: bg-paper,
  * text-ink, border-line. White and black stay for overlays.
