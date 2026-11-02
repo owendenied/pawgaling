@@ -53,29 +53,29 @@ Defined with `@theme` in [`src/app/globals.css`](../src/app/globals.css). Use th
 
 WCAG 2.2 AA needs 4.5:1 for normal text, and 3:1 for large text (24px, or 18.66px bold) and for icons and other graphics. Checked November 2026.
 
-| Text or graphic   | On                 | Contrast    | OK for                    |
-| ----------------- | ------------------ | ----------- | ------------------------- |
-| `ink`             | `paper` / `card`   | 13.5 / 14.2 | All text                  |
-| `ink`             | `wall` / `room`    | 11.2 / 10.9 | All text                  |
-| `ink-soft`        | `paper`            | 8.6         | All text                  |
-| `muted`           | `paper` / `card`   | 6.0 / 6.4   | All text                  |
-| `muted`           | `wall` / `room`    | 5.0 / 4.9   | All text                  |
-| `ube`             | `paper` / `card`   | 5.5 / 5.8   | All text                  |
-| `ube`             | `wall`             | 4.6         | All text                  |
-| `ube`             | `room`             | 4.49        | **Not for text**          |
-| `ube`             | `ube-tint`         | 5.1         | All text                  |
-| `ube-press`       | `ube-tint`         | 7.5         | All text (selected chips) |
-| `white`           | `ube`              | 5.8         | All text                  |
-| `mango-ink`       | `mango-tint`       | 5.2         | All text                  |
-| `sky-ink`         | `sky-tint`         | 4.45        | **Icons only**            |
-| `mango` (the paw) | `ube`              | 3.6         | **Graphics only**         |
-| `ink`             | `mango` / `papaya` | 8.8 / 6.1   | All text                  |
-| `ink`             | `calamansi`        | 5.4         | All text                  |
-| `ink`             | `gumamela-tint`    | 12.2        | All text                  |
-| `white`           | `gumamela`         | 3.9         | **Large text only**       |
-| `gumamela`        | `paper`            | 3.7         | **Never text**            |
-| `input` border    | `paper` / `card`   | 3.8 / 4.1   | Form field outlines       |
-| `input` border    | `wall`             | 3.2         | Form field outlines       |
+| Text or graphic   | On                 | Contrast    | OK for                      |
+| ----------------- | ------------------ | ----------- | --------------------------- |
+| `ink`             | `paper` / `card`   | 13.5 / 14.2 | All text                    |
+| `ink`             | `wall` / `room`    | 11.2 / 10.9 | All text                    |
+| `ink-soft`        | `paper`            | 8.6         | All text                    |
+| `muted`           | `paper` / `card`   | 6.0 / 6.4   | All text                    |
+| `muted`           | `wall` / `room`    | 5.0 / 4.9   | All text                    |
+| `ube`             | `paper` / `card`   | 5.5 / 5.8   | All text                    |
+| `ube`             | `wall`             | 4.6         | All text                    |
+| `ube`             | `room`             | 4.49        | **Not for text**            |
+| `ube`             | `ube-tint`         | 5.1         | All text                    |
+| `ube-press`       | `ube-tint`         | 7.5         | All text (selected chips)   |
+| `white`           | `ube`              | 5.8         | All text                    |
+| `mango-ink`       | `mango-tint`       | 5.2         | All text                    |
+| `sky-ink`         | `sky-tint`         | 4.45        | **Icons only**              |
+| `mango` (the paw) | `ube`              | 3.6         | **Graphics only**           |
+| `ink`             | `mango` / `papaya` | 8.8 / 6.1   | All text                    |
+| `ink`             | `calamansi`        | 5.4         | All text                    |
+| `ink`             | `gumamela-tint`    | 12.2        | All text                    |
+| `white`           | `gumamela`         | 3.9         | **Large text only (24px+)** |
+| `gumamela`        | `paper`            | 3.7         | **Never text**              |
+| `input` border    | `paper` / `card`   | 3.8 / 4.1   | Form field outlines         |
+| `input` border    | `wall`             | 3.2         | Form field outlines         |
 
 - Never put white or paper text on `mango`, `papaya`, `calamansi` or the tints.
 - On desktop, links sit on `paper` panels, never straight on the `room` ground.
@@ -85,7 +85,7 @@ WCAG 2.2 AA needs 4.5:1 for normal text, and 3:1 for large text (24px, or 18.66p
 
 - **Gumamela is for emergencies only.** It never marks deletes, errors or anything else.
 - **No small text on or in gumamela.** No text color reaches 4.5:1 on it.
-- **Large text may sit on gumamela:** white, at least 20px extrabold. The `emergency` button variant enforces that size.
+- **Large text may sit on gumamela:** white, 24px or larger. The `emergency` button variant fixes that size.
 - **Small emergency text** is `ink` on `gumamela-tint`, with a 2px `gumamela` border so the panel stands out (3.35:1 against the tint).
 
 ### Urgency
@@ -151,7 +151,7 @@ Solid and toy-like: objects stand on a hard edge, never a blur. Tailwind's blurr
 
 | Shadow            | Value                       | Use                                               |
 | ----------------- | --------------------------- | ------------------------------------------------- |
-| Button edge       | `0 4px 0` in the edge color | Buttons, pressing down into it on tap             |
+| Button edge       | `0 4px 0` in the edge color | Filled buttons, pressing down 2px on tap          |
 | `shadow-row`      | `0 1px 0`, ink at 6%        | Rows on paper                                     |
 | `shadow-card`     | `0 2px 0`, ink at 8%        | Cards                                             |
 | `shadow-chip`     | `0 2px 0`, ink at 10%       | Chips, status pills                               |
@@ -159,6 +159,8 @@ Solid and toy-like: objects stand on a hard edge, never a blur. Tailwind's blurr
 | `shadow-sheet`    | `0 -8px 24px`, ink at 8%    | The phone's Today sheet only: the one soft shadow |
 
 The browser's own parts follow the palette as well: text selection is `ube-tint`, the caret, checkboxes and sliders are `ube`, and scrollbars are `line`.
+
+**Focus:** every control shows a 3px `ube` ring on keyboard focus, 2px out (3px on chips, clear of the picked border). Write it as `outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube`. Leave out `outline-solid` and the ring never shows: `outline-hidden` sets the outline style to none, and `outline-3` only sets the width. `outline-hidden`, unlike `outline-none`, still draws a ring in Windows high-contrast mode.
 
 ## Logo
 
@@ -191,25 +193,26 @@ Check every screen at 390 × 844 and 1440 × 900.
 
 ### Buttons
 
-[`src/components/ui/button.tsx`](../src/components/ui/button.tsx). Chunky and rounded, with a darker bottom edge that the button presses down into on tap. The press is instant rather than animated: only `transform` changes. Hover darkens and never lightens, so text contrast can only go up.
+[`src/components/ui/button.tsx`](../src/components/ui/button.tsx). Chunky and rounded, in Fredoka 600. Filled buttons stand on a solid bottom edge and press down 2px into it on tap, in 80ms; the edge shrinks by the same 2px, so the bottom stays put. Outlined and plain buttons have no edge and shrink to 98% instead. Hover darkens and never lightens, so text contrast can only go up.
 
-| Variant       | Look                                   | Use                                           |
-| ------------- | -------------------------------------- | --------------------------------------------- |
-| `default`     | `ube`, white text, `ube-press` edge    | The main action. One per screen               |
-| `secondary`   | White, ink text, `divider` edge        | Other actions                                 |
-| `outline`     | Transparent, `divider` border and edge | Low-emphasis actions                          |
-| `ghost`       | No border or edge                      | Icon buttons, toolbars                        |
-| `destructive` | White, 2px `ink` border, `ink` edge    | Delete and other actions that can't be undone |
-| `emergency`   | `gumamela`, white 20px extrabold text  | "Go to a vet now" only                        |
-| `link`        | `ube` text                             | Inline links that act like buttons            |
+| Variant       | Look                                      | Use                                           |
+| ------------- | ----------------------------------------- | --------------------------------------------- |
+| `default`     | `ube`, white text, `ube-press` edge       | The main action. One per screen               |
+| `secondary`   | `card` white, 2px `line` border, ink text | Other actions                                 |
+| `outline`     | Transparent, 2px `line` border            | Low-emphasis actions                          |
+| `ghost`       | No border                                 | Icon buttons, toolbars                        |
+| `destructive` | White, 2px `ink` border, `ink` edge       | Delete and other actions that can't be undone |
+| `emergency`   | `gumamela`, white 24px text               | "Go to a vet now" only                        |
+| `link`        | `ube` text                                | Inline links that act like buttons            |
 
-- **Sizes:** `default` is 48px tall, `sm` 40px, `lg` 56px; icon sizes match. Use `default` or larger for touch targets on phones.
-- **Links that look like buttons:** put `buttonVariants({ variant })` on the `<Link>` instead of nesting a button in a link.
+- **Sizes:** `default` is 48px tall with 17px text, `sm` 40px, `lg` 56px with 18px text. Use `default` or larger for touch targets on phones.
+- **Links that look like buttons:** put `buttonVariants({ variant })` on the `<Link>` instead of nesting a button in a link. It merges the classes with `cn`, so the variant's border and the emergency size win over the base and size classes exactly as they do on `<Button>`. The design preview at `/design` shows every variant both ways.
+- **Disabled** buttons fade to 50% and lose their bottom edge, since they can't be pressed.
 - **Destructive actions** use the `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. The dialog is shadcn's `alert-dialog` ([`alert-dialog.tsx`](../src/components/ui/alert-dialog.tsx)), restyled like a card: it traps focus, closes on Escape and only fades.
 
 ### Cards and rows
 
-- **Cards** ([`card.tsx`](../src/components/ui/card.tsx)): white, a 2px `divider` outline and a 4px bottom edge, with 24px corners. Titles are Fredoka.
+- **Cards** ([`card.tsx`](../src/components/ui/card.tsx)): `card` white, 24px corners, no outline, on `shadow-card`. Titles are Fredoka 22. Never a gray-bordered box.
 - **Today rows:** white on paper, a 40px tinted icon tile with 12px corners, a title in Nunito 700 15px and a subtitle in 13px `muted`. At most two on a phone, three on desktop.
 - **Status chip:** a paper pill with a colored dot and a text label. Never color alone.
 - **Polaroid:** a white frame with a slight tilt (−5° to 5°) and a Fredoka caption, on `shadow-polaroid`.
@@ -217,8 +220,9 @@ Check every screen at 390 × 844 and 1440 × 900.
 
 ### Choices and switches
 
-- **Choices** ([`choice-pills.tsx`](../src/components/ui/choice-pills.tsx)): for picking one of a few options, chunky pills with the button edge, built on native radio inputs, so arrow keys and screen readers work. The picked pill has an `ube` border and `ube-press` text on `ube-tint`.
-- **Switches:** for settings that are on or off, a checkbox with `role="switch"` inside its label, as in [`preference-switches.tsx`](../src/components/settings/preference-switches.tsx). The track is `divider` with an `input` border when off and `ube` when on. The knob jumps instead of sliding, so a switch never animates.
+- **Chips** ([`chip.ts`](../src/components/ui/chip.ts)) are the one look for picking one of a few things: 44px tall, fully round, a `line` border on white on `shadow-chip`, and when picked an `ube` border with `ube-press` text on `ube-tint`. They shrink to 97% when pressed.
+- **Choices** ([`choice-pills.tsx`](../src/components/ui/choice-pills.tsx)): chips on native radio inputs, so arrow keys and screen readers work. The pet switcher and the design preview's toggles use the same chips.
+- **Switches:** for settings that are on or off, a checkbox with `role="switch"` inside its label, as in [`preference-switches.tsx`](../src/components/settings/preference-switches.tsx). The track is `divider` with an `input` border and a `muted` knob when off, and `ube` with a white knob when on, so the state shows in more than the track color. The knob jumps instead of sliding, so a switch never animates.
 
 ## Illustration
 
