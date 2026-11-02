@@ -76,6 +76,37 @@
   --color-leaf: #5c8a4e;
   --color-leaf-dark: #4f7b43;
   --color-leaf-light: #7fb069;
+  --color-leaf-mid: #6e9e5a;
+  --color-trunk: #5a3b2a;
+  --color-rooftop: #b9706a;
+  --color-rooftop-night: #2e2456;
+  --color-tree-night: #3d5e45;
+  --color-tree-night-dark: #33503b;
+  --color-sun: #fff3cc;
+  /* The window's sky, in flat bands from the top down. */
+  --color-sky-morning-1: #cde8f6;
+  --color-sky-morning-2: #ddeff8;
+  --color-sky-morning-3: #edf6f4;
+  --color-sky-morning-4: #fff0c9;
+  --color-sky-golden-1: #ffe6a8;
+  --color-sky-golden-2: #ffcf8c;
+  --color-sky-golden-3: #f8ae8a;
+  --color-sky-golden-4: #e89a8e;
+  --color-sky-night-1: #34296f;
+  --color-sky-night-2: #41348a;
+  --color-sky-night-3: #5241a0;
+  --color-sky-night-4: #6650b4;
+  /* The banig mat, the plant's pot and the little photos. */
+  --color-banig: #efc57e;
+  --color-banig-shade: #e2a06c;
+  --color-banig-weave: #b98ad9;
+  --color-banig-rim: #c47a4e;
+  --color-mat-shadow: #c9a278;
+  --color-pot: #d9825e;
+  --color-pot-rim: #c46f4e;
+  --color-photo-sky: #ffe3a3;
+  --color-photo-sun: #fff6d8;
+  --color-muzzle: #fff1df;
 
   /*
    * Shades mixed from the tokens, never new hues: the bottom edge of the
@@ -118,6 +149,26 @@
 
   /* Strong ease-out: UI that enters, or answers a tap. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /*
+   * The phone's Today sheet rises into place in 240ms when Home opens. A
+   * CSS animation, so it stays smooth while the page is still loading.
+   * With reduced motion it only fades.
+   */
+  --animate-sheet-rise: sheet-rise 240ms var(--ease-out-strong) both;
+  --animate-fade-in: fade-in 240ms var(--ease-out-strong) both;
+
+  @keyframes sheet-rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 /*
