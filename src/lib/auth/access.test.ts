@@ -57,13 +57,47 @@ describe("isAuthPath", () => {
 describe("safeNext", () => {
   it("keeps paths on this site", () => {
     expect(safeNext("/records?pet=1", "/home")).toBe("/records?pet=1");
+    expect(safeNext("/journal#entry-2", "/home")).toBe("/journal#entry-2");
+    expect(safeNext("/check/1?step=2#top", "/home")).toBe(
+      "/check/1?step=2#top",
+    );
   });
 
   it("refuses other sites and missing values", () => {
     expect(safeNext(null, "/home")).toBe("/home");
     expect(safeNext("", "/home")).toBe("/home");
     expect(safeNext("https://evil.example", "/home")).toBe("/home");
+    expect(safeNext("https:", "/home")).toBe("/home");
+    expect(safeNext("javascript:alert(1)", "/home")).toBe("/home");
+    expect(safeNext("javascript:", "/home")).toBe("/home");
+    expect(safeNext("//", "/home")).toBe("/home");
     expect(safeNext("//evil.example", "/home")).toBe("/home");
+    expect(safeNext("/\\", "/home")).toBe("/home");
     expect(safeNext("/\\evil.example", "/home")).toBe("/home");
+  });
+
+  it("refuses whitespace and control characters, which browsers drop", () => {
+    // new URL() strips these, so each one would leave this site.
+    expect(new URL("/\t/evil.example", "https://a.example").host).toBe(
+      "evil.example",
+    );
+    for (const next of [
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "/\r/evil.example",
+      "/\r\n/evil.example",
+      "/ /evil.example",
+      "/\u0000/evil.example",
+      "/\u007f/evil.example",
+      "/ /evil.example",
+      "/home\n",
+    ]) {
+      expect(safeNext(next, "/home"), JSON.stringify(next)).toBe("/home");
+    }
+  });
+
+  it("keeps an encoded tab as part of the path", () => {
+    // Only a raw tab is dropped; "%09" stays in the path, on this site.
+    expect(safeNext("/%09/evil.example", "/home")).toBe("/%09/evil.example");
   });
 });

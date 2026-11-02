@@ -17,13 +17,22 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// A tap only ever opens a page of this app: a url on another site, or
+// one that isn't a URL at all, opens Home instead.
+function appUrl(path) {
+  const home = new URL("/home", self.location.origin).href;
+  try {
+    const url = new URL(path || "/home", self.location.origin);
+    return url.origin === self.location.origin ? url.href : home;
+  } catch {
+    return home;
+  }
+}
+
 // Focus an open Pawgaling window on the reminder's page, or open one.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(
-    event.notification.data?.url || "/home",
-    self.location.origin,
-  ).href;
+  const url = appUrl(event.notification.data?.url);
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({

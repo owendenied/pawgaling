@@ -67,20 +67,35 @@ export function isAuthPath(pathname: string): boolean {
   return AUTH_PATHS.some((path) => matches(pathname, path));
 }
 
+// Only used to resolve `next` the way a browser would; never visited.
+const PLACEHOLDER_ORIGIN = "https://pawgaling.invalid";
+
 /**
  * Makes a `next` parameter safe to redirect to after signing in: only a
  * path on this site, never another site (an open redirect).
  *
  * @param next - The requested path, e.g. "/records?pet=…".
  * @param fallback - Where to go when `next` is missing or unsafe.
- * @returns A path starting with a single "/".
+ * @returns The path, query and hash of `next`, starting with a single "/".
  */
 export function safeNext(
   next: string | null | undefined,
   fallback: string,
 ): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return fallback;
+  // Browsers drop tabs and newlines from URLs, so "/\t/evil.example"
+  // becomes "//evil.example", another site. A real path never has
+  // whitespace or control characters, so any of them is refused.
+  if (/[\s\p{Cc}]/u.test(next)) return fallback;
   // Backslashes are read as slashes by browsers ("/\evil.example").
   if (next.includes("\\")) return fallback;
-  return next;
+  // Resolve it as a browser would, and keep it only if it stays here.
+  let url: URL;
+  try {
+    url = new URL(next, PLACEHOLDER_ORIGIN);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== PLACEHOLDER_ORIGIN) return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
