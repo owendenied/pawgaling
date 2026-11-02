@@ -27,7 +27,7 @@ export function AppNav() {
       <Link
         href="/home"
         aria-label="pawgaling, home"
-        className="mx-4 mt-8 mb-6 hidden w-fit rounded-lg outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube md:flex"
+        className="mx-4 mt-8 mb-6 hidden w-fit rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid md:flex"
       >
         <Wordmark className="text-[32px]" />
       </Link>
@@ -40,7 +40,7 @@ export function AppNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-extrabold text-muted outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-2xl md:px-4 md:text-base md:focus-visible:outline-offset-0",
+                  "group flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-extrabold text-muted outline-hidden focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube focus-visible:outline-solid md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-2xl md:px-4 md:text-base md:focus-visible:outline-offset-0",
                   active && "text-ube",
                   active && !primary && "md:bg-secondary md:text-ube-press",
                   primary &&

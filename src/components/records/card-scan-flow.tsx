@@ -234,7 +234,7 @@ export function CardScanFlow({
         <h2
           ref={heading}
           tabIndex={-1}
-          className="text-2xl font-extrabold outline-none"
+          className="text-2xl font-extrabold outline-hidden"
         >
           Reading {petName}&apos;s card…
         </h2>
@@ -250,7 +250,7 @@ export function CardScanFlow({
         <h2
           ref={heading}
           tabIndex={-1}
-          className="text-2xl font-extrabold outline-none"
+          className="text-2xl font-extrabold outline-hidden"
         >
           {title}
         </h2>
@@ -276,7 +276,7 @@ export function CardScanFlow({
         <h2
           ref={heading}
           tabIndex={-1}
-          className="text-2xl font-extrabold outline-none"
+          className="text-2xl font-extrabold outline-hidden"
         >
           Check what we read
         </h2>

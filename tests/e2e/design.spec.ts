@@ -34,3 +34,18 @@ test("tap-to-point reports the tapped body part", async ({ page }) => {
   await page.keyboard.press("Space");
   await expect(page.getByText("You tapped: Front left leg")).toBeVisible();
 });
+
+test("keyboard focus shows the ube ring", async ({ page }) => {
+  await page.goto("/design");
+
+  for (const control of [
+    page.getByRole("button", { name: "default", exact: true }),
+    page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Journal" }),
+  ]) {
+    await control.focus();
+    await expect(control).toHaveCSS("outline-style", "solid");
+    await expect(control).toHaveCSS("outline-color", "rgb(107, 79, 203)");
+  }
+});

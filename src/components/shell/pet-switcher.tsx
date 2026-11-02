@@ -27,7 +27,7 @@ export function PetSwitcher({
             href={`${path}?pet=${pet.id}`}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "inline-flex h-10 items-center rounded-xl border-2 border-border bg-card px-4 font-extrabold text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube",
+              "inline-flex h-10 items-center rounded-xl border-2 border-border bg-card px-4 font-extrabold text-ink outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
               current && "border-ube bg-secondary text-ube-press",
             )}
           >

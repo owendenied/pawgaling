@@ -75,7 +75,7 @@ export function DescribeStep({
           rows={4}
           maxLength={2000}
           placeholder="Hal. Paika-ika siya since kahapon, after maglaro sa labas."
-          className="rounded-2xl border-2 border-input bg-card p-4 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+          className="rounded-2xl border-2 border-input bg-card p-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
         />
       </label>
 

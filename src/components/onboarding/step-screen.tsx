@@ -32,7 +32,7 @@ export function StepScreen({
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-3xl font-extrabold outline-none"
+          className="text-3xl font-extrabold outline-hidden"
         >
           {title}
         </h1>

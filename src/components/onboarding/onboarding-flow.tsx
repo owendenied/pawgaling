@@ -152,7 +152,7 @@ export function OnboardingFlow({
         <Link
           href="/"
           aria-label="pawgaling, home"
-          className="inline-flex rounded-lg outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube"
+          className="inline-flex rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
         >
           <Wordmark className="text-2xl" />
         </Link>

@@ -19,7 +19,7 @@ import type { Species } from "@/lib/types/common";
 import { StepScreen } from "./step-screen";
 
 const INPUT =
-  "h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube";
+  "h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 const SEX_OPTIONS = [
   { value: "male", label: "Male" },

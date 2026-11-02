@@ -90,7 +90,7 @@ export function StartPlanForm({
           required
           maxLength={80}
           placeholder="e.g. Limping, back left leg"
-          className="rounded-2xl border-2 border-input bg-card p-3 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+          className="rounded-2xl border-2 border-input bg-card p-3 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
         />
       </label>
 

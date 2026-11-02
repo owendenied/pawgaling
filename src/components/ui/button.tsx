@@ -10,7 +10,7 @@ import { cn } from "cn";
  * only goes up.
  */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl border-2 border-transparent font-extrabold whitespace-nowrap shadow-[0_4px_0_var(--edge)] outline-none select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube active:translate-y-1 active:shadow-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl border-2 border-transparent font-extrabold whitespace-nowrap shadow-[0_4px_0_var(--edge)] outline-hidden select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:translate-y-1 active:shadow-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
