@@ -7,7 +7,13 @@ import { Button } from "@/components/ui/button";
 import type { Pet } from "@/lib/types/pet";
 
 import { TriageProblem } from "./triage-problem";
-import { triageStepIndex, triageStepLabels, useTriage } from "./use-triage";
+import {
+  followUpEndpoint,
+  triageEndpoint,
+  triageStepIndex,
+  triageStepLabels,
+  useTriage,
+} from "./use-triage";
 import { WaitingStep } from "./waiting-step";
 
 /**
@@ -19,14 +25,27 @@ export function FinishCheck({
   checkId,
   pet,
   look,
+  route = "triage",
+  back,
+  action = "Finish the check",
+  message = "Your check is saved, but it hasn't been looked at yet.",
 }: {
   checkId: string;
   pet: Pet;
   /** The waiting screen's line for the AI step, e.g. "Looking at the video". */
   look: string;
+  /** Which streaming route to run: a check's triage or a check-in's comparison. */
+  route?: "triage" | "follow-up";
+  back?: { href: string; label: string };
+  /** The button that starts it. */
+  action?: string;
+  /** What the screen says before it starts. */
+  message?: string;
 }) {
   const router = useRouter();
-  const triage = useTriage();
+  const triage = useTriage(
+    route === "follow-up" ? followUpEndpoint : triageEndpoint,
+  );
   const [running, setRunning] = useState(false);
 
   async function finish() {
@@ -50,17 +69,16 @@ export function FinishCheck({
         problem={triage.problem}
         name={pet.name}
         petId={pet.id}
+        back={back}
         onRetry={() => void finish()}
       />
     );
   }
   return (
     <div className="flex flex-col items-start gap-4">
-      <p className="text-lg">
-        Your check is saved, but it hasn&apos;t been looked at yet.
-      </p>
+      <p className="text-lg">{message}</p>
       <Button size="lg" onClick={() => void finish()}>
-        Finish the check
+        {action}
       </Button>
     </div>
   );

@@ -210,6 +210,42 @@ export function activeRecovery(recovery: PetRecovery) {
 }
 
 /**
+ * One check-in with its plan, if the viewer may see it: a sample one in
+ * the demo, the owner's own otherwise.
+ *
+ * @param id - The check-in's id.
+ * @returns The check-in and its plan, or null when there's no such
+ *   check-in for this viewer.
+ * @throws Error when the database can't be read.
+ */
+export async function getCheckIn(
+  id: string,
+): Promise<{ checkIn: CheckIn; plan: RecoveryPlan } | null> {
+  const viewer = await requireViewer();
+  if (viewer.kind === "demo") {
+    const data = createMockData();
+    const checkIn = data.checkIns.find((item) => item.id === id);
+    const plan = data.plans.find((item) => item.id === checkIn?.planId);
+    return checkIn && plan ? { checkIn, plan } : null;
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("check_ins")
+    .select("*, check_in_media(*), recovery_plans(*)")
+    .eq("owner_id", viewer.userId)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`Couldn't load the check-in: ${error.message}`);
+  if (!data?.recovery_plans) return null;
+  return {
+    checkIn: checkInFromRow(data),
+    plan: planFromRow(data.recovery_plans),
+  };
+}
+
+/**
  * One plan by its id, if the viewer may see it: a sample plan in the
  * demo, the owner's own otherwise. For screens that are given a plan's
  * id without its pet, like the vet summary.

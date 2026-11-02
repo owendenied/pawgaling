@@ -9,6 +9,7 @@ import { getRedFlagRules } from "@/lib/data/red-flags";
 import { checkFolder } from "@/lib/media/storage";
 import { remindCheckIns } from "@/lib/recovery/reminders";
 import { checkInScheduleSchema, checkInTimes } from "@/lib/recovery/schedule";
+import { finalizeCheckIn } from "@/lib/safety/finalize";
 import { FALLBACK_WATCH_FOR } from "@/lib/safety/medication-filter";
 import { matchRedFlags } from "@/lib/safety/red-flags";
 import { createClient } from "@/lib/supabase/server";
@@ -134,7 +135,8 @@ export type SaveCheckInResult =
 
 /**
  * Saves the owner's answers to an open check-in, with its new clip or
- * photo, then runs the red-flag rules on the owner's notes. (Urgent signs
+ * photo, then runs the red-flag rules on the owner's notes; a match
+ * finalizes the check-in as "Go to a vet now" without the AI. (Urgent signs
  * ticked at the start of a check-in are saved as an urgent symptom check
  * instead, before any of this.) A reminder for this check-in that hasn't
  * gone out yet is removed, since the owner has already checked in.
@@ -161,13 +163,14 @@ export async function saveCheckIn(
   const supabase = await createClient();
   const open = await supabase
     .from("check_ins")
-    .select("id, recovery_plans(pet_id)")
+    .select("id, recovery_plans(id, pet_id, urgency)")
     .eq("owner_id", ownerId)
     .eq("id", checkIn.checkInId)
     .is("completed_at", null)
     .maybeSingle();
-  const petId = open.data?.recovery_plans?.pet_id;
-  if (open.error || !petId) {
+  const plan = open.data?.recovery_plans;
+  const petId = plan?.pet_id;
+  if (open.error || !plan || !petId) {
     return { error: "This check-in is already done." };
   }
 
@@ -223,6 +226,25 @@ export async function saveCheckIn(
       texts: [checkIn.notes],
     }).map((match) => match.ruleId),
   );
+  if (matched.size > 0) {
+    // Red flags in the notes: "Go to a vet now" without the AI, and the
+    // plan goes up with it. Emergency mode doesn't wait on this save.
+    try {
+      await finalizeCheckIn({
+        checkInId: checkIn.checkInId,
+        planId: plan.id,
+        ownerId,
+        answer: null,
+        rules,
+        species: pet.species,
+        answers: checkIn.answers,
+        notes: checkIn.notes,
+        planUrgency: plan.urgency,
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  }
   return {
     flags: rules
       .filter((rule) => matched.has(rule.id))

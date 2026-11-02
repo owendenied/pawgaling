@@ -271,7 +271,9 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
 - **Check-in** (`/recovery/check-in`): the owner answers the next open check-in, early or late.
   - **Urgent signs first,** as in a symptom check. Any ticked sign is saved as an urgent symptom check (finalized as "Go to a vet now", no AI) and opens emergency mode; the scheduled check-in stays open for later.
   - Then better, same or worse; eating; energy; whether any of the plan's "See a vet if…" signs appeared; optional notes; and an optional new clip or photo through the symptom check's capture step.
-  - `saveCheckIn` ([`recovery/actions.ts`](<../src/app/(app)/recovery/actions.ts>)) saves the file, then the answers. An answered check-in can't be answered again. Its unsent reminder is removed, and the red-flag rules run on the notes.
+  - `saveCheckIn` ([`recovery/actions.ts`](<../src/app/(app)/recovery/actions.ts>)) saves the file, then the answers. An answered check-in can't be answered again. Its unsent reminder is removed, and the red-flag rules run on the notes; a match finalizes it as "Go to a vet now" without the AI and opens emergency mode.
+  - Then the **follow-up comparison** streams from `POST /api/check-ins/[id]/follow-up` (see [pipelines.md](pipelines.md#follow-up-comparison)) while the waiting screen follows its steps. The result is saved through `finalizeCheckIn`, which also sets the plan's urgency, and shown at `/recovery/check-in/[id]`. "Go to a vet now" opens emergency mode there.
+  - If the comparison couldn't finish, the same retry screens as triage apply, and the check-in's page offers **Compare it now**.
   - The demo saves nothing. It shows the recorded "worse" comparison when the owner reports worse, not eating or a watched sign, and "better" otherwise, with the disclaimer and a note when the urgency went up.
 - **Health Journal** (`/journal`): `journalEntries` gathers checks, recoveries, check-ins and records, newest first; entries with media are polaroids.
 - **Vet summary** (`/summary/[id]`): see [Vet summary](#vet-summary).
