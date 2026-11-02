@@ -607,6 +607,12 @@ describe("recovery", () => {
       .update({ urgency: "monitor" })
       .eq("id", plan.id);
     expect(lowered.error?.code).toBe("42501");
+    // Nor the recap, which only the server writes.
+    const recap = await a.client
+      .from("recovery_plans")
+      .update({ recap: { story: "Made up" } })
+      .eq("id", plan.id);
+    expect(recap.error?.code).toBe("42501");
 
     // started_on is Manila's date, so ended_on must be too.
     const today = new Intl.DateTimeFormat("en-CA", {

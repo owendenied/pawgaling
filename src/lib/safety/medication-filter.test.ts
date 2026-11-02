@@ -6,6 +6,7 @@ import { triageOutputSchema, type TriageOutput } from "@/lib/ai/schemas/triage";
 import {
   FALLBACK_WATCH_FOR,
   filterFollowUpOutput,
+  filterRecapOutput,
   filterTriageOutput,
   hasUnsafeWording,
   REMOVED_TEXT,
@@ -120,6 +121,22 @@ describe("filterFollowUpOutput", () => {
       observations: [REMOVED_TEXT],
       watchFor: [FALLBACK_WATCH_FOR],
       redFlags: [],
+    });
+  });
+});
+
+describe("filterRecapOutput", () => {
+  it("gives emptied fields a neutral line", () => {
+    expect(
+      filterRecapOutput({
+        title: "Thanks to the antibiotics!",
+        story: "Every dose was given on time.",
+        highlights: ["2 tablets a day"],
+      }),
+    ).toEqual({
+      title: "All better!",
+      story: REMOVED_TEXT,
+      highlights: ["Back to normal"],
     });
   });
 });

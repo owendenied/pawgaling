@@ -2,6 +2,7 @@ import "server-only";
 
 import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
 import { triageOutputSchema, type TriageOutput } from "@/lib/ai/schemas/triage";
+import { recoveryRecapOutputSchema } from "@/lib/ai/schemas/writing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkResultSchema, type CheckResult } from "@/lib/types/check";
 import type { Species } from "@/lib/types/common";
@@ -9,12 +10,18 @@ import {
   checkInResultSchema,
   type CheckInAnswers,
   type CheckInResult,
+  recoveryRecapSchema,
+  type RecoveryRecap,
 } from "@/lib/types/recovery";
 import type { RedFlagMatch } from "@/lib/types/results";
 import { URGENCY_LEVELS, type Urgency } from "@/lib/types/urgency";
 
 import { DISCLAIMERS } from "./disclaimers";
-import { filterFollowUpOutput, filterTriageOutput } from "./medication-filter";
+import {
+  filterFollowUpOutput,
+  filterRecapOutput,
+  filterTriageOutput,
+} from "./medication-filter";
 import { matchRedFlags, type RedFlagRule } from "./red-flags";
 
 /** The AI's triage answer, before any safety step. */
@@ -313,4 +320,54 @@ export async function finalizeCheckIn(
     console.error(`Couldn't update the plan's urgency: ${plan.error.message}`);
   }
   return result;
+}
+
+/**
+ * Builds a finished plan's recap: validated, medicine and "no vet needed"
+ * wording filtered, the disclaimer attached, then checked against
+ * `recoveryRecapSchema`. There's no urgency to raise, so the red-flag
+ * rules don't apply: the plan has already ended in recovery.
+ *
+ * @param answer - The recap as the pipeline returned it.
+ * @returns The recap as it will be saved and shown.
+ * @throws ZodError when it doesn't fit.
+ */
+export function buildRecap(answer: TriageAnswer): RecoveryRecap {
+  const ai = recoveryRecapOutputSchema.parse(answer.output);
+  return recoveryRecapSchema.parse({
+    ai: filterRecapOutput(ai),
+    model: answer.model,
+    promptVersion: answer.promptVersion,
+    disclaimer: DISCLAIMERS,
+  });
+}
+
+/**
+ * Finalizes a recovered plan's recap and saves it on the plan, the only
+ * code that writes one (owners can't). Only a recovered plan without a
+ * recap yet takes one.
+ *
+ * @param input - The plan, its owner and the recap.
+ * @returns The saved recap.
+ * @throws Error when the plan isn't waiting for a recap, or the save fails.
+ */
+export async function finalizeRecap(input: {
+  planId: string;
+  ownerId: string;
+  answer: TriageAnswer;
+}): Promise<RecoveryRecap> {
+  const recap = buildRecap(input.answer);
+  const { data, error } = await createAdminClient()
+    .from("recovery_plans")
+    .update({ recap })
+    .eq("id", input.planId)
+    .eq("owner_id", input.ownerId)
+    .eq("status", "recovered")
+    .is("recap", null)
+    .select("id");
+  if (error) throw new Error(`Couldn't save the recap: ${error.message}`);
+  if (data.length === 0) {
+    throw new Error(`Plan ${input.planId} isn't waiting for a recap`);
+  }
+  return recap;
 }

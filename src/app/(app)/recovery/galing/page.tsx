@@ -3,14 +3,17 @@ import { Patrick_Hand } from "next/font/google";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { ResultDisclaimer } from "@/components/check/result-disclaimer";
 import { GalingCelebration } from "@/components/recovery/galing-celebration";
 import { Page } from "@/components/shell/page";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
+import { mockRecap } from "@/lib/ai/pipelines/recovery-recap";
 import { getPetRecovery } from "@/lib/data/recovery";
 import { daysFrom, formatFullDate, manilaDay } from "@/lib/format/dates";
+import { buildRecap } from "@/lib/safety/finalize";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Galing!" };
@@ -53,6 +56,10 @@ export default async function GalingPage({
   const doses = recovery.doseLogs.filter((log) =>
     medicineIds.has(log.medicationId),
   ).length;
+  // The demo saves nothing, so it shows the recorded recap, finalized the
+  // same way as a saved one.
+  const recap =
+    plan.recap ?? (viewer.kind === "demo" ? buildRecap(mockRecap()) : null);
 
   return (
     <div className={cn(hand.variable, "flex flex-1 flex-col")}>
@@ -64,12 +71,23 @@ export default async function GalingPage({
       >
         <GalingCelebration pet={pet} />
         <article className="mt-6 rounded-3xl border-2 border-border bg-card p-6 shadow-[0_4px_0_var(--color-border)]">
-          <h2 className="font-hand text-3xl">
+          {recap && <p className="font-hand text-3xl">{recap.ai.title}</p>}
+          <h2 className={cn("font-hand", recap ? "text-2xl" : "text-3xl")}>
             {pet.name}&apos;s recovery: {plan.title}
           </h2>
           <p className="mt-1 text-muted-foreground">
             {formatFullDate(plan.startedOn)} to {formatFullDate(endedOn)}
           </p>
+          {recap && (
+            <>
+              <p className="mt-4 text-lg">{recap.ai.story}</p>
+              <ul className="mt-3 flex list-disc flex-col gap-1 pl-5">
+                {recap.ai.highlights.map((highlight) => (
+                  <li key={highlight}>{highlight}</li>
+                ))}
+              </ul>
+            </>
+          )}
           <ul className="mt-4 flex list-disc flex-col gap-1 pl-5 text-lg">
             <li>
               {days} {days === 1 ? "day" : "days"} of getting better
@@ -87,6 +105,11 @@ export default async function GalingPage({
             Galing, {pet.name}! Keep up the regular checkups, and see a vet if
             anything comes back.
           </p>
+          {recap && (
+            <div className="mt-4">
+              <ResultDisclaimer disclaimer={recap.disclaimer} />
+            </div>
+          )}
         </article>
         <Link
           href={`/journal?pet=${pet.id}`}

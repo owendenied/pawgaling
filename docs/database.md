@@ -374,20 +374,21 @@ Media can only be added while its check is `analyzing`, so a finished result nev
 
 A recovery, started from a symptom check's result. Owners name, finish and stop their plans; the urgency is written by the server, from the result that started the plan and then from each check-in, so owners can't lower it.
 
-| Column                     | Type              | Rules                                                                             | Meaning                                                         |
-| -------------------------- | ----------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `id`                       | uuid              | PK                                                                                |                                                                 |
-| `owner_id`                 | uuid              | FK `auth.users`, default `auth.uid()`                                             |                                                                 |
-| `pet_id`                   | uuid              | FK `pets (owner_id, id)`                                                          | One active plan per pet                                         |
-| `source_check_id`          | uuid              | FK `symptom_checks (owner_id, id)`; optional; set to null if the check is deleted | The check whose result started the plan                         |
-| `title`                    | text              | 1–80 characters                                                                   | e.g. "Limping, back left leg"                                   |
-| `body_region`              | `body_region`     | optional                                                                          |                                                                 |
-| `status`                   | `recovery_status` | default `active`; `active` exactly when `ended_on` is null                        | `active`, `recovered` or `stopped`                              |
-| `urgency`                  | `urgency`         | owners can't update it                                                            | The latest urgency                                              |
-| `watch_for`                | text[]            | 1–8 items                                                                         | "See a vet if…" signs from the result; check-ins ask about them |
-| `started_on`               | date              | default today in Manila                                                           |                                                                 |
-| `ended_on`                 | date              | optional; not before `started_on`                                                 |                                                                 |
-| `created_at`, `updated_at` | timestamptz       |                                                                                   |                                                                 |
+| Column                     | Type              | Rules                                                                             | Meaning                                                             |
+| -------------------------- | ----------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `id`                       | uuid              | PK                                                                                |                                                                     |
+| `owner_id`                 | uuid              | FK `auth.users`, default `auth.uid()`                                             |                                                                     |
+| `pet_id`                   | uuid              | FK `pets (owner_id, id)`                                                          | One active plan per pet                                             |
+| `source_check_id`          | uuid              | FK `symptom_checks (owner_id, id)`; optional; set to null if the check is deleted | The check whose result started the plan                             |
+| `title`                    | text              | 1–80 characters                                                                   | e.g. "Limping, back left leg"                                       |
+| `body_region`              | `body_region`     | optional                                                                          |                                                                     |
+| `status`                   | `recovery_status` | default `active`; `active` exactly when `ended_on` is null                        | `active`, `recovered` or `stopped`                                  |
+| `urgency`                  | `urgency`         | owners can't update it                                                            | The latest urgency                                                  |
+| `watch_for`                | text[]            | 1–8 items                                                                         | "See a vet if…" signs from the result; check-ins ask about them     |
+| `started_on`               | date              | default today in Manila                                                           |                                                                     |
+| `ended_on`                 | date              | optional; not before `started_on`                                                 |                                                                     |
+| `recap`                    | jsonb             | optional; only on a `recovered` plan; owners can't write it                       | The finalized recap for the "Galing!" celebration (`RecoveryRecap`) |
+| `created_at`, `updated_at` | timestamptz       |                                                                                   |                                                                     |
 
 ### `check_ins`
 

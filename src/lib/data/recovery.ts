@@ -46,6 +46,7 @@ export function planFromRow(row: Tables<"recovery_plans">): RecoveryPlan {
     watchFor: row.watch_for,
     startedOn: row.started_on,
     endedOn: row.ended_on,
+    recap: row.recap,
   });
 }
 

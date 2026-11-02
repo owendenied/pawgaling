@@ -82,6 +82,10 @@ A recovery check-in's follow-up comparison goes through the same steps, in [`fin
 - **Better can bring it down:** the AI's re-assessed urgency stands, so a plan comes down as the pet heals. It never goes below "Monitor at home", which still lists when to see a vet.
 - **Urgent signs at a check-in** are saved as an urgent symptom check (no AI), and any "Go to a vet now" check during a recovery raises the active plan to `go_now` too. A red flag in the owner's notes finalizes the check-in as `go_now` without the AI, like a symptom check's description.
 
+### Recovery recaps
+
+The recap on the "Galing!" card is AI-written too, so it goes through [`finalizeRecap`](../src/lib/safety/finalize.ts): validate, the medication filter, the disclaimer, then save. Only the server writes it. The prompt never sees medicine names, and the card shows the disclaimer under the story.
+
 ## Vet review log
 
 | Date | Rules                                                | Reviewed by      | Notes                                                                                                      |

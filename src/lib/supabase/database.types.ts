@@ -496,6 +496,7 @@ export type Database = {
           id: string;
           owner_id: string;
           pet_id: string;
+          recap: Json | null;
           source_check_id: string | null;
           started_on: string;
           status: Database["public"]["Enums"]["recovery_status"];
@@ -511,6 +512,7 @@ export type Database = {
           id?: string;
           owner_id?: string;
           pet_id: string;
+          recap?: Json | null;
           source_check_id?: string | null;
           started_on?: string;
           status?: Database["public"]["Enums"]["recovery_status"];
@@ -526,6 +528,7 @@ export type Database = {
           id?: string;
           owner_id?: string;
           pet_id?: string;
+          recap?: Json | null;
           source_check_id?: string | null;
           started_on?: string;
           status?: Database["public"]["Enums"]["recovery_status"];
