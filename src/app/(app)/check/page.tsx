@@ -9,8 +9,9 @@ import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
 import { aiMode } from "@/lib/ai/models";
 import { taskNearlyUsedUp } from "@/lib/ai/router";
 import { requireViewer } from "@/lib/auth/viewer";
-import { getPets, getRecovery } from "@/lib/data";
+import { getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
+import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
 import { questionsFor } from "@/lib/safety/red-flags";
@@ -31,22 +32,12 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
   const pets = await getPets();
   const pet = choosePet(pets, (await searchParams).pet);
   if (!pet) redirect("/onboarding");
-  const [{ plans, checkIns }, checks, rules] = await Promise.all([
-    getRecovery(),
+  const [recovery, checks, rules] = await Promise.all([
+    getPetRecovery(pet.id),
     getChecks(pet.id),
     getRedFlagRules(),
   ]);
-
-  const activePlan =
-    plans.find((plan) => plan.petId === pet.id && plan.status === "active") ??
-    null;
-  const latestCheckIn =
-    checkIns
-      .filter(
-        (checkIn) => checkIn.planId === activePlan?.id && checkIn.completedAt,
-      )
-      .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
-      .at(-1) ?? null;
+  const { plan: activePlan, latestCheckIn } = activeRecovery(recovery);
   // The demo ends the flow on the pet's latest recorded non-emergency check.
   const demoResult =
     viewer.kind === "demo"

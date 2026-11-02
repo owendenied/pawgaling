@@ -15,8 +15,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getPetRecords, getPets, getRecovery } from "@/lib/data";
+import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
+import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { formatDayAndTime } from "@/lib/format/dates";
 import { recentCheck } from "@/lib/types/check";
 import { checkInStatus } from "@/lib/types/recovery";
@@ -37,21 +38,17 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const pet = choosePet(pets, (await searchParams).pet);
   // A new owner meets their own pet first.
   if (!pet) redirect("/onboarding");
-  const [{ plans, checkIns }, { reminders }, checks] = await Promise.all([
-    getRecovery(),
+  const [recovery, { reminders }, checks] = await Promise.all([
+    getPetRecovery(pet.id),
     getPetRecords(pet.id),
     getChecks(pet.id),
   ]);
 
-  const activePlan =
-    plans.find((plan) => plan.petId === pet.id && plan.status === "active") ??
-    null;
-  const planCheckIns = checkIns
-    .filter((checkIn) => checkIn.planId === activePlan?.id)
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  const latestCheckIn =
-    planCheckIns.findLast((c) => c.completedAt !== null) ?? null;
-  const nextCheckIn = planCheckIns.find((c) => c.completedAt === null);
+  const {
+    plan: activePlan,
+    latestCheckIn,
+    nextCheckIn,
+  } = activeRecovery(recovery);
   // Without a recovery plan, the avatar mirrors the latest check.
   const latestCheck = activePlan ? null : recentCheck(checks, now);
   const comingUp = reminders

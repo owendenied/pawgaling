@@ -21,6 +21,8 @@ export const recoveryPlanSchema = z.object({
   status: recoveryStatusSchema,
   /** The latest urgency; a check-in that isn't improving can raise it. */
   urgency: urgencySchema,
+  /** "See a vet if…" signs from the result; check-ins ask about them. */
+  watchFor: z.array(z.string().trim().min(1)).min(1).max(8),
   startedOn: dateSchema,
   endedOn: dateSchema.nullable(),
 });

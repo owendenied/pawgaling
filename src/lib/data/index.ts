@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/types/common";
 import type { Pet } from "@/lib/types/pet";
 import type { HealthRecord, Reminder } from "@/lib/types/records";
-import type { CheckIn, RecoveryPlan } from "@/lib/types/recovery";
 
 import { healthRecordFromRow, petFromRow, reminderFromRow } from "./rows";
 
@@ -112,18 +111,4 @@ export async function getRecord(
   return data && healthRecordFromRow(data);
 }
 
-/**
- * Recovery plans and their check-ins. Only the demo has any until the
- * recovery tables arrive with the recovery feature.
- *
- * @returns The plans and check-ins.
- */
-export async function getRecovery(): Promise<{
-  plans: RecoveryPlan[];
-  checkIns: CheckIn[];
-}> {
-  const viewer = await requireViewer();
-  if (viewer.kind === "owner") return { plans: [], checkIns: [] };
-  const { plans, checkIns } = createMockData();
-  return { plans, checkIns };
-}
+// Recovery plans, check-ins, medicines and dose logs: see recovery.ts.

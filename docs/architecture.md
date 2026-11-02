@@ -263,7 +263,10 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
 
 ## Recovery, journal and vet summary
 
-- **Recovery plan** (`/recovery`): the plan's urgency and the next check-in, with a gentle nudge when one is missed. Each medicine appears exactly as entered, with today's doses and a streak (`doseStreak`).
+- **Starting a plan** (`/recovery/new?check=…`, from a result's "Start a recovery plan"): the owner names the plan and picks how often to check in (once or twice a day, or every other day), morning (9:00 AM) or evening (6:00 PM) Manila time, and for how long (3 days to 2 weeks). `startPlan` ([`recovery/actions.ts`](<../src/app/(app)/recovery/actions.ts>)) saves the plan with the result's urgency and "See a vet if…" signs, and every check-in as a row with its due time.
+  - The first check-in is the first slot at least half the result's follow-up time away, so "check in again in 24 hours" lands on tomorrow morning ([`schedule.ts`](../src/lib/recovery/schedule.ts)).
+  - One active plan per pet. A plan's urgency is written only by the server, so an owner can't lower it after a check-in raised it.
+- **Recovery plan** (`/recovery`): the plan's urgency, what to watch for and the next check-in, with a gentle nudge when one is missed. Each medicine appears exactly as entered, with today's doses and a streak (`doseStreak`). Screens read a pet's recovery through `getPetRecovery` ([`data/recovery.ts`](../src/lib/data/recovery.ts)): the sample recovery in the demo, the owner's rows otherwise.
 - **Check-in** (`/recovery/check-in`): better, same or worse; eating; energy; one question from the latest result's `watchFor` list; then a new clip through the symptom check's capture step. The comparison shows with the disclaimer and says when the urgency went up. Mock mode shows the recorded "worse" comparison when the owner reports worse, not eating or the watched sign.
 - **Health Journal** (`/journal`): `journalEntries` gathers checks, recoveries, check-ins and records, newest first; entries with media are polaroids.
 - **Vet summary** (`/summary/[id]`): see [Vet summary](#vet-summary).

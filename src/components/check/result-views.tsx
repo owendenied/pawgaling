@@ -177,7 +177,7 @@ export function ResultView({
         </Card>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Link
-            href="/recovery"
+            href={`/recovery/new?check=${check.id}`}
             className={buttonVariants({ size: "lg", className: "flex-1" })}
           >
             Start a recovery plan

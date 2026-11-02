@@ -32,6 +32,7 @@ export function createMockRecovery(now: Date): {
         status: "active",
         // Lowered from see_vet_soon after the improving check-in.
         urgency: "monitor",
+        watchFor: fixtures.triage.seeVetSoonLimp.watchFor,
         startedOn: manilaDate(now, -2),
         endedOn: null,
       },
