@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
+import { followUpOutputSchema, trendSchema } from "@/lib/ai/schemas/follow-up";
 
 import { bodyRegionSchema } from "./body-regions";
 import { dateSchema, dateTimeSchema, idSchema } from "./common";
@@ -30,8 +30,12 @@ export type RecoveryPlan = z.infer<typeof recoveryPlanSchema>;
 
 /** The quick questions asked at every check-in, next to the new clip. */
 export const checkInAnswersSchema = z.object({
+  /** How the owner thinks it's going since the last check-in. */
+  trend: trendSchema,
   eating: z.enum(["normal", "less", "not_eating"]),
   energy: z.enum(["normal", "lower", "very_low"]),
+  /** Whether the owner noticed any of the plan's "See a vet if…" signs. */
+  watchSeen: z.boolean(),
 });
 export type CheckInAnswers = z.infer<typeof checkInAnswersSchema>;
 

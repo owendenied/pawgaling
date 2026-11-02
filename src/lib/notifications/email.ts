@@ -42,7 +42,7 @@ export interface ReminderEmailInput {
   title: string;
   kind: ReminderKind;
   petName: string;
-  /** Where the button goes, e.g. the pet's Records. */
+  /** Where the button goes, e.g. the pet's Records or check-in. */
   url: string;
 }
 
@@ -75,10 +75,18 @@ export function reminderEmail(input: ReminderEmailInput): {
 } {
   const { title, kind, petName, url } = input;
   const step = nextStep(kind, petName);
-  const button = `Open ${petName}'s records`;
+  const recovery = kind === "check_in" || kind === "medication";
+  const button =
+    kind === "check_in"
+      ? `Open ${petName}'s check-in`
+      : kind === "medication"
+        ? `Open ${petName}'s recovery plan`
+        : `Open ${petName}'s records`;
   const footer =
     "Pawgaling supports, but does not replace, care from a licensed veterinarian.";
-  const why = `You're getting this because you keep ${petName}'s records in Pawgaling.`;
+  const why = recovery
+    ? `You're getting this because ${petName} has a recovery plan in Pawgaling.`
+    : `You're getting this because you keep ${petName}'s records in Pawgaling.`;
 
   const text = `${title}.\n\n${step}\n\n${button}: ${url}\n\n${footer}\n${why}\n`;
   const html = `<!doctype html>

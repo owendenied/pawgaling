@@ -43,7 +43,12 @@ export function createMockRecovery(now: Date): {
         planId: MOCK_IDS.plans.bantayLimp,
         dueAt: manilaDateTime(now, -1, "18:00"),
         completedAt: manilaDateTime(now, -1, "18:20"),
-        answers: { eating: "normal", energy: "normal" },
+        answers: {
+          trend: "better",
+          eating: "normal",
+          energy: "normal",
+          watchSeen: false,
+        },
         notes: null,
         media: [
           {

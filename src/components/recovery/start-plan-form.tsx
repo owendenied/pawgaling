@@ -30,7 +30,8 @@ const DAYS = CHECK_IN_DAYS.map((days) => ({
 
 /**
  * Starts a recovery plan from a check's result: a name, the signs to
- * watch for (from the result), and when to check in.
+ * watch for (from the result), and when to check in. Each check-in gets
+ * a reminder by email, and by push when it's on.
  */
 export function StartPlanForm({
   checkId,
@@ -133,7 +134,7 @@ export function StartPlanForm({
         <span className="font-extrabold">
           {formatDayAndTime(times[0], new Date())}
         </span>
-        .
+        , with a reminder each time.
       </p>
 
       {problem && (

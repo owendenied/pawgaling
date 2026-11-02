@@ -91,12 +91,117 @@ test("an owner starts a recovery plan from a check's result", async ({
   const { data: checkIns } = await admin
     .from("check_ins")
     .select("id")
-    .eq("plan_id", plan!.id);
+    .eq("plan_id", plan!.id)
+    .order("due_at");
   expect(checkIns).toHaveLength(scheduled);
+  // Each check-in gets its own reminder.
+  const { data: reminders } = await admin
+    .from("reminders")
+    .select("kind, check_in_id")
+    .eq("pet_id", petId);
+  expect(reminders).toHaveLength(scheduled);
+  expect(new Set(reminders!.map((reminder) => reminder.kind))).toEqual(
+    new Set(["check_in"]),
+  );
 
   // One active plan per pet.
   await page.goto(`/recovery/new?check=${checkId}`);
   await expect(
     page.getByText(/Kape already has a recovery plan/),
   ).toBeVisible();
+
+  // The first check-in, answered early: its reminder is no longer needed.
+  await page.goto(`/recovery/check-in?pet=${petId}`);
+  await page.getByLabel("None of these").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("Better", { exact: true }).click();
+  await page.getByText("Normal", { exact: true }).first().click();
+  await page.getByText("Normal", { exact: true }).last().click();
+  await page.getByText("No", { exact: true }).click();
+  await page.getByLabel(/Anything else/).fill("Mas magaan na ang lakad niya.");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Skip the clip" }).click();
+  await expect(page.getByText(/^Check-in saved\./)).toBeVisible({
+    timeout: 20_000,
+  });
+
+  const { data: answered } = await admin
+    .from("check_ins")
+    .select("id, answers, notes")
+    .eq("plan_id", plan!.id)
+    .not("completed_at", "is", null);
+  expect(answered).toEqual([
+    {
+      id: checkIns![0].id,
+      answers: {
+        trend: "better",
+        eating: "normal",
+        energy: "normal",
+        watchSeen: false,
+      },
+      notes: "Mas magaan na ang lakad niya.",
+    },
+  ]);
+  const { data: left } = await admin
+    .from("reminders")
+    .select("check_in_id")
+    .eq("pet_id", petId);
+  expect(left).toHaveLength(scheduled - 1);
+  expect(left!.map((reminder) => reminder.check_in_id)).not.toContain(
+    checkIns![0].id,
+  );
+});
+
+test("an urgent sign at a check-in opens emergency mode", async ({
+  page,
+  owner,
+}) => {
+  const petId = await addTestPet(owner);
+  const admin = adminClient();
+  const { data: plan } = await admin
+    .from("recovery_plans")
+    .insert({
+      owner_id: owner.id,
+      pet_id: petId,
+      title: "Limping, back left leg",
+      urgency: "see_vet_soon",
+      watch_for: limp.watchFor,
+    })
+    .select("id")
+    .single();
+  const { data: checkIn } = await admin
+    .from("check_ins")
+    .insert({
+      owner_id: owner.id,
+      plan_id: plan!.id,
+      due_at: new Date(Date.now() + 3_600_000).toISOString(),
+    })
+    .select("id")
+    .single();
+
+  await page.goto(`/recovery/check-in?pet=${petId}`);
+  await signIn(page, owner);
+  await page.getByLabel(/Collapsed, fainted/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page).toHaveURL(/\/check\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Kape needs a vet now" }),
+  ).toBeVisible();
+  const { data: check } = await admin
+    .from("symptom_checks")
+    .select("urgency, answers")
+    .eq("id", page.url().split("/").at(-1)!)
+    .single();
+  expect(check).toMatchObject({
+    urgency: "go_now",
+    answers: { collapse: true },
+  });
+  // The scheduled check-in is still there to do later.
+  const { data: still } = await admin
+    .from("check_ins")
+    .select("completed_at")
+    .eq("id", checkIn!.id)
+    .single();
+  expect(still).toEqual({ completed_at: null });
 });

@@ -19,18 +19,21 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
   await expect(page.getByText("2-day streak")).toBeVisible();
 
   await page.getByRole("link", { name: "Do the check-in" }).click();
+  // Urgent signs come first, as in a symptom check.
+  await page.getByLabel("None of these").check();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByText("Worse", { exact: true }).click();
   await page.getByText("Less than usual", { exact: true }).click();
   await page.getByText("Lower", { exact: true }).click();
-  // The fourth question comes from the latest result's watch list.
+  // The watch question lists the plan's "See a vet if…" signs.
   await expect(
-    page.getByText(/Have you noticed this: “The limp coming back/),
+    page.getByText("Not putting any weight on the leg at all"),
   ).toBeVisible();
   await page.getByText("No", { exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(
-    page.getByRole("heading", { name: "A new short clip" }),
+    page.getByRole("heading", { name: "A new short clip or photo" }),
   ).toBeVisible();
   await page.getByRole("button", { name: /Skip/ }).click();
 
