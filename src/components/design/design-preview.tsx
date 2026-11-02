@@ -2,7 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { motion } from "motion/react";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import { PawMark } from "@/components/brand/paw-mark";
@@ -13,7 +13,7 @@ import {
   type PetAvatarTraits,
 } from "@/components/avatar/types";
 import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -22,8 +22,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ChoicePills } from "@/components/ui/choice-pills";
+import { CHIP, CHIP_IDLE, CHIP_INTERACTIVE } from "@/components/ui/chip";
 import { SCREEN_MOODS, type ScreenMood as Mood } from "@/lib/design/moods";
 import { enter } from "@/lib/design/motion";
+import { cn } from "@/lib/utils";
 import { updatePreferences, usePreferences } from "@/lib/design/preferences";
 import {
   BODY_REGION_LABELS,
@@ -86,7 +88,7 @@ const AVATAR_MOOD_NAMES: Record<number, string> = {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-10 first:mt-0">
+    <section id={title.toLowerCase()} className="mt-10 first:mt-0">
       <h2 className="mb-4 text-2xl font-extrabold">{title}</h2>
       {children}
     </section>
@@ -103,15 +105,41 @@ function Toggle({
   children: ReactNode;
 }) {
   return (
-    <Button
-      variant="secondary"
-      size="sm"
+    <button
+      type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className="aria-pressed:border-ube aria-pressed:bg-secondary aria-pressed:text-ube-press"
+      className={cn(
+        CHIP,
+        CHIP_IDLE,
+        CHIP_INTERACTIVE,
+        "aria-pressed:border-ube aria-pressed:bg-ube-tint aria-pressed:text-ube-press",
+      )}
     >
       {children}
-    </Button>
+    </button>
+  );
+}
+
+const noSubscribe = () => () => {};
+
+// Reads the value from the stylesheet, so the preview can't disagree
+// with globals.css.
+function Swatch({ name, className }: { name: string; className: string }) {
+  const hex = useSyncExternalStore(
+    noSubscribe,
+    () =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue(`--color-${name}`)
+        .trim(),
+    () => "",
+  );
+  return (
+    <li className="flex flex-col gap-1 text-sm">
+      <span className={`h-14 rounded-2xl border-2 border-line ${className}`} />
+      <span className="font-extrabold">{name}</span>
+      <span className="text-muted">{hex}</span>
+    </li>
   );
 }
 
@@ -133,7 +161,8 @@ function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
   return (
     <ScreenMood
       mood={mood}
-      className="flex flex-col gap-4 rounded-3xl border-2 border-border p-5"
+      // A frame, so the pet's-world sample shows its edges on the wall too.
+      className="flex flex-col gap-4 rounded-3xl border-2 border-line p-5"
     >
       <h3 className="text-lg font-extrabold">{MOOD_NAMES[mood]}</h3>
       <div className="flex items-center gap-3">
@@ -331,15 +360,7 @@ export function DesignPreview({
       <Section title="Colors">
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {SWATCHES.map(({ name, className }) => (
-            <li
-              key={name}
-              className="flex flex-col gap-1 text-sm font-extrabold"
-            >
-              <span
-                className={`h-14 rounded-2xl border-2 border-border ${className}`}
-              />
-              {name}
-            </li>
+            <Swatch key={name} name={name} className={className} />
           ))}
         </ul>
       </Section>
@@ -361,6 +382,25 @@ export function DesignPreview({
         <div className="mt-4">
           <Button variant="emergency">Go to a vet now</Button>
         </div>
+        {/* Most screens style links as buttons, so preview those too. */}
+        <p className="mt-6 mb-3 font-extrabold">As links</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {BUTTON_VARIANTS.map((variant) => (
+            <a
+              key={variant}
+              href="#buttons"
+              className={buttonVariants({ variant })}
+            >
+              {variant}
+            </a>
+          ))}
+          <a
+            href="#buttons"
+            className={buttonVariants({ variant: "emergency" })}
+          >
+            Go to a vet now
+          </a>
+        </div>
       </Section>
 
       <Section title="Cards">
@@ -373,7 +413,7 @@ export function DesignPreview({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              Cards use the same border and bottom edge as buttons.
+              Cards are white, with no outline, on a thin solid edge.
             </CardContent>
           </Card>
           <div
