@@ -18,7 +18,13 @@ export interface MoodRules {
 }
 
 export const MOOD_RULES: Record<ScreenMood, MoodRules> = {
-  petWorld: { motion: "full", sound: true, avatar: true, surface: "bg-wall" },
+  // The wall on phones; on desktop the page is the room around the stage.
+  petWorld: {
+    motion: "full",
+    sound: true,
+    avatar: true,
+    surface: "bg-wall lg:bg-room",
+  },
   results: { motion: "calm", sound: false, avatar: true, surface: "bg-paper" },
   emergency: {
     motion: "none",
