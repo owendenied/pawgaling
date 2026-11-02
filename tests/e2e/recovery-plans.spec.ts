@@ -282,3 +282,49 @@ test("an owner adds a medicine and marks its doses", async ({
   await expect(page.getByText("Given", { exact: true })).toBeHidden();
   expect((await logs()).data).toHaveLength(0);
 });
+
+test("an owner finishes a plan and celebrates", async ({ page, owner }) => {
+  const petId = await addTestPet(owner);
+  const admin = adminClient();
+  const { data: plan } = await admin
+    .from("recovery_plans")
+    .insert({
+      owner_id: owner.id,
+      pet_id: petId,
+      title: "Limping, back left leg",
+      urgency: "monitor",
+      watch_for: limp.watchFor,
+    })
+    .select("id")
+    .single();
+  await admin.from("check_ins").insert({
+    owner_id: owner.id,
+    plan_id: plan!.id,
+    due_at: new Date(Date.now() + 86_400_000).toISOString(),
+  });
+
+  await page.goto(`/recovery?pet=${petId}`);
+  await signIn(page, owner);
+  await page.getByRole("button", { name: "Kape is all better" }).click();
+  await page.getByRole("button", { name: "Yes, all better" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Galing!" }),
+  ).toBeVisible({ timeout: 20_000 });
+
+  const { data: ended } = await admin
+    .from("recovery_plans")
+    .select("status, ended_on")
+    .eq("id", plan!.id)
+    .single();
+  expect(ended?.status).toBe("recovered");
+  expect(ended?.ended_on).not.toBeNull();
+  // The check-in still to come went with the plan.
+  const { data: left } = await admin
+    .from("check_ins")
+    .select("id")
+    .eq("plan_id", plan!.id);
+  expect(left).toEqual([]);
+
+  await page.getByRole("link", { name: "See Kape's journal" }).click();
+  await expect(page.getByText("Galing! All better")).toBeVisible();
+});

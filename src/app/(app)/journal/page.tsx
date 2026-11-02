@@ -6,9 +6,11 @@ import { notFound } from "next/navigation";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { getPetRecords, getPets } from "@/lib/data";
+import { getChecks } from "@/lib/data/checks";
+import { getPetRecovery } from "@/lib/data/recovery";
 import { formatDay } from "@/lib/format/dates";
 import { journalEntries } from "@/lib/journal";
-import { createMockData } from "@/lib/mock";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Health Journal" };
@@ -24,11 +26,23 @@ export default async function JournalPage({
   searchParams,
 }: PageProps<"/journal">) {
   const now = new Date();
-  // Sample data until accounts and the database are connected.
-  const data = createMockData(now);
-  const pet = choosePet(data.pets, (await searchParams).pet);
+  const pets = await getPets();
+  const pet = choosePet(pets, (await searchParams).pet);
   if (!pet) notFound();
-  const entries = journalEntries(data, pet.id);
+  const [checks, recovery, { healthRecords }] = await Promise.all([
+    getChecks(pet.id),
+    getPetRecovery(pet.id),
+    getPetRecords(pet.id),
+  ]);
+  const entries = journalEntries(
+    {
+      checks,
+      plans: recovery.plans,
+      checkIns: recovery.checkIns,
+      healthRecords,
+    },
+    pet.id,
+  );
 
   return (
     <div className={cn(hand.variable, "flex flex-1 flex-col")}>
@@ -38,7 +52,7 @@ export default async function JournalPage({
         titleClassName="font-hand text-4xl font-normal"
         description={`${pet.name}'s story, kept like a scrapbook.`}
       >
-        <PetSwitcher pets={data.pets} currentId={pet.id} path="/journal" />
+        <PetSwitcher pets={pets} currentId={pet.id} path="/journal" />
         {entries.length === 0 ? (
           <p className="mt-6 text-lg">Nothing here yet.</p>
         ) : (
