@@ -184,6 +184,9 @@ test.describe("an owner's vet summary", () => {
         .getByRole("alertdialog")
         .getByRole("button", { name: "Stop sharing" })
         .click();
+      // The open dialog hides the page behind it, so "Open links" reads as
+      // gone straight away. The dialog closes once the link is off.
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
       await expect(
         page.getByRole("heading", { name: "Open links" }),
       ).toHaveCount(0);
