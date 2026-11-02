@@ -223,3 +223,62 @@ test("an urgent sign at a check-in opens emergency mode", async ({
     .single();
   expect(still).toEqual({ completed_at: null });
 });
+
+test("an owner adds a medicine and marks its doses", async ({
+  page,
+  owner,
+}) => {
+  const petId = await addTestPet(owner);
+  const admin = adminClient();
+  const { data: plan } = await admin
+    .from("recovery_plans")
+    .insert({
+      owner_id: owner.id,
+      pet_id: petId,
+      title: "Limping, back left leg",
+      urgency: "see_vet_soon",
+      watch_for: limp.watchFor,
+    })
+    .select("id")
+    .single();
+
+  await page.goto(`/recovery?pet=${petId}`);
+  await signIn(page, owner);
+  await page
+    .getByRole("link", { name: "Add a medicine from your vet" })
+    .click();
+  await page.getByLabel("Medicine name").fill("Prescribed medicine");
+  await page
+    .getByLabel(/Instructions, as written/)
+    .fill("As written on the vet's label");
+  await page.getByRole("button", { name: "Add another time" }).click();
+  await page.getByRole("button", { name: "Add the medicine" }).click();
+
+  await expect(page).toHaveURL(`/recovery?pet=${petId}`, { timeout: 20_000 });
+  await expect(page.getByText("Prescribed medicine")).toBeVisible();
+  const { data: medicine } = await admin
+    .from("medications")
+    .select("id, dose_times, end_on")
+    .eq("plan_id", plan!.id)
+    .single();
+  expect(medicine).toMatchObject({
+    dose_times: ["08:00", "20:00"],
+    end_on: null,
+  });
+  // Each upcoming dose gets a reminder, for up to two weeks.
+  const { data: reminders } = await admin
+    .from("reminders")
+    .select("kind")
+    .eq("medication_id", medicine!.id);
+  expect(reminders!.length).toBeGreaterThanOrEqual(26);
+  expect(reminders!.length).toBeLessThanOrEqual(28);
+
+  await page.getByRole("button", { name: "Mark as given" }).first().click();
+  await expect(page.getByText("Given", { exact: true })).toBeVisible();
+  const logs = () =>
+    admin.from("dose_logs").select("id").eq("medication_id", medicine!.id);
+  expect((await logs()).data).toHaveLength(1);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Given", { exact: true })).toBeHidden();
+  expect((await logs()).data).toHaveLength(0);
+});

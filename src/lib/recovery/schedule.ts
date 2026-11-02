@@ -84,3 +84,39 @@ export function checkInTimes(
   }
   return result;
 }
+
+/** How far ahead a medicine's dose reminders go: a plan's longest span. */
+export const DOSE_REMINDER_DAYS = 14;
+
+/**
+ * When a medicine's doses are due: each of its Manila dose times, every
+ * day from its start (or today) until its end, for at most two weeks.
+ *
+ * @param medication - Its dose times and dates, as the owner entered them.
+ * @param now - The current time; doses already past are left out.
+ * @returns ISO times in Manila's offset, in order.
+ */
+export function doseTimes(
+  medication: {
+    doseTimes: readonly string[];
+    startOn: string;
+    endOn: string | null;
+  },
+  now: Date,
+): string[] {
+  const today = manilaDay(now);
+  const first = medication.startOn > today ? medication.startOn : today;
+  const horizon = addDays(today, DOSE_REMINDER_DAYS - 1);
+  const last =
+    medication.endOn && medication.endOn < horizon ? medication.endOn : horizon;
+  const times = [...medication.doseTimes].sort();
+
+  const result: string[] = [];
+  for (let day = first; day <= last; day = addDays(day, 1)) {
+    for (const time of times) {
+      const slot = `${day}T${time}:00+08:00`;
+      if (Date.parse(slot) > now.getTime()) result.push(slot);
+    }
+  }
+  return result;
+}

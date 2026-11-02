@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkInTimes } from "./schedule";
+import { checkInTimes, doseTimes } from "./schedule";
 
 // 6:00 PM on Oct 30 in Manila.
 const EVENING = new Date("2026-10-30T18:00:00+08:00");
@@ -75,5 +75,36 @@ describe("checkInTimes", () => {
       "2027-01-02T09:00:00+08:00",
       "2027-01-03T09:00:00+08:00",
     ]);
+  });
+});
+
+describe("doseTimes", () => {
+  const medicine = {
+    doseTimes: ["20:00", "08:00"],
+    startOn: "2026-10-30",
+    endOn: "2026-11-01",
+  };
+
+  it("lists each dose time from now until the last day, in order", () => {
+    expect(doseTimes(medicine, EVENING)).toEqual([
+      "2026-10-30T20:00:00+08:00",
+      "2026-10-31T08:00:00+08:00",
+      "2026-10-31T20:00:00+08:00",
+      "2026-11-01T08:00:00+08:00",
+      "2026-11-01T20:00:00+08:00",
+    ]);
+  });
+
+  it("waits for a medicine that starts later", () => {
+    expect(doseTimes({ ...medicine, startOn: "2026-11-01" }, EVENING)).toEqual([
+      "2026-11-01T08:00:00+08:00",
+      "2026-11-01T20:00:00+08:00",
+    ]);
+  });
+
+  it("stops after two weeks when there's no end date", () => {
+    const times = doseTimes({ ...medicine, endOn: null }, EVENING);
+    expect(times.at(-1)).toBe("2026-11-12T20:00:00+08:00");
+    expect(times).toHaveLength(27);
   });
 });

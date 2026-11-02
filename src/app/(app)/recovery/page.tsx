@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { formatDay, formatDayAndTime } from "@/lib/format/dates";
@@ -28,6 +29,7 @@ export default async function RecoveryPage({
   searchParams,
 }: PageProps<"/recovery">) {
   const now = new Date();
+  const viewer = await requireViewer();
   const pets = await getPets();
   const pet = choosePet(pets, (await searchParams).pet);
   if (!pet) notFound();
@@ -109,16 +111,39 @@ export default async function RecoveryPage({
           </CardFooter>
         </Card>
 
-        {medications.map((medication) => (
-          <DoseTracker
-            key={medication.id}
-            medication={medication}
-            givenAt={recovery.doseLogs
-              .filter((log) => log.medicationId === medication.id)
-              .map((log) => log.givenAt)}
-            nowIso={now.toISOString()}
-          />
-        ))}
+        <section aria-labelledby="medicines" className="flex flex-col gap-4">
+          <h2 id="medicines" className="text-2xl font-extrabold">
+            Medicines from your vet
+          </h2>
+          {medications.length === 0 && (
+            <p className="text-muted-foreground">
+              If your vet prescribed a medicine, add it here for dose reminders
+              and a streak.
+            </p>
+          )}
+          {medications.map((medication) => (
+            <DoseTracker
+              key={medication.id}
+              medication={medication}
+              logs={recovery.doseLogs
+                .filter((log) => log.medicationId === medication.id)
+                .map((log) => log.scheduledFor)}
+              nowIso={now.toISOString()}
+              saving={viewer.kind === "owner"}
+            />
+          ))}
+          {viewer.kind === "owner" && (
+            <Link
+              href={`/recovery/medicines/new?pet=${pet.id}`}
+              className={buttonVariants({
+                variant: "secondary",
+                className: "self-start",
+              })}
+            >
+              Add a medicine from your vet
+            </Link>
+          )}
+        </section>
 
         <section aria-labelledby="past-check-ins">
           <h2 id="past-check-ins" className="text-2xl font-extrabold">

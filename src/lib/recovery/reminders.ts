@@ -4,6 +4,18 @@ import { scheduleReminders } from "@/lib/reminders/schedule";
 import { createClient } from "@/lib/supabase/server";
 import type { ReminderChannel } from "@/lib/types/records";
 
+import { doseTimes } from "./schedule";
+
+// Email always; push too once the owner turned it on in a browser.
+async function reminderChannels(ownerId: string): Promise<ReminderChannel[]> {
+  const supabase = await createClient();
+  const browsers = await supabase
+    .from("push_subscriptions")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", ownerId);
+  return (browsers.count ?? 0) > 0 ? ["email", "push"] : ["email"];
+}
+
 /**
  * Gives each new check-in its own reminder, through the same email and
  * push sending as record reminders, and schedules the ones due in the
@@ -23,13 +35,7 @@ export async function remindCheckIns(
   if (checkIns.length === 0) return;
   try {
     const supabase = await createClient();
-    const browsers = await supabase
-      .from("push_subscriptions")
-      .select("id", { count: "exact", head: true })
-      .eq("owner_id", ownerId);
-    // Email always; push too once the owner turned it on in a browser.
-    const channels: ReminderChannel[] =
-      (browsers.count ?? 0) > 0 ? ["email", "push"] : ["email"];
+    const channels = await reminderChannels(ownerId);
 
     const { data, error } = await supabase
       .from("reminders")
@@ -50,5 +56,55 @@ export async function remindCheckIns(
     );
   } catch (error) {
     console.error("Couldn't remind the check-ins", error);
+  }
+}
+
+/**
+ * Gives each upcoming dose of a new medicine its own reminder (see
+ * `doseTimes`), through the same sending as check-in reminders, and
+ * schedules those due in the next 36 hours. Runs as the owner. A failure
+ * is logged, never thrown: the medicine is saved and its doses show on
+ * the plan.
+ *
+ * @param ownerId - The signed-in owner.
+ * @param pet - The pet the medicine is for.
+ * @param medication - The medicine just saved.
+ */
+export async function remindDoses(
+  ownerId: string,
+  pet: { id: string; name: string },
+  medication: {
+    id: string;
+    name: string;
+    doseTimes: readonly string[];
+    startOn: string;
+    endOn: string | null;
+  },
+): Promise<void> {
+  const times = doseTimes(medication, new Date());
+  if (times.length === 0) return;
+  try {
+    const supabase = await createClient();
+    const channels = await reminderChannels(ownerId);
+    const title = `Time for ${pet.name}'s ${medication.name}`.slice(0, 120);
+    const { data, error } = await supabase
+      .from("reminders")
+      .insert(
+        times.map((dueAt) => ({
+          pet_id: pet.id,
+          medication_id: medication.id,
+          kind: "medication" as const,
+          title,
+          due_at: dueAt,
+          channels,
+        })),
+      )
+      .select("id, due_at");
+    if (error) throw error;
+    await scheduleReminders(
+      data.map((row) => ({ id: row.id, dueAt: row.due_at })),
+    );
+  } catch (error) {
+    console.error("Couldn't remind the doses", error);
   }
 }
