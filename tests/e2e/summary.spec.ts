@@ -176,6 +176,7 @@ test.describe("an owner's vet summary", () => {
       await expect(vetPage.getByText(/^Deworming: Oct 1, 2026/)).toBeVisible();
       const pdf = await vetPage.request.get(`${url}/pdf`);
       expect(pdf.headers()["content-type"]).toBe("application/pdf");
+      expect(pdf.headers()["referrer-policy"]).toBe("no-referrer");
 
       await page.reload();
       await page.getByRole("button", { name: "Stop sharing" }).click();

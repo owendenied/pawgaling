@@ -175,6 +175,20 @@ flowchart LR
 - **The demo** starts from a form (a Server Action), not a link, so link prefetching can never switch it on. A banner says nothing is saved, and Settings can leave it.
 - **Signing out** is in Settings.
 
+### Security headers
+
+Every response carries these headers (`next.config.ts`):
+
+| Header                    | Value                                              | Why                                                                            |
+| ------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `X-Frame-Options`         | `DENY`                                             | No other site can show Pawgaling in a frame (clickjacking); for older browsers |
+| `Content-Security-Policy` | `frame-ancestors 'none'`                           | The same, for current browsers                                                 |
+| `X-Content-Type-Options`  | `nosniff`                                          | Files are only read as the type the server says                                |
+| `Referrer-Policy`         | `strict-origin-when-cross-origin`                  | Other sites see only our origin, never the page or its query                   |
+| `Permissions-Policy`      | `camera=(self), microphone=(self), geolocation=()` | Camera and microphone (voice notes) only for our own pages; no location        |
+
+When two rules set the same header, the later one wins. `/sw.js` keeps its own script policy (`default-src 'self'; script-src 'self'`), and share links (`/s/…`) send `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`, so a link's token never reaches another site. The video picker is a file input, which opens the phone's camera app and isn't governed by `Permissions-Policy`.
+
 ## Onboarding
 
 `/onboarding` runs four steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)). New owners arrive here right after creating an account.
