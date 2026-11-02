@@ -87,6 +87,22 @@ test("emergency mode is still, with one clear action", async ({ page }) => {
   ).toBeVisible();
   // The avatar steps aside.
   await expect(page.getByRole("img", { name: /^Bantay, / })).toHaveCount(0);
-  // Even a button's press doesn't ease here.
+  // The navigation stays as the way out, but steps back: no filled ube
+  // Check next to "Go to a vet now".
+  const check = page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Check", exact: true });
+  const filled = await check.evaluate((link) =>
+    [link, ...link.querySelectorAll("*")].some(
+      (part) => getComputedStyle(part).backgroundColor === "rgb(107, 79, 203)",
+    ),
+  );
+  expect(filled).toBe(false);
+  // Even a button's press doesn't ease here, nor the navigation's.
   await expect(goNow).toHaveCSS("transition-duration", "0s");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Records" }),
+  ).toHaveCSS("transition-duration", "0s");
 });

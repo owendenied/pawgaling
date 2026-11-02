@@ -10,7 +10,8 @@ import type { Pet } from "@/lib/types/pet";
 import { cn } from "@/lib/utils";
 
 /**
- * Chips for moving between the owner's pets on a screen. The chosen pet
+ * Chips for moving between the owner's pets on a screen, on phones and
+ * tablets; on desktop the sidebar lists the pets instead. The chosen pet
  * is kept in the `pet` search parameter, so it survives a reload.
  */
 export function PetSwitcher({
@@ -24,14 +25,14 @@ export function PetSwitcher({
 }) {
   if (pets.length < 2) return null;
   return (
-    <nav aria-label="Pets" className="flex flex-wrap gap-2">
+    <nav aria-label="Pets" className="flex flex-wrap gap-2 lg:hidden">
       {pets.map((pet) => {
         const current = pet.id === currentId;
         return (
           <Link
             key={pet.id}
             href={`${path}?pet=${pet.id}`}
-            aria-current={current ? "page" : undefined}
+            aria-current={current ? "true" : undefined}
             className={cn(
               CHIP,
               CHIP_INTERACTIVE,
