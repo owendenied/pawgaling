@@ -34,6 +34,16 @@ test.describe("with accounts set up", () => {
     expect(errors).toEqual([]);
   });
 
+  test("sign-in never sends anyone to another site", async ({ page }) => {
+    // The browser drops the tab, so this used to lead to //evil.example
+    // after signing in, by email or with Google.
+    await page.goto("/sign-in?next=/%09/evil.example");
+    await expect(page.locator('input[name="next"]')).toHaveCount(2);
+    for (const input of await page.locator('input[name="next"]').all()) {
+      await expect(input).toHaveValue("/home");
+    }
+  });
+
   test("sign-up checks the password before asking Supabase", async ({
     page,
   }) => {
