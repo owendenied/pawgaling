@@ -55,13 +55,13 @@ flowchart TD
     next --> skip{"Used up today, or busy in the last minute?"}
     skip -- yes --> next
     skip -- no --> call["generateText, no SDK retries, with a timeout"]
-    call -- "429 or 503" --> next
+    call -- "429, or a 500, 502, 503 or 504 on the model's side" --> next
     call -- "answer fits the schema" --> ok["Result + the model that answered"]
     call -- timeout --> timeout["timeout: try again"]
     call -- "answer doesn't fit" --> invalid["invalid: owner sets it by hand"]
 ```
 
-- Every attempt is logged in `ai_calls` (see [database.md](database.md#ai_calls)) with its model, outcome and time, and the raw text when an answer didn't fit. A refused (`busy`) attempt doesn't count against the model's quota.
+- Every attempt is logged in `ai_calls` (see [database.md](database.md#ai_calls)) with its model, outcome and time, and the raw text when an answer didn't fit. A refused or failed attempt (429, 500, 502, 503 or 504) is logged as `busy`: it gave no answer, so it doesn't count against the model's quota, and the model is skipped for a minute.
 - **Owner caps per task per day** (`OWNER_DAILY_CAP`): traits and record scans 10, triage and follow-ups 5, vet summaries 10, recaps 5. The team shares every quota, so no single owner can use one up.
 - A timeout or a bad answer isn't retried on the next model. The owner gets a friendly retry state instead, so one action never costs more than one answered call.
 - `quotaLow` is true when under 10% of the task's daily calls are left across its models, so the UI can warn.
@@ -216,7 +216,7 @@ The summary says who wrote the text ("Drafted with AI from these records, then c
 | ---------------- | ------------ | --------------------------------------------------------------------------------------------- |
 | `vet-summary.v1` | Oct 30, 2026 | 4/4 pass, mean score 1.00, gemini-3.5-flash-lite; gemma-4-31b-it errored on all 4 (see below) |
 
-**Why not Gemma.** The plan put Gemma 4 31B first for writing, if its structured output passed a quick test. On Oct 30, 2026 it didn't: "Internal error" on plain text and on structured output, a "high demand" 503, and on the eval every case errored (three internal errors, one 60 s timeout). The router only moves on after a 429 or 503, so with Gemma first every draft would fail. `AI_MODELS_WRITING` should list `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, which share the Flash-Lite quota with photo traits and card scans.
+**Why not Gemma.** The plan put Gemma 4 31B first for writing, if its structured output passed a quick test. On Oct 30, 2026 it didn't: "Internal error" on plain text and on structured output, a "high demand" 503, and on the eval every case errored (three internal errors, one 60 s timeout). At the time the router only moved on after a 429 or 503, so with Gemma first every draft failed. It now also moves on after a 500, 502 or 504, but a timeout still ends the call, so Gemma stays out. `AI_MODELS_WRITING` should list `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, which share the Flash-Lite quota with photo traits and card scans.
 
 ## Mock mode and fixtures
 

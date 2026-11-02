@@ -106,8 +106,8 @@ describe("routeCall", () => {
     ]);
   });
 
-  it("moves to the next model on 429 and 503", async () => {
-    for (const status of [429, 503]) {
+  it("moves to the next model on 429 and server errors", async () => {
+    for (const status of [429, 500, 502, 503, 504]) {
       const { store, logged } = memoryStore();
       const result = await route(
         {
@@ -169,6 +169,19 @@ describe("routeCall", () => {
         store,
       ),
     ).rejects.toEqual(new AiUnavailableError("busy"));
+  });
+
+  it("doesn't move on after a request the next model would refuse too", async () => {
+    const { store, logged } = memoryStore();
+    const error = await route(
+      {
+        [MODELS[0]]: fails(httpError(400)),
+        [MODELS[1]]: answers('{"answer":"yes"}'),
+      },
+      store,
+    ).catch((caught: unknown) => caught);
+    expect(error).toEqual(new AiUnavailableError("error"));
+    expect(logged.map((c) => c.outcome)).toEqual(["error"]);
   });
 
   it("doesn't spend another model on a timeout or a bad answer", async () => {
