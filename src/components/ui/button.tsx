@@ -9,7 +9,7 @@ import { cn } from "cn";
  * needs no special case. Hovers darken, never lighten, so text contrast
  * only goes up.
  */
-const buttonVariants = cva(
+const buttonStyles = cva(
   "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl border-2 border-transparent font-extrabold whitespace-nowrap shadow-[0_4px_0_var(--edge)] outline-hidden select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:translate-y-1 active:shadow-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
@@ -54,16 +54,30 @@ const buttonVariants = cva(
   },
 );
 
+type ButtonStyleProps = Parameters<typeof buttonStyles>[0];
+
+/**
+ * The button classes, merged so a variant's classes win over the base
+ * and size ones (the emergency size, a secondary border). Use it to make
+ * a `<Link>` look like a button.
+ *
+ * @param props - The variant, size and any extra classes.
+ * @returns The class string.
+ */
+function buttonVariants(props?: ButtonStyleProps): string {
+  return cn(buttonStyles(props));
+}
+
 function Button({
   className,
   variant = "default",
   size = "default",
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonStyles>) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonVariants({ variant, size, className })}
       {...props}
     />
   );
