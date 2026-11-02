@@ -68,7 +68,7 @@
     "promptfoo": "^0.124.1",
     "supabase": "^2.122.0",
     "tailwindcss": "^4",
-    "typescript": "^5",
+    "typescript": "^6",
     "vite": "^8.3.4",
     "vitest": "^5.0.3"
   },
