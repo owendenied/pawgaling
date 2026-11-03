@@ -62,6 +62,8 @@
 
   /* Surfaces, from the ground up */
   --color-wall: #f3e2cc;
+  /* The landing page's room, a shade lighter than the page around it. */
+  --color-wall-light: #f8e9d5;
   --color-room: #efe0cb;
   --color-paper: #fff8ef;
   --color-card: #ffffff;

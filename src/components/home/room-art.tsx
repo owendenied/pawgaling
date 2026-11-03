@@ -144,8 +144,11 @@ export function WallPolaroid({
 }: {
   coat: string;
   caption: string;
-  /** "hill" outdoors on a sunny day; "sky" in front of a pale sky. */
-  scene?: "hill" | "sky";
+  /**
+   * "hill" outdoors on a sunny day; "sky" in front of a pale sky;
+   * "portrait" a close photo of the pet's face, the kind an owner adds.
+   */
+  scene?: "hill" | "sky" | "portrait";
   className?: string;
 }) {
   // The pet's coat is data, not a design color, so it comes in as a style.
@@ -176,12 +179,29 @@ export function WallPolaroid({
               className="fill-muzzle"
             />
           </>
-        ) : (
+        ) : scene === "sky" ? (
           <>
             <rect width="82" height="70" className="fill-sky-morning-2" />
             <path d="M0 50 H82 V70 H0 Z" className="fill-floor" />
             <circle cx="42" cy="44" r="10" style={coatStyle} />
             <ellipse cx="37" cy="46" rx="4" ry="3" className="fill-muzzle" />
+          </>
+        ) : (
+          <>
+            <rect width="82" height="70" className="fill-sky-morning-2" />
+            <path
+              d="M0 52 Q26 43 52 52 T82 49 V70 H0 Z"
+              className="fill-leaf-light"
+            />
+            <path d="M48 26 q8 -2 10 8 q-6 4 -10 -2 z" style={coatStyle} />
+            <path
+              d="M48 26 q8 -2 10 8 q-6 4 -10 -2 z"
+              className="fill-ink"
+              opacity="0.25"
+            />
+            <circle cx="41" cy="38" r="15" style={coatStyle} />
+            <ellipse cx="32" cy="42" rx="7" ry="5.5" className="fill-muzzle" />
+            <circle cx="39" cy="35" r="2.3" className="fill-ink" />
           </>
         )}
       </svg>

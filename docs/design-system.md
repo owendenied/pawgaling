@@ -37,6 +37,7 @@ Defined with `@theme` in [`src/app/globals.css`](../src/app/globals.css). Use th
 | `sky-tint` / `sky-ink`     | `#E1F1F9` / `#21759B` | Info and reminder icon tiles                                 |
 | `mango-tint` / `mango-ink` | `#FFF0C9` / `#8A5A00` | Journal icon tiles                                           |
 | `wall`                     | `#F3E2CC`             | The page on phones; the room's walls                         |
+| `wall-light`               | `#F8E9D5`             | The landing page's room, a shade lighter than its page       |
 | `room`                     | `#EFE0CB`             | The page on desktop                                          |
 | `paper`                    | `#FFF8EF`             | Sheets, panels, the sidebar and nav; the results mood's page |
 | `card`                     | `#FFFFFF`             | Rows, cards and polaroids sitting on paper                   |
