@@ -18,8 +18,8 @@ export interface MoodRules {
 }
 
 export const MOOD_RULES: Record<ScreenMood, MoodRules> = {
-  petWorld: { motion: "full", sound: true, avatar: true, surface: "bg-paper" },
-  results: { motion: "calm", sound: false, avatar: true, surface: "bg-cream" },
+  petWorld: { motion: "full", sound: true, avatar: true, surface: "bg-wall" },
+  results: { motion: "calm", sound: false, avatar: true, surface: "bg-paper" },
   emergency: {
     motion: "none",
     sound: false,

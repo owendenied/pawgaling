@@ -20,7 +20,7 @@ export function SwitchRow({
     <label className="flex cursor-pointer items-center justify-between gap-4 py-3 has-disabled:cursor-not-allowed has-disabled:opacity-60">
       <span>
         <span className="block font-extrabold">{label}</span>
-        <span className="block text-muted-foreground">{description}</span>
+        <span className="block text-muted">{description}</span>
       </span>
       <input
         type="checkbox"
@@ -33,7 +33,7 @@ export function SwitchRow({
       {/* The knob jumps rather than slides, so there's no motion to reduce. */}
       <span
         aria-hidden
-        className="relative h-8 w-14 shrink-0 rounded-full border-2 border-input bg-muted peer-checked:border-ube peer-checked:bg-ube peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube after:absolute after:top-0.5 after:left-0.5 after:size-6 after:rounded-full after:bg-white peer-checked:after:translate-x-6"
+        className="relative h-8 w-14 shrink-0 rounded-full border-2 border-input bg-divider peer-checked:border-ube peer-checked:bg-ube peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube after:absolute after:top-0.5 after:left-0.5 after:size-6 after:rounded-full after:bg-white peer-checked:after:translate-x-6"
       />
     </label>
   );

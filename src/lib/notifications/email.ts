@@ -63,7 +63,7 @@ function nextStep(kind: ReminderKind, petName: string): string {
  * A reminder email's subject and body, as HTML and plain text. Plain and
  * short, in the app's neutral voice, with the companion-not-a-vet line.
  * Email clients don't read our CSS, so the brand tokens are written out
- * as hex (cream, ink, ube, ube-edge, border, muted text).
+ * as hex (paper, ink, ube, ube-press, line, muted).
  *
  * @param input - The reminder, the pet's name and the link.
  * @returns The subject, HTML and text.
@@ -91,13 +91,13 @@ export function reminderEmail(input: ReminderEmailInput): {
   const text = `${title}.\n\n${step}\n\n${button}: ${url}\n\n${footer}\n${why}\n`;
   const html = `<!doctype html>
 <html lang="en">
-  <body style="margin:0;padding:24px;background:#FFF7EC;color:#2B2840;font-family:Nunito,Arial,sans-serif;">
-    <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:2px solid #DFD8D2;border-radius:24px;padding:24px;">
-      <p style="margin:0 0 4px;font-weight:800;color:#634CA9;">Pawgaling</p>
+  <body style="margin:0;padding:24px;background:#FFF8EF;color:#2B2840;font-family:Nunito,Arial,sans-serif;">
+    <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:2px solid #E2D4C2;border-radius:24px;padding:24px;">
+      <p style="margin:0 0 4px;font-weight:800;color:#4F36A8;">Pawgaling</p>
       <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;">${escapeHtml(title)}</h1>
       <p style="margin:0 0 24px;font-size:16px;line-height:1.5;">${escapeHtml(step)}</p>
-      <a href="${escapeHtml(url)}" style="display:inline-block;background:#7B5CD6;color:#FFFFFF;font-weight:800;text-decoration:none;padding:12px 20px;border-radius:16px;">${escapeHtml(button)}</a>
-      <p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#605C6B;">${escapeHtml(footer)}<br />${escapeHtml(why)}</p>
+      <a href="${escapeHtml(url)}" style="display:inline-block;background:#6B4FCB;color:#FFFFFF;font-weight:800;text-decoration:none;padding:12px 20px;border-radius:16px;">${escapeHtml(button)}</a>
+      <p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#615C76;">${escapeHtml(footer)}<br />${escapeHtml(why)}</p>
     </div>
   </body>
 </html>

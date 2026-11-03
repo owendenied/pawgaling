@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 
+import { BRAND_COLORS } from "@/lib/design/brand-colors";
+
 /**
  * The web app manifest, so Pawgaling can be added to a Home Screen. On
- * iPhone that's what lets it receive push notifications. Kept minimal for
- * the PWA work to build on; the app icons come with the artwork. Colors
- * are the cream and ube tokens from globals.css, written out because the
- * manifest can't read CSS.
+ * iPhone that's what lets it receive push notifications. The icons are
+ * the w-paw on ube, made by src/app/app-icons. The launch screen and the
+ * status bar take the wall color, so the app opens into the room.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -15,8 +16,28 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/home",
     scope: "/",
     display: "standalone",
-    background_color: "#FFF7EC",
-    theme_color: "#7B5CD6",
+    background_color: BRAND_COLORS.wall,
+    theme_color: BRAND_COLORS.wall,
     lang: "en",
+    icons: [
+      {
+        src: "/app-icons/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/app-icons/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/app-icons/maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ],
   };
 }

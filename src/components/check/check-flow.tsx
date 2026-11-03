@@ -211,7 +211,7 @@ export function CheckFlow({
 
   return (
     <section aria-labelledby="check-step" className="flex flex-col gap-4">
-      <p className="text-sm font-extrabold text-muted-foreground">
+      <p className="text-sm font-extrabold text-muted">
         Step {STEPS.indexOf(step) + 1} of {STEPS.length}
       </p>
       <h2
@@ -229,7 +229,7 @@ export function CheckFlow({
         </p>
       )}
       {busyToday && step === "urgent" && (
-        <p className="text-muted-foreground">
+        <p className="text-muted">
           Symptom checks are busy today. If yours can&apos;t finish right away,
           it stays saved so you can try again.
         </p>

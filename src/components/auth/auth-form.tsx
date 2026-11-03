@@ -73,10 +73,7 @@ export function AuthForm({
           className={FIELD}
         />
         {signUp && (
-          <span
-            id="password-hint"
-            className="font-normal text-muted-foreground"
-          >
+          <span id="password-hint" className="font-normal text-muted">
             At least 8 characters.
           </span>
         )}

@@ -238,7 +238,7 @@ export function CardScanFlow({
         >
           Reading {petName}&apos;s card…
         </h2>
-        <p className="text-muted-foreground">This takes a few seconds.</p>
+        <p className="text-muted">This takes a few seconds.</p>
       </div>
     );
   }
@@ -254,7 +254,7 @@ export function CardScanFlow({
         >
           {title}
         </h2>
-        <p className="text-lg text-muted-foreground">{body}</p>
+        <p className="text-lg text-muted">{body}</p>
         <div className="flex flex-col gap-3 sm:flex-row">
           {retry && (
             <Button size="lg" onClick={() => void read()}>
@@ -308,12 +308,12 @@ export function CardScanFlow({
 
       <div className="flex flex-col gap-3">
         <p className="font-extrabold">A photo of the card</p>
-        <p id="card-hint" className="-mt-2 text-muted-foreground">
+        <p id="card-hint" className="-mt-2 text-muted">
           The vaccine or deworming page, flat, in good light, with every line in
           view.
         </p>
         {readingBusy && (
-          <p className="text-muted-foreground">
+          <p className="text-muted">
             Card reading is busy today. If it can&apos;t read yours, you can
             type the records in yourself.
           </p>

@@ -9,30 +9,57 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Brand tokens. The default Tailwind palette is switched off so every
- * color in the UI comes from this list (bg-ube, text-ink, border-mango/40).
- * White and black stay for overlays and text on dark surfaces.
+ * Brand tokens (docs/design-system.md). The default Tailwind palette is
+ * switched off so every color in the UI comes from this list: bg-paper,
+ * text-ink, border-line. White and black stay for overlays.
  */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
 
-  --color-ube: #7b5cd6;
-  --color-mango: #ffc23d;
-  --color-calamansi: #6cc24a;
-  --color-sky: #3fa7d6;
-  --color-papaya: #ff8a5b;
-  --color-gumamela: #e5484d;
-  --color-cream: #fff7ec;
+  /* Text */
   --color-ink: #2b2840;
+  --color-ink-soft: #4a4560;
+  --color-muted: #615c76;
+
+  /* Brand and status */
+  --color-ube: #6b4fcb;
+  --color-ube-press: #4f36a8;
+  --color-ube-tint: #f2ecff;
+  --color-mango: #ffc23d;
+  --color-papaya: #ff8a5b;
+  --color-calamansi: #5fb33f;
+  --color-gumamela: #e5484d;
+
+  /* Icon tiles: the tint behind, the ink for the icon */
+  --color-sky-tint: #e1f1f9;
+  --color-sky-ink: #21759b;
+  --color-mango-tint: #fff0c9;
+  --color-mango-ink: #8a5a00;
+
+  /* Surfaces, from the ground up */
+  --color-wall: #f3e2cc;
+  --color-room: #efe0cb;
+  --color-paper: #fff8ef;
+  --color-card: #ffffff;
+  --color-line: #e2d4c2;
+  --color-divider: #eadfcf;
+
+  /* Scene only: the room's illustrations, never UI */
+  --color-floor: #e6c69d;
+  --color-planks: #d6b183;
+  --color-wood: #a8744a;
+  --color-wood-dark: #8e5f3c;
+  --color-leaf: #5c8a4e;
+  --color-leaf-dark: #4f7b43;
+  --color-leaf-light: #7fb069;
 
   /*
-   * Shades mixed from the tokens, never new hues: the darker bottom edge
-   * of chunky buttons, and a light tint behind small emergency text
+   * Shades mixed from the tokens, never new hues: the bottom edge of the
+   * emergency button, and a light tint behind small emergency text
    * (always ink text on it; contrast in docs/design-system.md).
    */
-  --color-ube-edge: color-mix(in srgb, var(--color-ube) 70%, var(--color-ink));
   --color-gumamela-edge: color-mix(
     in srgb,
     var(--color-gumamela) 70%,
@@ -43,30 +70,51 @@
     var(--color-gumamela) 12%,
     var(--color-white)
   );
+
+  /*
+   * Tailwind's own radius scale already matches ours (xl 12px icon tiles,
+   * 2xl 16px rows and buttons, 3xl 24px cards, 4xl 32px the stage). These
+   * are the sizes in between.
+   */
+  --radius-button-lg: 18px;
+  --radius-panel: 26px;
+  --radius-sheet: 28px;
+
+  /*
+   * Solid, toy-like depth: objects sit on a hard edge, never a blur.
+   * Tailwind's blurred shadows are switched off; the phone's Today sheet
+   * is the only soft shadow. Buttons draw their own edge (button.tsx).
+   */
+  --shadow-*: initial;
+  --shadow-row: 0 1px 0 color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --shadow-card: 0 2px 0 color-mix(in srgb, var(--color-ink) 8%, transparent);
+  --shadow-chip: 0 2px 0 color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --shadow-polaroid: 0 3px 0
+    color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --shadow-sheet: 0 -8px 24px
+    color-mix(in srgb, var(--color-ink) 8%, transparent);
+
+  /* Strong ease-out: UI that enters, or answers a tap. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /*
- * Faint paper grain for the pet's world: ink-colored noise at a very low
- * alpha, drawn once as a small tiling SVG.
- */
-@utility bg-paper {
-  background-color: var(--color-cream);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.169 0 0 0 0 0.157 0 0 0 0 0.251 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
-/*
- * inline so utilities resolve to the runtime variables: --font-nunito is
- * set on <html> by next/font, the rest by the shadcn/ui theme below.
+ * inline so utilities resolve to the runtime variables set on <html> by
+ * next/font.
  */
 @theme inline {
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, sans-serif;
+  /* Headings, buttons, the wordmark and polaroid captions. */
+  --font-heading: var(--font-fredoka), var(--font-nunito), sans-serif;
   /* Patrick Hand: Health Journal and recovery recap headings only. */
   --font-hand: var(--font-patrick-hand), cursive;
 
+  /*
+   * shadcn/ui's semantic colors, for the primitives in src/components/ui.
+   * `card` and `muted` are brand tokens above, so they aren't mapped here.
+   */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
@@ -74,83 +122,39 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /*
- * shadcn/ui theme, mapped onto the brand tokens. Neutrals are ink mixed
- * into cream; the percentages keep text at 4.5:1 and input borders at 3:1
- * (see docs/design-system.md).
+ * shadcn/ui theme, mapped onto the brand tokens. The input border is ink
+ * mixed into the warm wall color, enough to reach 3:1 on wall, paper and
+ * card so form fields stay visible (see docs/design-system.md).
  */
 :root {
-  --background: var(--color-cream);
+  --background: var(--color-paper);
   --foreground: var(--color-ink);
-  --card: var(--color-white);
   --card-foreground: var(--color-ink);
-  --popover: var(--color-white);
+  --popover: var(--color-card);
   --popover-foreground: var(--color-ink);
   --primary: var(--color-ube);
   --primary-foreground: var(--color-white);
-  --secondary: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
+  --secondary: var(--color-ube-tint);
   --secondary-foreground: var(--color-ink);
-  --muted: color-mix(in srgb, var(--color-ink) 6%, var(--color-cream));
-  --muted-foreground: color-mix(
-    in srgb,
-    var(--color-ink) 75%,
-    var(--color-cream)
-  );
-  --accent: color-mix(in srgb, var(--color-ube) 12%, var(--color-white));
+  --accent: var(--color-ube-tint);
   --accent-foreground: var(--color-ink);
   /*
    * Gumamela is for emergencies only, so "destructive" (deletes, invalid
    * fields) is neutral ink; deletes also need a confirmation step.
    */
   --destructive: var(--color-ink);
-  --border: color-mix(in srgb, var(--color-ink) 15%, var(--color-cream));
-  --input: color-mix(in srgb, var(--color-ink) 55%, var(--color-cream));
+  --border: var(--color-divider);
+  --input: color-mix(in srgb, var(--color-ink) 55%, var(--color-wall));
   --ring: var(--color-ube);
-  --chart-1: var(--color-ube);
-  --chart-2: var(--color-mango);
-  --chart-3: var(--color-calamansi);
-  --chart-4: var(--color-sky);
-  --chart-5: var(--color-papaya);
-  --radius: 1rem;
-  --sidebar: var(--color-cream);
-  --sidebar-foreground: var(--color-ink);
-  --sidebar-primary: var(--color-ube);
-  --sidebar-primary-foreground: var(--color-white);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--color-ink);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--color-ube);
 }
 
 @layer base {
@@ -159,9 +163,33 @@
   }
   html {
     @apply font-sans;
+    /*
+     * Fredoka is loaded at 600 only. Without this, a heading that still
+     * asks for 800 would get a smeared, browser-made bold.
+     */
+    font-synthesis-weight: none;
+    /* The parts the browser draws follow the palette too. */
+    accent-color: var(--color-ube);
+    caret-color: var(--color-ube);
+    scrollbar-color: var(--color-line) transparent;
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  ::selection {
+    background-color: var(--color-ube-tint);
+    color: var(--color-ink);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  /* No single word left alone on the last line of a paragraph. */
+  p {
+    text-wrap: pretty;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

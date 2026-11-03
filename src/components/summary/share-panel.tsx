@@ -98,7 +98,7 @@ export function SharePanel({
 
   if (!saving) {
     return (
-      <p className="text-muted-foreground">
+      <p className="text-muted">
         In the demo, summaries can&apos;t be shared.{" "}
         <Link href="/sign-up" className="font-extrabold text-ube underline">
           Create an account
@@ -168,7 +168,7 @@ export function SharePanel({
               {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
               <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
             </Button>
-            <span className="text-muted-foreground">
+            <span className="text-muted">
               Works until {formatFullDateAndTime(made.expiresAt)}. Copy it now:
               it won&apos;t be shown again.
             </span>
@@ -194,7 +194,7 @@ export function SharePanel({
           </ul>
         </div>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-muted">
         Prefer a file? <span className="font-extrabold">Download PDF</span>{" "}
         above, and send it however you like.
       </p>

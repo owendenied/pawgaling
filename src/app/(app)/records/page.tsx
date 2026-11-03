@@ -69,7 +69,7 @@ export default async function RecordsPage({
           Coming up for {pet.name}
         </h2>
         {reminders.length === 0 ? (
-          <p className="mt-2 text-muted-foreground">Nothing due soon.</p>
+          <p className="mt-2 text-muted">Nothing due soon.</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-3">
             {reminders.map((reminder) => (
@@ -78,11 +78,11 @@ export default async function RecordsPage({
                 className="rounded-2xl border-2 border-border bg-card p-4"
               >
                 <p className="font-extrabold">{reminder.title}</p>
-                <p className="text-muted-foreground">
+                <p className="text-muted">
                   {formatDayAndTime(reminder.dueAt, now)} ·{" "}
                   {formatDueIn(reminder.dueAt, now)}
                 </p>
-                <p className="mt-2 flex gap-4 text-sm text-muted-foreground">
+                <p className="mt-2 flex gap-4 text-sm text-muted">
                   {reminder.channels.map((channel) => (
                     <span
                       key={channel}
@@ -139,7 +139,7 @@ export default async function RecordsPage({
           </div>
         </div>
         {records.length === 0 && (
-          <p className="mt-2 text-muted-foreground">
+          <p className="mt-2 text-muted">
             No records yet. Add vaccines, deworming and vet visits from{" "}
             {pet.name}&apos;s card.
           </p>
@@ -158,7 +158,7 @@ export default async function RecordsPage({
                   >
                     <div className="flex-1">
                       <p className="font-extrabold">{record.name}</p>
-                      <p className="text-muted-foreground">
+                      <p className="text-muted">
                         Given {formatFullDate(record.givenOn)}
                         {record.nextDueOn &&
                           ` · Next due ${formatFullDate(record.nextDueOn)}`}

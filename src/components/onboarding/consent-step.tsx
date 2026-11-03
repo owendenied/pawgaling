@@ -55,7 +55,7 @@ export function ConsentStep({
 
   return (
     <StepScreen mood="results" title="Before we start" focusOnMount={false}>
-      <p className="mt-2 text-lg text-muted-foreground">
+      <p className="mt-2 text-lg text-muted">
         What Pawgaling is, and what happens to what you share.
       </p>
 
@@ -166,10 +166,7 @@ export function ConsentStep({
       >
         {saving ? "Saving…" : "Continue"}
       </Button>
-      <p
-        id="consent-hint"
-        className="mt-2 text-center text-sm text-muted-foreground"
-      >
+      <p id="consent-hint" className="mt-2 text-center text-sm text-muted">
         {understandsRole && agreesToProcessing
           ? "Next: add your pet."
           : "Check both boxes to continue."}

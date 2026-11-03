@@ -83,11 +83,7 @@ export function DueCalendar({
         <thead>
           <tr>
             {WEEKDAYS.map((weekday) => (
-              <th
-                key={weekday}
-                scope="col"
-                className="pb-2 text-sm text-muted-foreground"
-              >
+              <th key={weekday} scope="col" className="pb-2 text-sm text-muted">
                 <span aria-hidden>{weekday[0]}</span>
                 <span className="sr-only">{weekday}</span>
               </th>
@@ -108,7 +104,7 @@ export function DueCalendar({
                       className={cn(
                         "flex h-11 flex-col items-center justify-center gap-0.5 rounded-xl",
                         day === today &&
-                          "bg-secondary font-extrabold text-ube-edge",
+                          "bg-secondary font-extrabold text-ube-press",
                       )}
                     >
                       {date}
@@ -116,7 +112,7 @@ export function DueCalendar({
                         <>
                           <span
                             aria-hidden
-                            className="size-1.5 rounded-full bg-sky"
+                            className="size-1.5 rounded-full bg-sky-ink"
                           />
                           <span className="sr-only">
                             {`: ${due.map((item) => item.label).join(", ")}`}

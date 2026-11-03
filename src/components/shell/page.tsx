@@ -33,7 +33,7 @@ export function Page({
           {title}
         </h1>
         {description && (
-          <p className="mt-1 text-lg text-muted-foreground">{description}</p>
+          <p className="mt-1 text-lg text-muted">{description}</p>
         )}
         {children && <div className="mt-6">{children}</div>}
       </div>

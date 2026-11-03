@@ -74,13 +74,13 @@ export default async function JournalPage({
                       />
                       <div
                         aria-hidden
-                        className="mb-4 flex aspect-video items-center justify-center rounded-xl bg-muted"
+                        className="mb-4 flex aspect-video items-center justify-center rounded-xl bg-divider"
                       >
                         <PawPrint className="size-10 text-input" />
                       </div>
                     </>
                   )}
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-muted">
                     <time dateTime={entry.at}>{formatDay(entry.at, now)}</time>
                   </p>
                   <h2 className="font-hand text-2xl">{entry.title}</h2>

@@ -1,135 +1,231 @@
 # Design system
 
-How Pawgaling looks and moves: color tokens, buttons and cards, type, motion and the three moods.
+How Pawgaling looks, reads and moves: the story behind the screens, the tokens, type, shape, the logo, layouts, components, motion and the three moods. Checked November 2026.
+
+## The story: the pet's home
+
+Pawgaling is the pet's home, and every section is a place in it. Screens should feel like rooms, not lists.
+
+| Section | Place                  | Feels like                                                                                 |
+| ------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| Home    | the living room        | The pet in its room: a capiz window showing Manila's sky, a banig mat, a polaroid, a plant |
+| Check   | the clinic corner      | Quieter, tidy and focused (the results mood)                                               |
+| Journal | the scrapbook          | Polaroids, captions and tape; the one place with handmade touches                          |
+| Records | the drawer by the door | Neat, organized, practical                                                                 |
+| Me      | none                   | Plain settings                                                                             |
+
+- On desktop, each nav item shows its place as a small caption under the label ("Home", then "the living room"). On phones the nav shows plain labels only.
+- The window's sky follows the time in Manila: morning (pale blue and mango), golden hour (mango, peach and coral bands) and night (deep ube with a few stars). Skies are flat bands of color, never gradients.
+- The greeting follows Manila time too: "Magandang umaga", "Magandang hapon" or "Magandang gabi", then the owner's first name.
 
 ## Color tokens
 
-Defined with `@theme` in [`src/app/globals.css`](../src/app/globals.css). Use the token classes (`bg-ube`, `text-ink`, `border-mango/40`), never raw hex in components.
+Defined with `@theme` in [`src/app/globals.css`](../src/app/globals.css). Use the token classes (`bg-paper`, `text-muted`, `border-line`), never raw hex in components. The default Tailwind palette is switched off, so classes like `bg-blue-500` don't exist; only `white` and `black` are kept, for overlays.
 
-| Token       | Hex       | Use                                    |
-| ----------- | --------- | -------------------------------------- |
-| `ube`       | `#7B5CD6` | Brand: buttons, links, headers         |
-| `mango`     | `#FFC23D` | Highlights, rewards, `monitor` urgency |
-| `calamansi` | `#6CC24A` | Healthy status, completed doses        |
-| `sky`       | `#3FA7D6` | Information, reminders                 |
-| `papaya`    | `#FF8A5B` | `see_vet_soon` urgency                 |
-| `gumamela`  | `#E5484D` | Emergency only (`go_now` urgency)      |
-| `cream`     | `#FFF7EC` | Backgrounds                            |
-| `ink`       | `#2B2840` | Text                                   |
+| Token                      | Hex                   | Use                                                          |
+| -------------------------- | --------------------- | ------------------------------------------------------------ |
+| `ink`                      | `#2B2840`             | Text and icons                                               |
+| `ink-soft`                 | `#4A4560`             | Long body copy                                               |
+| `muted`                    | `#615C76`             | Secondary text                                               |
+| `ube`                      | `#6B4FCB`             | Brand, primary buttons, links, the active nav item           |
+| `ube-press`                | `#4F36A8`             | The bottom edge of ube buttons; selected text on `ube-tint`  |
+| `ube-tint`                 | `#F2ECFF`             | Selected states                                              |
+| `mango`                    | `#FFC23D`             | The sun, highlights, the paw on ube; `monitor` urgency       |
+| `papaya`                   | `#FF8A5B`             | `see_vet_soon` urgency, warm accents                         |
+| `calamansi`                | `#5FB33F`             | The healthy status dot, completed items                      |
+| `gumamela`                 | `#E5484D`             | Emergency only, never decoration                             |
+| `sky-tint` / `sky-ink`     | `#E1F1F9` / `#21759B` | Info and reminder icon tiles                                 |
+| `mango-tint` / `mango-ink` | `#FFF0C9` / `#8A5A00` | Journal icon tiles                                           |
+| `wall`                     | `#F3E2CC`             | The page on phones; the room's walls                         |
+| `room`                     | `#EFE0CB`             | The page on desktop                                          |
+| `paper`                    | `#FFF8EF`             | Sheets, panels, the sidebar and nav; the results mood's page |
+| `card`                     | `#FFFFFF`             | Rows, cards and polaroids sitting on paper                   |
+| `line`                     | `#E2D4C2`             | Borders of secondary buttons and chips                       |
+| `divider`                  | `#EADFCF`             | Hairlines, the switch track, neutral fills                   |
 
-The default Tailwind palette is switched off, so classes like `bg-blue-500` don't exist. Only `white` and `black` are kept, for overlays and text on dark surfaces.
+**Scene colors** are for the room's illustrations only, never for UI: `floor` `#E6C69D`, `planks` `#D6B183`, `wood` `#A8744A`, `wood-dark` `#8E5F3C`, `leaf` `#5C8A4E`, `leaf-dark` `#4F7B43` and `leaf-light` `#7FB069`.
 
-Urgency is never shown by color alone: always icon + label + color.
+**Mixed shades** come from the tokens, never new hues: `gumamela-edge` (gumamela 70% with ink, the emergency button's edge) and `gumamela-tint` (gumamela 12% on white, behind small emergency text).
+
+**Outside CSS** (the manifest, the browser's theme color, the app icons), the few colors needed are in [`brand-colors.ts`](../src/lib/design/brand-colors.ts); a unit test keeps them equal to `globals.css`. The reminder email and the vet summary PDF write their tokens out as hex too, since neither can read our CSS.
 
 ### Text on each color
 
-WCAG 2.2 AA needs 4.5:1 for normal text and 3:1 for large text (24px, or 18.66px bold). Checked October 2026.
+WCAG 2.2 AA needs 4.5:1 for normal text, and 3:1 for large text (24px, or 18.66px bold) and for icons and other graphics. Checked November 2026.
 
-| Background      | Text color | Contrast | OK for                     |
-| --------------- | ---------- | -------- | -------------------------- |
-| `cream`         | `ink`      | 13.35    | All text                   |
-| `cream`         | `ube`      | 4.55     | All text                   |
-| `ube`           | `white`    | 4.83     | All text                   |
-| `secondary`     | `ube-edge` | 5.71     | All text (selected states) |
-| `mango`         | `ink`      | 8.81     | All text                   |
-| `calamansi`     | `ink`      | 6.39     | All text                   |
-| `papaya`        | `ink`      | 6.11     | All text                   |
-| `sky`           | `ink`      | 5.21     | All text                   |
-| `gumamela-tint` | `ink`      | 12.15    | All text                   |
-| `gumamela`      | `white`    | 3.91     | **Large text only**        |
-| `cream`         | `gumamela` | 3.68     | **Large text only**        |
+| Text or graphic   | On                 | Contrast    | OK for                    |
+| ----------------- | ------------------ | ----------- | ------------------------- |
+| `ink`             | `paper` / `card`   | 13.5 / 14.2 | All text                  |
+| `ink`             | `wall` / `room`    | 11.2 / 10.9 | All text                  |
+| `ink-soft`        | `paper`            | 8.6         | All text                  |
+| `muted`           | `paper` / `card`   | 6.0 / 6.4   | All text                  |
+| `muted`           | `wall` / `room`    | 5.0 / 4.9   | All text                  |
+| `ube`             | `paper` / `card`   | 5.5 / 5.8   | All text                  |
+| `ube`             | `wall`             | 4.6         | All text                  |
+| `ube`             | `room`             | 4.49        | **Not for text**          |
+| `ube`             | `ube-tint`         | 5.1         | All text                  |
+| `ube-press`       | `ube-tint`         | 7.5         | All text (selected chips) |
+| `white`           | `ube`              | 5.8         | All text                  |
+| `mango-ink`       | `mango-tint`       | 5.2         | All text                  |
+| `sky-ink`         | `sky-tint`         | 4.45        | **Icons only**            |
+| `mango` (the paw) | `ube`              | 3.6         | **Graphics only**         |
+| `ink`             | `mango` / `papaya` | 8.8 / 6.1   | All text                  |
+| `ink`             | `calamansi`        | 5.4         | All text                  |
+| `ink`             | `gumamela-tint`    | 12.2        | All text                  |
+| `white`           | `gumamela`         | 3.9         | **Large text only**       |
+| `gumamela`        | `paper`            | 3.7         | **Never text**            |
+| `input` border    | `paper` / `card`   | 3.8 / 4.1   | Form field outlines       |
+| `input` border    | `wall`             | 3.2         | Form field outlines       |
 
-Never put `white` or `cream` text on `mango`, `calamansi`, `sky` or `papaya`. For a selected item on the light `secondary` tint (the active nav item, the current pet), use `ube-edge` text: plain `ube` on that tint is only 4.14:1.
+- Never put white or paper text on `mango`, `papaya`, `calamansi` or the tints.
+- On desktop, links sit on `paper` panels, never straight on the `room` ground.
+- The healthy dot (`calamansi`) always sits next to a text label, so it doesn't need 3:1 on its own.
 
 ### Gumamela rules
 
-Decided October 2026 (review of PR #2):
-
 - **Gumamela is for emergencies only.** It never marks deletes, errors or anything else.
-- **Gumamela is never used for small text,** neither as the text color nor behind it. No text color reaches 4.5:1 on it.
-- **Large, bold text may sit on gumamela:** `white`, at least 20px extrabold. The `emergency` button variant enforces this size.
-- **Small emergency text** is `ink` on `gumamela-tint` (12.15:1), with a 2px `gumamela` border so the panel stands out from the cream background (the border reaches 3.35:1 against the tint).
+- **No small text on or in gumamela.** No text color reaches 4.5:1 on it.
+- **Large text may sit on gumamela:** white, at least 20px extrabold. The `emergency` button variant enforces that size.
+- **Small emergency text** is `ink` on `gumamela-tint`, with a 2px `gumamela` border so the panel stands out (3.35:1 against the tint).
 
-### Urgency badges
+### Urgency
 
 `<UrgencyBadge urgency=…>` ([`urgency-badge.tsx`](../src/components/design/urgency-badge.tsx)) is the one way to show an urgency level: icon, exact label and color together, never color alone.
 
-| Urgency        | Icon  | Look                                        |
-| -------------- | ----- | ------------------------------------------- |
-| `go_now`       | Siren | `ink` on `gumamela-tint`, `gumamela` border |
-| `see_vet_soon` | Clock | `ink` on `papaya`                           |
-| `monitor`      | Eye   | `ink` on `mango`                            |
-
-### Shades
-
-Mixed from the tokens in `globals.css`, never new hues:
-
-| Token           | Mix                      | Use                                 |
-| --------------- | ------------------------ | ----------------------------------- |
-| `ube-edge`      | `ube` 70% + `ink`        | Bottom edge of primary buttons      |
-| `gumamela-edge` | `gumamela` 70% + `ink`   | Bottom edge of the emergency button |
-| `gumamela-tint` | `gumamela` 12% + `white` | Panels behind small emergency text  |
+| Urgency        | Label                                 | Icon  | Look                                        |
+| -------------- | ------------------------------------- | ----- | ------------------------------------------- |
+| `go_now`       | Go to a vet now                       | Siren | `ink` on `gumamela-tint`, `gumamela` border |
+| `see_vet_soon` | See a vet within 24–48 hours          | Clock | `ink` on `papaya`                           |
+| `monitor`      | Monitor at home and check in tomorrow | Eye   | `ink` on `mango`                            |
 
 ### shadcn/ui theme
 
-shadcn/ui components (in `src/components/ui/`) use semantic colors like `bg-primary`. These are mapped onto the brand tokens in `:root` in `globals.css`:
+The primitives in `src/components/ui/` use semantic colors like `bg-primary`. They're mapped onto the brand tokens in `:root` in `globals.css`: `background` is `paper`, `primary` is `ube`, `secondary` and `accent` are `ube-tint`, `border` is `divider`, `input` is ink at 55% mixed into `wall` (a warm grey), `ring` is `ube`, and `destructive` is `ink` (gumamela is for emergencies only).
 
-| Semantic color                   | Brand value                                                     |
-| -------------------------------- | --------------------------------------------------------------- |
-| `background` / `foreground`      | `cream` / `ink`                                                 |
-| `card`, `popover`                | `white`, with `ink` text                                        |
-| `primary` / `primary-foreground` | `ube` / `white`                                                 |
-| `secondary`, `accent`            | `ube` at 12% on `white`, with `ink` text                        |
-| `muted`                          | `ink` at 6% on `cream`                                          |
-| `muted-foreground`               | `ink` at 75% on `cream` (5.48:1 or more on every surface above) |
-| `border`                         | `ink` at 15% on `cream` (decorative lines)                      |
-| `input`                          | `ink` at 55% on `cream` (3.39:1, so form fields stay visible)   |
-| `ring`                           | `ube` (focus outline)                                           |
-| `destructive`                    | `ink` (gumamela is for emergencies only)                        |
-| `chart-1` … `chart-5`            | `ube`, `mango`, `calamansi`, `sky`, `papaya`                    |
-
-The base radius is `1rem` for a rounded, chunky look. There's no dark theme: `dark:` classes only apply under a `.dark` class, which the app never sets.
+`card` and `muted` are brand tokens, so shadcn's own `muted` surface doesn't exist: `bg-muted` is the text color. Restyle any component that `shadcn add` brings in to our tokens. There's no dark theme: `dark:` classes only apply under a `.dark` class, which the app never sets.
 
 Form errors use `destructive` (ink): an alert icon plus a message that says what to fix, and an ink border on the field. Never red, and never color alone.
 
-## Buttons
+## Type
 
-[`src/components/ui/button.tsx`](../src/components/ui/button.tsx). Chunky and rounded, with a darker bottom edge that the button presses down into on tap. The press is instant rather than animated: only `transform` changes, so it needs no reduced-motion handling. Hover darkens and never lightens, so text contrast can only go up.
+| Font         | Weights | Use                                                      | Loaded in                                                      |
+| ------------ | ------- | -------------------------------------------------------- | -------------------------------------------------------------- |
+| Fredoka      | 600     | Headings, buttons, the wordmark, polaroid captions       | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font` |
+| Nunito       | 400–800 | Everything else (`font-sans`, the default)               | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font` |
+| Patrick Hand | 400     | Journal and recap headings, until the scrapbook redesign | The journal and recap pages                                    |
 
-| Variant       | Look                                  | Use                                           |
-| ------------- | ------------------------------------- | --------------------------------------------- |
-| `default`     | `ube`, white text, `ube-edge`         | The main action on a screen                   |
-| `secondary`   | White, ink text, light edge           | Other actions                                 |
-| `outline`     | Transparent, light border and edge    | Low-emphasis actions                          |
-| `ghost`       | No border or edge                     | Icon buttons, toolbars                        |
-| `destructive` | White, 2px `ink` border, `ink` edge   | Delete and other actions that can't be undone |
-| `emergency`   | `gumamela`, white 20px extrabold text | "Go to a vet now" only                        |
-| `link`        | `ube` text                            | Inline links that act like buttons            |
+`h1` to `h3` are Fredoka 600 by default, with balanced line breaks; anything else opts in with `font-heading`. Paragraphs wrap so a single word is never left alone on the last line. Fredoka is loaded at 600 only and the page turns off synthetic bold, so a heading that still asks for a heavier weight renders at 600 instead of a smeared fake bold. `next/font` self-hosts the files at build time, so no request goes to Google when the app runs. Never Inter, Roboto or a system font.
+
+| Role             | Phone                                           | Desktop                   |
+| ---------------- | ----------------------------------------------- | ------------------------- |
+| Page title       | Fredoka 28                                      | Fredoka 42 (on the stage) |
+| Landing headline | Fredoka 44                                      | Fredoka 64                |
+| Card headline    | Fredoka 22                                      | Fredoka 28                |
+| Section title    | Fredoka 21                                      | Fredoka 22                |
+| Body             | Nunito 15                                       | Nunito 15–18              |
+| Caption          | Nunito 13                                       | Nunito 13                 |
+| Eyebrow          | Nunito 800, 12–14px, 0.08em tracking, uppercase | Same                      |
+
+Write sizes as arbitrary values (`text-[17px]`, `text-[28px]`), not as new theme names: `cn` reads an unknown name such as `text-title` as a color, so `cn("text-title text-ink")` silently drops the size.
+
+## Shape
+
+Not one radius everywhere. Tailwind's own scale covers most of it; the sizes in between are tokens.
+
+| Thing                     | Radius | Class               |
+| ------------------------- | ------ | ------------------- |
+| Icon tiles, small buttons | 12px   | `rounded-xl`        |
+| Rows, buttons             | 16px   | `rounded-2xl`       |
+| Large buttons             | 18px   | `rounded-button-lg` |
+| Cards                     | 24px   | `rounded-3xl`       |
+| Desktop panels            | 26px   | `rounded-panel`     |
+| The phone sheet's top     | 28px   | `rounded-t-sheet`   |
+| The stage                 | 32px   | `rounded-4xl`       |
+| Chips                     | Round  | `rounded-full`      |
+
+`cn` doesn't know the custom radius names, so it can't resolve `rounded-2xl rounded-panel`. Give an element one radius class, never one class to override another.
+
+## Depth
+
+Solid and toy-like: objects stand on a hard edge, never a blur. Tailwind's blurred shadows are switched off.
+
+| Shadow            | Value                       | Use                                               |
+| ----------------- | --------------------------- | ------------------------------------------------- |
+| Button edge       | `0 4px 0` in the edge color | Buttons, pressing down into it on tap             |
+| `shadow-row`      | `0 1px 0`, ink at 6%        | Rows on paper                                     |
+| `shadow-card`     | `0 2px 0`, ink at 8%        | Cards                                             |
+| `shadow-chip`     | `0 2px 0`, ink at 10%       | Chips, status pills                               |
+| `shadow-polaroid` | `0 3px 0`, ink at 10%       | Polaroids                                         |
+| `shadow-sheet`    | `0 -8px 24px`, ink at 8%    | The phone's Today sheet only: the one soft shadow |
+
+The browser's own parts follow the palette as well: text selection is `ube-tint`, the caret, checkboxes and sliders are `ube`, and scrollbars are `line`.
+
+## Logo
+
+- The lowercase wordmark **pawgaling** in Fredoka 600, with the **w** drawn as the w-paw: a thick rounded w with four toe beans above it.
+- `<Wordmark>` ([`wordmark.tsx`](../src/components/brand/wordmark.tsx)) draws it as text plus an inline SVG, and screen readers read it as "pawgaling". The paw is 0.85 times the letter size tall and 1.1 times as wide as it is tall, sitting on the baseline. Set the size with a font-size class.
+- Colors: ink letters with an ube paw on light surfaces (`tone="ink"`), white letters with a mango paw on ube (`tone="white"`). Nothing else. Never stretch it, outline it or add effects.
+- The smallest wordmark is 18px. Below that, use the app icon.
+- **App icon and favicon:** the white paw on an ube square with 25% rounded corners. The paw's shapes live once, in [`paw-mark.ts`](../src/lib/design/paw-mark.ts), and every icon is drawn from them:
+
+| File                                                                          | What                                                                     |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`src/app/icon.tsx`](../src/app/icon.tsx)                                     | The browser tab icon, as SVG                                             |
+| [`src/app/apple-icon.tsx`](../src/app/apple-icon.tsx)                         | The iPhone Home Screen icon, a 180px PNG (iOS rounds the corners itself) |
+| [`src/app/app-icons/[name]/route.tsx`](../src/app/app-icons/[name]/route.tsx) | The installed app's PNGs at 192 and 512, and a square maskable one       |
+
+The manifest ([`manifest.ts`](../src/app/manifest.ts)) lists the PNGs. Its launch screen and the browser's theme color are `wall`, so the app opens into the room.
+
+## Layouts
+
+Phone and desktop are different designs, never one layout stretched.
+
+- **Phone (under 768px):** the room fills the top half, and a paper sheet slides over the bottom with at most two Today rows and one primary action. The bottom nav has five items: Home, Journal, a raised Check in the middle, Records and Me.
+- **Tablet (768–1023px):** the sidebar becomes a top bar, with the stage on top and the panel below.
+- **Desktop (1024px and up):** a paper sidebar (the wordmark, the pet switcher, the places nav with captions, Settings). The main area is a **stage** (the room, about three fifths of the width, with the page title on it) beside a **panel** (about two fifths: a status card with the main actions, Today, and From the scrapbook).
+- **Landing page (`/`, signed out):** a header (the wordmark, How it works, Safety, Privacy, Sign in), then the hero: an eyebrow, "For the days between vet visits.", one paragraph, **Open Pawgaling** (primary), **Get the Android app** (secondary), and the iPhone and sample-pet line under them. The room scene beside it shows a polaroid becoming the pet. Below: "A companion to veterinary care, never a replacement for it." and three numbered steps.
+
+Check every screen at 390 × 844 and 1440 × 900.
+
+## Components
+
+### Buttons
+
+[`src/components/ui/button.tsx`](../src/components/ui/button.tsx). Chunky and rounded, with a darker bottom edge that the button presses down into on tap. The press is instant rather than animated: only `transform` changes. Hover darkens and never lightens, so text contrast can only go up.
+
+| Variant       | Look                                   | Use                                           |
+| ------------- | -------------------------------------- | --------------------------------------------- |
+| `default`     | `ube`, white text, `ube-press` edge    | The main action. One per screen               |
+| `secondary`   | White, ink text, `divider` edge        | Other actions                                 |
+| `outline`     | Transparent, `divider` border and edge | Low-emphasis actions                          |
+| `ghost`       | No border or edge                      | Icon buttons, toolbars                        |
+| `destructive` | White, 2px `ink` border, `ink` edge    | Delete and other actions that can't be undone |
+| `emergency`   | `gumamela`, white 20px extrabold text  | "Go to a vet now" only                        |
+| `link`        | `ube` text                             | Inline links that act like buttons            |
 
 - **Sizes:** `default` is 48px tall, `sm` 40px, `lg` 56px; icon sizes match. Use `default` or larger for touch targets on phones.
 - **Links that look like buttons:** put `buttonVariants({ variant })` on the `<Link>` instead of nesting a button in a link.
-- **Destructive actions** use the neutral `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. The dialog is shadcn's `alert-dialog` ([`src/components/ui/alert-dialog.tsx`](../src/components/ui/alert-dialog.tsx)), restyled like a card: it traps focus, closes on Escape and only fades (no zoom). Deleting a record is the first use ([`delete-record-button.tsx`](../src/components/records/delete-record-button.tsx)).
+- **Destructive actions** use the `destructive` variant **plus a confirmation step**: a dialog that names what will be deleted and has a second `destructive` button to confirm. Never gumamela. The dialog is shadcn's `alert-dialog` ([`alert-dialog.tsx`](../src/components/ui/alert-dialog.tsx)), restyled like a card: it traps focus, closes on Escape and only fades.
 
-## Switches
+### Cards and rows
 
-For settings that are on or off, use a checkbox with `role="switch"` inside its label, as in [`preference-switches.tsx`](../src/components/settings/preference-switches.tsx). The track is `muted` with an `input` border when off and `ube` when on. The knob jumps instead of sliding, so a switch never animates.
+- **Cards** ([`card.tsx`](../src/components/ui/card.tsx)): white, a 2px `divider` outline and a 4px bottom edge, with 24px corners. Titles are Fredoka.
+- **Today rows:** white on paper, a 40px tinted icon tile with 12px corners, a title in Nunito 700 15px and a subtitle in 13px `muted`. At most two on a phone, three on desktop.
+- **Status chip:** a paper pill with a colored dot and a text label. Never color alone.
+- **Polaroid:** a white frame with a slight tilt (−5° to 5°) and a Fredoka caption, on `shadow-polaroid`.
+- **Icons:** 24px stroke icons with a 2px stroke and round caps. No emoji anywhere.
 
-## Cards
+### Choices and switches
 
-[`src/components/ui/card.tsx`](../src/components/ui/card.tsx). White, a 2px `border` outline and the same 4px bottom edge as buttons, with `rounded-3xl` corners. Use `CardHeader`, `CardTitle` (extrabold), `CardDescription`, `CardContent` and `CardFooter` from the same file.
+- **Choices** ([`choice-pills.tsx`](../src/components/ui/choice-pills.tsx)): for picking one of a few options, chunky pills with the button edge, built on native radio inputs, so arrow keys and screen readers work. The picked pill has an `ube` border and `ube-press` text on `ube-tint`.
+- **Switches:** for settings that are on or off, a checkbox with `role="switch"` inside its label, as in [`preference-switches.tsx`](../src/components/settings/preference-switches.tsx). The track is `divider` with an `input` border when off and `ube` when on. The knob jumps instead of sliding, so a switch never animates.
 
-## Choices
+## Illustration
 
-[`src/components/ui/choice-pills.tsx`](../src/components/ui/choice-pills.tsx). For picking one of a few options (dog or cat, coat pattern), use `ChoicePills`: chunky pills with the button edge, built on native radio inputs, so arrow keys and screen readers work. The picked pill gets a `ube` border and `ube-edge` text on the light `secondary` tint (5.71:1; plain `ube` there is only 4.14:1).
-
-## Type
-
-| Font         | Use                                           | Loaded in                                                       |
-| ------------ | --------------------------------------------- | --------------------------------------------------------------- |
-| Nunito       | All UI text (`font-sans`, the default)        | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font`  |
-| Patrick Hand | Journal and recap headings only (`font-hand`) | The journal page with `next/font`, so other pages don't load it |
-
-`next/font` self-hosts the files at build time, so no request goes to Google when the app runs.
+- Flat fills, at most three tones per object, and flat color bands for skies. No gradient washes, glow or glass.
+- Local details, drawn simply: a capiz window grid, a banig weave, a mango tree, sari-sari-style rooftops.
+- Drawn as inline SVG components, so their colors come from the tokens.
+- One light direction (top-left) and no outlines in the living-room art.
 
 ## Motion
 
@@ -141,24 +237,36 @@ Presets live in [`src/lib/design/motion.ts`](../src/lib/design/motion.ts). Reuse
 | `snappy` | 0.25 s, a little overshoot  | Toggles, chips, tabs                     |
 | `gentle` | 0.4 s, no overshoot         | Anything on a results screen             |
 
-- **Entrances:** `enter.fadeUp` and `enter.pop`, used with `initial="hidden" animate="shown"`.
+- **UI moves in 150–250ms**, easing out when something enters. Buttons press in 80ms. Things that answer a tap use the strong ease-out (`ease-out-strong`).
 - **Only `transform` and `opacity` are animated.** A unit test checks the entrance presets.
+- **In the scene, only the pet idles.** Nothing else loops.
+- **Entrances:** `enter.fadeUp` and `enter.pop`, used with `initial="hidden" animate="shown"`.
 - **Ask for transitions through the mood:** `useMoodTransition("bouncy")` returns the spring as designed in the pet's world, `gentle` on results screens, and an instant change in an emergency.
-- **Reduced motion:** `<MotionPreferences>` wraps the app. It always follows the device setting, and the in-app setting (`updatePreferences({ reduceMotion: true })`, saved in the browser for now) turns motion down even when the device doesn't.
+- **Reduced motion** (the device's setting or the in-app one): no idle and no slides, fades only. `<MotionPreferences>` wraps the app. It always follows the device setting, and the in-app setting (`updatePreferences({ reduceMotion: true })`, saved in the browser) turns motion down even when the device doesn't.
 
 ## Moods
 
-Every screen sits in one of three moods. Wrap each page in `<ScreenMood mood="…">` from [`src/components/design/screen-mood.tsx`](../src/components/design/screen-mood.tsx). Its rules live in [`src/lib/design/moods.ts`](../src/lib/design/moods.ts).
+Every screen sits in one of three moods, and the moods win over every other rule here. Wrap each page in `<Page mood=…>` or `<ScreenMood mood="…">` from [`screen-mood.tsx`](../src/components/design/screen-mood.tsx). The rules live in [`src/lib/design/moods.ts`](../src/lib/design/moods.ts).
 
-| Mood        | Screens                                                        | Background             | Motion                             | Sound | Avatar      |
-| ----------- | -------------------------------------------------------------- | ---------------------- | ---------------------------------- | ----- | ----------- |
-| `petWorld`  | Home, Health Journal, rewards                                  | Cream with paper grain | Springs as designed                | Yes   | Shown       |
-| `results`   | Symptom check flow and results, records, vet summary, settings | Plain cream            | Gentle, no bounce                  | No    | Shown       |
-| `emergency` | Emergency mode only                                            | White                  | None: Motion skips every animation | No    | Steps aside |
+| Mood        | Screens                                                        | Page             | Motion                             | Sound | Avatar      |
+| ----------- | -------------------------------------------------------------- | ---------------- | ---------------------------------- | ----- | ----------- |
+| `petWorld`  | Home, Health Journal, rewards                                  | `wall`, the room | Springs as designed; the pet idles | Yes   | Shown       |
+| `results`   | Symptom check flow and results, records, vet summary, settings | `paper`          | Gentle, no bounce; no scene motion | No    | Shown       |
+| `emergency` | Emergency mode only                                            | White            | None: Motion skips every animation | No    | Steps aside |
 
-- **Results:** urgency is always icon + label + color.
-- **Emergency:** one clear action ("Go to a vet now", the `emergency` button) plus the vet summary button, with no playful copy. Small text follows the gumamela rules above.
+- **Results:** calm copy, and urgency is always icon + label + color.
+- **Emergency:** still. No scene, no pet, no motion and no sound, with one clear action ("Go to a vet now", the `emergency` button) plus the vet summary button. Small text follows the gumamela rules above.
 - **Sound:** a mood only allows sound effects; the owner's sound setting still has to be on.
+
+## Copy
+
+- Warm, short and specific. Filipino touches in greetings and celebrations ("Magandang hapon", "Galing!"), plain English for anything medical.
+- Health information is written in the app's neutral voice. The pet never speaks medical results.
+- No pileups of exclamation marks, no "Oops!", no filler.
+
+## What we never do
+
+Gradient blobs or washes · glass effects · cards with a colored left border · grids of icon + title + description tiles · emoji as icons · a centered hero with gradient text · default gray-bordered cards · one radius on everything · random "New!" badges · stock illustrations · placeholder text or invented numbers · Inter or Roboto · more than one primary button on a screen.
 
 ## Avatar
 

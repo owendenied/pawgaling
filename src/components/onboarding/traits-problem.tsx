@@ -72,7 +72,7 @@ export function TraitsProblem({
   const { title, body, retry } = copy(problem, name, species);
   return (
     <StepScreen mood="results" title={title}>
-      <p className="mt-2 text-lg text-muted-foreground">{body}</p>
+      <p className="mt-2 text-lg text-muted">{body}</p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         {retry ? (
           <Button size="lg" onClick={onRetry}>

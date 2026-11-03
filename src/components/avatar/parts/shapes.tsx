@@ -262,7 +262,7 @@ export function Face({
         </g>
       )}
       {mood === AVATAR_MOODS.worried && (
-        <path d="M108 58 q5 8 0 12 q-5 -4 0 -12 Z" className="fill-sky" />
+        <path d="M108 58 q5 8 0 12 q-5 -4 0 -12 Z" className="fill-sky-ink" />
       )}
 
       {species === "dog" ? (

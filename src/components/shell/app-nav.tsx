@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { Wordmark } from "@/components/brand/wordmark";
 import { cn } from "@/lib/utils";
 
 import { NAV_ITEMS } from "./nav-items";
@@ -25,9 +26,10 @@ export function AppNav() {
     >
       <Link
         href="/home"
-        className="hidden px-6 pt-8 pb-6 text-2xl font-extrabold text-ube md:block"
+        aria-label="pawgaling, home"
+        className="mx-4 mt-8 mb-6 hidden w-fit rounded-lg outline-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube md:flex"
       >
-        Pawgaling
+        <Wordmark className="text-[32px]" />
       </Link>
       <ul className="grid grid-cols-5 items-end md:flex md:flex-col md:items-stretch md:gap-2 md:px-4">
         {NAV_ITEMS.map(({ href, label, icon: Icon, primary }) => {
@@ -38,16 +40,16 @@ export function AppNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-extrabold text-muted-foreground outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-2xl md:px-4 md:text-base md:focus-visible:outline-offset-0",
+                  "group flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-extrabold text-muted outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-2xl md:px-4 md:text-base md:focus-visible:outline-offset-0",
                   active && "text-ube",
-                  active && !primary && "md:bg-secondary md:text-ube-edge",
+                  active && !primary && "md:bg-secondary md:text-ube-press",
                   primary &&
-                    "md:bg-primary md:text-primary-foreground md:shadow-[0_4px_0_var(--color-ube-edge)] md:active:translate-y-1 md:active:shadow-none",
+                    "md:bg-primary md:text-primary-foreground md:shadow-[0_4px_0_var(--color-ube-press)] md:active:translate-y-1 md:active:shadow-none",
                 )}
               >
                 {primary ? (
                   // On phones, Check is a raised round button in the middle.
-                  <span className="-mt-7 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_4px_0_var(--color-ube-edge)] group-active:translate-y-1 group-active:shadow-none md:mt-0 md:size-auto md:bg-transparent md:shadow-none md:group-active:translate-y-0">
+                  <span className="-mt-7 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_4px_0_var(--color-ube-press)] group-active:translate-y-1 group-active:shadow-none md:mt-0 md:size-auto md:bg-transparent md:shadow-none md:group-active:translate-y-0">
                     <Icon aria-hidden className="size-7 md:size-5" />
                   </span>
                 ) : (
