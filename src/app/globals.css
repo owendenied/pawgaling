@@ -259,9 +259,14 @@
     background-color: var(--color-ube-tint);
     color: var(--color-ink);
   }
+  /* Every heading: Fredoka, and lines of even length, so no word is left
+     alone on a line where it can be helped. */
   h1,
   h2,
-  h3 {
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-heading);
     font-weight: 600;
     text-wrap: balance;

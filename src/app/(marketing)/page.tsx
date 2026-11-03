@@ -119,7 +119,17 @@ export default function LandingPage() {
               id="landing-title"
               className="mt-3 text-[44px] leading-[1.02] md:mt-3.5 md:text-[64px]"
             >
-              For the days between vet visits.
+              {/* Where the headline takes three lines (phones, and desktops
+                  under 1280px), balancing alone leaves one word on a line of
+                  its own, so the phrases stay whole: "For the / days
+                  between / vet visits." */}
+              For the{" "}
+              <span className="max-md:whitespace-nowrap lg:max-xl:whitespace-nowrap">
+                days between
+              </span>{" "}
+              <span className="max-md:whitespace-nowrap lg:max-xl:whitespace-nowrap">
+                vet visits.
+              </span>
             </h1>
             <p className="mt-4 max-w-[30em] text-[15px] leading-[1.55] text-ink-soft md:mt-5 md:text-[18px]">
               One photo of your dog or cat becomes a little companion that
