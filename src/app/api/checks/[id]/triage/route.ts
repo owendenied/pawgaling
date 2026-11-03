@@ -14,10 +14,10 @@ import type { SymptomCheck, TriageEvent } from "@/lib/types/check";
 import type { Pet } from "@/lib/types/pet";
 
 /*
- * Reading the media, one Gemini call (60 s timeout) and saving fit well
- * inside this; Vercel Hobby stops functions at 300 s.
+ * Reading the media, up to three models timing out in turn (45 s each)
+ * and saving fit inside this; Vercel Hobby stops functions at 300 s.
  */
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 /*
  * The whole run, reporting each step. The red-flag rules run first again,
