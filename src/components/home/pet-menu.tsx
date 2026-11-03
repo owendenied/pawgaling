@@ -13,8 +13,8 @@ const ITEM =
  * The round button at the top of the room on phones and tablets: switch
  * to another pet, add one, or open settings. On desktop the sidebar does
  * this, so it's hidden there. It opens from the button itself, scaling up
- * from 97% in 150ms, and closes faster, in 100ms. With reduced motion it
- * only fades.
+ * from 97% in 200ms, and closes a little faster, in 150ms, both inside
+ * the 150–250ms the app's UI moves in. With reduced motion it only fades.
  */
 export function PetMenu({
   pets,
@@ -41,7 +41,7 @@ export function PetMenu({
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={8} align="end" className="z-50">
-          <Menu.Popup className="min-w-60 origin-(--transform-origin) rounded-2xl border-2 border-line bg-card p-1.5 text-ink shadow-card outline-hidden transition-[scale,opacity] duration-150 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
+          <Menu.Popup className="min-w-60 origin-(--transform-origin) rounded-2xl border-2 border-line bg-card p-1.5 text-ink shadow-card outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
             <Menu.Group>
               <Menu.GroupLabel className="px-3 pt-2 pb-1 text-xs font-extrabold tracking-[0.08em] text-muted uppercase">
                 Your pets

@@ -223,7 +223,7 @@ Check every screen at 390 × 844 and 1440 × 900.
 - **Today** ([`today-list.tsx`](../src/components/home/today-list.tsx)): the next reminders. A check-in or a dose opens the recovery plan, the rest Records. While a plan is on, the check-in reminder is left out, since the status card says when it is.
 - **From the scrapbook** (desktop, [`scrapbook-strip.tsx`](../src/components/home/scrapbook-strip.tsx)): the three newest journal entries as tilted polaroids with their titles and days, each opening the journal.
 - **Phones keep the sheet short:** two things at most (the news and the next thing due, or two Today rows on a calm day), then the main action. When the sheet runs past the screen (a short phone, the demo notice), the action stays in view above the bottom bar and its raised Check. The sheet rises 24px into place in 240ms when Home opens (`animate-sheet-rise`, a CSS animation so it stays smooth while the page loads), and only fades with reduced motion.
-- **Switching pets** on phones and tablets is the round button at the top of the room ([`pet-menu.tsx`](../src/components/home/pet-menu.tsx)): the pets with their coat color, breed and age, Add a pet and Settings. It opens from the button, scaling up from 97% in 150ms, and closes in 100ms.
+- **Switching pets** on phones and tablets is the round button at the top of the room ([`pet-menu.tsx`](../src/components/home/pet-menu.tsx)): the pets with their coat color, breed and age, Add a pet and Settings. It opens from the button, scaling up from 97% in 200ms, and closes a little faster, in 150ms.
 
 ## Components
 
