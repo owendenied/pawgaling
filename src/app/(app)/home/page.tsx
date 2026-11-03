@@ -143,7 +143,6 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 coat: item.traits.coatPrimary,
               }))}
               currentId={pet.id}
-              initial={firstName ? firstName[0].toUpperCase() : null}
               className="lg:hidden"
             />
           </header>

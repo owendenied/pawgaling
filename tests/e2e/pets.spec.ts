@@ -93,9 +93,7 @@ test("an owner's onboarding pet is saved and shown at home", async ({
     page.getByRole("heading", { level: 1, name: "Kape's room" }),
   ).toBeVisible();
   if (isMobile) {
-    await page
-      .getByRole("button", { name: "Switch pet or open your account" })
-      .click();
+    await page.getByRole("button", { name: "Switch pet" }).click();
     await expect(
       page.getByRole("menuitem", { name: /^Kape Aspin · / }),
     ).toBeVisible();

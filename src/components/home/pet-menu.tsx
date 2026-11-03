@@ -1,43 +1,52 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 
-import { MeIcon, PlusIcon } from "@/components/icons/place-icons";
+import { PlusIcon } from "@/components/icons/place-icons";
 import { cn } from "@/lib/utils";
+
+// The pet's own coat color, shaded like the sidebar's.
+const COAT =
+  "shrink-0 rounded-full shadow-[inset_-5px_-5px_0_color-mix(in_srgb,var(--color-ink)_8%,transparent),inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]";
 
 const ITEM =
   "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[15px] outline-hidden data-highlighted:bg-ube-tint";
 
 /**
- * The round button at the top of the room on phones and tablets: switch
- * to another pet, add one, or open settings. On desktop the sidebar does
- * this, so it's hidden there. It opens from the button itself, scaling up
- * from 97% in 200ms, and closes a little faster, in 150ms, both inside
- * the 150–250ms the app's UI moves in. With reduced motion it only fades.
+ * The button at the top of the room on phones and tablets, showing the
+ * pet's coat: switch to another pet or add one. Settings is in the nav.
+ * On desktop the sidebar lists the pets, so it's hidden there. It opens
+ * from the button itself, scaling up from 97% in 200ms, and closes a
+ * little faster, in 150ms, both inside the 150–250ms the app's UI moves
+ * in. With reduced motion it only fades.
  */
 export function PetMenu({
   pets,
   currentId,
-  initial,
   className,
 }: {
   pets: readonly { id: string; name: string; subtitle: string; coat: string }[];
   currentId: string;
-  /** The owner's initial, when the account has a name. */
-  initial: string | null;
   className?: string;
 }) {
+  const current = pets.find((pet) => pet.id === currentId);
   return (
     <Menu.Root>
       <Menu.Trigger
-        aria-label="Switch pet or open your account"
+        aria-label="Switch pet"
         className={cn(
-          "flex size-11 shrink-0 items-center justify-center rounded-full bg-paper font-heading text-[17px] text-ube shadow-chip outline-hidden transition-transform duration-80 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
+          "flex h-11 shrink-0 items-center gap-1 rounded-full bg-paper pr-2 pl-1.5 text-muted shadow-chip outline-hidden transition-transform duration-80 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
           className,
         )}
       >
-        {initial ?? <MeIcon className="size-[22px]" />}
+        <span
+          aria-hidden
+          style={{ backgroundColor: current?.coat }}
+          className={cn(COAT, "size-8")}
+        />
+        <ChevronDown aria-hidden className="size-4" strokeWidth={2.5} />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={8} align="end" className="z-50">
@@ -55,9 +64,8 @@ export function PetMenu({
                 >
                   <span
                     aria-hidden
-                    // The pet's own coat color, as in the sidebar.
                     style={{ backgroundColor: pet.coat }}
-                    className="size-8 shrink-0 rounded-full shadow-[inset_-5px_-5px_0_color-mix(in_srgb,var(--color-ink)_8%,transparent),inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]"
+                    className={cn(COAT, "size-8")}
                   />
                   <span className="min-w-0">
                     <span className="block font-extrabold">{pet.name}</span>
@@ -75,14 +83,6 @@ export function PetMenu({
                 Add a pet
               </Menu.LinkItem>
             </Menu.Group>
-            <Menu.Separator className="mx-2 my-1.5 h-px bg-divider" />
-            <Menu.LinkItem
-              render={<Link href="/settings" />}
-              className={cn(ITEM, "font-bold")}
-            >
-              <MeIcon className="size-5" />
-              Settings
-            </Menu.LinkItem>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
