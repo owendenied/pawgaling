@@ -9,8 +9,34 @@ export const DEMO_COOKIE = "pawgaling-demo";
  *   CI and before setup)
  */
 export type Viewer =
-  | { kind: "owner"; userId: string; email: string | null }
+  | {
+      kind: "owner";
+      userId: string;
+      email: string | null;
+      /** From the sign-in profile (e.g. Google), for greetings only. */
+      firstName: string | null;
+    }
   | { kind: "demo"; reason: "chosen" | "no-backend" };
+
+/**
+ * The first name in a sign-in profile, for greetings. Google sign-ins
+ * carry a full name; email sign-ups have none.
+ *
+ * @param metadata - The token's `user_metadata`.
+ * @returns The first word of the name, or null when there's no name.
+ */
+export function firstNameFrom(metadata: unknown): string | null {
+  if (typeof metadata !== "object" || metadata === null) return null;
+  const record = metadata as Record<string, unknown>;
+  for (const key of ["given_name", "full_name", "name"]) {
+    const value = record[key];
+    if (typeof value === "string") {
+      const first = value.trim().split(/\s+/)[0];
+      if (first) return first.slice(0, 30);
+    }
+  }
+  return null;
+}
 
 /**
  * Decides who is using the app. A signed-in owner always wins over the
@@ -23,7 +49,7 @@ export type Viewer =
  */
 export function resolveViewer(input: {
   configured: boolean;
-  claims: { sub: string; email?: string } | null;
+  claims: { sub: string; email?: string; user_metadata?: unknown } | null;
   demoCookie: boolean;
 }): Viewer | null {
   if (!input.configured) return { kind: "demo", reason: "no-backend" };
@@ -32,6 +58,7 @@ export function resolveViewer(input: {
       kind: "owner",
       userId: input.claims.sub,
       email: input.claims.email ?? null,
+      firstName: firstNameFrom(input.claims.user_metadata),
     };
   }
   return input.demoCookie ? { kind: "demo", reason: "chosen" } : null;

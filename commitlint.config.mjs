@@ -12,6 +12,8 @@ const config = {
         "records",
         "journal",
         "summary",
+        "home",
+        "landing",
         "ai",
         "safety",
         "db",
