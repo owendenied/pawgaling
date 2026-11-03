@@ -56,6 +56,7 @@ describe("blockedPath", () => {
       ".mcp.json",
       ".cursor/rules/x.mdc",
       ".github/copilot-instructions.md",
+      ".vscode/settings.json",
       ".vscode/tasks.json",
       ".vscode/launch.json",
       ".devcontainer/devcontainer.json",
@@ -80,7 +81,6 @@ describe("blockedPath", () => {
   it("allows ordinary files", () => {
     for (const path of [
       "src/app/page.tsx",
-      ".vscode/settings.json",
       ".vscode/extensions.json",
       "docs/agents-and-tools.md",
       "src/lib/env.ts",
