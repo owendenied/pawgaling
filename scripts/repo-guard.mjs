@@ -37,6 +37,7 @@ const AGENT_CONFIG_FILES = new Set([
 ]);
 const AGENT_CONFIG_PATHS = [
   ".github/copilot-instructions.md",
+  ".vscode/settings.json",
   ".vscode/tasks.json",
   ".vscode/launch.json",
 ];
