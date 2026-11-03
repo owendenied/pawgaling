@@ -44,7 +44,7 @@ Defined with `@theme` in [`src/app/globals.css`](../src/app/globals.css). Use th
 | `line`                     | `#E2D4C2`             | Borders of secondary buttons and chips                       |
 | `divider`                  | `#EADFCF`             | Hairlines, the switch track, neutral fills                   |
 
-**Scene colors** are for the room's illustrations only, never for UI: `floor`, `planks`, `wood`, `wood-dark`, `leaf`, `leaf-dark`, `leaf-light`, `leaf-mid`, `trunk`, `rooftop`, `sun`, the night versions (`rooftop-night`, `tree-night`, `tree-night-dark`), the window's sky bands (`sky-morning-1` to `-4`, `sky-golden-1` to `-4`, `sky-night-1` to `-4`), the banig (`banig`, `banig-shade`, `banig-weave`, `banig-rim`, `mat-shadow`), the plant's pot (`pot`, `pot-rim`) and the little photos (`photo-sky`, `photo-sun`, `muzzle`). Their values are in `globals.css`.
+**Scene colors** are for the room's illustrations only, never for UI: `floor`, `planks`, `wood`, `wood-dark`, `leaf`, `leaf-dark`, `leaf-light`, `leaf-mid`, `trunk`, `rooftop`, `sun`, the night versions (`rooftop-night`, `tree-night`, `tree-night-dark`), the window's sky bands (`sky-morning-1` to `-4`, `sky-golden-1` to `-4`, `sky-night-1` to `-4`), the banig (`banig`, `banig-shade`, `banig-weave`, `banig-rim`, `mat-shadow`), the plant's pot (`pot`, `pot-rim`) the little photos (`photo-sky`, `photo-sun`) and the pet (`muzzle` for its muzzle and socks, `tongue`). Their values are in `globals.css`.
 
 **Mixed shades** come from the tokens, never new hues: `gumamela-edge` (gumamela 70% with ink, the emergency button's edge) and `gumamela-tint` (gumamela 12% on white, behind small emergency text).
 
@@ -324,7 +324,7 @@ Gradient blobs or washes · glass effects · cards with a colored left border ·
 
 ## Avatar
 
-`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). **Rive** draws it from `public/rive/pawgaling-pet.riv`. The placeholder SVG art (flat shapes animated with Motion) stays as the fallback:
+`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). **Rive** draws it from `public/rive/pawgaling-pet.riv`. The SVG pet (below, animated with Motion) stays as the fallback:
 
 - while the Rive runtime and file load
 - if they fail to load
@@ -379,6 +379,20 @@ State machine inputs are deprecated in Rive, so everything goes through one view
 - The app resets `tappedArea` to `none` right after reading it, so tapping the same spot twice is reported twice. Don't drive the art from it.
 
 [`toPetViewModel`](../src/components/avatar/use-pet-state.ts) does the whole mapping, and `regionFromTappedArea` turns a tap back into a body region.
+
+### The SVG pet
+
+[`svg-pet-avatar.tsx`](../src/components/avatar/svg-pet-avatar.tsx) and [`parts/shapes.tsx`](../src/components/avatar/parts/shapes.tsx) draw the pet as a vinyl toy, in a 240 × 200 box with the body facing left:
+
+- **Chunky shapes:** a big round head in front of a pill-shaped body, short legs, and a soft shadow on the floor.
+- **Three tones on each part:** the coat, an ink shade of 8–12% where the light doesn't reach (the head's lower right, the underside, the far legs and ear, the inside of pointy ears) and a white highlight from the top left. No outlines.
+- **Glossy eyes** with two highlights, a glossy nose, a white muzzle and white socks on the near legs, and a tongue when a dog is happy.
+- **An ube collar with a mango tag** under the chin. It moves with the head.
+- **The coat comes from the pet:** `coatPrimary` everywhere, `coatSecondary` for patches and tabby stripes, and a light belly on a patched coat. As health drops, the whole pet, legs, ears and tail included, mixes toward white.
+- **Every coat keeps a readable face** ([`parts/coat.ts`](../src/components/avatar/parts/coat.ts)). On a dark coat (black, dark brown), where ink would sit under 2:1, the eyes get a light rim and the brows, lids and whiskers turn light. On a coat close to the wall (white, cream, under 1.3:1), the head's shade goes up to 12%, the tail is drawn a shade darker, and the muzzle and socks turn pure white.
+- **Moods read from the face and the head:** happy smiles with blush (and a tongue on a dog); neutral has a faint, calm smile; worried raises its brows, with a wavy mouth and a sweat drop, and its head sinks a little; unwell closes its eyes halfway with lids drooping outward, a small soft frown and a drooping, tilted head. Never angry brows: an unwell pet looks tired, not cross.
+- **A bandage** is a wrap around a leg and an adhesive strip elsewhere, shaded like the rest of the toy, never outlined.
+- **The shapes keep to the hit areas** in [`parts/regions.tsx`](../src/components/avatar/parts/regions.tsx), so a tap lands on the part it looks like. Move a shape and its hit area together, or not at all.
 
 ### Behavior
 
