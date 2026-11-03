@@ -35,6 +35,8 @@ updates:
           - minor
           - patch
 
+  # Workflows pin each action to a full commit SHA, with its version in a
+  # comment. Dependabot updates both.
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev
