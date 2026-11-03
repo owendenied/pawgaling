@@ -139,23 +139,20 @@ export default function LandingPage() {
               </Link>
               <AndroidNote />
             </div>
-            {/* A div, not a <p>: a form can't sit inside a paragraph. */}
-            <div className="mt-3.5 text-sm text-muted">
+            <p className="mt-3.5 text-sm text-muted">
               On an iPhone? Open Pawgaling in Safari and add it to your Home
-              Screen.{" "}
-              {/* The dot travels with the sample-pet button onto its line. A
-                  form, not a link: prefetching a link would start the demo. */}
-              <form action={startDemo} className="inline-block">
-                <span aria-hidden className="mr-2">
-                  ·
-                </span>
-                {/* The padding grows the tap area; the negative margin keeps
-                    the line the same height. */}
-                <DemoButton className={cn(TEXT_BUTTON, "-my-2 py-2")}>
-                  Or try it with a sample pet
-                </DemoButton>
-              </form>
-            </div>
+              Screen.
+            </p>
+            {/* Its own line, so nothing is left dangling where the line
+                above wraps. A form, not a link: prefetching a link would
+                start the demo. */}
+            <form action={startDemo} className="mt-1.5 text-sm">
+              {/* The padding grows the tap area; the negative margin keeps
+                  the line the same height. */}
+              <DemoButton className={cn(TEXT_BUTTON, "-my-2 py-2")}>
+                Or try it with a sample pet
+              </DemoButton>
+            </form>
           </div>
           {pet && (
             <LandingRoom
