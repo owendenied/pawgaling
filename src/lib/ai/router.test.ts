@@ -51,6 +51,11 @@ function httpError(statusCode: number) {
   });
 }
 
+// What generateText throws when its timeout fires.
+function timedOut() {
+  return new DOMException("Timed out", "TimeoutError");
+}
+
 function memoryStore(earlier: (LoggedCall & { ownerId?: string })[] = []) {
   const logged: NewCall[] = [];
   const store: UsageStore = {
@@ -184,20 +189,63 @@ describe("routeCall", () => {
     expect(logged.map((c) => c.outcome)).toEqual(["error"]);
   });
 
-  it("doesn't spend another model on a timeout or a bad answer", async () => {
-    const timeout = new DOMException("Timed out", "TimeoutError");
-    for (const [model, reason] of [
-      [fails(timeout), "timeout"],
-      [answers("not json"), "invalid"],
-    ] as const) {
-      const { store, logged } = memoryStore();
-      const error = await route(
-        { [MODELS[0]]: model, [MODELS[1]]: answers('{"answer":"yes"}') },
+  it("moves to the next model when one doesn't answer in time", async () => {
+    const { store, logged } = memoryStore();
+    const result = await route(
+      {
+        [MODELS[0]]: fails(timedOut()),
+        [MODELS[1]]: answers('{"answer":"later"}'),
+      },
+      store,
+    );
+    expect(result.model).toBe(MODELS[1]);
+    expect(logged.map((c) => c.outcome)).toEqual(["timeout", "ok"]);
+  });
+
+  it("says it took too long when no model answers in time", async () => {
+    const { store, logged } = memoryStore();
+    await expect(
+      route(
+        {
+          [MODELS[0]]: fails(timedOut()),
+          [MODELS[1]]: fails(httpError(503)),
+        },
         store,
-      ).catch((caught: unknown) => caught);
-      expect(error).toEqual(new AiUnavailableError(reason));
-      expect(logged).toHaveLength(1);
-    }
+      ),
+    ).rejects.toEqual(new AiUnavailableError("timeout"));
+    expect(logged.map((c) => c.outcome)).toEqual(["timeout", "busy"]);
+  });
+
+  it("skips a model that didn't answer in time a moment ago", async () => {
+    const { store, logged } = memoryStore([
+      {
+        model: MODELS[0],
+        outcome: "timeout",
+        createdAt: new Date(NOW.getTime() - 30_000),
+      },
+    ]);
+    const result = await route(
+      {
+        [MODELS[0]]: answers('{"answer":"no"}'),
+        [MODELS[1]]: answers('{"answer":"yes"}'),
+      },
+      store,
+    );
+    expect(result.model).toBe(MODELS[1]);
+    expect(logged).toHaveLength(1);
+  });
+
+  it("doesn't spend another model on a bad answer", async () => {
+    const { store, logged } = memoryStore();
+    const error = await route(
+      {
+        [MODELS[0]]: answers("not json"),
+        [MODELS[1]]: answers('{"answer":"yes"}'),
+      },
+      store,
+    ).catch((caught: unknown) => caught);
+    expect(error).toEqual(new AiUnavailableError("invalid"));
+    expect(logged).toHaveLength(1);
   });
 
   it("keeps the raw text of an answer that doesn't fit", async () => {

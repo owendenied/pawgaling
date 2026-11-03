@@ -15,10 +15,11 @@ import {
 import { triageOutputSchema, type TriageOutput } from "../schemas/triage";
 
 /**
- * A clip and a voice note take Gemini longer than a photo. Past this,
- * the owner gets a retry.
+ * How long each model gets. A clip and a voice note took 3.6 Flash about
+ * 10 s; under heavy demand a model can hang for minutes, so past this the
+ * next one is tried. The route allows for three models timing out in turn.
  */
-const TIMEOUT_MS = 60_000;
+const TIMEOUT_MS = 45_000;
 
 /** Mock answers wait a moment, so the waiting screen shows its steps. */
 const MOCK_DELAY_MS = 1500;

@@ -16,10 +16,10 @@ import type { CheckIn, RecoveryPlan } from "@/lib/types/recovery";
 import { URGENCY_LABELS } from "@/lib/types/urgency";
 
 /*
- * Reading two clips, one Gemini call (60 s timeout) and saving fit well
- * inside this; Vercel Hobby stops functions at 300 s.
+ * Reading two clips, up to three models timing out in turn (45 s each)
+ * and saving fit inside this; Vercel Hobby stops functions at 300 s.
  */
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 // A clip shows more than a photo, so it's the one compared.
 function pickVisual<T extends { kind: string }>(media: readonly T[]) {
