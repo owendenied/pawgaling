@@ -36,9 +36,9 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = { title: "Home" };
 
 /*
- * The chip by the pet: a few words and a dot. The dot never stands for
- * an urgency (that's the badge's job, on the status card, with its exact
- * label): calamansi on a calm day, ube when there's news.
+ * The chip under the room's title: a few words and a dot. The dot never
+ * stands for an urgency (that's the badge's job, on the status card,
+ * with its exact label): calamansi on a calm day, ube when there's news.
  */
 function chipFor(
   status: HomeStatus,
@@ -113,9 +113,11 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
          */}
         <section
           aria-labelledby="room-title"
-          className="@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-420px)*0.9606)))] md:aspect-[81/80] md:min-w-0 md:rounded-4xl lg:flex-[3_1_380px]"
+          className="@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-500px)*0.9606)))] md:aspect-[81/80] md:min-w-0 md:rounded-4xl lg:flex-[3_1_380px]"
         >
-          <header className="relative z-10 flex items-start justify-between gap-3 px-[22px] pt-[18px] md:absolute md:inset-x-[4.6cqw] md:top-[4cqw] md:p-0">
+          {/* The title, the status chip and the pet button. The chip sits under
+              the title on phones and beside it from 768px, clear of the pet. */}
+          <header className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-[22px] pt-[18px] md:absolute md:inset-x-[4.6cqw] md:top-[4cqw] md:grid-cols-[minmax(0,1fr)_auto_auto] md:p-0 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-muted md:font-bold">
                 {greeting(now, firstName)}
@@ -131,6 +133,16 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 {pet.name}&apos;s room
               </h1>
             </div>
+            <p className="col-start-1 row-start-2 mt-1.5 flex w-fit items-center gap-2 rounded-full bg-paper px-3 py-1 text-sm font-bold whitespace-nowrap shadow-chip md:col-start-2 md:row-start-1 md:mt-0 md:self-center @[520px]:gap-2.5 @[520px]:px-4 @[520px]:py-2.5 @[520px]:text-[15px] @[520px]:font-extrabold">
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2.5 rounded-full @[520px]:size-[11px]",
+                  chip.dot,
+                )}
+              />
+              {chip.label}
+            </p>
             <PetMenu
               pets={pets.map((item) => ({
                 id: item.id,
@@ -139,7 +151,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 coat: item.traits.coatPrimary,
               }))}
               currentId={pet.id}
-              className="lg:hidden"
+              className="col-start-2 row-start-1 md:col-start-3 lg:hidden"
             />
           </header>
 
@@ -173,13 +185,6 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               recentCheck={avatarCheck}
               className="absolute top-[39.4%] left-[16.9%] w-[60.5%] md:top-auto md:bottom-[9.3cqw] md:left-1/2 md:w-[53.7cqw] md:-translate-x-[56%]"
             />
-            <p className="absolute top-[50.7%] left-[56.9%] flex items-center gap-2 rounded-full bg-paper px-3.5 py-2 text-sm font-bold whitespace-nowrap shadow-chip md:top-auto md:right-[4.6cqw] md:bottom-[36.4cqw] md:left-auto md:gap-2.5 md:px-4 md:py-2.5 md:text-[15px] md:font-extrabold">
-              <span
-                aria-hidden
-                className={cn("size-2.5 rounded-full md:size-[11px]", chip.dot)}
-              />
-              {chip.label}
-            </p>
           </div>
         </section>
 
