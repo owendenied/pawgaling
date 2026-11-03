@@ -43,7 +43,7 @@ Defined with `@theme` in [`src/app/globals.css`](../src/app/globals.css). Use th
 | `line`                     | `#E2D4C2`             | Borders of secondary buttons and chips                       |
 | `divider`                  | `#EADFCF`             | Hairlines, the switch track, neutral fills                   |
 
-**Scene colors** are for the room's illustrations only, never for UI: `floor` `#E6C69D`, `planks` `#D6B183`, `wood` `#A8744A`, `wood-dark` `#8E5F3C`, `leaf` `#5C8A4E`, `leaf-dark` `#4F7B43` and `leaf-light` `#7FB069`.
+**Scene colors** are for the room's illustrations only, never for UI: `floor`, `planks`, `wood`, `wood-dark`, `leaf`, `leaf-dark`, `leaf-light`, `leaf-mid`, `trunk`, `rooftop`, `sun`, the night versions (`rooftop-night`, `tree-night`, `tree-night-dark`), the window's sky bands (`sky-morning-1` to `-4`, `sky-golden-1` to `-4`, `sky-night-1` to `-4`), the banig (`banig`, `banig-shade`, `banig-weave`, `banig-rim`, `mat-shadow`), the plant's pot (`pot`, `pot-rim`) and the little photos (`photo-sky`, `photo-sun`, `muzzle`). Their values are in `globals.css`.
 
 **Mixed shades** come from the tokens, never new hues: `gumamela-edge` (gumamela 70% with ink, the emergency button's edge) and `gumamela-tint` (gumamela 12% on white, behind small emergency text).
 
@@ -207,6 +207,23 @@ Check every screen at 390 × 844 and 1440 × 900.
 - The sidebar comes first in the page, so keyboard users reach it before the content, after the skip link.
 - Phones have no header: each screen starts with its own title, as the room does on Home.
 - Page titles ([`page.tsx`](../src/components/shell/page.tsx)) are Fredoka 28 on phones, 36 on tablets and 42 on desktop.
+
+### Home: the living room
+
+[`home/page.tsx`](<../src/app/(app)/home/page.tsx>) is one set of elements laid out per size: the phone's room and sheet; from 768px the stage with the panel below it, and from 1024px beside it. Nothing is drawn twice, so each text appears once in the page.
+
+- **The room** ([`room-art.tsx`](../src/components/home/room-art.tsx)): the capiz window, a polaroid of the pet in its own coat color, a plant (phones), the plank floor and the banig mat, all flat inline SVG from the scene tokens.
+  - On phones it's laid out as shares of a 390 × 406 scene, `--scene-w` wide: the screen's width, but narrower on a short phone, so the room stays about the top half and the sheet keeps room for its button.
+  - From 768px it's a stage with 32px corners whose furniture is sized by the stage's own width (`cqw`), so it scales the same way wherever the stage is.
+- **The sky** follows Manila time ([`time-of-day.ts`](../src/lib/format/time-of-day.ts)): morning from 5:30 AM, golden hour from 3:30 PM and night from 6 PM, with stars and a moon. The window carries `data-sky`.
+- **The greeting** is "Magandang umaga" until noon, "Magandang hapon" until 6 PM, then "Magandang gabi", with the owner's first name when the sign-in profile has one (Google sign-ins do). Desktop adds the day and time in Manila. The title is "{name}'s room".
+- **The status chip** by the pet: "Feeling good" with a calamansi dot on calm days; "Recovering" or "Checked today" with an ube dot when there's news. The dot never stands for an urgency.
+- **The status card** ([`status-card.tsx`](../src/components/home/status-card.tsx)) says how the pet is doing, worked out by [`status.ts`](../src/lib/home/status.ts) the same way the avatar is: an active recovery ("Pagaling ka, {name}!", the next check-in), a recent check ("Latest check", when it was made) or calm ("Nothing to follow up", the last check). The urgency badge sits under its headline. Home's words are the app's own: the AI's summary of a check stays on the result, with its disclaimer.
+- **The one main action follows the status** (`homeActions`): the check-in once it's time, otherwise the recovery plan; a recent check's result; on a calm day, a new check. A new check is always one tap away on the nav's Check. On desktop the status card holds the main action and a second one.
+- **Today** ([`today-list.tsx`](../src/components/home/today-list.tsx)): the next reminders. A check-in or a dose opens the recovery plan, the rest Records. While a plan is on, the check-in reminder is left out, since the status card says when it is.
+- **From the scrapbook** (desktop, [`scrapbook-strip.tsx`](../src/components/home/scrapbook-strip.tsx)): the three newest journal entries as tilted polaroids with their titles and days, each opening the journal.
+- **Phones keep the sheet short:** two things at most (the news and the next thing due, or two Today rows on a calm day), then the main action. When the sheet runs past the screen (a short phone, the demo notice), the action stays in view above the bottom bar and its raised Check. The sheet rises 24px into place in 240ms when Home opens (`animate-sheet-rise`, a CSS animation so it stays smooth while the page loads), and only fades with reduced motion.
+- **Switching pets** on phones and tablets is the round button at the top of the room ([`pet-menu.tsx`](../src/components/home/pet-menu.tsx)): the pets with their coat color, breed and age, Add a pet and Settings. It opens from the button, scaling up from 97% in 200ms, and closes a little faster, in 150ms.
 
 ## Components
 
