@@ -1,0 +1,61 @@
+name: Repo guard
+
+# Checks what a pull request changes before anyone reads or runs it:
+# agent and editor config that can run commands, key and .env files, and
+# lines that look like secrets (scripts/repo-guard.mjs). Changes to files
+# that run on a computer, in CI or in the build are listed in the job
+# summary, so review starts there.
+#
+# Plain pull_request on purpose: a read-only token and no secrets. The
+# guard comes from the base branch and only reads the pull request's
+# commits, so the pull request's code never runs here. GitHub does run a
+# pull request's own copy of this file, though, so read any change to it
+# before trusting a green check.
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Repo guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The base branch, so a pull request can't change the rules it's
+      # checked against.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+
+      - name: Fetch the pull request's commits
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: >-
+          git fetch --no-tags origin
+          "+refs/pull/${PR_NUMBER}/head:refs/remotes/pull/head"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+
+      - name: Check the changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -f scripts/repo-guard.mjs ]; then
+            node scripts/repo-guard.mjs
+          else
+            # Only until the guard is on the base branch.
+            echo "::notice::The base branch has no repo guard yet, so this run uses the pull request's copy."
+            git show "$HEAD_SHA:scripts/repo-guard.mjs" > "$RUNNER_TEMP/repo-guard.mjs"
+            node "$RUNNER_TEMP/repo-guard.mjs"
+          fi
