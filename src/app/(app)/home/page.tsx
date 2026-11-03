@@ -201,9 +201,10 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
           <ComingUp
             reminders={upcoming}
             petId={pet.id}
-            // A phone's sheet holds two things at most: on a day with
-            // news, the news and the next thing due.
-            phoneRows={status.kind === "calm" ? 2 : 1}
+            // A phone's sheet holds one thing above its button, so nothing
+            // peeks out from under it: the news, or on a calm day the next
+            // reminder. The rest is a tap away.
+            phoneRows={status.kind === "calm" ? 1 : 0}
             now={now}
           />
           <ScrapbookStrip
@@ -213,11 +214,13 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             now={now}
           />
           {/*
-           * The phone's one main action. When the sheet runs past the
-           * screen (a short phone, the demo notice), it stays in view
-           * above the bottom bar and its raised Check.
+           * The phone's one main action. It floats above the bottom bar and
+           * its raised Check if the sheet runs past the screen, except on a
+           * phone under 760px tall, where it follows the sheet instead, so it
+           * never covers part of the news; it's a short scroll away there,
+           * and Check is always in the nav.
            */}
-          <div className="sticky bottom-0 -mx-5 bg-paper px-5 pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:hidden">
+          <div className="sticky bottom-0 -mx-5 bg-paper px-5 pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:hidden [@media(max-height:759px)]:static">
             <Link
               href={actions.primary.href}
               className={buttonVariants({ size: "lg", className: "w-full" })}
