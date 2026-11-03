@@ -163,8 +163,9 @@ A signed-in owner always wins over the demo cookie, and signing in clears it. An
 
 ```mermaid
 flowchart LR
-    landing["Landing page"] -->|Get started| signup["/sign-up"]
-    landing -->|Try with a sample pet| demo["Home with sample pets"]
+    landing["Landing page"] -->|Open Pawgaling| signin
+    landing -->|Or try it with a sample pet| demo["Home with sample pets"]
+    signin -->|Create an account| signup["/sign-up"]
     signup -->|email and password| onboarding["/onboarding"]
     signup -->|Google| callback["/auth/callback"] --> onboarding
     signin["/sign-in"] -->|email and password, or Google| next["The page they asked for"]

@@ -226,6 +226,18 @@ Check every screen at 390 × 844 and 1440 × 900.
 - **Phones keep the sheet short:** two things at most (the news and the next thing due, or two Today rows on a calm day), then the main action. When the sheet runs past the screen (a short phone, the demo notice), the action stays in view above the bottom bar and its raised Check. The sheet rises 24px into place in 240ms when Home opens (`animate-sheet-rise`, a CSS animation so it stays smooth while the page loads), and only fades with reduced motion.
 - **Switching pets** on phones and tablets is the round button at the top of the room ([`pet-menu.tsx`](../src/components/home/pet-menu.tsx)): the pets with their coat color, breed and age, Add a pet and Settings. It opens from the button, scaling up from 97% in 200ms, and closes a little faster, in 150ms.
 
+### The landing page
+
+[`(marketing)/page.tsx`](<../src/app/(marketing)/page.tsx>) is for visitors who aren't signed in; the proxy sends a signed-in owner from `/` straight to Home.
+
+- The hero: the eyebrow, "For the days between vet visits.", one paragraph, **Open Pawgaling** (the web app, which asks a visitor to sign in) and **Get the Android app**, then the iPhone line and "Or try it with a sample pet". On phones the two buttons are full width and 56px tall, and the body text is 15px, so the headline, both buttons and the iPhone line fit above the fold on a 390 × 844 screen.
+- **The sample pet** starts from a form, not a link, so prefetching can never switch the demo on. Its button ([`demo-button.tsx`](../src/components/landing/demo-button.tsx)) says "Opening the sample pet…" while the demo starts and can't be pressed twice. The page offers it again, as a secondary button, at the end of Safety.
+- **The Android button** ([`android-note.tsx`](../src/components/landing/android-note.tsx)) opens a short note until the app exists: it's coming soon, and the web app works in the phone's browser for now. It's never a dead link. The note opens from the button like the pet menu.
+- **The room** ([`landing-room.tsx`](../src/components/landing/landing-room.tsx)): the window at golden hour, the photo on the wall and a dashed arrow to the pet it became, on the banig. It's sized by its own width (`cqw`), so it's the same picture on any screen, on a `wall-light` ground, and at most 560px wide until it sits beside the hero on desktop. Only the pet moves.
+- Below: How it works (the positioning line and the three numbered steps), the promises (Safety) and the footer's positioning statement with the privacy notice.
+- The page is in the pet's-world mood, with a skip link past the header. Header links and the privacy link are 44px tall. If the page can't load, [`(marketing)/error.tsx`](<../src/app/(marketing)/error.tsx>) shows the wordmark, a calm "This page didn't load" and Try again.
+- Polaroid captions are Fredoka 600 and never smaller than 12px, at any scene width.
+
 ## Components
 
 ### Buttons
