@@ -60,8 +60,8 @@ function chipFor(
  * window. On phones the room fills the top and a paper sheet rises over
  * the floor with the news or what's next, and one main action. From
  * 768px the room is a stage with the panel below it, and from 1024px
- * beside it: how the pet is doing, what's coming up and the newest
- * scrapbook pages.
+ * beside it, as tall as the panel: how the pet is doing, what's coming
+ * up and the newest scrapbook pages.
  */
 export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const now = new Date();
@@ -102,18 +102,24 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
 
   return (
     <ScreenMood mood="petWorld" className="md:bg-room">
-      <div className="md:flex md:flex-col md:gap-6 md:p-7 lg:flex-row lg:items-start">
+      <div className="md:flex md:flex-col md:gap-6 md:p-7 lg:flex-row lg:items-stretch">
         {/*
          * The room. On phones everything is placed as a share of a
          * 390 × 406 scene (--scene-w wide): the screen's width, but
-         * narrower on a short phone, so the room stays about the top half
+         * narrower on a shorter phone, so the room stays about the top half
          * and the sheet keeps room for its button. From 768px it's a stage
          * whose furniture is sized by the stage's own width (cqw), so it
-         * scales the same way beside the panel.
+         * scales the same way beside the panel. From 1024px it stretches to
+         * the panel's height, up to the screen's, and stays pinned while a
+         * longer panel scrolls, so the pet stays in view and there's no empty
+         * band beside the panel; never below the room's own 81:80 shape.
+         * The window and the photos stand on the floor, so a taller stage
+         * only adds wall above them. (60vw − 234px is the stage's width
+         * beside the sidebar and the panel.)
          */}
         <section
           aria-labelledby="room-title"
-          className="@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-500px)*0.9606)))] md:aspect-[81/80] md:min-w-0 md:rounded-4xl lg:flex-[3_1_380px]"
+          className="@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-500px)*0.9606)))] md:aspect-[81/80] md:min-w-0 md:rounded-4xl lg:sticky lg:top-7 lg:max-h-[max(calc(100svh-3.5rem),calc((60vw-234px)*0.9877))] lg:flex-[3_1_380px]"
         >
           {/* The title, the status chip and the pet button. The chip sits under
               the title on phones and beside it from 768px, clear of the pet. */}
@@ -121,14 +127,16 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             <div className="min-w-0">
               <p className="text-sm font-semibold text-muted md:font-bold">
                 {greeting(now, firstName)}
-                <span className="hidden md:inline">
+                {/* The day and time, where the stage is wide enough to keep
+                    the greeting on one line beside the chip. */}
+                <span className="hidden @[600px]:inline">
                   {" · "}
                   {manilaDayAndTime(now)}
                 </span>
               </p>
               <h1
                 id="room-title"
-                className="mt-0.5 text-[28px] leading-[1.1] md:mt-1 md:text-[clamp(28px,6.5cqw,42px)] md:leading-[1.05]"
+                className="mt-0.5 text-[28px] leading-[1.1] md:mt-1 md:text-[clamp(24px,6.5cqw,42px)] md:leading-[1.05]"
               >
                 {pet.name}&apos;s room
               </h1>
@@ -159,22 +167,27 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               large or short phone, at the scene's floor height. */}
           <Floor className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-w)*0.3591)] w-full md:h-[32.4cqw]" />
           <div className="relative mx-auto aspect-[390/406] w-(--scene-w) md:absolute md:inset-0 md:aspect-auto md:w-auto">
-            <CapizWindow
-              sky={skyAt(now)}
-              className="absolute top-[2.5%] left-[7.7%] w-[50.3%] md:top-[19.4cqw] md:left-[7cqw] md:w-[41.7cqw]"
-            />
-            <div className="absolute top-[6.9%] left-[64.6%] flex w-[24.6%] gap-[2.2cqw] md:top-[20.4cqw] md:right-[9cqw] md:left-auto md:w-auto">
-              <WallPolaroid
-                coat={coat}
-                caption="Day one"
-                className="w-full rotate-[4deg] md:w-[16cqw] md:-rotate-[5deg]"
+            {/* The wall: on phones its parts are placed in the scene; from
+                768px they stand on the floor, in a box as tall as the wall
+                of an 81:80 stage. */}
+            <div className="contents md:absolute md:inset-x-0 md:bottom-[32.4cqw] md:block md:h-[66.37cqw]">
+              <CapizWindow
+                sky={skyAt(now)}
+                className="absolute top-[2.5%] left-[7.7%] w-[50.3%] md:top-[19.4cqw] md:left-[7cqw] md:w-[41.7cqw]"
               />
-              <WallPolaroid
-                coat={coat}
-                caption={pet.name}
-                scene="sky"
-                className="hidden w-[16cqw] translate-y-[3.7cqw] rotate-[4deg] md:block"
-              />
+              <div className="absolute top-[6.9%] left-[64.6%] flex w-[24.6%] gap-[2.2cqw] md:top-[20.4cqw] md:right-[9cqw] md:left-auto md:w-auto">
+                <WallPolaroid
+                  coat={coat}
+                  caption="Day one"
+                  className="w-full rotate-[4deg] md:w-[16cqw] md:-rotate-[5deg]"
+                />
+                <WallPolaroid
+                  coat={coat}
+                  caption={pet.name}
+                  scene="sky"
+                  className="hidden w-[16cqw] translate-y-[3.7cqw] rotate-[4deg] md:block"
+                />
+              </div>
             </div>
             <Plant className="absolute top-[43.3%] left-[76.9%] w-[15.9%] md:hidden" />
             <BanigMat className="absolute top-[78.3%] left-[5.9%] w-[84.6%] md:top-auto md:bottom-[5.2cqw] md:left-1/2 md:w-[77.2cqw] md:-translate-x-1/2" />
