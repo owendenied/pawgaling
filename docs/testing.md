@@ -12,6 +12,8 @@ pnpm test        # Vitest unit tests
 
 The git hooks also run on every commit: lint-staged applies ESLint fixes and Prettier to the staged files, and commitlint checks the message format.
 
+On every pull request into `dev` or `main`, the **Repo guard** check ([`scripts/repo-guard.mjs`](../scripts/repo-guard.mjs), tested in `pnpm test`) fails on agent and editor config that can run commands, `.env` and key files, a value in `.env.example`, or a line that looks like a secret. It lists changes to workflows, hooks, scripts, dependencies, build and test config, and migrations in the job summary. Try it locally with `node scripts/repo-guard.mjs origin/dev HEAD`.
+
 ## Unit tests (Vitest)
 
 ```bash
@@ -19,7 +21,7 @@ pnpm test         # run once
 pnpm test:watch   # re-run on save
 ```
 
-- Test files sit next to the code they test, named `*.test.ts` or `*.test.tsx` (e.g. `src/lib/utils.test.ts`). Only files under `src/` are picked up.
+- Test files sit next to the code they test, named `*.test.ts` or `*.test.tsx` (e.g. `src/lib/utils.test.ts`). Only files under `src/` are picked up, plus `scripts/*.test.mjs` for the Node scripts.
 - Tests run in jsdom, so components can be rendered with React Testing Library (see `src/components/avatar/pet-avatar.test.tsx`).
 - Vitest can't render `async` Server Components. Cover those with end-to-end tests instead.
 - jsdom can't run Rive's WASM, so [`pet-avatar-renderer.test.tsx`](../src/components/avatar/pet-avatar-renderer.test.tsx) swaps in a stand-in renderer to test when the avatar uses Rive and when it falls back to SVG.
