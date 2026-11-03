@@ -12,8 +12,9 @@ import { updateSession } from "@/lib/supabase/proxy";
 /**
  * Runs before every page and route handler. It keeps the owner's Supabase
  * session fresh, sends signed-out visitors to sign in before any app
- * screen, and sends signed-in owners past the sign-in screens. (Next.js 16
- * calls this file proxy.ts; it was middleware.ts before.)
+ * screen, and sends signed-in owners past the sign-in screens and the
+ * landing page, straight to Home. (Next.js 16 calls this file proxy.ts;
+ * it was middleware.ts before.)
  *
  * This is a quick first check. The (app) layout checks again on the
  * server, and row-level security guards the data itself.
@@ -32,7 +33,9 @@ export async function proxy(request: NextRequest) {
     signIn.searchParams.set("next", `${pathname}${search}`);
     return redirectKeepingSession(response, signIn);
   }
-  if (viewer?.kind === "owner" && isAuthPath(pathname)) {
+  // The landing page is for visitors; an owner who opens the site, or
+  // its icon on their Home Screen, goes to their pet.
+  if (viewer?.kind === "owner" && (isAuthPath(pathname) || pathname === "/")) {
     return redirectKeepingSession(response, new URL("/home", request.url));
   }
   return response;

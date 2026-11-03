@@ -23,6 +23,10 @@ test("a new owner is sent to add their first pet", async ({ page, owner }) => {
   await expect(page).toHaveURL("/onboarding");
   await page.goto("/records");
   await expect(page).toHaveURL("/onboarding");
+  // The landing page is for visitors: a signed-in owner goes to Home,
+  // which sends a new owner on to add their pet.
+  await page.goto("/");
+  await expect(page).toHaveURL("/onboarding");
 });
 
 test("an owner's onboarding pet is saved and shown at home", async ({
