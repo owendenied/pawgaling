@@ -189,6 +189,25 @@ Phone and desktop are different designs, never one layout stretched.
 
 Check every screen at 390 × 844 and 1440 × 900.
 
+### The shell
+
+[`app-shell.tsx`](../src/components/shell/app-shell.tsx) puts the three layouts together; each one only shows at its own size.
+
+| Size             | Navigation                                                     | File                                                         |
+| ---------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
+| Phone, under 768 | The bottom bar: plain labels, Check raised on its own ube edge | [`bottom-nav.tsx`](../src/components/shell/bottom-nav.tsx)   |
+| Tablet, 768–1023 | A top bar with the wordmark and the places, no captions        | [`top-bar.tsx`](../src/components/shell/top-bar.tsx)         |
+| Desktop, 1024 up | The paper sidebar: wordmark, Your pets, places with captions   | [`app-sidebar.tsx`](../src/components/shell/app-sidebar.tsx) |
+
+- The nav items and their order live in [`nav-items.ts`](../src/components/shell/nav-items.ts): Home, Check, Journal, Records and Settings on the sidebar and top bar; Home, Journal, the raised Check, Records and Me on phones. Each landmark is named "Main", and only one shows at a time.
+- The current place is filled `ube` with white text on desktop and tablet. On phones it's `ube` text with a short `ube` bar above the icon, so it doesn't rely on color alone. A place's caption is part of the story, not its name: screen readers read just the label.
+- Recovery counts as Home and the vet summary as Records (`also` in `nav-items.ts`), so a place is always lit.
+- **On an emergency screen the navigation steps back** (the `emergency:` variant): the raised Check lies flat like the other tabs, the current place is only tinted, and the captions go. It stays on screen as the way out, but "Go to a vet now" is the one clear action.
+- **Your pets** ([`sidebar-pets.tsx`](../src/components/shell/sidebar-pets.tsx)) lists the pets with their coat color (with a faint edge, so a white coat still shows), breed and age, then "Add a pet". A long list scrolls on its own, so the places never move. Switching keeps you in the same section, through the `pet` search parameter, as the pet chips do on smaller screens. The chips hide on desktop, so there's one switcher per screen.
+- The sidebar comes first in the page, so keyboard users reach it before the content, after the skip link.
+- Phones have no header: each screen starts with its own title, as the room does on Home.
+- Page titles ([`page.tsx`](../src/components/shell/page.tsx)) are Fredoka 28 on phones, 36 on tablets and 42 on desktop.
+
 ## Components
 
 ### Buttons
@@ -246,7 +265,8 @@ Presets live in [`src/lib/design/motion.ts`](../src/lib/design/motion.ts). Reuse
 - **In the scene, only the pet idles.** Nothing else loops.
 - **Entrances:** `enter.fadeUp` and `enter.pop`, used with `initial="hidden" animate="shown"`.
 - **Ask for transitions through the mood:** `useMoodTransition("bouncy")` returns the spring as designed in the pet's world, `gentle` on results screens, and an instant change in an emergency.
-- **Reduced motion** (the device's setting or the in-app one): no idle and no slides, fades only. `<MotionPreferences>` wraps the app. It always follows the device setting, and the in-app setting (`updatePreferences({ reduceMotion: true })`, saved in the browser) turns motion down even when the device doesn't.
+- **Reduced motion** (the device's setting or the in-app one): no idle and no slides, fades only. `<MotionPreferences>` wraps the app. It always follows the device setting, and the in-app setting (`updatePreferences({ reduceMotion: true })`, saved in the browser) turns motion down even when the device doesn't. Motion reads it from `MotionConfig`; CSS uses the `reduce-motion:` variant (for example `reduce-motion:transition-none`), which covers both settings. Don't use Tailwind's `motion-reduce:`, which only knows the device's.
+- **Navigation doesn't animate.** People switch sections all day, so a tap only gets the 80ms press; there's no sliding indicator or page transition. Phones don't flash their own tap highlight.
 
 ## Moods
 
@@ -259,7 +279,7 @@ Every screen sits in one of three moods, and the moods win over every other rule
 | `emergency` | Emergency mode only                                            | White            | None: Motion skips every animation | No    | Steps aside |
 
 - **Results:** calm copy, and urgency is always icon + label + color.
-- **Emergency:** still. No scene, no pet, no motion and no sound, with one clear action ("Go to a vet now", the `emergency` button) plus the vet summary button. Small text follows the gumamela rules above.
+- **Emergency:** still. No scene, no pet, no motion and no sound, with one clear action ("Go to a vet now", the `emergency` button) plus the vet summary button. Small text follows the gumamela rules above. While an emergency screen shows, a rule in `globals.css` stops every CSS transition and animation on the whole page, the navigation included.
 - **Sound:** a mood only allows sound effects; the owner's sound setting still has to be on.
 
 ## Copy

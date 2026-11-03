@@ -7,7 +7,7 @@
  * rest. The focus ring sits 3px out, clear of the picked border.
  */
 export const CHIP =
-  "inline-flex h-11 items-center rounded-full border-2 px-4 font-bold shadow-chip transition-transform duration-80 ease-out-strong motion-reduce:transition-none";
+  "inline-flex h-11 items-center rounded-full border-2 px-4 font-bold shadow-chip transition-transform duration-80 ease-out-strong reduce-motion:transition-none";
 
 /** A chip that isn't picked. */
 export const CHIP_IDLE = "border-line bg-card text-ink";

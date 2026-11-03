@@ -11,7 +11,7 @@ import { cn } from "cn";
  * instead. Hovers darken, never lighten, so text contrast only goes up.
  */
 const buttonStyles = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 border-2 font-heading font-semibold whitespace-nowrap outline-hidden transition-transform duration-80 ease-out-strong select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 border-2 font-heading font-semibold whitespace-nowrap outline-hidden transition-transform duration-80 ease-out-strong select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive reduce-motion:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {

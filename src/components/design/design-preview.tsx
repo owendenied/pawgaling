@@ -430,7 +430,9 @@ export function DesignPreview({
       </Section>
 
       <Section title="Moods">
-        <div className="grid gap-4 md:grid-cols-3">
+        {/* data-preview: the emergency sample stills only itself, not the
+            whole preview page (globals.css). */}
+        <div data-preview className="grid gap-4 md:grid-cols-3">
           {SCREEN_MOODS.map((mood) => (
             <MoodSample key={mood} mood={mood} dog={dog} />
           ))}

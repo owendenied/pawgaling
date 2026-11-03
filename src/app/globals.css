@@ -9,6 +9,28 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Reduced motion, from the device's setting or the in-app one (which
+ * <MotionPreferences> puts on <html> as data-reduce-motion). Use
+ * `reduce-motion:` instead of `motion-reduce:`, which only knows the
+ * device's.
+ */
+@custom-variant reduce-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-reduce-motion] *) {
+    @slot;
+  }
+}
+
+/*
+ * While an emergency screen is showing (the design preview's sample
+ * aside), for the parts outside it: the shell's navigation steps back so
+ * "Go to a vet now" stays the one clear action.
+ */
+@custom-variant emergency (&:where(:root:has([data-mood="emergency"]:not([data-preview] *)) *));
+
+/*
  * Brand tokens (docs/design-system.md). The default Tailwind palette is
  * switched off so every color in the UI comes from this list: bg-paper,
  * text-ink, border-line. White and black stay for overlays.
@@ -172,6 +194,9 @@
     accent-color: var(--color-ube);
     caret-color: var(--color-ube);
     scrollbar-color: var(--color-line) transparent;
+    /* Buttons and nav give their own press feedback, so phones don't
+       flash their grey tap highlight on top of it. */
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -198,11 +223,18 @@
   /*
    * Emergency mode is still. <ScreenMood> makes Motion skip its
    * animations there; this does the same for CSS, such as a button's
-   * press, so a screen can't move by accident.
+   * press, so a screen can't move by accident. While an emergency screen
+   * is showing, that covers the whole page, the navigation included. The
+   * design preview's emergency sample (inside [data-preview]) only stills
+   * itself, so the preview's other buttons still press as they do in the
+   * app.
    */
   [data-mood="emergency"] *,
   [data-mood="emergency"] *::before,
-  [data-mood="emergency"] *::after {
+  [data-mood="emergency"] *::after,
+  :root:has([data-mood="emergency"]:not([data-preview] *)) *,
+  :root:has([data-mood="emergency"]:not([data-preview] *)) *::before,
+  :root:has([data-mood="emergency"]:not([data-preview] *)) *::after {
     transition: none !important;
     animation: none !important;
   }
