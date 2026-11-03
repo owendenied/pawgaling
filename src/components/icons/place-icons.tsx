@@ -94,3 +94,13 @@ export function PlusIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Getting the app on a phone. */
+export function PhoneDownloadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M12 8v6m-3-3 3 3 3-3M10 18.5h4" />
+    </Icon>
+  );
+}
