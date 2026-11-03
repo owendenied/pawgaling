@@ -134,7 +134,7 @@ export function CapizWindow({
 
 /**
  * A polaroid on the wall: a little drawing of the pet, in its own coat
- * color, with a Fredoka caption.
+ * color, with a Fredoka caption (never under 12px).
  */
 export function WallPolaroid({
   coat,
@@ -185,7 +185,7 @@ export function WallPolaroid({
           </>
         )}
       </svg>
-      <p className="mt-1 text-center font-heading text-xs whitespace-nowrap text-muted md:text-[clamp(10px,2cqw,13px)]">
+      <p className="mt-1 text-center font-heading text-xs font-semibold whitespace-nowrap text-muted md:text-[clamp(12px,2cqw,13px)]">
         {caption}
       </p>
     </div>
