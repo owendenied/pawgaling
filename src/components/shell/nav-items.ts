@@ -68,12 +68,12 @@ export const DESKTOP_NAV: readonly NavItem[] = [
 
 /**
  * The phone's bottom bar: Check sits raised in the middle, within reach
- * of the thumb, and Settings is "Me".
+ * of the thumb. Settings has the same name as on desktop.
  */
 export const PHONE_NAV = {
   start: [HOME, JOURNAL],
   raised: CHECK,
-  end: [RECORDS, { ...SETTINGS, label: "Me" }],
+  end: [RECORDS, SETTINGS],
 } as const satisfies {
   start: readonly NavItem[];
   raised: NavItem;
