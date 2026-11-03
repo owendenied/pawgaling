@@ -13,8 +13,8 @@ import {
   WallPolaroid,
 } from "@/components/home/room-art";
 import { ScrapbookStrip } from "@/components/home/scrapbook-strip";
+import { ComingUp } from "@/components/home/coming-up";
 import { StatusCard } from "@/components/home/status-card";
-import { TodayList } from "@/components/home/today-list";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { getViewer } from "@/lib/auth/viewer";
@@ -22,12 +22,7 @@ import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { formatAge } from "@/lib/format/dates";
-import {
-  greeting,
-  manilaDayAndTime,
-  manilaShortDate,
-  skyAt,
-} from "@/lib/format/time-of-day";
+import { greeting, manilaDayAndTime, skyAt } from "@/lib/format/time-of-day";
 import {
   checkedOn,
   homeActions,
@@ -63,9 +58,10 @@ function chipFor(
 /**
  * Home, the living room: the pet in its room, with Manila's sky in the
  * window. On phones the room fills the top and a paper sheet rises over
- * the floor with today's news or what's next, and one main action. From
+ * the floor with the news or what's next, and one main action. From
  * 768px the room is a stage with the panel below it, and from 1024px
- * beside it: how the pet is doing, Today and the newest scrapbook pages.
+ * beside it: how the pet is doing, what's coming up and the newest
+ * scrapbook pages.
  */
 export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const now = new Date();
@@ -202,13 +198,12 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             name={pet.name}
             now={now}
           />
-          <TodayList
+          <ComingUp
             reminders={upcoming}
             petId={pet.id}
             // A phone's sheet holds two things at most: on a day with
             // news, the news and the next thing due.
             phoneRows={status.kind === "calm" ? 2 : 1}
-            date={manilaShortDate(now)}
             now={now}
           />
           <ScrapbookStrip

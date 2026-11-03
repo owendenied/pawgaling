@@ -8,15 +8,16 @@ import { cn } from "@/lib/utils";
 /**
  * What's coming up for the pet: the next reminders, each a row that
  * opens where it's handled (a check-in or a dose opens the recovery
- * plan, the rest Records). Phones show `phoneRows` (the sheet has little
- * room), desktop three. On phones the rows are white on the paper sheet;
- * on desktop they sit plainly in the panel's card.
+ * plan, the rest Records), with "See all records" beside the heading.
+ * Phones show `phoneRows` rows, so the sheet ends cleanly above its
+ * button; 0 hides the list on phones. Desktop shows three. On phones
+ * the rows are white on the paper sheet; on desktop they sit plainly in
+ * the panel's card.
  */
-export function TodayList({
+export function ComingUp({
   reminders,
   petId,
   phoneRows,
-  date,
   now,
 }: {
   /** The pet's upcoming reminders, soonest first. */
@@ -24,8 +25,6 @@ export function TodayList({
   petId: string;
   /** How many rows a phone shows. */
   phoneRows: number;
-  /** Today in Manila, e.g. "Tue, Nov 3". */
-  date: string;
   now: Date;
 }) {
   const rows = reminders.slice(0, 3);
@@ -33,17 +32,22 @@ export function TodayList({
 
   return (
     <section
-      aria-labelledby="home-today"
+      aria-labelledby="home-coming-up"
       className={cn(
         "md:block md:rounded-panel md:bg-paper md:px-6 md:py-[22px]",
         phoneRows === 0 && "hidden",
       )}
     >
       <div className="mb-2.5 flex items-baseline justify-between gap-3 md:mb-3">
-        <h2 id="home-today" className="text-[21px] md:text-[22px]">
-          Today
+        <h2 id="home-coming-up" className="text-[21px] md:text-[22px]">
+          Coming up
         </h2>
-        <span className="text-[13px] font-semibold text-muted">{date}</span>
+        <Link
+          href={records}
+          className="rounded-md text-sm font-extrabold text-ube underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+        >
+          See all records
+        </Link>
       </div>
       {rows.length === 0 ? (
         <p className="text-[15px] text-muted">Nothing due soon.</p>
@@ -82,17 +86,6 @@ export function TodayList({
           ))}
         </ul>
       )}
-      {/* The rows already open where they're handled, so on a phone the
-          link only shows when there are none. */}
-      <Link
-        href={records}
-        className={cn(
-          "mt-3 inline-block rounded-md text-sm font-extrabold text-ube underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
-          rows.length > 0 && "hidden md:inline-block",
-        )}
-      >
-        See all records
-      </Link>
     </section>
   );
 }
