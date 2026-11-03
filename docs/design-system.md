@@ -6,13 +6,13 @@ How Pawgaling looks, reads and moves: the story behind the screens, the tokens, 
 
 Pawgaling is the pet's home, and every section is a place in it. Screens should feel like rooms, not lists.
 
-| Section | Place                  | Feels like                                                                                 |
-| ------- | ---------------------- | ------------------------------------------------------------------------------------------ |
-| Home    | the living room        | The pet in its room: a capiz window showing Manila's sky, a banig mat, a polaroid, a plant |
-| Check   | the clinic corner      | Quieter, tidy and focused (the results mood)                                               |
-| Journal | the scrapbook          | Polaroids, captions and tape; the one place with handmade touches                          |
-| Records | the drawer by the door | Neat, organized, practical                                                                 |
-| Me      | none                   | Plain settings                                                                             |
+| Section  | Place                  | Feels like                                                                                 |
+| -------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| Home     | the living room        | The pet in its room: a capiz window showing Manila's sky, a banig mat, a polaroid, a plant |
+| Check    | the clinic corner      | Quieter, tidy and focused (the results mood)                                               |
+| Journal  | the scrapbook          | Polaroids, captions and tape; the one place with handmade touches                          |
+| Records  | the drawer by the door | Neat, organized, practical                                                                 |
+| Settings | none                   | Plain settings                                                                             |
 
 - On desktop, each nav item shows its place as a small caption under the label ("Home", then "the living room"). On phones the nav shows plain labels only.
 - The window's sky follows the time in Manila: morning (pale blue and mango), golden hour (mango, peach and coral bands) and night (deep ube with a few stars). Skies are flat bands of color, never gradients.
@@ -109,13 +109,12 @@ Form errors use `destructive` (ink): an alert icon plus a message that says what
 
 ## Type
 
-| Font         | Weights | Use                                                      | Loaded in                                                      |
-| ------------ | ------- | -------------------------------------------------------- | -------------------------------------------------------------- |
-| Fredoka      | 600     | Headings, buttons, the wordmark, polaroid captions       | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font` |
-| Nunito       | 400–800 | Everything else (`font-sans`, the default)               | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font` |
-| Patrick Hand | 400     | Journal and recap headings, until the scrapbook redesign | The journal and recap pages                                    |
+| Font    | Weights | Use                                                | Loaded in                                                      |
+| ------- | ------- | -------------------------------------------------- | -------------------------------------------------------------- |
+| Fredoka | 600     | Headings, buttons, the wordmark, polaroid captions | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font` |
+| Nunito  | 400–800 | Everything else (`font-sans`, the default)         | [`src/app/layout.tsx`](../src/app/layout.tsx) with `next/font` |
 
-`h1` to `h3` are Fredoka 600 by default, with balanced line breaks; anything else opts in with `font-heading`. Paragraphs wrap so a single word is never left alone on the last line. Fredoka is loaded at 600 only and the page turns off synthetic bold, so a heading that still asks for a heavier weight renders at 600 instead of a smeared fake bold. `next/font` self-hosts the files at build time, so no request goes to Google when the app runs. Never Inter, Roboto or a system font.
+These two are the only fonts on every screen, the Health Journal and the recovery recap included. The one exception is the vet summary PDF, which uses Helvetica because every PDF reader has it ([architecture.md](architecture.md)). Every heading, `h1` to `h6`, is Fredoka 600 by default, with balanced line breaks; anything else opts in with `font-heading`. Paragraphs wrap so a single word is never left alone on the last line. Fredoka is loaded at 600 only and the page turns off synthetic bold, so a heading that still asks for a heavier weight renders at 600 instead of a smeared fake bold. `next/font` self-hosts the files at build time, so no request goes to Google when the app runs. Never Inter, Roboto or a system font.
 
 | Role             | Phone                                           | Desktop                   |
 | ---------------- | ----------------------------------------------- | ------------------------- |
@@ -150,14 +149,14 @@ Not one radius everywhere. Tailwind's own scale covers most of it; the sizes in 
 
 Solid and toy-like: objects stand on a hard edge, never a blur. Tailwind's blurred shadows are switched off.
 
-| Shadow            | Value                       | Use                                               |
-| ----------------- | --------------------------- | ------------------------------------------------- |
-| Button edge       | `0 4px 0` in the edge color | Filled buttons, pressing down 2px on tap          |
-| `shadow-row`      | `0 1px 0`, ink at 6%        | Rows on paper                                     |
-| `shadow-card`     | `0 2px 0`, ink at 8%        | Cards                                             |
-| `shadow-chip`     | `0 2px 0`, ink at 10%       | Chips, status pills                               |
-| `shadow-polaroid` | `0 3px 0`, ink at 10%       | Polaroids                                         |
-| `shadow-sheet`    | `0 -8px 24px`, ink at 8%    | The phone's Today sheet only: the one soft shadow |
+| Shadow            | Value                       | Use                                              |
+| ----------------- | --------------------------- | ------------------------------------------------ |
+| Button edge       | `0 4px 0` in the edge color | Filled buttons, pressing down 2px on tap         |
+| `shadow-row`      | `0 1px 0`, ink at 6%        | Rows on paper                                    |
+| `shadow-card`     | `0 2px 0`, ink at 8%        | Cards                                            |
+| `shadow-chip`     | `0 2px 0`, ink at 10%       | Chips, status pills                              |
+| `shadow-polaroid` | `0 3px 0`, ink at 10%       | Polaroids                                        |
+| `shadow-sheet`    | `0 -8px 24px`, ink at 8%    | The phone's Home sheet only: the one soft shadow |
 
 The browser's own parts follow the palette as well: text selection is `ube-tint`, the caret, checkboxes and sliders are `ube`, and scrollbars are `line`.
 
@@ -183,10 +182,10 @@ The manifest ([`manifest.ts`](../src/app/manifest.ts)) lists the PNGs. Its launc
 
 Phone and desktop are different designs, never one layout stretched.
 
-- **Phone (under 768px):** the room fills the top half, and a paper sheet slides over the bottom with at most two Today rows and one primary action. The bottom nav has five items: Home, Journal, a raised Check in the middle, Records and Me.
+- **Phone (under 768px):** the room fills the top half, and a paper sheet slides over the bottom with one thing (the news or the next reminder) and one primary action. The bottom nav has five items: Home, Journal, a raised Check in the middle, Records and Settings.
 - **Tablet (768–1023px):** the sidebar becomes a top bar, with the stage on top and the panel below.
-- **Desktop (1024px and up):** a paper sidebar (the wordmark, the pet switcher, the places nav with captions, Settings). The main area is a **stage** (the room, about three fifths of the width, with the page title on it) beside a **panel** (about two fifths: a status card with the main actions, Today, and From the scrapbook).
-- **Landing page (`/`, signed out):** a header (the wordmark, How it works, Safety, Privacy, Sign in), then the hero: an eyebrow, "For the days between vet visits.", one paragraph, **Open Pawgaling** (primary), **Get the Android app** (secondary), and the iPhone and sample-pet line under them. The room scene beside it shows a polaroid becoming the pet. Below: "A companion to veterinary care, never a replacement for it." and three numbered steps.
+- **Desktop (1024px and up):** a paper sidebar (the wordmark, the pet switcher, the places nav with captions, Settings). The main area is a **stage** (the room, about three fifths of the width, with the page title on it) beside a **panel** (about two fifths: a status card with the main actions, Coming up, and From the scrapbook). The stage is as tall as the panel.
+- **Landing page (`/`, signed out):** a header (the wordmark, How it works, Safety, Privacy, Sign in), then the hero: an eyebrow, "For the days between vet visits.", one paragraph, **Open Pawgaling** (primary), **Get the Android app** (secondary), the iPhone line under them and the sample pet on a line of its own. The room scene beside it shows a polaroid becoming the pet. Below: "A companion to veterinary care, never a replacement for it." and three numbered steps.
 
 Check every screen at 390 × 844 and 1440 × 900.
 
@@ -200,7 +199,7 @@ Check every screen at 390 × 844 and 1440 × 900.
 | Tablet, 768–1023 | A top bar with the wordmark and the places, no captions        | [`top-bar.tsx`](../src/components/shell/top-bar.tsx)         |
 | Desktop, 1024 up | The paper sidebar: wordmark, Your pets, places with captions   | [`app-sidebar.tsx`](../src/components/shell/app-sidebar.tsx) |
 
-- The nav items and their order live in [`nav-items.ts`](../src/components/shell/nav-items.ts): Home, Check, Journal, Records and Settings on the sidebar and top bar; Home, Journal, the raised Check, Records and Me on phones. Each landmark is named "Main", and only one shows at a time.
+- The nav items and their order live in [`nav-items.ts`](../src/components/shell/nav-items.ts): Home, Check, Journal, Records and Settings on the sidebar and top bar; Home, Journal, the raised Check, Records and Settings on phones. Each place has the same name everywhere. Each landmark is named "Main", and only one shows at a time.
 - The current place is filled `ube` with white text on desktop and tablet. On phones it's `ube` text with a short `ube` bar above the icon, so it doesn't rely on color alone. A place's caption is part of the story, not its name: screen readers read just the label.
 - Recovery counts as Home and the vet summary as Records (`also` in `nav-items.ts`), so a place is always lit.
 - **On an emergency screen the navigation steps back** (the `emergency:` variant): the raised Check lies flat like the other tabs, the current place is only tinted, and the captions go. It stays on screen as the way out, but "Go to a vet now" is the one clear action.
@@ -216,21 +215,22 @@ Check every screen at 390 × 844 and 1440 × 900.
 - **The room** ([`room-art.tsx`](../src/components/home/room-art.tsx)): the capiz window, a polaroid of the pet in its own coat color, a plant (phones), the plank floor and the banig mat, all flat inline SVG from the scene tokens.
   - On phones it's laid out as shares of a 390 × 406 scene, `--scene-w` wide: the screen's width, but narrower on a short phone, so the room stays about the top half and the sheet keeps room for its button.
   - From 768px it's a stage with 32px corners whose furniture is sized by the stage's own width (`cqw`), so it scales the same way wherever the stage is.
+  - From 1024px the stage stretches to the panel's height, up to the screen's, and stays pinned while a longer panel scrolls, so there's no empty band beside the panel and the pet stays in view. It never gets shorter than its own 81:80 shape. The window and the photos stand on the floor, so a taller stage only adds wall above them. The day and time join the greeting where the stage is at least 600px wide.
 - **The sky** follows Manila time ([`time-of-day.ts`](../src/lib/format/time-of-day.ts)): morning from 5:30 AM, golden hour from 3:30 PM and night from 6 PM, with stars and a moon. The window carries `data-sky`.
 - **The greeting** is "Magandang umaga" until noon, "Magandang hapon" until 6 PM, then "Magandang gabi", with the owner's first name when the sign-in profile has one (Google sign-ins do). Desktop adds the day and time in Manila. The title is "{name}'s room".
-- **The status chip** by the pet: "Feeling good" with a calamansi dot on calm days; "Recovering" or "Checked today" with an ube dot when there's news. The dot never stands for an urgency.
+- **The status chip** sits under the title on phones and beside it from 768px, where it can't touch the pet at any size: "Feeling good" with a calamansi dot on calm days; "Recovering" or "Checked today" with an ube dot when there's news. The dot never stands for an urgency.
 - **The status card** ([`status-card.tsx`](../src/components/home/status-card.tsx)) says how the pet is doing, worked out by [`status.ts`](../src/lib/home/status.ts) the same way the avatar is: an active recovery ("Pagaling ka, {name}!", the next check-in), a recent check ("Latest check", when it was made) or calm ("Nothing to follow up", the last check). The urgency badge sits under its headline. Home's words are the app's own: the AI's summary of a check stays on the result, with its disclaimer.
 - **The one main action follows the status** (`homeActions`): the check-in once it's time, otherwise the recovery plan; a recent check's result; on a calm day, a new check. A new check is always one tap away on the nav's Check. On desktop the status card holds the main action and a second one.
-- **Today** ([`today-list.tsx`](../src/components/home/today-list.tsx)): the next reminders. A check-in or a dose opens the recovery plan, the rest Records. While a plan is on, the check-in reminder is left out, since the status card says when it is.
+- **Coming up** ([`coming-up.tsx`](../src/components/home/coming-up.tsx)): the next reminders, whenever they're due, with "See all records" beside the heading. A check-in or a dose opens the recovery plan, the rest Records. While a plan is on, the check-in reminder is left out, since the status card says when it is.
 - **From the scrapbook** (desktop, [`scrapbook-strip.tsx`](../src/components/home/scrapbook-strip.tsx)): the three newest journal entries as tilted polaroids with their titles and days, each opening the journal.
-- **Phones keep the sheet short:** two things at most (the news and the next thing due, or two Today rows on a calm day), then the main action. When the sheet runs past the screen (a short phone, the demo notice), the action stays in view above the bottom bar and its raised Check. The sheet rises 24px into place in 240ms when Home opens (`animate-sheet-rise`, a CSS animation so it stays smooth while the page loads), and only fades with reduced motion.
-- **Switching pets** on phones and tablets is the round button at the top of the room ([`pet-menu.tsx`](../src/components/home/pet-menu.tsx)): the pets with their coat color, breed and age, Add a pet and Settings. It opens from the button, scaling up from 97% in 200ms, and closes a little faster, in 150ms.
+- **Phones keep the sheet short:** one thing, then the main action, so nothing peeks out from under the button: the status card when there's news, or on a calm day Coming up with its first reminder. The rest is a tap away. If the sheet still runs past the screen, the action floats above the bottom bar and its raised Check, except on a phone under 760px tall, where it follows the sheet so it never covers part of the news; there it's a short scroll away, and Check is always in the nav. The sheet rises 24px into place in 240ms when Home opens (`animate-sheet-rise`, a CSS animation so it stays smooth while the page loads), and only fades with reduced motion.
+- **Switching pets** on phones and tablets is the button at the top of the room, which shows the pet's coat ([`pet-menu.tsx`](../src/components/home/pet-menu.tsx)): the pets with their coat color, breed and age, and Add a pet. Settings is in the nav. It opens from the button, scaling up from 97% in 200ms, and closes a little faster, in 150ms.
 
 ### The landing page
 
 [`(marketing)/page.tsx`](<../src/app/(marketing)/page.tsx>) is for visitors who aren't signed in; the proxy sends a signed-in owner from `/` straight to Home.
 
-- The hero: the eyebrow, "For the days between vet visits.", one paragraph, **Open Pawgaling** (the web app, which asks a visitor to sign in) and **Get the Android app**, then the iPhone line and "Or try it with a sample pet". On phones the two buttons are full width and 56px tall, and the body text is 15px, so the headline, both buttons and the iPhone line fit above the fold on a 390 × 844 screen.
+- The hero: the eyebrow, "For the days between vet visits.", one paragraph, **Open Pawgaling** (the web app, which asks a visitor to sign in) and **Get the Android app**, then the iPhone line and, on its own line, "Or try it with a sample pet". On phones "days between" stays together in the headline, so balancing doesn't leave "between" alone on a line. On phones the two buttons are full width and 56px tall, and the body text is 15px, so the headline, both buttons and the iPhone line fit above the fold on a 390 × 844 screen.
 - **The sample pet** starts from a form, not a link, so prefetching can never switch the demo on. Its button ([`demo-button.tsx`](../src/components/landing/demo-button.tsx)) says "Opening the sample pet…" while the demo starts and can't be pressed twice. The page offers it again, as a secondary button, at the end of Safety.
 - **The Android button** ([`android-note.tsx`](../src/components/landing/android-note.tsx)) opens a short note until the app exists: it's coming soon, and the web app works in the phone's browser for now. It's never a dead link. The note opens from the button like the pet menu.
 - **The room** ([`landing-room.tsx`](../src/components/landing/landing-room.tsx)): the window at golden hour, the photo on the wall and a dashed arrow to the pet it became, on the banig. It's sized by its own width (`cqw`), so it's the same picture on any screen, on a `wall-light` ground, and at most 560px wide until it sits beside the hero on desktop. Only the pet moves.
@@ -262,7 +262,7 @@ Check every screen at 390 × 844 and 1440 × 900.
 ### Cards and rows
 
 - **Cards** ([`card.tsx`](../src/components/ui/card.tsx)): `card` white, 24px corners, no outline, on `shadow-card`. Titles are Fredoka 22. Never a gray-bordered box.
-- **Today rows:** white on paper, a 40px tinted icon tile with 12px corners, a title in Nunito 700 15px and a subtitle in 13px `muted`. At most two on a phone, three on desktop.
+- **Coming up rows:** white on paper, a 40px tinted icon tile with 12px corners, a title in Nunito 700 15px and a subtitle in 13px `muted`. One on a phone, three on desktop.
 - **Status chip:** a paper pill with a colored dot and a text label. Never color alone.
 - **Polaroid:** a white frame with a slight tilt (−5° to 5°) and a Fredoka caption, on `shadow-polaroid`.
 - **Icons:** 24px stroke icons with a 2px stroke and round caps. No emoji anywhere.
