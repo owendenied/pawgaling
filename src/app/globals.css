@@ -182,8 +182,6 @@
   --font-sans: var(--font-nunito), ui-sans-serif, sans-serif;
   /* Headings, buttons, the wordmark and polaroid captions. */
   --font-heading: var(--font-fredoka), var(--font-nunito), sans-serif;
-  /* Patrick Hand: Health Journal and recovery recap headings only. */
-  --font-hand: var(--font-patrick-hand), cursive;
 
   /*
    * shadcn/ui's semantic colors, for the primitives in src/components/ui.

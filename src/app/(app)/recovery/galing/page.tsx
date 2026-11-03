@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Patrick_Hand } from "next/font/google";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -14,16 +13,8 @@ import { mockRecap } from "@/lib/ai/pipelines/recovery-recap";
 import { getPetRecovery } from "@/lib/data/recovery";
 import { daysFrom, formatFullDate, manilaDay } from "@/lib/format/dates";
 import { buildRecap } from "@/lib/safety/finalize";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Galing!" };
-
-// Loaded here only, for the recap card's storybook heading.
-const hand = Patrick_Hand({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-patrick-hand",
-});
 
 export default async function GalingPage({
   searchParams,
@@ -62,62 +53,69 @@ export default async function GalingPage({
     plan.recap ?? (viewer.kind === "demo" ? buildRecap(mockRecap()) : null);
 
   return (
-    <div className={cn(hand.variable, "flex flex-1 flex-col")}>
-      <Page
-        mood="petWorld"
-        title="Galing!"
-        titleClassName="font-hand text-5xl font-normal"
-        description={`${pet.name} is all better.`}
-      >
-        <GalingCelebration pet={pet} />
-        <article className="mt-6 rounded-3xl border-2 border-border bg-card p-6 shadow-[0_4px_0_var(--color-border)]">
-          {recap && <p className="font-hand text-3xl">{recap.ai.title}</p>}
-          <h2 className={cn("font-hand", recap ? "text-2xl" : "text-3xl")}>
-            {pet.name}&apos;s recovery: {plan.title}
-          </h2>
-          <p className="mt-1 text-muted">
-            {formatFullDate(plan.startedOn)} to {formatFullDate(endedOn)}
+    <Page
+      mood="petWorld"
+      title="Galing!"
+      description={`${pet.name} is all better.`}
+    >
+      <GalingCelebration pet={pet} />
+      <article className="mt-6 rounded-3xl border-2 border-border bg-card p-6 shadow-[0_4px_0_var(--color-border)]">
+        {recap && (
+          <p className="font-heading text-[22px] leading-tight font-semibold md:text-[28px]">
+            {recap.ai.title}
           </p>
-          {recap && (
-            <>
-              <p className="mt-4 text-lg">{recap.ai.story}</p>
-              <ul className="mt-3 flex list-disc flex-col gap-1 pl-5">
-                {recap.ai.highlights.map((highlight) => (
-                  <li key={highlight}>{highlight}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          <ul className="mt-4 flex list-disc flex-col gap-1 pl-5 text-lg">
-            <li>
-              {days} {days === 1 ? "day" : "days"} of getting better
-            </li>
-            <li>
-              {checkIns} {checkIns === 1 ? "check-in" : "check-ins"} done
-            </li>
-            {medicineIds.size > 0 && (
-              <li>
-                {doses} {doses === 1 ? "dose" : "doses"} marked as given
-              </li>
-            )}
-          </ul>
-          <p className="mt-4">
-            Galing, {pet.name}! Keep up the regular checkups, and see a vet if
-            anything comes back.
-          </p>
-          {recap && (
-            <div className="mt-4">
-              <ResultDisclaimer disclaimer={recap.disclaimer} />
-            </div>
-          )}
-        </article>
-        <Link
-          href={`/journal?pet=${pet.id}`}
-          className={buttonVariants({ size: "lg", className: "mt-6" })}
+        )}
+        <h2
+          className={
+            recap
+              ? "mt-1 text-[17px] text-ink-soft md:text-[18px]"
+              : "text-[22px] md:text-[28px]"
+          }
         >
-          See {pet.name}&apos;s journal
-        </Link>
-      </Page>
-    </div>
+          {pet.name}&apos;s recovery: {plan.title}
+        </h2>
+        <p className="mt-1 text-muted">
+          {formatFullDate(plan.startedOn)} to {formatFullDate(endedOn)}
+        </p>
+        {recap && (
+          <>
+            <p className="mt-4 text-lg">{recap.ai.story}</p>
+            <ul className="mt-3 flex list-disc flex-col gap-1 pl-5">
+              {recap.ai.highlights.map((highlight) => (
+                <li key={highlight}>{highlight}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        <ul className="mt-4 flex list-disc flex-col gap-1 pl-5 text-lg">
+          <li>
+            {days} {days === 1 ? "day" : "days"} of getting better
+          </li>
+          <li>
+            {checkIns} {checkIns === 1 ? "check-in" : "check-ins"} done
+          </li>
+          {medicineIds.size > 0 && (
+            <li>
+              {doses} {doses === 1 ? "dose" : "doses"} marked as given
+            </li>
+          )}
+        </ul>
+        <p className="mt-4">
+          Galing, {pet.name}! Keep up the regular checkups, and see a vet if
+          anything comes back.
+        </p>
+        {recap && (
+          <div className="mt-4">
+            <ResultDisclaimer disclaimer={recap.disclaimer} />
+          </div>
+        )}
+      </article>
+      <Link
+        href={`/journal?pet=${pet.id}`}
+        className={buttonVariants({ size: "lg", className: "mt-6" })}
+      >
+        See {pet.name}&apos;s journal
+      </Link>
+    </Page>
   );
 }
