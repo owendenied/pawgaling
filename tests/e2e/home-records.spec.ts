@@ -23,9 +23,7 @@ test("home shows each pet's world", async ({ page, isMobile }) => {
   // Phones and tablets switch pets from the button at the top of the
   // room; desktop from the sidebar.
   if (isMobile) {
-    await page
-      .getByRole("button", { name: "Switch pet or open your account" })
-      .click();
+    await page.getByRole("button", { name: "Switch pet" }).click();
     await page.getByRole("menuitem", { name: /^Mingming/ }).click();
   } else {
     await page

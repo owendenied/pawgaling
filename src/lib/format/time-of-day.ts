@@ -71,20 +71,3 @@ export function greeting(now: Date, firstName: string | null): string {
 export function manilaDayAndTime(now: Date): string {
   return `${weekdayFormat.format(now)} · ${timeFormat.format(now)} in Manila`;
 }
-
-const shortDateFormat = new Intl.DateTimeFormat("en-PH", {
-  timeZone: TIME_ZONE,
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-});
-
-/**
- * Today's date in Manila, short, for the top of the Today sheet.
- *
- * @param now - The current time.
- * @returns e.g. "Tue, Nov 3".
- */
-export function manilaShortDate(now: Date): string {
-  return shortDateFormat.format(now);
-}

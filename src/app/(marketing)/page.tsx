@@ -119,7 +119,17 @@ export default function LandingPage() {
               id="landing-title"
               className="mt-3 text-[44px] leading-[1.02] md:mt-3.5 md:text-[64px]"
             >
-              For the days between vet visits.
+              {/* Where the headline takes three lines (phones, and desktops
+                  under 1280px), balancing alone leaves one word on a line of
+                  its own, so the phrases stay whole: "For the / days
+                  between / vet visits." */}
+              For the{" "}
+              <span className="max-md:whitespace-nowrap lg:max-xl:whitespace-nowrap">
+                days between
+              </span>{" "}
+              <span className="max-md:whitespace-nowrap lg:max-xl:whitespace-nowrap">
+                vet visits.
+              </span>
             </h1>
             <p className="mt-4 max-w-[30em] text-[15px] leading-[1.55] text-ink-soft md:mt-5 md:text-[18px]">
               One photo of your dog or cat becomes a little companion that
@@ -139,23 +149,20 @@ export default function LandingPage() {
               </Link>
               <AndroidNote />
             </div>
-            {/* A div, not a <p>: a form can't sit inside a paragraph. */}
-            <div className="mt-3.5 text-sm text-muted">
+            <p className="mt-3.5 text-sm text-muted">
               On an iPhone? Open Pawgaling in Safari and add it to your Home
-              Screen.{" "}
-              {/* The dot travels with the sample-pet button onto its line. A
-                  form, not a link: prefetching a link would start the demo. */}
-              <form action={startDemo} className="inline-block">
-                <span aria-hidden className="mr-2">
-                  ·
-                </span>
-                {/* The padding grows the tap area; the negative margin keeps
-                    the line the same height. */}
-                <DemoButton className={cn(TEXT_BUTTON, "-my-2 py-2")}>
-                  Or try it with a sample pet
-                </DemoButton>
-              </form>
-            </div>
+              Screen.
+            </p>
+            {/* Its own line, so nothing is left dangling where the line
+                above wraps. A form, not a link: prefetching a link would
+                start the demo. */}
+            <form action={startDemo} className="mt-1.5 text-sm">
+              {/* The padding grows the tap area; the negative margin keeps
+                  the line the same height. */}
+              <DemoButton className={cn(TEXT_BUTTON, "-my-2 py-2")}>
+                Or try it with a sample pet
+              </DemoButton>
+            </form>
           </div>
           {pet && (
             <LandingRoom

@@ -59,7 +59,7 @@ function copyFor(status: HomeStatus, name: string, now: Date) {
  * How the pet is doing, in the app's neutral voice: an active recovery,
  * the latest check, or calm, with the urgency's badge when there is one.
  * On desktop it's the panel's first card, with the main action and a
- * second one. On phones it sits on the Today sheet only when there's
+ * second one. On phones it sits on the Home sheet only when there's
  * news, and the sheet's own button is the main action.
  */
 export function StatusCard({
