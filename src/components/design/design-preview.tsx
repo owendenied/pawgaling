@@ -2,16 +2,18 @@
 
 import { CircleAlert } from "lucide-react";
 import { motion } from "motion/react";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { PawMark } from "@/components/brand/paw-mark";
+import { Wordmark } from "@/components/brand/wordmark";
 import {
   AVATAR_MOODS,
   type PetAvatarHandle,
   type PetAvatarTraits,
 } from "@/components/avatar/types";
 import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -20,8 +22,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ChoicePills } from "@/components/ui/choice-pills";
+import { CHIP, CHIP_IDLE, CHIP_INTERACTIVE } from "@/components/ui/chip";
 import { SCREEN_MOODS, type ScreenMood as Mood } from "@/lib/design/moods";
 import { enter } from "@/lib/design/motion";
+import { cn } from "@/lib/utils";
 import { updatePreferences, usePreferences } from "@/lib/design/preferences";
 import {
   BODY_REGION_LABELS,
@@ -37,17 +41,27 @@ const REGION_OPTIONS = BODY_REGIONS.map((region) => ({
 
 // Class names are written out in full so Tailwind can find them.
 const SWATCHES = [
-  { name: "ube", className: "bg-ube" },
-  { name: "mango", className: "bg-mango" },
-  { name: "calamansi", className: "bg-calamansi" },
-  { name: "sky", className: "bg-sky" },
-  { name: "papaya", className: "bg-papaya" },
-  { name: "gumamela", className: "bg-gumamela" },
-  { name: "cream", className: "bg-cream" },
   { name: "ink", className: "bg-ink" },
-  { name: "ube-edge", className: "bg-ube-edge" },
-  { name: "gumamela-edge", className: "bg-gumamela-edge" },
+  { name: "ink-soft", className: "bg-ink-soft" },
+  { name: "muted", className: "bg-muted" },
+  { name: "ube", className: "bg-ube" },
+  { name: "ube-press", className: "bg-ube-press" },
+  { name: "ube-tint", className: "bg-ube-tint" },
+  { name: "mango", className: "bg-mango" },
+  { name: "papaya", className: "bg-papaya" },
+  { name: "calamansi", className: "bg-calamansi" },
+  { name: "gumamela", className: "bg-gumamela" },
   { name: "gumamela-tint", className: "bg-gumamela-tint" },
+  { name: "sky-tint", className: "bg-sky-tint" },
+  { name: "sky-ink", className: "bg-sky-ink" },
+  { name: "mango-tint", className: "bg-mango-tint" },
+  { name: "mango-ink", className: "bg-mango-ink" },
+  { name: "wall", className: "bg-wall" },
+  { name: "room", className: "bg-room" },
+  { name: "paper", className: "bg-paper" },
+  { name: "card", className: "bg-card" },
+  { name: "line", className: "bg-line" },
+  { name: "divider", className: "bg-divider" },
 ] as const;
 
 const BUTTON_VARIANTS = [
@@ -74,7 +88,7 @@ const AVATAR_MOOD_NAMES: Record<number, string> = {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-10 first:mt-0">
+    <section id={title.toLowerCase()} className="mt-10 first:mt-0">
       <h2 className="mb-4 text-2xl font-extrabold">{title}</h2>
       {children}
     </section>
@@ -91,15 +105,41 @@ function Toggle({
   children: ReactNode;
 }) {
   return (
-    <Button
-      variant="secondary"
-      size="sm"
+    <button
+      type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className="aria-pressed:border-ube aria-pressed:bg-secondary aria-pressed:text-ube-edge"
+      className={cn(
+        CHIP,
+        CHIP_IDLE,
+        CHIP_INTERACTIVE,
+        "aria-pressed:border-ube aria-pressed:bg-ube-tint aria-pressed:text-ube-press",
+      )}
     >
       {children}
-    </Button>
+    </button>
+  );
+}
+
+const noSubscribe = () => () => {};
+
+// Reads the value from the stylesheet, so the preview can't disagree
+// with globals.css.
+function Swatch({ name, className }: { name: string; className: string }) {
+  const hex = useSyncExternalStore(
+    noSubscribe,
+    () =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue(`--color-${name}`)
+        .trim(),
+    () => "",
+  );
+  return (
+    <li className="flex flex-col gap-1 text-sm">
+      <span className={`h-14 rounded-2xl border-2 border-line ${className}`} />
+      <span className="font-extrabold">{name}</span>
+      <span className="text-muted">{hex}</span>
+    </li>
   );
 }
 
@@ -121,7 +161,8 @@ function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
   return (
     <ScreenMood
       mood={mood}
-      className="flex flex-col gap-4 rounded-3xl border-2 border-border p-5"
+      // A frame, so the pet's-world sample shows its edges on the wall too.
+      className="flex flex-col gap-4 rounded-3xl border-2 border-line p-5"
     >
       <h3 className="text-lg font-extrabold">{MOOD_NAMES[mood]}</h3>
       <div className="flex items-center gap-3">
@@ -145,7 +186,7 @@ function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
         className="max-w-40"
       />
       {mood === "emergency" && (
-        <p className="text-sm text-muted-foreground">The avatar steps aside.</p>
+        <p className="text-sm text-muted">The avatar steps aside.</p>
       )}
     </ScreenMood>
   );
@@ -182,10 +223,7 @@ function AvatarPlayground({
           onRegionTap={setTapped}
           className="mx-auto max-w-sm"
         />
-        <p
-          aria-live="polite"
-          className="mt-2 text-center text-muted-foreground"
-        >
+        <p aria-live="polite" className="mt-2 text-center text-muted">
           {tapped
             ? `You tapped: ${BODY_REGION_LABELS[tapped]}`
             : "Tap a body part."}
@@ -300,18 +338,29 @@ export function DesignPreview({
         </div>
       </Section>
 
+      <Section title="Logo">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col items-start gap-4 rounded-3xl bg-paper p-6">
+            <Wordmark className="text-[42px]" />
+            <Wordmark className="text-lg" />
+          </div>
+          <div className="rounded-3xl bg-ube p-6">
+            <Wordmark tone="white" className="text-[42px]" />
+          </div>
+          <span
+            role="img"
+            aria-label="pawgaling app icon"
+            className="flex size-24 items-center justify-center rounded-3xl bg-ube text-white"
+          >
+            <PawMark className="h-14 w-[3.85rem]" />
+          </span>
+        </div>
+      </Section>
+
       <Section title="Colors">
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {SWATCHES.map(({ name, className }) => (
-            <li
-              key={name}
-              className="flex flex-col gap-1 text-sm font-extrabold"
-            >
-              <span
-                className={`h-14 rounded-2xl border-2 border-border ${className}`}
-              />
-              {name}
-            </li>
+            <Swatch key={name} name={name} className={className} />
           ))}
         </ul>
       </Section>
@@ -333,6 +382,25 @@ export function DesignPreview({
         <div className="mt-4">
           <Button variant="emergency">Go to a vet now</Button>
         </div>
+        {/* Most screens style links as buttons, so preview those too. */}
+        <p className="mt-6 mb-3 font-extrabold">As links</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {BUTTON_VARIANTS.map((variant) => (
+            <a
+              key={variant}
+              href="#buttons"
+              className={buttonVariants({ variant })}
+            >
+              {variant}
+            </a>
+          ))}
+          <a
+            href="#buttons"
+            className={buttonVariants({ variant: "emergency" })}
+          >
+            Go to a vet now
+          </a>
+        </div>
       </Section>
 
       <Section title="Cards">
@@ -345,7 +413,7 @@ export function DesignPreview({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              Cards use the same border and bottom edge as buttons.
+              Cards are white, with no outline, on a thin solid edge.
             </CardContent>
           </Card>
           <div
@@ -362,7 +430,9 @@ export function DesignPreview({
       </Section>
 
       <Section title="Moods">
-        <div className="grid gap-4 md:grid-cols-3">
+        {/* data-preview: the emergency sample stills only itself, not the
+            whole preview page (globals.css). */}
+        <div data-preview className="grid gap-4 md:grid-cols-3">
           {SCREEN_MOODS.map((mood) => (
             <MoodSample key={mood} mood={mood} dog={dog} />
           ))}

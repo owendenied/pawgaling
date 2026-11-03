@@ -27,7 +27,7 @@ import { writtenInputSchema, type SummaryWritten } from "@/lib/types/summary";
 import { writtenBy } from "./summary-words";
 
 const INPUT =
-  "rounded-xl border-2 border-input bg-card px-4 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube";
+  "rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 const DRAFT_PROBLEMS: Record<Exclude<DraftResult["status"], "done">, string> = {
   demo: "Create an account to write summaries.",
@@ -204,7 +204,7 @@ export function WrittenEditor({
   return (
     <Shell>
       {written && (
-        <p className="text-muted-foreground">
+        <p className="text-muted">
           {writtenBy(written)} Check every line against what you know, and
           change anything that&apos;s off. Links you already shared keep the
           version they were made with.

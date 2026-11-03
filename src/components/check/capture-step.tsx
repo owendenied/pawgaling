@@ -108,7 +108,7 @@ export function CaptureStep({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-muted-foreground">
+      <p className="text-muted">
         A short video helps most: up to {MAX_CLIP_SECONDS} seconds of your pet
         walking, breathing or moving. Keep people&apos;s faces out.
       </p>
@@ -174,7 +174,7 @@ export function CaptureStep({
         </div>
       )}
 
-      <p aria-live="polite" className="text-muted-foreground">
+      <p aria-live="polite" className="text-muted">
         {progress !== null &&
           `Preparing the clip… ${Math.round(progress * 100)}%`}
       </p>

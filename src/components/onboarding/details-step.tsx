@@ -19,7 +19,7 @@ import type { Species } from "@/lib/types/common";
 import { StepScreen } from "./step-screen";
 
 const INPUT =
-  "h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube";
+  "h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 const SEX_OPTIONS = [
   { value: "male", label: "Male" },
@@ -102,7 +102,7 @@ export function DetailsStep({
             value={details.breedKind}
             onChange={(breedKind) => onChange({ breedKind })}
           />
-          <p className="text-muted-foreground">
+          <p className="text-muted">
             {species === "dog"
               ? "Aspin means asong Pinoy, the Filipino mixed-breed dog."
               : "Puspin means pusang Pinoy, the Filipino mixed-breed cat."}
@@ -160,7 +160,7 @@ export function DetailsStep({
           {details.birthdayKnown === false && (
             <fieldset className="flex flex-col gap-2">
               <legend className="font-extrabold">About how old?</legend>
-              <p className="text-muted-foreground">A guess is fine.</p>
+              <p className="text-muted">A guess is fine.</p>
               <div className="flex gap-3">
                 <Field label="Years">
                   <input
@@ -213,7 +213,7 @@ export function DetailsStep({
               className={`${INPUT} w-32`}
             />
           </Field>
-          <p id={weightHint} className="text-muted-foreground">
+          <p id={weightHint} className="text-muted">
             Optional. The weight from your vet&apos;s last visit is best.
           </p>
           {weightProblem && (

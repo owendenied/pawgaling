@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("home shows each pet's world", async ({ page }) => {
+test("home shows each pet's world", async ({ page, isMobile }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -9,7 +9,7 @@ test("home shows each pet's world", async ({ page }) => {
 
   await page.goto("/home");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Bantay" }),
+    page.getByRole("heading", { level: 1, name: "Bantay's room" }),
   ).toBeVisible();
   await expect(
     page.getByText("Recovering: Limping, back left leg"),
@@ -20,14 +20,21 @@ test("home shows each pet's world", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText(/^Next check-in: Tomorrow, 9:00/)).toBeVisible();
 
-  await page
-    .getByRole("navigation", { name: "Pets" })
-    .getByRole("link", { name: "Mingming" })
-    .click();
+  // Phones and tablets switch pets from the button at the top of the
+  // room; desktop from the sidebar.
+  if (isMobile) {
+    await page.getByRole("button", { name: "Switch pet" }).click();
+    await page.getByRole("menuitem", { name: /^Mingming/ }).click();
+  } else {
+    await page
+      .getByRole("navigation", { name: "Pets" })
+      .getByRole("link", { name: /^Mingming/ })
+      .click();
+  }
   await expect(
-    page.getByRole("heading", { level: 1, name: "Mingming" }),
+    page.getByRole("heading", { level: 1, name: "Mingming's room" }),
   ).toBeVisible();
-  await expect(page.getByText("All good today")).toBeVisible();
+  await expect(page.getByText("Feeling good")).toBeVisible();
   await expect(
     page.getByText("Mingming's anti-rabies shot is due"),
   ).toBeVisible();

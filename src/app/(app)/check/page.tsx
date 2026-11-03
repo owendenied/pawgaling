@@ -80,7 +80,7 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
               <li key={check.id}>
                 <Link
                   href={`/check/${check.id}`}
-                  className="flex flex-col items-start gap-2 rounded-2xl border-2 border-border bg-card p-4 outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+                  className="flex flex-col items-start gap-2 rounded-2xl border-2 border-border bg-card p-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
                 >
                   {check.result && (
                     <UrgencyBadge urgency={check.result.urgency} />
@@ -91,7 +91,7 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
                         check.result.redFlagMatches[0]?.message)
                       : "Not finished yet. Open it to try again."}
                   </span>
-                  <span className="text-muted-foreground">
+                  <span className="text-muted">
                     {formatDayAndTime(check.createdAt, now)}
                   </span>
                 </Link>

@@ -1,10 +1,17 @@
 import Link from "next/link";
 
+import {
+  CHIP,
+  CHIP_IDLE,
+  CHIP_INTERACTIVE,
+  CHIP_PICKED,
+} from "@/components/ui/chip";
 import type { Pet } from "@/lib/types/pet";
 import { cn } from "@/lib/utils";
 
 /**
- * Chips for moving between the owner's pets on a screen. The chosen pet
+ * Chips for moving between the owner's pets on a screen, on phones and
+ * tablets; on desktop the sidebar lists the pets instead. The chosen pet
  * is kept in the `pet` search parameter, so it survives a reload.
  */
 export function PetSwitcher({
@@ -18,17 +25,18 @@ export function PetSwitcher({
 }) {
   if (pets.length < 2) return null;
   return (
-    <nav aria-label="Pets" className="flex flex-wrap gap-2">
+    <nav aria-label="Pets" className="flex flex-wrap gap-2 lg:hidden">
       {pets.map((pet) => {
         const current = pet.id === currentId;
         return (
           <Link
             key={pet.id}
             href={`${path}?pet=${pet.id}`}
-            aria-current={current ? "page" : undefined}
+            aria-current={current ? "true" : undefined}
             className={cn(
-              "inline-flex h-10 items-center rounded-xl border-2 border-border bg-card px-4 font-extrabold text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube",
-              current && "border-ube bg-secondary text-ube-edge",
+              CHIP,
+              CHIP_INTERACTIVE,
+              current ? CHIP_PICKED : CHIP_IDLE,
             )}
           >
             {pet.name}

@@ -88,7 +88,7 @@ export function PhotoStep({
             maxLength={40}
             autoComplete="off"
             required
-            className="h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+            className="h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
           />
         </label>
 
@@ -102,12 +102,12 @@ export function PhotoStep({
 
         <div className="flex flex-col gap-3">
           <p className="font-extrabold">A clear photo</p>
-          <p id="photo-hint" className="-mt-2 text-muted-foreground">
+          <p id="photo-hint" className="-mt-2 text-muted">
             Just your pet, in good light, facing the camera. No people&apos;s
             faces.
           </p>
           {readingBusy && (
-            <p className="text-muted-foreground">
+            <p className="text-muted">
               Photo reading is busy today. If it can&apos;t read yours, you can
               set the look yourself.
             </p>
@@ -144,7 +144,7 @@ export function PhotoStep({
             <Camera aria-hidden />
             {draft.photoUrl ? "Choose another photo" : "Choose a photo"}
           </label>
-          <p aria-live="polite" className="text-muted-foreground">
+          <p aria-live="polite" className="text-muted">
             {preparing ? "Getting the photo ready…" : ""}
           </p>
           {problem && (

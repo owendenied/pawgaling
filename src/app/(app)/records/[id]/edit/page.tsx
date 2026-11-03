@@ -38,7 +38,7 @@ export default async function EditRecordPage({
           <h2 id="delete" className="text-lg font-extrabold">
             Don&apos;t need it?
           </h2>
-          <p className="mt-1 mb-3 text-muted-foreground">
+          <p className="mt-1 mb-3 text-muted">
             Delete a record that was added by mistake.
           </p>
           <DeleteRecordButton

@@ -18,8 +18,13 @@ import {
   type FollowUpOutput,
 } from "../schemas/follow-up";
 
-/** Two clips take Gemini a while; past this, the owner gets a retry. */
-const TIMEOUT_MS = 60_000;
+/**
+ * How long each model gets. A triage clip with a voice note took 3.6
+ * Flash about 10 s; under heavy demand a model can hang for minutes, so
+ * past this the next one is tried. The route allows for three models
+ * timing out in turn.
+ */
+const TIMEOUT_MS = 45_000;
 
 /** Mock answers wait a moment, so the waiting screen shows its steps. */
 const MOCK_DELAY_MS = 1500;

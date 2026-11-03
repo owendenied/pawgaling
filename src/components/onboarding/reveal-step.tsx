@@ -153,7 +153,7 @@ export function RevealStep({
         />
         <p
           aria-live="polite"
-          className="mt-4 flex items-center gap-2 text-muted-foreground"
+          className="mt-4 flex items-center gap-2 text-muted"
         >
           <LoaderCircle
             aria-hidden
@@ -232,7 +232,7 @@ export function RevealStep({
         )}
       </div>
       {!onSave && (
-        <p className="mt-3 text-sm text-muted-foreground">
+        <p className="mt-3 text-sm text-muted">
           This is the demo, so {name} isn&apos;t saved. You&apos;ll meet the
           sample pets next.
         </p>

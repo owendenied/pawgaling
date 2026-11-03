@@ -23,8 +23,15 @@ import {
   type UsageStore,
 } from "./usage";
 
-/** How long a model that just said "busy" is skipped. */
-const BUSY_COOLDOWN_MS = 60_000;
+/**
+ * How long a model that just said "busy" or didn't answer in time is
+ * skipped, so an owner's retry goes to the next model instead of waiting
+ * on the same one again.
+ */
+const SKIP_FOR_MS = 60_000;
+
+/** Outcomes that send the call on to the next model. */
+const MOVE_ON = new Set<AiCallOutcome>(["busy", "timeout"]);
 
 /**
  * HTTP statuses that mean this model can't serve the call right now, so
@@ -37,7 +44,7 @@ const TRY_NEXT_MODEL = new Set([429, 500, 502, 503, 504]);
 /**
  * Why no AI answer came back, as the UI explains it:
  * - `busy`: every model refused or is used up for today; try again later.
- * - `timeout`: no answer in time; trying again may work.
+ * - `timeout`: no model answered in time; trying again may work.
  * - `limit`: this owner reached today's cap for the task.
  * - `invalid`: the model answered, but not in the expected shape.
  * - `error`: anything else.
@@ -100,21 +107,25 @@ function outcomeOf(cause: unknown): Exclude<AiCallOutcome, "ok"> {
 }
 
 const REASONS: Record<
-  Exclude<AiCallOutcome, "ok" | "busy">,
+  Exclude<AiCallOutcome, "ok" | "busy" | "timeout">,
   AiUnavailableReason
 > = {
-  timeout: "timeout",
   invalid_output: "invalid",
   error: "error",
 };
 
 /**
  * Makes one AI call for an owner's action, moving down the task's model
- * list when a model is used up for the day, refuses (429) or fails on its
- * side (500, 502, 503, 504). It
- * logs every attempt in ai_calls. A timeout or a bad answer isn't retried
- * on another model: the owner gets a friendly retry screen instead, so
- * one action never costs more than one answered call.
+ * list when a model is used up for the day, refuses (429), fails on its
+ * side (500, 502, 503, 504) or doesn't answer before the call's timeout.
+ * Under heavy demand Gemini can hold a request for over a minute before
+ * refusing it, so a timeout is treated like a refusal. It logs every
+ * attempt in ai_calls. A bad answer isn't retried on another model: the
+ * owner gets a friendly retry screen instead, so one action never costs
+ * more than one answered call.
+ *
+ * Each model gets the call's own timeout, so a route must allow for every
+ * model in the list timing out in turn.
  *
  * @param options - The task, the owner and the call to make.
  * @returns The call's result and the model that answered.
@@ -139,14 +150,17 @@ export async function routeCall<T>(
   const calls = await store.modelCalls(models, since);
   const used = usedPerModel(calls);
 
+  let timedOut = false;
   for (const model of models) {
-    const recentlyBusy = calls.some(
+    const recentlyStuck = calls.some(
       (logged) =>
         logged.model === model &&
-        logged.outcome === "busy" &&
-        now.getTime() - logged.createdAt.getTime() < BUSY_COOLDOWN_MS,
+        MOVE_ON.has(logged.outcome) &&
+        now.getTime() - logged.createdAt.getTime() < SKIP_FOR_MS,
     );
-    if ((used.get(model) ?? 0) >= dailyLimit(model) || recentlyBusy) continue;
+    if ((used.get(model) ?? 0) >= dailyLimit(model) || recentlyStuck) {
+      continue;
+    }
 
     const started = Date.now();
     let result: T;
@@ -165,7 +179,8 @@ export async function routeCall<T>(
           ? (cause.text ?? null)
           : null,
       });
-      if (outcome === "busy") continue;
+      if (outcome === "timeout") timedOut = true;
+      if (outcome === "busy" || outcome === "timeout") continue;
       throw new AiUnavailableError(REASONS[outcome]);
     }
 
@@ -179,7 +194,7 @@ export async function routeCall<T>(
     });
     return { result, model };
   }
-  throw new AiUnavailableError("busy");
+  throw new AiUnavailableError(timedOut ? "timeout" : "busy");
 }
 
 // A failed log mustn't throw away an answer the owner is waiting for.

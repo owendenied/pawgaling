@@ -89,7 +89,7 @@ export default async function SettingsPage() {
           <CardHeader>
             <CardTitle>About Pawgaling</CardTitle>
           </CardHeader>
-          <CardContent className="text-muted-foreground">
+          <CardContent className="text-muted">
             Pawgaling is a companion to veterinary care, not a replacement for
             it. It helps you notice problems early, keep health records
             organized, and arrive at the vet better prepared. It doesn&apos;t

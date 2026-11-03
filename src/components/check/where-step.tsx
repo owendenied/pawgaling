@@ -34,7 +34,7 @@ export function WhereStep({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-muted-foreground">
+      <p className="text-muted">
         Tap the spot on {petState.pet.name}, or pick it from the list.
       </p>
       <LivePetAvatar

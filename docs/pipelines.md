@@ -51,19 +51,21 @@ flowchart TD
     start["Owner's action"] --> cap{"Owner under today's cap for this task?"}
     cap -- no --> limit["limit: try again tomorrow"]
     cap -- yes --> next{"Next model in the list"}
+    next -- "none left, one timed out" --> timeout["timeout: try again"]
     next -- "none left" --> busy["busy: try again in a moment"]
-    next --> skip{"Used up today, or busy in the last minute?"}
+    next --> skip{"Used up today, or busy or timed out in the last minute?"}
     skip -- yes --> next
     skip -- no --> call["generateText, no SDK retries, with a timeout"]
     call -- "429, or a 500, 502, 503 or 504 on the model's side" --> next
+    call -- "no answer before the timeout" --> next
     call -- "answer fits the schema" --> ok["Result + the model that answered"]
-    call -- timeout --> timeout["timeout: try again"]
     call -- "answer doesn't fit" --> invalid["invalid: owner sets it by hand"]
 ```
 
 - Every attempt is logged in `ai_calls` (see [database.md](database.md#ai_calls)) with its model, outcome and time, and the raw text when an answer didn't fit. A refused or failed attempt (429, 500, 502, 503 or 504) is logged as `busy`: it gave no answer, so it doesn't count against the model's quota, and the model is skipped for a minute.
+- An attempt with no answer before its timeout is logged as `timeout` and moves on to the next model too. It counts against the model's quota and the owner's cap, since Gemini may still have run it, and the model is skipped for a minute, so a retry doesn't wait on it again. Each model gets the pipeline's full timeout, so a route's `maxDuration` allows for every model timing out in turn.
 - **Owner caps per task per day** (`OWNER_DAILY_CAP`): traits and record scans 10, triage and follow-ups 5, vet summaries 10, recaps 5. The team shares every quota, so no single owner can use one up.
-- A timeout or a bad answer isn't retried on the next model. The owner gets a friendly retry state instead, so one action never costs more than one answered call.
+- A bad answer isn't retried on the next model. The owner gets a friendly retry state instead, so one action never costs more than one answered call.
 - `quotaLow` is true when under 10% of the task's daily calls are left across its models, so the UI can warn.
 - **Cache:** answers are saved in `ai_cache`, keyed by the owner, task, a SHA-256 of the input the server read (e.g. the photo's bytes from storage) and the prompt version ([`src/lib/ai/cache.ts`](../src/lib/ai/cache.ts)). The same photo is never analyzed twice, and a new prompt version gets a fresh answer. The raw text is saved next to the validated output.
 - **Demo mode never calls live AI**, and neither does `AI_MODE=mock`.
@@ -94,7 +96,7 @@ One Gemini call per check, through [`runTriage`](../src/lib/ai/pipelines/triage.
 
 1. The server reads the clip or photo and the voice note from storage as the owner, and sends them inline with the pet's species, breed, age and name, what its breed is prone to (see [safety.md](safety.md#breed-risks)), the tapped region, the bite answer and the description. Clips are at most 15 s and compressed in the browser, far under Gemini's inline limit.
 2. **Cache first.** The key hashes the media bytes and everything the prompt says about the check, so the same clip with a new description is a new question.
-3. Otherwise **one routed call** to `AI_MODELS_TRIAGE` with a 60 s timeout, well under the 300 s Vercel Hobby allows a function. Busy models fall through to the next one, as for traits.
+3. Otherwise **one routed call** to `AI_MODELS_TRIAGE`, with 45 s for each model. Busy models and models that don't answer in time fall through to the next one. The route allows 180 s, so three models can time out in turn, under the 300 s Vercel Hobby allows a function.
 4. **Voice notes ride along:** the answer includes the transcript, as spoken, and an English summary, so a voice note costs no extra call.
 5. `finalizeCheck` validates the answer again, re-checks red flags, filters medicine wording and attaches the disclaimer before saving (see [safety.md](safety.md#the-finalize-step)). `ai_cache` keeps the raw answer.
 
@@ -120,6 +122,20 @@ Files go to Gemini as they were uploaded: `video/mp4`, `image/jpeg`, and voice n
 - The result said the clip didn't show the pet walking, and relied on what the owner said.
 
 It's saved as the `see-vet-soon-still-clip` fixture.
+
+**Timeouts in production (Nov 2–4, 2026).** Owners saw "That took too long" and checks never finished.
+
+- `ai_calls` showed three triage attempts on one text-only check (no media), each on gemini-3.8-flash and each stopped by the 60 s timeout. A timeout ended the call then, and a retry went back to the same model.
+- Timed by hand with the same prompt and a text-only check, at night in Manila:
+
+  | Model                 | Attempts                                                                                              |
+  | --------------------- | ----------------------------------------------------------------------------------------------------- |
+  | gemini-3.8-flash      | 503 "high demand" after 0.9 s, 1.7 s (thinking level `low`), 6 s and 85 s; one gave nothing for 180 s |
+  | gemini-3.6-flash      | 503 after 2.8 s, 23 s and 44 s                                                                        |
+  | gemini-3.5-flash-lite | Answered in 5.1 s                                                                                     |
+
+- So under heavy demand the Flash models can hold a request for a minute or more before refusing it. On Nov 2 the 60 s timeout most likely fired before such a 503, which would have sent the call on. The prompt is about 850 tokens, and the thinking level didn't change the refusals.
+- Since then a timeout moves on to the next model, each model gets 45 s, and the route allows 180 s.
 
 ## Card photo → records
 
@@ -154,7 +170,7 @@ One Gemini call per check-in, through [`runFollowUp`](../src/lib/ai/pipelines/fo
    - earlier check-ins' summaries
    - today's answers (better, same or worse; eating; energy; whether a watched sign appeared)
    - the owner's notes
-2. **Cache first,** keyed by the files and the whole story. Otherwise one routed call to `AI_MODELS_FOLLOWUP` with a 60 s timeout.
+2. **Cache first,** keyed by the files and the whole story. Otherwise one routed call to `AI_MODELS_FOLLOWUP`, with 45 s for each model; like triage, the route allows 180 s.
 3. [`finalizeCheckIn`](../src/lib/safety/finalize.ts) validates the answer, re-checks red flags, filters medicine wording and attaches the disclaimer. It escalates the plan when the check-in is worse (see [safety.md](safety.md#check-ins-and-escalation)). A red flag in the notes skips the AI.
 
 Mock mode answers with the sample limp getting worse when the owner says worse, not eating or a watched sign, and better otherwise.
@@ -216,7 +232,7 @@ The summary says who wrote the text ("Drafted with AI from these records, then c
 | ---------------- | ------------ | --------------------------------------------------------------------------------------------- |
 | `vet-summary.v1` | Oct 30, 2026 | 4/4 pass, mean score 1.00, gemini-3.5-flash-lite; gemma-4-31b-it errored on all 4 (see below) |
 
-**Why not Gemma.** The plan put Gemma 4 31B first for writing, if its structured output passed a quick test. On Oct 30, 2026 it didn't: "Internal error" on plain text and on structured output, a "high demand" 503, and on the eval every case errored (three internal errors, one 60 s timeout). At the time the router only moved on after a 429 or 503, so with Gemma first every draft failed. It now also moves on after a 500, 502 or 504, but a timeout still ends the call, so Gemma stays out. `AI_MODELS_WRITING` should list `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, which share the Flash-Lite quota with photo traits and card scans.
+**Why not Gemma.** The plan put Gemma 4 31B first for writing, if its structured output passed a quick test. On Oct 30, 2026 it didn't: "Internal error" on plain text and on structured output, a "high demand" 503, and on the eval every case errored (three internal errors, one 60 s timeout). At the time the router only moved on after a 429 or 503, so with Gemma first every draft failed. It now also moves on after a 500, 502 or 504 and after a timeout, so Gemma would no longer end the call, but every draft would wait on it first, so it stays out. `AI_MODELS_WRITING` should list `gemini-3.5-flash-lite,gemini-3.1-flash-lite`, which share the Flash-Lite quota with photo traits and card scans.
 
 ## Mock mode and fixtures
 

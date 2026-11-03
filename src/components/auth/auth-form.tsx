@@ -11,7 +11,7 @@ import {
 } from "@/lib/auth/actions";
 
 const FIELD =
-  "h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube";
+  "h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 const INITIAL: AuthFormState = { error: null };
 
@@ -73,10 +73,7 @@ export function AuthForm({
           className={FIELD}
         />
         {signUp && (
-          <span
-            id="password-hint"
-            className="font-normal text-muted-foreground"
-          >
+          <span id="password-hint" className="font-normal text-muted">
             At least 8 characters.
           </span>
         )}

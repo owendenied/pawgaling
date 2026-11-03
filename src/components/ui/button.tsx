@@ -3,48 +3,55 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 /*
- * Chunky buttons: a darker bottom edge (a hard shadow in each variant's
- * --edge color) that the face presses down into on tap. The press is
- * instant, not animated, so only transform changes and reduced motion
- * needs no special case. Hovers darken, never lighten, so text contrast
- * only goes up.
+ * Chunky, toy-like buttons in Fredoka. The filled ones stand on a solid
+ * bottom edge (a hard shadow in each variant's --edge color) and press
+ * down 2px into it on tap; the edge shrinks by the same 2px, so the
+ * bottom stays put. The press eases in 80ms and only moves transform.
+ * Outlined and plain buttons have no edge, so they shrink a touch
+ * instead. Hovers darken, never lighten, so text contrast only goes up.
  */
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl border-2 border-transparent font-extrabold whitespace-nowrap shadow-[0_4px_0_var(--edge)] outline-none select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube active:translate-y-1 active:shadow-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+const buttonStyles = cva(
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 border-2 font-heading font-semibold whitespace-nowrap outline-hidden transition-transform duration-80 ease-out-strong select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive reduce-motion:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground [--edge:var(--color-ube-edge)] hover:brightness-95",
+          "border-transparent bg-primary text-primary-foreground [--edge:var(--color-ube-press)] hover:brightness-95",
         secondary:
-          "border-border bg-card text-ink [--edge:var(--color-border)] hover:bg-muted",
+          "border-line bg-card text-ink hover:bg-ube-tint active:scale-[0.98]",
         outline:
-          "border-border bg-transparent text-ink [--edge:var(--color-border)] hover:bg-muted",
+          "border-line bg-transparent text-ink hover:bg-ube-tint active:scale-[0.98]",
         ghost:
-          "text-ink shadow-none hover:bg-muted active:translate-y-0 active:shadow-none",
+          "border-transparent text-ink hover:bg-ube-tint active:scale-[0.98]",
         // Deletes and other destructive actions: neutral ink, never red,
         // and always followed by a confirmation step.
         destructive:
-          "border-ink bg-card text-ink [--edge:var(--color-ink)] hover:bg-muted",
-        // "Go to a vet now". White on gumamela only passes contrast as large
-        // bold text, so the size is fixed in compoundVariants below.
+          "border-ink bg-card text-ink [--edge:var(--color-ink)] hover:bg-paper",
+        // "Go to a vet now". White on gumamela only passes contrast as
+        // large text, so compoundVariants below fixes the size at 24px.
         emergency:
-          "bg-gumamela text-white [--edge:var(--color-gumamela-edge)] hover:brightness-95",
-        link: "text-primary underline-offset-4 shadow-none hover:underline active:translate-y-0",
+          "border-transparent bg-gumamela text-white [--edge:var(--color-gumamela-edge)] hover:brightness-95",
+        link: "border-transparent text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-12 px-5 text-base",
-        xs: "h-8 rounded-xl px-3 text-xs [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-10 rounded-xl px-4 text-sm [&_svg:not([class*='size-'])]:size-4",
-        lg: "h-14 px-6 text-lg",
-        icon: "size-12",
+        default: "h-12 rounded-2xl px-5 text-[17px]",
+        xs: "h-8 rounded-xl px-3 text-sm [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-10 rounded-xl px-4 text-[15px] [&_svg:not([class*='size-'])]:size-4",
+        lg: "h-14 rounded-button-lg px-6 text-lg",
+        icon: "size-12 rounded-2xl",
         "icon-xs": "size-8 rounded-xl [&_svg:not([class*='size-'])]:size-3.5",
         "icon-sm": "size-10 rounded-xl [&_svg:not([class*='size-'])]:size-4",
-        "icon-lg": "size-14",
+        "icon-lg": "size-14 rounded-button-lg",
       },
     },
     compoundVariants: [
-      { variant: "emergency", class: "min-h-14 text-xl" },
+      {
+        // A disabled button can't be pressed, so it loses its edge.
+        variant: ["default", "destructive", "emergency"],
+        class:
+          "shadow-[0_4px_0_var(--edge)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--edge)] disabled:shadow-none",
+      },
+      { variant: "emergency", class: "min-h-14 text-2xl" },
       { variant: "link", class: "h-auto px-0" },
     ],
     defaultVariants: {
@@ -54,16 +61,30 @@ const buttonVariants = cva(
   },
 );
 
+type ButtonStyleProps = Parameters<typeof buttonStyles>[0];
+
+/**
+ * The button classes, merged so a variant's classes win over the base
+ * and size ones (the emergency size, a secondary border). Use it to make
+ * a `<Link>` look like a button.
+ *
+ * @param props - The variant, size and any extra classes.
+ * @returns The class string.
+ */
+function buttonVariants(props?: ButtonStyleProps): string {
+  return cn(buttonStyles(props));
+}
+
 function Button({
   className,
   variant = "default",
   size = "default",
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonStyles>) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonVariants({ variant, size, className })}
       {...props}
     />
   );

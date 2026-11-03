@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { Wordmark } from "@/components/brand/wordmark";
 import { GEMINI_TERMS_URL, PRIVACY_CONTACT_EMAIL } from "@/lib/privacy";
 
 export const metadata: Metadata = { title: "Privacy notice" };
@@ -17,15 +18,19 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-dvh bg-cream">
+    <div className="min-h-dvh bg-paper">
       <header className="mx-auto max-w-2xl px-4 py-4">
-        <Link href="/" className="text-2xl font-extrabold text-ube">
-          Pawgaling
+        <Link
+          href="/"
+          aria-label="pawgaling, home"
+          className="inline-flex rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
+        >
+          <Wordmark className="text-[28px]" />
         </Link>
       </header>
       <main className="mx-auto max-w-2xl px-4 pb-16">
         <h1 className="mt-4 text-4xl font-extrabold">Privacy notice</h1>
-        <p className="mt-2 text-muted-foreground">Last updated October 2026</p>
+        <p className="mt-2 text-muted">Last updated October 2026</p>
         <p className="mt-4 text-lg">
           Pawgaling helps you look after your dog or cat between vet visits.
           This notice explains what we collect, why, and your rights, following

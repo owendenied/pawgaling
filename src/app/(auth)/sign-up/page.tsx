@@ -19,7 +19,7 @@ export default function SignUpPage() {
       }}
     >
       <AuthForm mode="sign-up" />
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-muted">
         We only use your email to sign you in and send your pet&apos;s
         reminders. See the{" "}
         <Link

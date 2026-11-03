@@ -1,19 +1,29 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { MotionPreferences } from "@/components/design/motion-preferences";
 
-import { AppNav } from "./app-nav";
+import { AppSidebar } from "./app-sidebar";
+import { BottomNav } from "./bottom-nav";
+import type { SidebarPet } from "./sidebar-pets";
+import { TopBar } from "./top-bar";
 
 /**
- * The frame of the signed-in app: a slim header and bottom tabs on
- * phones, a side rail on larger screens, and a skip link for keyboards.
- * `banner` sits above every screen, e.g. the demo notice.
+ * The frame of the signed-in app. Phone and desktop are separate
+ * layouts, not one stretched:
+ * - phones (under 768px): each screen starts at the top, with the
+ *   five-item bar along the bottom
+ * - tablets (768–1023px): a bar across the top
+ * - desktop (1024px up): the paper sidebar beside the screen
+ *
+ * `banner` sits above every screen, e.g. the demo notice. A skip link
+ * jumps keyboards past the navigation.
  */
 export function AppShell({
+  pets,
   banner,
   children,
 }: {
+  pets: readonly SidebarPet[];
   banner?: ReactNode;
   children: ReactNode;
 }) {
@@ -25,18 +35,17 @@ export function AppShell({
       >
         Skip to content
       </a>
-      <div className="flex min-h-dvh flex-col md:pl-64 print:pl-0">
-        <header className="sticky top-0 z-30 border-b-2 border-border bg-cream px-4 py-3 md:hidden print:hidden">
-          <Link href="/home" className="text-xl font-extrabold text-ube">
-            Pawgaling
-          </Link>
-        </header>
-        {banner}
-        <main id="main" className="flex flex-1 flex-col">
-          {children}
-        </main>
+      <div className="lg:flex">
+        <AppSidebar pets={pets} />
+        <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+          <TopBar />
+          {banner}
+          <main id="main" className="flex flex-1 flex-col">
+            {children}
+          </main>
+        </div>
       </div>
-      <AppNav />
+      <BottomNav />
     </MotionPreferences>
   );
 }

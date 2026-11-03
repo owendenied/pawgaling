@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+// Each place has the same name on phones and on desktop.
 const SECTIONS = [
   { tab: "Journal", heading: "Health Journal", title: "Health Journal" },
   { tab: "Check", heading: "Symptom check", title: "Symptom check" },
@@ -28,6 +29,31 @@ test("the main navigation reaches every section", async ({ page }) => {
     await expect(link).toHaveAttribute("aria-current", "page");
   }
   expect(errors).toEqual([]);
+});
+
+test("the desktop sidebar names each place and lists the pets", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "The sidebar is the desktop layout");
+  await page.goto("/home");
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  // The place is a caption, not part of the link's name.
+  await expect(nav.getByText("the living room")).toBeVisible();
+  await expect(
+    nav.getByRole("link", { name: "Home", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+
+  const pets = page.getByRole("navigation", { name: "Your pets" });
+  await pets.getByRole("link", { name: /^Mingming/ }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Mingming" }),
+  ).toBeVisible();
+  await expect(pets.getByRole("link", { name: /^Mingming/ })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
 });
 
 test("home links to the recovery plan", async ({ page }) => {

@@ -143,7 +143,7 @@ sequenceDiagram
 - **iPhone and iPad** only allow push in the app added to the Home Screen, so a Safari tab shows the Add to Home Screen steps instead of the switch. Browsers without push, and ones where notifications are blocked, say so; email still works.
 - **Channels:** while an owner has at least one browser with push on, their unsent reminders list `email` and `push` (Records shows both); with none, only `email`.
 - **One account per browser:** an endpoint belongs to one browser, so saving it moves any earlier row (another account on the same device) to the current owner.
-- **The service worker** ([`public/sw.js`](../public/sw.js)) only shows notifications and opens the app on a tap, for now. A tap only opens a page on this site: a notification URL on another site, or one that isn't a URL, opens `/home` instead. It's served with `no-cache` and a same-origin script policy (`next.config.ts`), and the proxy skips it. **The manifest** ([`src/app/manifest.ts`](../src/app/manifest.ts)) is what lets Pawgaling be added to a Home Screen; the PWA work adds icons and offline support on top of both.
+- **The service worker** ([`public/sw.js`](../public/sw.js)) only shows notifications and opens the app on a tap, for now. A tap only opens a page on this site: a notification URL on another site, or one that isn't a URL, opens `/home` instead. It's served with `no-cache` and a same-origin script policy (`next.config.ts`), and the proxy skips it. **The manifest** ([`src/app/manifest.ts`](../src/app/manifest.ts)) is what lets Pawgaling be added to a Home Screen, with the w-paw app icons generated from code (see [Logo](design-system.md#logo)); the PWA work adds offline support on top of both.
 - The VAPID key pair comes from `pnpm dlx web-push generate-vapid-keys`; `VAPID_SUBJECT` is a `mailto:` contact for the push services.
 
 Locally, run `pnpm inngest:dev` next to `pnpm dev`, with `INNGEST_DEV=1` in `.env.local` (set `PORT` for both if the app isn't on 3000). The dev server's dashboard at http://localhost:8288 shows every event and run, and can invoke the daily jobs by hand. Deployed, the Inngest Vercel integration sets `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`.
@@ -159,19 +159,20 @@ Every screen asks one question first: who is using the app? `getViewer()` ([`src
 | `demo`, reason `no-backend` | The Supabase variables are missing (CI, before setup)   | The sample pets; no sign-in at all |
 | none                        | Signed out, no demo                                     | Sent to `/sign-in?next=…`          |
 
-A signed-in owner always wins over the demo cookie, and signing in clears it.
+A signed-in owner always wins over the demo cookie, and signing in clears it. An owner's viewer also carries a `firstName` from the sign-in profile (Google sign-ins have one, email sign-ups don't), used only for Home's greeting.
 
 ```mermaid
 flowchart LR
-    landing["Landing page"] -->|Get started| signup["/sign-up"]
-    landing -->|Try with a sample pet| demo["Home with sample pets"]
+    landing["Landing page"] -->|Open Pawgaling| signin
+    landing -->|Or try it with a sample pet| demo["Home with sample pets"]
+    signin -->|Create an account| signup["/sign-up"]
     signup -->|email and password| onboarding["/onboarding"]
     signup -->|Google| callback["/auth/callback"] --> onboarding
     signin["/sign-in"] -->|email and password, or Google| next["The page they asked for"]
 ```
 
 - **Sign-in** happens in Server Actions ([`src/lib/auth/actions.ts`](../src/lib/auth/actions.ts)): email and password, or Google through Supabase. Google and email confirmation links come back to `/auth/callback`, which swaps the one-time code for a session (PKCE). If email confirmation is on, sign-up shows "Check your email" until the link is opened.
-- **Guarding screens** happens three times: the proxy redirects signed-out visitors before any app screen renders (and sends signed-in owners past the sign-in screens); the `(app)` and `(onboarding)` layouts check again on the server; and row-level security guards the data itself. `next` only ever points at a path on this site (`safeNext`), so it can't be used to bounce owners to another site. Browsers drop tabs and newlines from URLs (`/%09/evil.example` in a link arrives as a tab, and `"/\t/evil.example"` becomes `//evil.example`), so `safeNext` refuses any whitespace or control character, resolves `next` against a placeholder origin to check it stays there, and keeps only its path, query and hash.
+- **Guarding screens** happens three times: the proxy redirects signed-out visitors before any app screen renders (and sends signed-in owners past the sign-in screens and the landing page, to Home); the `(app)` and `(onboarding)` layouts check again on the server; and row-level security guards the data itself. `next` only ever points at a path on this site (`safeNext`), so it can't be used to bounce owners to another site. Browsers drop tabs and newlines from URLs (`/%09/evil.example` in a link arrives as a tab, and `"/\t/evil.example"` becomes `//evil.example`), so `safeNext` refuses any whitespace or control character, resolves `next` against a placeholder origin to check it stays there, and keeps only its path, query and hash.
 - **The demo** starts from a form (a Server Action), not a link, so link prefetching can never switch it on. A banner says nothing is saved, and Settings can leave it.
 - **Signing out** is in Settings.
 
