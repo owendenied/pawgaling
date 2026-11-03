@@ -88,7 +88,7 @@ export function PhotoStep({
             maxLength={40}
             autoComplete="off"
             required
-            className="h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+            className="h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
           />
         </label>
 

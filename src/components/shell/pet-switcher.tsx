@@ -1,5 +1,11 @@
 import Link from "next/link";
 
+import {
+  CHIP,
+  CHIP_IDLE,
+  CHIP_INTERACTIVE,
+  CHIP_PICKED,
+} from "@/components/ui/chip";
 import type { Pet } from "@/lib/types/pet";
 import { cn } from "@/lib/utils";
 
@@ -27,8 +33,9 @@ export function PetSwitcher({
             href={`${path}?pet=${pet.id}`}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "inline-flex h-10 items-center rounded-xl border-2 border-border bg-card px-4 font-extrabold text-ink outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube",
-              current && "border-ube bg-secondary text-ube-press",
+              CHIP,
+              CHIP_INTERACTIVE,
+              current ? CHIP_PICKED : CHIP_IDLE,
             )}
           >
             {pet.name}

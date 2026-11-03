@@ -8,7 +8,7 @@ import { addMedicine } from "@/app/(app)/recovery/medicine-actions";
 import { Button } from "@/components/ui/button";
 
 const field =
-  "rounded-2xl border-2 border-input bg-card p-3 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube";
+  "rounded-2xl border-2 border-input bg-card p-3 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 /**
  * Adds a medicine to the plan exactly as it's written on the vet's

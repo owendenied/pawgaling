@@ -65,7 +65,7 @@ export function ClipMoments({
                   type="button"
                   onClick={() => playFrom(at)}
                   aria-label={`Play from ${moment.time}: ${moment.observation}`}
-                  className="flex w-full items-start gap-3 rounded-2xl text-left outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+                  className="flex w-full items-start gap-3 rounded-2xl text-left outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
                 >
                   {/* The #t fragment makes the browser show the frame at that time. */}
                   <video

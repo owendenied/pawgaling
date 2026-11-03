@@ -195,4 +195,15 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /*
+   * Emergency mode is still. <ScreenMood> makes Motion skip its
+   * animations there; this does the same for CSS, such as a button's
+   * press, so a screen can't move by accident.
+   */
+  [data-mood="emergency"] *,
+  [data-mood="emergency"] *::before,
+  [data-mood="emergency"] *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

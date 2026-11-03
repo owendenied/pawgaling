@@ -80,12 +80,13 @@ test("emergency mode is still, with one clear action", async ({ page }) => {
   await expect(
     page.getByText("Go to the nearest vet clinic or animal hospital now."),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: /Go to a vet now/ }),
-  ).toBeVisible();
+  const goNow = page.getByRole("link", { name: /Go to a vet now/ });
+  await expect(goNow).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Make a vet summary" }),
   ).toBeVisible();
   // The avatar steps aside.
   await expect(page.getByRole("img", { name: /^Bantay, / })).toHaveCount(0);
+  // Even a button's press doesn't ease here.
+  await expect(goNow).toHaveCSS("transition-duration", "0s");
 });

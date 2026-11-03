@@ -309,7 +309,7 @@ export function CheckInFlow({
           onChange={(event) => setNotes(event.target.value)}
           rows={3}
           maxLength={1000}
-          className="rounded-2xl border-2 border-input bg-card p-4 font-normal outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+          className="rounded-2xl border-2 border-input bg-card p-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
         />
       </label>
       <Button

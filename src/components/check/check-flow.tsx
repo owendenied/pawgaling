@@ -218,7 +218,7 @@ export function CheckFlow({
         id="check-step"
         ref={heading}
         tabIndex={-1}
-        className="text-2xl font-extrabold outline-none"
+        className="text-2xl font-extrabold outline-hidden"
       >
         {step === "waiting" ? `Checking ${pet.name}…` : TITLES[step]}
       </h2>
