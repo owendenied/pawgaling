@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
+import { RIVE_SPECIES } from "@/components/avatar/rive-file";
 import { ScreenMood } from "@/components/design/screen-mood";
 import { PetMenu } from "@/components/home/pet-menu";
 import {
@@ -99,6 +100,8 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   );
   const firstName = viewer?.kind === "owner" ? viewer.firstName : null;
   const coat = pet.traits.coatPrimary;
+  const backyardPreview =
+    viewer?.kind === "demo" && RIVE_SPECIES.includes(pet.species);
 
   return (
     <ScreenMood mood="petWorld" className="md:bg-room">
@@ -119,7 +122,10 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
          */}
         <section
           aria-labelledby="room-title"
-          className="@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-500px)*0.9606)))] md:aspect-[81/80] md:min-w-0 md:rounded-4xl lg:sticky lg:top-7 lg:max-h-[max(calc(100svh-3.5rem),calc((60vw-234px)*0.9877))] lg:flex-[3_1_380px]"
+          className={cn(
+            "@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-500px)*0.9606)))] md:min-w-0 md:rounded-4xl lg:sticky lg:top-7 lg:max-h-[max(calc(100svh-3.5rem),calc((60vw-234px)*0.9877))] lg:flex-[3_1_380px]",
+            backyardPreview ? "lg:self-start" : "md:aspect-[81/80]",
+          )}
         >
           {/* The title, the status chip and the pet button. The chip sits under
               the title on phones and beside it from 768px, clear of the pet. */}
@@ -163,42 +169,56 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             />
           </header>
 
-          {/* The floor spans the whole width, wider than the scene on a
-              large or short phone, at the scene's floor height. */}
-          <Floor className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-w)*0.3591)] w-full md:h-[32.4cqw]" />
-          <div className="relative mx-auto aspect-[390/406] w-(--scene-w) md:absolute md:inset-0 md:aspect-auto md:w-auto">
-            {/* The wall: on phones its parts are placed in the scene; from
-                768px they stand on the floor, in a box as tall as the wall
-                of an 81:80 stage. */}
-            <div className="contents md:absolute md:inset-x-0 md:bottom-[32.4cqw] md:block md:h-[66.37cqw]">
-              <CapizWindow
-                sky={skyAt(now)}
-                className="absolute top-[2.5%] left-[7.7%] w-[50.3%] md:top-[19.4cqw] md:left-[7cqw] md:w-[41.7cqw]"
-              />
-              <div className="absolute top-[6.9%] left-[64.6%] flex w-[24.6%] gap-[2.2cqw] md:top-[20.4cqw] md:right-[9cqw] md:left-auto md:w-auto">
-                <WallPolaroid
-                  coat={coat}
-                  caption="Day one"
-                  className="w-full rotate-[4deg] md:w-[16cqw] md:-rotate-[5deg]"
-                />
-                <WallPolaroid
-                  coat={coat}
-                  caption={pet.name}
-                  scene="sky"
-                  className="hidden w-[16cqw] translate-y-[3.7cqw] rotate-[4deg] md:block"
-                />
-              </div>
-            </div>
-            <Plant className="absolute top-[43.3%] left-[76.9%] w-[15.9%] md:hidden" />
-            <BanigMat className="absolute top-[78.3%] left-[5.9%] w-[84.6%] md:top-auto md:bottom-[5.2cqw] md:left-1/2 md:w-[77.2cqw] md:-translate-x-1/2" />
+          {backyardPreview ? (
             <LivePetAvatar
+              key={pet.id}
               pet={pet}
               activePlan={plan}
               latestCheckIn={latestCheckIn}
               recentCheck={avatarCheck}
-              className="absolute top-[39.4%] left-[16.9%] w-[60.5%] md:top-auto md:bottom-[9.3cqw] md:left-1/2 md:w-[53.7cqw] md:-translate-x-[56%]"
+              sky={skyAt(now)}
+              className="mx-auto mt-4 mb-6 aspect-[39/44] w-(--scene-w) md:mt-[19cqw] md:mb-[4.6cqw] md:aspect-[20/13] md:w-[90.8%]"
             />
-          </div>
+          ) : (
+            <>
+              {/* The floor spans the whole width, wider than the scene on a
+              large or short phone, at the scene's floor height. */}
+              <Floor className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-w)*0.3591)] w-full md:h-[32.4cqw]" />
+              <div className="relative mx-auto aspect-[390/406] w-(--scene-w) md:absolute md:inset-0 md:aspect-auto md:w-auto">
+                {/* The wall: on phones its parts are placed in the scene; from
+                768px they stand on the floor, in a box as tall as the wall
+                of an 81:80 stage. */}
+                <div className="contents md:absolute md:inset-x-0 md:bottom-[32.4cqw] md:block md:h-[66.37cqw]">
+                  <CapizWindow
+                    sky={skyAt(now)}
+                    className="absolute top-[2.5%] left-[7.7%] w-[50.3%] md:top-[19.4cqw] md:left-[7cqw] md:w-[41.7cqw]"
+                  />
+                  <div className="absolute top-[6.9%] left-[64.6%] flex w-[24.6%] gap-[2.2cqw] md:top-[20.4cqw] md:right-[9cqw] md:left-auto md:w-auto">
+                    <WallPolaroid
+                      coat={coat}
+                      caption="Day one"
+                      className="w-full rotate-[4deg] md:w-[16cqw] md:-rotate-[5deg]"
+                    />
+                    <WallPolaroid
+                      coat={coat}
+                      caption={pet.name}
+                      scene="sky"
+                      className="hidden w-[16cqw] translate-y-[3.7cqw] rotate-[4deg] md:block"
+                    />
+                  </div>
+                </div>
+                <Plant className="absolute top-[43.3%] left-[76.9%] w-[15.9%] md:hidden" />
+                <BanigMat className="absolute top-[78.3%] left-[5.9%] w-[84.6%] md:top-auto md:bottom-[5.2cqw] md:left-1/2 md:w-[77.2cqw] md:-translate-x-1/2" />
+                <LivePetAvatar
+                  pet={pet}
+                  activePlan={plan}
+                  latestCheckIn={latestCheckIn}
+                  recentCheck={avatarCheck}
+                  className="absolute top-[39.4%] left-[16.9%] w-[60.5%] md:top-auto md:bottom-[9.3cqw] md:left-1/2 md:w-[53.7cqw] md:-translate-x-[56%]"
+                />
+              </div>
+            </>
+          )}
         </section>
 
         {/*

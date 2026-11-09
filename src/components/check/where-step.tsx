@@ -40,6 +40,7 @@ export function WhereStep({
       <LivePetAvatar
         {...petState}
         onRegionTap={onRegion}
+        selectedRegion={region}
         className="mx-auto max-w-sm"
       />
       <p aria-live="polite" className="text-center text-lg font-extrabold">
