@@ -14,12 +14,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireViewer } from "@/lib/auth/viewer";
+import { getPets } from "@/lib/data";
 import { emailInTesting } from "@/lib/notifications/email";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const viewer = await requireViewer();
+  const [viewer, pets] = await Promise.all([requireViewer(), getPets()]);
   const email = viewer.kind === "owner" ? viewer.email : null;
 
   return (
@@ -30,6 +31,35 @@ export default async function SettingsPage() {
     >
       <div className="flex flex-col gap-6">
         <AccountCard viewer={viewer} />
+
+        {pets.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Pet avatars</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y divide-divider">
+                {pets.map((pet) => (
+                  <li
+                    key={pet.id}
+                    className="flex min-h-14 items-center justify-between gap-4 py-2"
+                  >
+                    <span className="min-w-0 font-extrabold break-words">
+                      {pet.name}
+                    </span>
+                    <Link
+                      href={`/settings/pets/${pet.id}/avatar`}
+                      aria-label={`Edit ${pet.name}'s avatar`}
+                      className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 font-extrabold text-ube underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+                    >
+                      Edit avatar
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>

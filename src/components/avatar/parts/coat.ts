@@ -1,4 +1,5 @@
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
+import { AVATAR_PATTERNS, type AvatarTraits } from "@/lib/types/pet";
 
 import type { Rgb } from "../types";
 
@@ -75,4 +76,27 @@ export function coatTone(hex: string): CoatTone {
   if (onInk < 2) return "dark";
   if (onWall < 1.3) return "light";
   return "mid";
+}
+
+export function coatPalette(traits: AvatarTraits, health: number) {
+  const { coatPrimary, coatSecondary, coatTertiary, pattern } = traits;
+  const paleness = ((100 - health) / 100) * 0.35;
+  const fade = (color: string) => mixHex(color, BRAND_COLORS.white, paleness);
+  const fallbackAccent =
+    pattern === AVATAR_PATTERNS.calico
+      ? "#B87548"
+      : pattern === AVATAR_PATTERNS.custom
+        ? BRAND_COLORS.mango
+        : mixHex(coatSecondary, BRAND_COLORS.ink, 0.38);
+  const primary = fade(coatPrimary);
+  const secondary = fade(coatSecondary);
+  const tone = coatTone(primary);
+  return {
+    primary,
+    secondary,
+    accent: fade(coatTertiary ?? fallbackAccent),
+    accessory: coatTertiary ?? BRAND_COLORS.ube,
+    tone,
+    tail: tone === "light" ? mixHex(primary, BRAND_COLORS.ink, 0.1) : primary,
+  };
 }
