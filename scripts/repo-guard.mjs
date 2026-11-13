@@ -64,6 +64,9 @@ const KEY_FILE = /\.(pem|key|p12|pfx)$/i;
 const SECRETS = [
   { kind: "a Google API key", pattern: /AIza[0-9A-Za-z_-]{35}/ },
   { kind: "a Supabase secret key", pattern: /sb_secret_[0-9A-Za-z_-]{16,}/ },
+  // A personal access token manages every project in the account, e.g.
+  // in an MCP or CLI config.
+  { kind: "a Supabase access token", pattern: /\bsbp_[0-9a-f]{40}\b/ },
   {
     // Supabase's legacy keys (and any other signed token) are JWTs.
     kind: "a JWT",

@@ -22,6 +22,7 @@ import {
 const FAKE = {
   google: ["AI", "za"].join("") + "x".repeat(35),
   supabase: ["sb", "secret"].join("_") + "_" + "a1".repeat(12),
+  supabaseAccess: ["sb", "p"].join("") + "_" + "0f".repeat(20),
   jwt: [
     "ey",
     "J",
@@ -124,6 +125,9 @@ describe("secretsIn", () => {
     expect(secretsIn(`SUPABASE_SECRET_KEY=${FAKE.supabase}`)).toEqual([
       "a Supabase secret key",
     ]);
+    expect(
+      secretsIn(`"Authorization": "Bearer ${FAKE.supabaseAccess}"`),
+    ).toEqual(["a Supabase access token"]);
     expect(secretsIn(`token = '${FAKE.jwt}'`)).toEqual(["a JWT"]);
     expect(secretsIn(`RESEND_API_KEY=${FAKE.resend}`)).toEqual([
       "a Resend API key",
