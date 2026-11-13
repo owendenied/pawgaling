@@ -94,7 +94,7 @@ test("emergency mode is still, with one clear action", async ({ page }) => {
     .getByRole("link", { name: "Check", exact: true });
   const filled = await check.evaluate((link) =>
     [link, ...link.querySelectorAll("*")].some(
-      (part) => getComputedStyle(part).backgroundColor === "rgb(107, 79, 203)",
+      (part) => getComputedStyle(part).backgroundColor === "rgb(122, 79, 240)",
     ),
   );
   expect(filled).toBe(false);

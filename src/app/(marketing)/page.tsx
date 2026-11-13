@@ -177,7 +177,7 @@ export default function LandingPage() {
           aria-labelledby="how-it-works-title"
           className="mx-auto max-w-[1280px] scroll-mt-6 px-4 md:px-8"
         >
-          <div className="flex flex-wrap items-start gap-x-10 gap-y-5 rounded-sheet bg-paper px-6 py-7 md:px-8">
+          <div className="rounded-sheet flex flex-wrap items-start gap-x-10 gap-y-5 bg-snow px-6 py-7 md:px-8">
             <div className="flex-[1_1_260px]">
               <p
                 id="how-it-works-title"
@@ -252,7 +252,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-divider bg-paper px-4 py-8 text-center text-sm text-muted">
+      <footer className="border-t border-line bg-snow px-4 py-8 text-center text-sm text-muted">
         <p className="mx-auto max-w-[60ch]">
           Pawgaling supports, but does not replace, care from a licensed
           veterinarian. It doesn&apos;t diagnose illness, prescribe treatment,
@@ -261,7 +261,7 @@ export default function LandingPage() {
         <p className="mt-2">
           <Link
             href="/privacy"
-            className="inline-flex min-h-11 items-center rounded-md font-extrabold text-ube-press underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+            className="inline-flex min-h-11 items-center rounded-md font-extrabold text-ube-ink underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
           >
             Privacy notice
           </Link>

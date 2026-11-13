@@ -81,7 +81,7 @@ export function ScrapbookStrip({
   return (
     <section
       aria-labelledby="home-scrapbook"
-      className="hidden rounded-panel bg-paper px-6 py-[22px] md:block"
+      className="rounded-panel hidden bg-snow px-6 py-[22px] md:block"
     >
       <div className="mb-3.5 flex items-baseline justify-between gap-3">
         <h2 id="home-scrapbook" className="text-[22px]">

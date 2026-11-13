@@ -148,7 +148,7 @@ export function OnboardingFlow({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-border bg-paper px-4 py-3">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-border bg-snow px-4 py-3">
         <Link
           href="/"
           aria-label="pawgaling, home"

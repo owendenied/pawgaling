@@ -64,7 +64,7 @@ export default async function JournalPage({
                     />
                     <div
                       aria-hidden
-                      className="mb-4 flex aspect-video items-center justify-center rounded-xl bg-divider"
+                      className="mb-4 flex aspect-video items-center justify-center rounded-xl bg-line"
                     >
                       <PawPrint className="size-10 text-input" />
                     </div>

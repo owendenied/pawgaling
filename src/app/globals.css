@@ -31,8 +31,15 @@
 @custom-variant emergency (&:where(:root:has([data-mood="emergency"]:not([data-preview] *)) *));
 
 /*
+ * While a guided flow (<FlowShell>) is on screen, the app's navigation
+ * hides, the way a lesson hides the app around it. An emergency screen
+ * never renders inside the flow shell, so the navigation comes back there.
+ */
+@custom-variant in-flow (&:where(:root:has([data-flow-shell]:not([data-preview] *)) *));
+
+/*
  * Brand tokens (docs/design-system.md). The default Tailwind palette is
- * switched off so every color in the UI comes from this list: bg-paper,
+ * switched off so every color in the UI comes from this list: bg-snow,
  * text-ink, border-line. White and black stay for overlays.
  */
 @theme {
@@ -40,35 +47,58 @@
   --color-white: #ffffff;
   --color-black: #000000;
 
-  /* Text */
+  /* Text. Headings and labels are ink; long body copy is ink-soft. */
   --color-ink: #2b2840;
   --color-ink-soft: #4a4560;
   --color-muted: #615c76;
 
-  /* Brand and status */
-  --color-ube: #6b4fcb;
-  --color-ube-press: #4f36a8;
-  --color-ube-tint: #f2ecff;
-  --color-mango: #ffc23d;
-  --color-papaya: #ff8a5b;
-  --color-calamansi: #5fb33f;
+  /*
+   * Neutrals: cool whites with a trace of ube. Every page and card is
+   * snow; cloud is for quiet fills. `line` draws 2px borders, `line-edge`
+   * the solid edge under neutral pressable things, and `input` the
+   * outlines that must be seen to use a control (3.5:1 on snow).
+   */
+  --color-snow: #ffffff;
+  --color-cloud: #f7f5fb;
+  --color-line: #e5e1ee;
+  --color-line-edge: #d2cce0;
+  --color-input: #8a879a;
+
+  /*
+   * Colours with a job, each a family of four: the face, the solid edge
+   * under it, a tint for backgrounds and an ink for text on that tint.
+   * Ink text goes on mango, papaya, calamansi and sky; white only on ube.
+   * Text on ube-tint or the wall is ube-ink, never ube.
+   */
+  --color-ube: #7a4ff0;
+  --color-ube-edge: #5a34c4;
+  --color-ube-tint: #efe9ff;
+  --color-ube-ink: #4c2bb0;
+  --color-mango: #ffc21a;
+  --color-mango-edge: #e09f00;
+  --color-mango-tint: #fff3cc;
+  --color-mango-ink: #7a5200;
+  --color-papaya: #ff8a3d;
+  --color-papaya-edge: #e06a1c;
+  --color-papaya-tint: #ffe9d9;
+  --color-papaya-ink: #9a4208;
+  --color-calamansi: #58c322;
+  --color-calamansi-edge: #429c14;
+  --color-calamansi-tint: #e3f8d4;
+  --color-calamansi-ink: #2c6b0c;
+  --color-sky: #1eaef0;
+  --color-sky-edge: #1490cb;
+  --color-sky-tint: #ddf3ff;
+  --color-sky-ink: #0b6a9c;
+  /* Emergencies only, and never behind small text. */
   --color-gumamela: #e5484d;
 
-  /* Icon tiles: the tint behind, the ink for the icon */
-  --color-sky-tint: #e1f1f9;
-  --color-sky-ink: #21759b;
-  --color-mango-tint: #fff0c9;
-  --color-mango-ink: #8a5a00;
-
-  /* Surfaces, from the ground up */
+  /* Scenes: the room's wall, behind the pet and in the scrapbook. */
   --color-wall: #f3e2cc;
   /* The landing page's room, a shade lighter than the page around it. */
   --color-wall-light: #f8e9d5;
-  --color-room: #efe0cb;
-  --color-paper: #fff8ef;
+  /* shadcn/ui's card surface. */
   --color-card: #ffffff;
-  --color-line: #e2d4c2;
-  --color-divider: #eadfcf;
 
   /* Scene only: the room's illustrations, never UI */
   --color-floor: #e6c69d;
@@ -128,38 +158,43 @@
   );
 
   /*
-   * Tailwind's own radius scale already matches ours (xl 12px icon tiles,
-   * 2xl 16px rows and buttons, 3xl 24px cards, 4xl 32px the stage). These
-   * are the sizes in between.
+   * Radii. Tailwind's own scale gives lg 8px (checkboxes, small tiles),
+   * xl 12px (icon tiles, small buttons) and 2xl 16px (buttons, options,
+   * inputs, rows). These are the rest: large buttons, cards, and the
+   * stages and marketing panels. Chips, bars and path nodes are round.
    */
   --radius-button-lg: 18px;
-  --radius-panel: 26px;
-  --radius-sheet: 28px;
+  --radius-card: 20px;
+  --radius-stage: 28px;
 
   /*
-   * Solid, toy-like depth: objects sit on a hard edge, never a blur.
-   * Tailwind's blurred shadows are switched off; the phone's Today sheet
-   * is the only soft shadow. Buttons draw their own edge (button.tsx).
+   * Solid, toy-like depth: pressable things stand on a hard edge (the
+   * `edge` utility below), never a blur. Every blurred shadow is off.
+   * The scrapbook's polaroids keep a thin solid lip.
    */
   --shadow-*: initial;
-  --shadow-row: 0 1px 0 color-mix(in srgb, var(--color-ink) 6%, transparent);
-  --shadow-card: 0 2px 0 color-mix(in srgb, var(--color-ink) 8%, transparent);
-  --shadow-chip: 0 2px 0 color-mix(in srgb, var(--color-ink) 10%, transparent);
   --shadow-polaroid: 0 3px 0
     color-mix(in srgb, var(--color-ink) 10%, transparent);
-  --shadow-sheet: 0 -8px 24px
-    color-mix(in srgb, var(--color-ink) 8%, transparent);
 
   /* Strong ease-out: UI that enters, or answers a tap. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 
   /*
-   * The phone's Today sheet rises into place in 240ms when Home opens. A
-   * CSS animation, so it stays smooth while the page is still loading.
-   * With reduced motion it only fades.
+   * CSS animations, for things that move before React is ready or that
+   * loop. Each one has a reduce-motion: fallback where it's used.
    */
   --animate-sheet-rise: sheet-rise 240ms var(--ease-out-strong) both;
   --animate-fade-in: fade-in 240ms var(--ease-out-strong) both;
+  --animate-fade-up: fade-up 240ms var(--ease-out-strong) both;
+  --animate-pop-in: pop-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  /* The current path node floats 3px up and down. */
+  --animate-float: float 2.4s ease-in-out infinite;
+  /* The paw loader's beans, one after another. */
+  --animate-bean: bean 1.05s var(--ease-out-strong) infinite;
+  /* A skeleton's highlight sliding across. */
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  /* The araw pulsing once when a streak grows or a dose is given. */
+  --animate-pulse-once: pulse-once 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
 
   @keyframes sheet-rise {
     from {
@@ -171,6 +206,178 @@
     from {
       opacity: 0;
     }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes bean {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+    30% {
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pulse-once {
+    40% {
+      transform: scale(1.18);
+    }
+  }
+}
+
+/*
+ * Depth: a pressable thing stands on a solid edge and sinks into it on
+ * tap. The face travels the whole depth, so the bottom of the control
+ * stays put and nothing around it shifts. Only transform is transitioned;
+ * the edge snaps, which at 90ms can't be seen. Hover lifts 1px, on mouse
+ * pointers only, so phones never get a stuck hover. Set --edge (the edge
+ * colour) on the element; the depth-* utilities set --depth.
+ */
+@utility edge {
+  --depth: 4px;
+  box-shadow: 0 var(--depth) 0 var(--edge, var(--color-line-edge));
+  transition: transform 90ms var(--ease-out-strong);
+
+  &:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    transform: translateY(var(--depth));
+    box-shadow: 0 0 0 var(--edge, var(--color-line-edge));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:active, :disabled, [aria-disabled="true"], [data-disabled]) {
+      transform: translateY(-1px);
+      box-shadow: 0 calc(var(--depth) + 1px) 0
+        var(--edge, var(--color-line-edge));
+    }
+  }
+  &:where([data-reduce-motion] *) {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+/* Chips, small buttons, rows that open something. */
+@utility depth-1 {
+  --depth: 2px;
+}
+/* Buttons, option cards, pressable cards. */
+@utility depth-2 {
+  --depth: 4px;
+}
+/* Path nodes, the landing page's hero button. */
+@utility depth-3 {
+  --depth: 6px;
+}
+
+/*
+ * The type scale. Named type-* rather than text-* so `cn` never mistakes
+ * a size for a colour and drops it. Phone size first, desktop from 1024px.
+ */
+@utility type-display {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  @media (width >= 64rem) {
+    font-size: 64px;
+    line-height: 1.02;
+  }
+}
+@utility type-celebrate {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1.1;
+  @media (width >= 64rem) {
+    font-size: 48px;
+  }
+}
+@utility type-question {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.15;
+  @media (width >= 64rem) {
+    font-size: 32px;
+  }
+}
+@utility type-title {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.15;
+  @media (width >= 64rem) {
+    font-size: 32px;
+  }
+}
+@utility type-section {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.25;
+  @media (width >= 64rem) {
+    font-size: 22px;
+  }
+}
+@utility type-option {
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.35;
+}
+@utility type-body {
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+  @media (width >= 64rem) {
+    font-size: 17px;
+  }
+}
+@utility type-caption {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.4;
+}
+@utility type-eyebrow {
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@utility type-stat {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  @media (width >= 64rem) {
+    font-size: 40px;
   }
 }
 
@@ -185,7 +392,8 @@
 
   /*
    * shadcn/ui's semantic colors, for the primitives in src/components/ui.
-   * `card` and `muted` are brand tokens above, so they aren't mapped here.
+   * `card`, `muted` and `input` are brand tokens above, so they aren't
+   * mapped here.
    */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -200,17 +408,15 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
-  --color-input: var(--input);
   --color-ring: var(--ring);
 }
 
 /*
- * shadcn/ui theme, mapped onto the brand tokens. The input border is ink
- * mixed into the warm wall color, enough to reach 3:1 on wall, paper and
- * card so form fields stay visible (see docs/design-system.md).
+ * shadcn/ui theme, mapped onto the brand tokens. Field outlines use the
+ * `input` token (3.5:1 on snow), so form fields stay visible.
  */
 :root {
-  --background: var(--color-paper);
+  --background: var(--color-snow);
   --foreground: var(--color-ink);
   --card-foreground: var(--color-ink);
   --popover: var(--color-card);
@@ -226,8 +432,8 @@
    * fields) is neutral ink; deletes also need a confirmation step.
    */
   --destructive: var(--color-ink);
-  --border: var(--color-divider);
-  --input: color-mix(in srgb, var(--color-ink) 55%, var(--color-wall));
+  --border: var(--color-line);
+  --input: var(--color-input);
   --ring: var(--color-ube);
 }
 
@@ -238,8 +444,8 @@
   html {
     @apply font-sans;
     /*
-     * Fredoka is loaded at 600 only. Without this, a heading that still
-     * asks for 800 would get a smeared, browser-made bold.
+     * Fredoka is a variable font that stops at 700. Without this, a
+     * heading that asks for 800 would get a smeared, browser-made bold.
      */
     font-synthesis-weight: none;
     /* The parts the browser draws follow the palette too. */
@@ -276,6 +482,15 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+  /*
+   * Asked for more contrast: every 2px border becomes the input colour,
+   * so cards and options read as outlined, not just tinted.
+   */
+  @media (prefers-contrast: more) {
+    :root {
+      --color-line: var(--color-input);
+    }
   }
   /*
    * Emergency mode is still. <ScreenMood> makes Motion skip its

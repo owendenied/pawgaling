@@ -104,7 +104,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     viewer?.kind === "demo" && RIVE_SPECIES.includes(pet.species);
 
   return (
-    <ScreenMood mood="petWorld" className="md:bg-room">
+    <ScreenMood mood="petWorld" className="md:bg-cloud">
       <div className="md:flex md:flex-col md:gap-6 md:p-7 lg:flex-row lg:items-stretch">
         {/*
          * The room. On phones everything is placed as a share of a
@@ -147,7 +147,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 {pet.name}&apos;s room
               </h1>
             </div>
-            <p className="col-start-1 row-start-2 mt-1.5 flex w-fit items-center gap-2 rounded-full bg-paper px-3 py-1 text-sm font-bold whitespace-nowrap shadow-chip md:col-start-2 md:row-start-1 md:mt-0 md:self-center @[520px]:gap-2.5 @[520px]:px-4 @[520px]:py-2.5 @[520px]:text-[15px] @[520px]:font-extrabold">
+            <p className="shadow-chip col-start-1 row-start-2 mt-1.5 flex w-fit items-center gap-2 rounded-full bg-snow px-3 py-1 text-sm font-bold whitespace-nowrap md:col-start-2 md:row-start-1 md:mt-0 md:self-center @[520px]:gap-2.5 @[520px]:px-4 @[520px]:py-2.5 @[520px]:text-[15px] @[520px]:font-extrabold">
               <span
                 aria-hidden
                 className={cn(
@@ -225,7 +225,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
          * On phones, the paper sheet rising over the floor; from 768px,
          * the panel below the stage, and from 1024px beside it.
          */}
-        <div className="relative z-10 -mt-[22px] flex animate-sheet-rise flex-col gap-3.5 rounded-t-sheet bg-paper px-5 pt-3 shadow-sheet md:mt-0 md:animate-none md:gap-[18px] md:rounded-none md:bg-transparent md:p-0 md:shadow-none lg:min-w-0 lg:flex-[2_1_300px] reduce-motion:animate-fade-in">
+        <div className="rounded-t-sheet shadow-sheet relative z-10 -mt-[22px] flex animate-sheet-rise flex-col gap-3.5 bg-snow px-5 pt-3 md:mt-0 md:animate-none md:gap-[18px] md:rounded-none md:bg-transparent md:p-0 md:shadow-none lg:min-w-0 lg:flex-[2_1_300px] reduce-motion:animate-fade-in">
           <div
             aria-hidden
             className="mx-auto h-[5px] w-10 rounded-full bg-line md:hidden"
@@ -258,7 +258,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
            * never covers part of the news; it's a short scroll away there,
            * and Check is always in the nav.
            */}
-          <div className="sticky bottom-0 -mx-5 bg-paper px-5 pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:hidden [@media(max-height:759px)]:static">
+          <div className="sticky bottom-0 -mx-5 bg-snow px-5 pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:hidden [@media(max-height:759px)]:static">
             <Link
               href={actions.primary.href}
               className={buttonVariants({ size: "lg", className: "w-full" })}

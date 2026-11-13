@@ -2,18 +2,18 @@ import type { ComponentType } from "react";
 
 import {
   CheckIcon,
-  HomeIcon,
-  JournalIcon,
-  MeIcon,
-  RecordsIcon,
+  CheckPlaceIcon,
+  HomePlaceIcon,
+  JournalPlaceIcon,
+  RecordsPlaceIcon,
+  SettingsPlaceIcon,
   type IconProps,
 } from "@/components/icons/place-icons";
 
 export interface NavItem {
   href: string;
   label: string;
-  /** The place in the pet's home, shown under the label on desktop. */
-  place?: string;
+  /** The place's own two-tone icon, in its job colour. */
   icon: ComponentType<IconProps>;
   /** Other sections that count as this place, e.g. Recovery as Home. */
   also?: readonly string[];
@@ -22,35 +22,31 @@ export interface NavItem {
 const HOME: NavItem = {
   href: "/home",
   label: "Home",
-  place: "the living room",
-  icon: HomeIcon,
+  icon: HomePlaceIcon,
   // A recovery is followed from Home.
   also: ["/recovery"],
 };
 const CHECK: NavItem = {
   href: "/check",
   label: "Check",
-  place: "the clinic corner",
-  icon: CheckIcon,
+  icon: CheckPlaceIcon,
 };
 const JOURNAL: NavItem = {
   href: "/journal",
   label: "Journal",
-  place: "the scrapbook",
-  icon: JournalIcon,
+  icon: JournalPlaceIcon,
 };
 const RECORDS: NavItem = {
   href: "/records",
   label: "Records",
-  place: "the drawer by the door",
-  icon: RecordsIcon,
+  icon: RecordsPlaceIcon,
   // The vet summary is made from the records.
   also: ["/summary"],
 };
 const SETTINGS: NavItem = {
   href: "/settings",
   label: "Settings",
-  icon: MeIcon,
+  icon: SettingsPlaceIcon,
 };
 
 /**
@@ -68,8 +64,11 @@ export const DESKTOP_NAV: readonly NavItem[] = [
 
 /**
  * The phone's bottom bar: Check sits raised in the middle, within reach
- * of the thumb. Settings has the same name as on desktop.
+ * of the thumb, as a white line icon on an ube disc. Settings has the
+ * same name as on desktop.
  */
+export const RAISED_CHECK_ICON = CheckIcon;
+
 export const PHONE_NAV = {
   start: [HOME, JOURNAL],
   raised: CHECK,

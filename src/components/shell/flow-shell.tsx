@@ -1,0 +1,242 @@
+"use client";
+
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { enter } from "@/lib/design/motion";
+import type { ScreenMood as Mood } from "@/lib/design/moods";
+import { cn } from "@/lib/utils";
+
+/** +1 when the flow moves forward, -1 when it goes back. */
+const DirectionContext = createContext<1 | -1>(1);
+
+interface FlowShellProps {
+  /** Where the close button goes. */
+  closeHref: string;
+  /** The close button's accessible name, such as "Close the check". */
+  closeLabel?: string;
+  /**
+   * When set, closing asks first, because something has been entered.
+   * The text of that question.
+   */
+  confirmClose?: { title: string; description: string; leave?: string };
+  /** Steps done and the total, for the bar. Omit for a single screen. */
+  progress?: { value: number; max: number; label?: string };
+  /** A small thing at the end of the top bar, such as the pet's name. */
+  aside?: ReactNode;
+  /** The bottom bar's buttons: Back and the one main action. */
+  footer?: ReactNode;
+  /** "flow" for questions; "petWorld" for the reveal and celebrations. */
+  mood?: Mood;
+  children: ReactNode;
+}
+
+/**
+ * The guided flow screen: a close button and a thick progress bar on top,
+ * one question in a centred 600px column, and a bottom bar with a 2px top
+ * border holding the main button (full width on phones, to the right on
+ * desktop). While it's on screen the app's navigation hides (the
+ * `in-flow:` variant reads `data-flow-shell`).
+ */
+export function FlowShell({
+  closeHref,
+  closeLabel = "Close",
+  confirmClose,
+  progress,
+  aside,
+  footer,
+  mood = "flow",
+  children,
+}: FlowShellProps) {
+  const previous = useRef(progress?.value ?? 0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+
+  useEffect(() => {
+    const value = progress?.value ?? 0;
+    if (value !== previous.current) {
+      setDirection(value > previous.current ? 1 : -1);
+      previous.current = value;
+    }
+  }, [progress?.value]);
+
+  return (
+    <ScreenMood mood={mood} className="flex flex-col">
+      <div data-flow-shell className="flex min-h-dvh flex-1 flex-col">
+        <header className="sticky top-0 z-30 bg-snow/95 pt-[env(safe-area-inset-top)] backdrop-blur-[2px]">
+          <div className="mx-auto flex h-16 w-full max-w-4xl items-center gap-3 px-3 md:h-20 md:px-6">
+            <CloseButton
+              href={closeHref}
+              label={closeLabel}
+              confirm={confirmClose}
+            />
+            {progress ? (
+              <Progress
+                value={progress.value}
+                max={progress.max}
+                label={progress.label ?? "Progress"}
+                valueText={`Step ${Math.min(progress.value + 1, progress.max)} of ${progress.max}`}
+                className="flex-1"
+              />
+            ) : (
+              <span className="flex-1" />
+            )}
+            {aside && <div className="shrink-0">{aside}</div>}
+          </div>
+        </header>
+
+        <DirectionContext value={direction}>
+          <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col px-4 pt-4 pb-8 md:pt-8">
+            {children}
+          </div>
+        </DirectionContext>
+
+        {footer && <FlowFooter>{footer}</FlowFooter>}
+      </div>
+    </ScreenMood>
+  );
+}
+
+/** The bottom bar: a 2px top border, the buttons full width on phones. */
+export function FlowFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-30 border-t-2 border-line bg-snow pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6 md:py-5 md:[&_[data-slot=button]]:min-w-40 [&>*]:w-full md:[&>*]:w-auto md:[&>*:only-child]:ml-auto">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One question: its heading (Fredoka 26/32), an optional line under it,
+ * and its answers. A new `stepKey` slides the question in from the side
+ * the owner is heading (mirrored going back; a fade with reduced motion)
+ * and moves focus to its heading.
+ */
+export function FlowQuestion({
+  stepKey,
+  title,
+  description,
+  focusOnMount = true,
+  children,
+  className,
+}: {
+  stepKey: string | number;
+  title: ReactNode;
+  description?: ReactNode;
+  focusOnMount?: boolean;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const direction = useContext(DirectionContext);
+  const transition = useMoodTransition("gentle");
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (focusOnMount) heading.current?.focus({ preventScroll: true });
+  }, [stepKey, focusOnMount]);
+
+  return (
+    <motion.section
+      key={stepKey}
+      initial={{ ...enter.stepIn.hidden, x: enter.stepIn.hidden.x * direction }}
+      animate={enter.stepIn.shown}
+      transition={transition}
+      className={cn("flex flex-col gap-6", className)}
+    >
+      <div>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="type-question text-ink outline-hidden"
+        >
+          {title}
+        </h1>
+        {description && <div className="mt-2 type-body">{description}</div>}
+      </div>
+      {children}
+    </motion.section>
+  );
+}
+
+function CloseButton({
+  href,
+  label,
+  confirm,
+}: {
+  href: string;
+  label: string;
+  confirm?: FlowShellProps["confirmClose"];
+}) {
+  const router = useRouter();
+  const icon = (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-7"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.6}
+      strokeLinecap="round"
+    >
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+  const classes = cn(
+    buttonVariants({ variant: "ghost", size: "icon" }),
+    "shrink-0 text-muted hover:text-ink",
+  );
+
+  if (!confirm) {
+    return (
+      <Link href={href} aria-label={label} className={classes}>
+        {icon}
+      </Link>
+    );
+  }
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger aria-label={label} className={classes}>
+        {icon}
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{confirm.title}</AlertDialogTitle>
+          <AlertDialogDescription>{confirm.description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep going</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => router.push(href)}
+          >
+            {confirm.leave ?? "Leave"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

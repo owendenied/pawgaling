@@ -1,0 +1,84 @@
+"use client";
+
+import { animate, useInView, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { useScreenMood } from "@/components/design/screen-mood";
+import { cn } from "@/lib/utils";
+
+const TONES = {
+  mango: {
+    frame: "border-mango bg-mango text-ink",
+    icon: "text-mango-ink",
+  },
+  calamansi: {
+    frame: "border-calamansi bg-calamansi text-ink",
+    icon: "text-calamansi-ink",
+  },
+  sky: { frame: "border-sky bg-sky text-ink", icon: "text-sky-ink" },
+  ube: { frame: "border-ube bg-ube text-white", icon: "text-ube" },
+} as const;
+
+interface StatTileProps {
+  /** The eyebrow on the coloured band: "Days", "Check-ins". */
+  label: string;
+  value: number;
+  tone: keyof typeof TONES;
+  icon?: ReactNode;
+  /** Seconds to wait before counting, so tiles count one after another. */
+  delay?: number;
+}
+
+/**
+ * A celebration stat: a coloured 2px frame with a band on top carrying an
+ * eyebrow, and a white body with an icon and a number that counts up once
+ * it's on screen. With reduced motion, or outside the pet's world, the
+ * final number shows straight away. Screen readers only hear the final
+ * number.
+ */
+export function StatTile({
+  label,
+  value,
+  tone,
+  icon,
+  delay = 0,
+}: StatTileProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true });
+  const reduce = useReducedMotion();
+  const mood = useScreenMood();
+  const counts = !reduce && mood === "petWorld";
+  const [count, setCount] = useState(0);
+  const style = TONES[tone];
+
+  useEffect(() => {
+    if (!counts || !inView) return;
+    const controls = animate(0, value, {
+      duration: Math.min(0.4 + value * 0.05, 1.1),
+      delay,
+      ease: [0.23, 1, 0.32, 1],
+      onUpdate: (latest) => setCount(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [counts, inView, value, delay]);
+
+  return (
+    <div
+      ref={ref}
+      className={cn("overflow-hidden rounded-2xl border-2", style.frame)}
+    >
+      <p className="px-2 py-1.5 text-center type-eyebrow">{label}</p>
+      <div className="flex items-center justify-center gap-2 rounded-t-[13px] bg-snow px-3 py-3.5 text-ink">
+        {icon && (
+          <span aria-hidden className={cn("[&_svg]:size-7", style.icon)}>
+            {icon}
+          </span>
+        )}
+        <span className="type-stat" aria-hidden>
+          {counts ? count : value}
+        </span>
+        <span className="sr-only">{value}</span>
+      </div>
+    </div>
+  );
+}

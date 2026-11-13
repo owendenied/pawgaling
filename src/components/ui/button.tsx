@@ -3,53 +3,62 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 /*
- * Chunky, toy-like buttons in Fredoka. The filled ones stand on a solid
- * bottom edge (a hard shadow in each variant's --edge color) and press
- * down 2px into it on tap; the edge shrinks by the same 2px, so the
- * bottom stays put. The press eases in 80ms and only moves transform.
- * Outlined and plain buttons have no edge, so they shrink a touch
- * instead. Hovers darken, never lighten, so text contrast only goes up.
+ * Chunky, toy-like buttons in Fredoka. Every pressable variant stands on
+ * a solid bottom edge (the `edge` utility in globals.css, coloured by the
+ * variant's --edge) and sinks the whole depth into it on tap, so its
+ * bottom never moves. Hover lifts 1px on mouse pointers only; colours
+ * never change on hover, so contrast can't drop. A disabled button lies
+ * flat: a `line` face, a muted label and no edge, never a 50% wash.
  */
 const buttonStyles = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 border-2 font-heading font-semibold whitespace-nowrap outline-hidden transition-transform duration-80 ease-out-strong select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive reduce-motion:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button relative inline-flex shrink-0 items-center justify-center gap-2 border-2 font-heading font-semibold whitespace-nowrap outline-hidden select-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
+        // The one main action on a screen.
         default:
-          "border-transparent bg-primary text-primary-foreground [--edge:var(--color-ube-press)] hover:brightness-95",
+          "edge border-transparent bg-ube text-white [--edge:var(--color-ube-edge)]",
+        // Every other action.
         secondary:
-          "border-line bg-card text-ink hover:bg-ube-tint active:scale-[0.98]",
+          "edge border-line bg-snow text-ube-ink [--edge:var(--color-line-edge)]",
+        // Kept as a name for older call sites: the same as secondary.
         outline:
-          "border-line bg-transparent text-ink hover:bg-ube-tint active:scale-[0.98]",
-        ghost:
-          "border-transparent text-ink hover:bg-ube-tint active:scale-[0.98]",
+          "edge border-line bg-snow text-ube-ink [--edge:var(--color-line-edge)]",
+        // Confirming something is done: "Mark as given", "Yes, all better".
+        // Ink on calamansi (6.2:1); white would fail.
+        success:
+          "edge border-transparent bg-calamansi text-ink [--edge:var(--color-calamansi-edge)]",
+        // Icon buttons and toolbars: the one flat button.
+        ghost: "border-transparent text-ink hover:bg-cloud active:bg-line",
         // Deletes and other destructive actions: neutral ink, never red,
         // and always followed by a confirmation step.
         destructive:
-          "border-ink bg-card text-ink [--edge:var(--color-ink)] hover:bg-paper",
+          "edge border-ink bg-snow text-ink [--edge:var(--color-ink)]",
         // "Go to a vet now". White on gumamela only passes contrast as
         // large text, so compoundVariants below fixes the size at 24px.
         emergency:
-          "border-transparent bg-gumamela text-white [--edge:var(--color-gumamela-edge)] hover:brightness-95",
-        link: "border-transparent text-primary underline-offset-4 hover:underline",
+          "edge border-transparent bg-gumamela text-white [--edge:var(--color-gumamela-edge)]",
+        link: "border-transparent text-ube underline-offset-4 hover:underline",
       },
       size: {
         default: "h-12 rounded-2xl px-5 text-[17px]",
-        xs: "h-8 rounded-xl px-3 text-sm [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-10 rounded-xl px-4 text-[15px] [&_svg:not([class*='size-'])]:size-4",
-        lg: "h-14 rounded-button-lg px-6 text-lg",
+        xs: "h-8 rounded-xl px-3 text-sm depth-1 [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-10 rounded-xl px-4 text-[15px] [--depth:3px] [&_svg:not([class*='size-'])]:size-4",
+        lg: "h-14 rounded-button-lg px-6 text-lg [--depth:5px]",
         icon: "size-12 rounded-2xl",
-        "icon-xs": "size-8 rounded-xl [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-sm": "size-10 rounded-xl [&_svg:not([class*='size-'])]:size-4",
-        "icon-lg": "size-14 rounded-button-lg",
+        "icon-xs":
+          "size-8 rounded-xl depth-1 [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-sm":
+          "size-10 rounded-xl [--depth:3px] [&_svg:not([class*='size-'])]:size-4",
+        "icon-lg": "size-14 rounded-button-lg [--depth:5px]",
       },
     },
     compoundVariants: [
       {
-        // A disabled button can't be pressed, so it loses its edge.
-        variant: ["default", "destructive", "emergency"],
+        // Disabled lies flat and reads as "not yet", not as broken.
+        variant: ["default", "secondary", "outline", "success", "destructive"],
         class:
-          "shadow-[0_4px_0_var(--edge)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--edge)] disabled:shadow-none",
+          "disabled:border-line disabled:bg-line disabled:text-muted disabled:[--edge:transparent] aria-disabled:border-line aria-disabled:bg-line aria-disabled:text-muted aria-disabled:[--edge:transparent]",
       },
       { variant: "emergency", class: "min-h-14 text-2xl" },
       { variant: "link", class: "h-auto px-0" },

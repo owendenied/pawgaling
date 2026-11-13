@@ -45,7 +45,7 @@ const SWATCHES = [
   { name: "ink-soft", className: "bg-ink-soft" },
   { name: "muted", className: "bg-muted" },
   { name: "ube", className: "bg-ube" },
-  { name: "ube-press", className: "bg-ube-press" },
+  { name: "ube-edge", className: "bg-ube-edge" },
   { name: "ube-tint", className: "bg-ube-tint" },
   { name: "mango", className: "bg-mango" },
   { name: "papaya", className: "bg-papaya" },
@@ -57,11 +57,11 @@ const SWATCHES = [
   { name: "mango-tint", className: "bg-mango-tint" },
   { name: "mango-ink", className: "bg-mango-ink" },
   { name: "wall", className: "bg-wall" },
-  { name: "room", className: "bg-room" },
-  { name: "paper", className: "bg-paper" },
+  { name: "room", className: "bg-cloud" },
+  { name: "paper", className: "bg-snow" },
   { name: "card", className: "bg-card" },
   { name: "line", className: "bg-line" },
-  { name: "divider", className: "bg-divider" },
+  { name: "divider", className: "bg-line" },
 ] as const;
 
 const BUTTON_VARIANTS = [
@@ -75,6 +75,7 @@ const BUTTON_VARIANTS = [
 
 const MOOD_NAMES: Record<Mood, string> = {
   petWorld: "Pet's world",
+  flow: "Flow",
   results: "Results",
   emergency: "Emergency",
 };
@@ -113,7 +114,7 @@ function Toggle({
         CHIP,
         CHIP_IDLE,
         CHIP_INTERACTIVE,
-        "aria-pressed:border-ube aria-pressed:bg-ube-tint aria-pressed:text-ube-press",
+        "aria-pressed:border-ube aria-pressed:bg-ube-tint aria-pressed:text-ube-ink",
       )}
     >
       {children}
@@ -340,7 +341,7 @@ export function DesignPreview({
 
       <Section title="Logo">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex flex-col items-start gap-4 rounded-3xl bg-paper p-6">
+          <div className="flex flex-col items-start gap-4 rounded-3xl bg-snow p-6">
             <Wordmark className="text-[42px]" />
             <Wordmark className="text-lg" />
           </div>

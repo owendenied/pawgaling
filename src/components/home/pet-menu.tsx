@@ -37,7 +37,7 @@ export function PetMenu({
       <Menu.Trigger
         aria-label="Switch pet"
         className={cn(
-          "flex h-11 shrink-0 items-center gap-1 rounded-full bg-paper pr-2 pl-1.5 text-muted shadow-chip outline-hidden transition-transform duration-80 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
+          "shadow-chip flex h-11 shrink-0 items-center gap-1 rounded-full bg-snow pr-2 pl-1.5 text-muted outline-hidden transition-transform duration-80 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
           className,
         )}
       >

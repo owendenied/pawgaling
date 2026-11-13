@@ -35,7 +35,7 @@ export function SwitchRow({
           than the track color. */}
       <span
         aria-hidden
-        className="relative h-8 w-14 shrink-0 rounded-full border-2 border-input bg-divider peer-checked:border-ube peer-checked:bg-ube peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube after:absolute after:top-0.5 after:left-0.5 after:size-6 after:rounded-full after:bg-muted peer-checked:after:translate-x-6 peer-checked:after:bg-white"
+        className="relative h-8 w-14 shrink-0 rounded-full border-2 border-input bg-line peer-checked:border-ube peer-checked:bg-ube peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube after:absolute after:top-0.5 after:left-0.5 after:size-6 after:rounded-full after:bg-muted peer-checked:after:translate-x-6 peer-checked:after:bg-white"
       />
     </label>
   );

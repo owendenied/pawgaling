@@ -45,10 +45,7 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
     // It takes the place of the pet chips on desktop; only one of the two
     // is ever shown.
     <nav aria-labelledby="sidebar-pets">
-      <p
-        id="sidebar-pets"
-        className="mx-2 mb-2 text-xs font-extrabold tracking-[0.08em] text-muted uppercase"
-      >
+      <p id="sidebar-pets" className="mx-2 mb-2 type-eyebrow text-muted">
         Your pets
       </p>
       {/* Many pets scroll here, so the places below never move. */}
@@ -62,10 +59,10 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
                 aria-current={current ? "true" : undefined}
                 title={pet.name}
                 className={cn(
-                  "flex items-center gap-3 rounded-2xl border-2 p-2.5 outline-hidden transition-transform duration-80 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.98] reduce-motion:transition-none",
+                  "flex items-center gap-3 rounded-2xl border-2 p-2 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
                   current
-                    ? "border-ube bg-ube-tint"
-                    : "border-transparent hover:bg-ube-tint",
+                    ? "border-line bg-snow"
+                    : "border-transparent hover:bg-cloud",
                 )}
               >
                 <span
@@ -74,11 +71,17 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
                   // bottom right like the toy pet's, and a faint edge so a
                   // white or cream coat still shows on paper.
                   style={{ backgroundColor: pet.coat }}
-                  className="size-[38px] shrink-0 rounded-full shadow-[inset_-6px_-6px_0_color-mix(in_srgb,var(--color-ink)_8%,transparent),inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]"
+                  className="size-9 shrink-0 rounded-full shadow-[inset_-5px_-5px_0_color-mix(in_srgb,var(--color-ink)_8%,transparent),inset_0_0_0_2px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-extrabold">
+                  <span className="flex items-center gap-1.5 truncate text-[15px] font-extrabold">
                     {pet.name}
+                    {current && (
+                      <span
+                        className="size-2 shrink-0 rounded-full bg-ube"
+                        aria-hidden
+                      />
+                    )}
                   </span>
                   <span className="block truncate text-[13px] text-muted">
                     {pet.subtitle}
@@ -93,7 +96,7 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
         <li>
           <Link
             href="/onboarding"
-            className="flex items-center gap-3 rounded-2xl px-3 py-2 text-[15px] font-bold text-muted outline-hidden hover:bg-ube-tint hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+            className="flex items-center gap-3 rounded-2xl px-3 py-2 text-[15px] font-bold text-muted outline-hidden hover:bg-cloud hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
           >
             <PlusIcon className="size-5" />
             Add a pet

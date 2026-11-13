@@ -6,7 +6,7 @@ import { BRAND_COLORS } from "@/lib/design/brand-colors";
  * The web app manifest, so Pawgaling can be added to a Home Screen. On
  * iPhone that's what lets it receive push notifications. The icons are
  * the w-paw on ube, made by src/app/app-icons. The launch screen and the
- * status bar take the wall color, so the app opens into the room.
+ * status bar are white, like the screens.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -16,8 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/home",
     scope: "/",
     display: "standalone",
-    background_color: BRAND_COLORS.wall,
-    theme_color: BRAND_COLORS.wall,
+    background_color: BRAND_COLORS.white,
+    theme_color: BRAND_COLORS.white,
     lang: "en",
     icons: [
       {

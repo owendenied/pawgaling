@@ -1,9 +1,21 @@
 /**
- * The three moods a screen can be in. Pet's world is home, the journal
- * and rewards; results covers the check flow, results, records, the vet
- * summary and settings; emergency is emergency mode only.
+ * The four moods a screen can be in. They separate screens that ask from
+ * screens that tell:
+ * - petWorld: Home, Recovery, the Journal, the reveal, Galing! and the
+ *   landing page. Springs as designed; the pet idles.
+ * - flow: guided questions (onboarding, the check's and the check-in's
+ *   questions, record and plan forms, sign-in). Springs as designed.
+ * - results: screens that present a result (a check's or a follow-up's
+ *   result, the vet summary, Records, Settings). Every spring is gentle.
+ * - emergency: emergency mode only. Still, silent, and the avatar steps
+ *   aside.
  */
-export const SCREEN_MOODS = ["petWorld", "results", "emergency"] as const;
+export const SCREEN_MOODS = [
+  "petWorld",
+  "flow",
+  "results",
+  "emergency",
+] as const;
 export type ScreenMood = (typeof SCREEN_MOODS)[number];
 
 export interface MoodRules {
@@ -18,14 +30,10 @@ export interface MoodRules {
 }
 
 export const MOOD_RULES: Record<ScreenMood, MoodRules> = {
-  // The wall on phones; on desktop the page is the room around the stage.
-  petWorld: {
-    motion: "full",
-    sound: true,
-    avatar: true,
-    surface: "bg-wall lg:bg-room",
-  },
-  results: { motion: "calm", sound: false, avatar: true, surface: "bg-paper" },
+  // White chrome everywhere; the warm wall lives inside the room scenes.
+  petWorld: { motion: "full", sound: true, avatar: true, surface: "bg-snow" },
+  flow: { motion: "full", sound: true, avatar: true, surface: "bg-snow" },
+  results: { motion: "calm", sound: false, avatar: true, surface: "bg-snow" },
   emergency: {
     motion: "none",
     sound: false,

@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import { SCREEN_MOODS } from "./moods";
-import { enter, springs, transitionForMood } from "./motion";
+import {
+  enter,
+  springs,
+  staggerDelay,
+  STAGGER_SECONDS,
+  transitionForMood,
+} from "./motion";
 
 describe("transitionForMood", () => {
   it("plays springs as designed in the pet's world", () => {
     expect(transitionForMood("petWorld", "bouncy")).toEqual(springs.bouncy);
+  });
+
+  it("plays springs as designed in guided flows", () => {
+    expect(transitionForMood("flow", "celebrate")).toEqual(springs.celebrate);
   });
 
   it("removes all bounce on results screens", () => {
@@ -22,6 +32,14 @@ describe("transitionForMood", () => {
     for (const mood of SCREEN_MOODS) {
       expect(transitionForMood(mood, "snappy")).toBeDefined();
     }
+  });
+});
+
+describe("staggerDelay", () => {
+  it("staggers by 40ms and stops after six items", () => {
+    expect(staggerDelay(0)).toBe(0);
+    expect(staggerDelay(2)).toBeCloseTo(2 * STAGGER_SECONDS);
+    expect(staggerDelay(5)).toBeCloseTo(staggerDelay(40));
   });
 });
 

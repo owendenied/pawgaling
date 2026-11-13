@@ -7,9 +7,11 @@ import type * as React from "react";
 import { Button } from "@/components/ui/button";
 
 /*
- * The confirmation step before a delete. Base UI's alert dialog traps
- * focus, closes on Escape and labels itself from the title and
- * description. It only fades, so it stays calm on results screens.
+ * The confirmation step before a delete or a big change. Base UI's alert
+ * dialog traps focus, closes on Escape and labels itself from the title
+ * and description. A bottom sheet on phones, a centred card from 640px.
+ * It rises 16px (phones) or scales from 97% (desktop) in 200ms and leaves
+ * faster, in 150ms; with reduced motion it only fades.
  */
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
@@ -30,12 +32,12 @@ function AlertDialogContent({
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Backdrop
         data-slot="alert-dialog-overlay"
-        className="fixed inset-0 isolate z-50 bg-ink/40 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 reduce-motion:animate-none"
+        className="fixed inset-0 isolate z-50 bg-ink/40 transition-opacity duration-200 ease-out-strong data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0"
       />
       <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-3xl border-2 border-border bg-card p-5 text-ink shadow-[0_4px_0_var(--color-border)] outline-hidden duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 reduce-motion:animate-none",
+          "fixed inset-x-0 bottom-0 z-50 flex flex-col gap-5 rounded-t-stage border-2 border-b-0 border-line bg-snow px-5 pt-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-ink outline-hidden transition-[opacity,translate,scale] duration-200 ease-out-strong data-ending-style:translate-y-4 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:translate-y-4 data-starting-style:opacity-0 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card sm:border-b-2 sm:p-6 sm:data-ending-style:translate-y-[-50%] sm:data-ending-style:scale-[0.97] sm:data-starting-style:translate-y-[-50%] sm:data-starting-style:scale-[0.97] reduce-motion:data-ending-style:translate-y-0 reduce-motion:data-starting-style:translate-y-0 sm:reduce-motion:data-ending-style:translate-y-[-50%] sm:reduce-motion:data-ending-style:scale-100 sm:reduce-motion:data-starting-style:translate-y-[-50%] sm:reduce-motion:data-starting-style:scale-100",
           className,
         )}
         {...props}
@@ -77,7 +79,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn("text-xl font-extrabold", className)}
+      className={cn("type-section", className)}
       {...props}
     />
   );
@@ -90,7 +92,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn("text-muted", className)}
+      className={cn("type-body", className)}
       {...props}
     />
   );

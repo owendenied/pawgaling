@@ -34,7 +34,7 @@ export function ComingUp({
     <section
       aria-labelledby="home-coming-up"
       className={cn(
-        "md:block md:rounded-panel md:bg-paper md:px-6 md:py-[22px]",
+        "md:rounded-panel md:block md:bg-snow md:px-6 md:py-[22px]",
         phoneRows === 0 && "hidden",
       )}
     >
@@ -64,7 +64,7 @@ export function ComingUp({
                     ? `/recovery?pet=${petId}`
                     : records
                 }
-                className="flex items-center gap-3 rounded-2xl bg-card px-3 py-[9px] shadow-row outline-hidden transition-transform duration-80 ease-out-strong hover:bg-ube-tint focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.98] md:-mx-2 md:bg-transparent md:px-2 md:py-1.5 md:shadow-none reduce-motion:transition-none"
+                className="shadow-row flex items-center gap-3 rounded-2xl bg-card px-3 py-[9px] outline-hidden transition-transform duration-80 ease-out-strong hover:bg-ube-tint focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.98] md:-mx-2 md:bg-transparent md:px-2 md:py-1.5 md:shadow-none reduce-motion:transition-none"
               >
                 <span
                   aria-hidden

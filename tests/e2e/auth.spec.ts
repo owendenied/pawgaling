@@ -67,7 +67,7 @@ test.describe("with accounts set up", () => {
 
     await expect(page).toHaveURL("/home");
     await expect(
-      page.getByText("You're trying Pawgaling with sample pets."),
+      page.getByText("Sample pets: nothing is saved."),
     ).toBeVisible();
 
     await page.goto("/settings");

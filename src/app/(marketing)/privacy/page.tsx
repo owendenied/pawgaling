@@ -18,7 +18,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-dvh bg-paper">
+    <div className="min-h-dvh bg-snow">
       <header className="mx-auto max-w-2xl px-4 py-4">
         <Link
           href="/"

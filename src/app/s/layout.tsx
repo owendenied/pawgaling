@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function SharedLayout({ children }: LayoutProps<"/s">) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b-2 border-border bg-paper px-4 py-3 print:hidden">
+      <header className="border-b-2 border-border bg-snow px-4 py-3 print:hidden">
         <Link
           href="/"
           aria-label="pawgaling, home"

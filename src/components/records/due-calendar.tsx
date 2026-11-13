@@ -104,7 +104,7 @@ export function DueCalendar({
                       className={cn(
                         "flex h-11 flex-col items-center justify-center gap-0.5 rounded-xl",
                         day === today &&
-                          "bg-secondary font-extrabold text-ube-press",
+                          "bg-secondary font-extrabold text-ube-ink",
                       )}
                     >
                       {date}

@@ -46,7 +46,7 @@ test("keyboard focus shows the ube ring", async ({ page }) => {
   ]) {
     await control.focus();
     await expect(control).toHaveCSS("outline-style", "solid");
-    await expect(control).toHaveCSS("outline-color", "rgb(107, 79, 203)");
+    await expect(control).toHaveCSS("outline-color", "rgb(122, 79, 240)");
   }
 });
 
@@ -57,7 +57,7 @@ test("buttons styled as links keep their variant's look", async ({ page }) => {
   // The secondary border, not the transparent base one.
   await expect(
     links.getByRole("link", { name: "secondary", exact: true }),
-  ).toHaveCSS("border-top-color", "rgb(226, 212, 194)");
+  ).toHaveCSS("border-top-color", "rgb(229, 225, 238)");
   // White on gumamela only passes as large text, so the label stays 24px.
   await expect(links.getByRole("link", { name: "Go to a vet now" })).toHaveCSS(
     "font-size",

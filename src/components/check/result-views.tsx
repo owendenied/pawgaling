@@ -110,7 +110,7 @@ export function ResultView({
                     <ul className="flex flex-col gap-2">
                       {ai.moments.map((moment) => (
                         <li key={moment.time} className="flex gap-3">
-                          <span className="rounded-lg bg-divider px-2 font-extrabold">
+                          <span className="rounded-lg bg-line px-2 font-extrabold">
                             {moment.time}
                           </span>
                           {moment.observation}

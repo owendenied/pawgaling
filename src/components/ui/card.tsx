@@ -2,9 +2,14 @@ import * as React from "react";
 import { cn } from "cn";
 
 /*
- * Cards are white, with no outline: they sit on paper, the wall or the
- * room on a thin solid edge, never a blurred shadow. Titles are Fredoka.
+ * Cards are white with a 2px `line` border and a 20px radius. A static
+ * card is flat; a card that is a link or button adds PRESSABLE_CARD, the
+ * same solid edge and press as a button. Titles are Fredoka 20.
  */
+
+/** Add to a card that opens something: a 4px edge and the press. */
+const PRESSABLE_CARD =
+  "edge outline-hidden [--edge:var(--color-line-edge)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 
 function Card({
   className,
@@ -16,7 +21,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-3xl bg-card py-(--card-spacing) text-base text-card-foreground shadow-card [--card-spacing:--spacing(5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-3xl *:[img:last-child]:rounded-b-3xl",
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-card border-2 border-line bg-snow py-(--card-spacing) text-base text-card-foreground [--card-spacing:--spacing(5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-[18px] *:[img:last-child]:rounded-b-[18px]",
         className,
       )}
       {...props}
@@ -29,7 +34,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-header"
       className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-3xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
+        "group/card-header @container/card-header grid auto-rows-min items-start gap-1 px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)",
         className,
       )}
       {...props}
@@ -42,7 +47,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
-        "font-heading text-[22px] leading-snug font-semibold group-data-[size=sm]/card:text-lg",
+        "type-section group-data-[size=sm]/card:text-lg",
         className,
       )}
       {...props}
@@ -54,7 +59,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
-      className={cn("text-[15px] text-muted", className)}
+      className={cn("text-[15px] text-ink-soft", className)}
       {...props}
     />
   );
@@ -88,7 +93,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center rounded-b-3xl border-t-2 border-divider p-(--card-spacing)",
+        "flex items-center border-t-2 border-line p-(--card-spacing)",
         className,
       )}
       {...props}
@@ -98,6 +103,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 
 export {
   Card,
+  PRESSABLE_CARD,
   CardHeader,
   CardFooter,
   CardTitle,

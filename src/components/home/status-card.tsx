@@ -80,7 +80,7 @@ export function StatusCard({
     <section
       aria-labelledby="home-status"
       className={cn(
-        "md:rounded-panel md:bg-paper md:p-6",
+        "md:rounded-panel md:bg-snow md:p-6",
         // Calm days need no card on a phone: the room says it all.
         status.kind === "calm" && "hidden md:block",
       )}
