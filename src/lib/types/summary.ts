@@ -24,7 +24,7 @@ export const summaryCheckSchema = z.object({
   ownerWords: z.string().nullable(),
   bodyRegion: bodyRegionSchema.nullable(),
   personBitten: z.boolean(),
-  /** Messages of the vet-reviewed red-flag rules that matched. */
+  /** Messages of the red-flag rules that matched. */
   redFlags: z.array(z.string()),
   /** The finalized AI summary; null when a red flag skipped the AI. */
   summary: z.string().nullable(),

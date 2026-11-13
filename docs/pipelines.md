@@ -22,12 +22,12 @@ Every AI call returns structured output checked against a Zod schema in [`src/li
 
 The UI never sees raw output. Each result is finalized first: validated, checked against the red-flag rules again, filtered for medication wording, given the disclaimer, then saved ([safety.md](safety.md#the-finalize-step) has each step). The finalized shapes are `checkResultSchema` ([`src/lib/types/check.ts`](../src/lib/types/check.ts)) and `checkInResultSchema` ([`src/lib/types/recovery.ts`](../src/lib/types/recovery.ts)):
 
-| Field                    | Meaning                                                   |
-| ------------------------ | --------------------------------------------------------- |
-| `urgency`                | The urgency shown to the owner, after the red-flag rules  |
-| `redFlagMatches`         | Vet-reviewed rules that matched, with the message to show |
-| `ai`                     | The AI output after the safety checks                     |
-| `model`, `promptVersion` | Which model and prompt answered                           |
+| Field                    | Meaning                                                  |
+| ------------------------ | -------------------------------------------------------- |
+| `urgency`                | The urgency shown to the owner, after the red-flag rules |
+| `redFlagMatches`         | Red-flag rules that matched, with the message to show    |
+| `ai`                     | The AI output after the safety checks                    |
+| `model`, `promptVersion` | Which model and prompt answered                          |
 
 The schemas themselves enforce the red-flag override: any match means `go_now`, and `ai` may only be null when a rule matched before the AI was called (no call is made then).
 
