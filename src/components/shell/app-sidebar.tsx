@@ -46,7 +46,7 @@ export function AppSidebar({ pets }: { pets: readonly SidebarPet[] }) {
                   href={href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "flex h-[52px] items-center gap-3.5 rounded-2xl border-2 px-3.5 type-eyebrow outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+                    "flex h-[52px] items-center gap-3.5 rounded-2xl border-2 px-3.5 text-[15px] font-extrabold tracking-[0.06em] uppercase outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
                     current
                       ? "border-ube bg-ube-tint text-ube-ink emergency:border-line emergency:bg-cloud emergency:text-ink"
                       : "border-transparent text-ink-soft hover:bg-cloud",
