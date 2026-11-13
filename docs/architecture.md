@@ -188,7 +188,7 @@ Every response carries these headers (`next.config.ts`):
 | `Referrer-Policy`         | `strict-origin-when-cross-origin`                  | Other sites see only our origin, never the page or its query                   |
 | `Permissions-Policy`      | `camera=(self), microphone=(self), geolocation=()` | Camera and microphone (voice notes) only for our own pages; no location        |
 
-When two rules set the same header, the later one wins. `/sw.js` keeps its own script policy (`default-src 'self'; script-src 'self'`), and share links (`/s/…`) send `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`, so a link's token never reaches another site. The video picker is a file input, which opens the phone's camera app and isn't governed by `Permissions-Policy`.
+The `X-Powered-By: Next.js` header is turned off (`poweredByHeader: false`). When two rules set the same header, the later one wins. `/sw.js` keeps its own script policy (`default-src 'self'; script-src 'self'`), and share links (`/s/…`) send `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`, so a link's token never reaches another site. The video picker is a file input, which opens the phone's camera app and isn't governed by `Permissions-Policy`.
 
 ## Onboarding
 
