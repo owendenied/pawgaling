@@ -24,6 +24,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Row, RowGroup, type Tone } from "@/components/ui/row";
 import { Segmented } from "@/components/ui/segmented";
 import { getPetRecords, getPets } from "@/lib/data";
+import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import {
   formatDayAndTime,
   formatDueIn,
@@ -57,9 +58,8 @@ export default async function RecordsPage({
   const pets = await getPets();
   const pet = choosePet(pets, params.pet);
   if (!pet) redirect("/onboarding");
-  const { healthRecords, reminders: allReminders } = await getPetRecords(
-    pet.id,
-  );
+  const [{ healthRecords, reminders: allReminders }, photoUrls] =
+    await Promise.all([getPetRecords(pet.id), getPetPhotoUrls(pets)]);
   const view: View =
     params.view === "calendar" || params.view === "history"
       ? params.view
@@ -93,7 +93,12 @@ export default async function RecordsPage({
   if (records.length === 0 && reminders.length === 0) {
     return (
       <Page mood="results" title="Records" action={actions} wide>
-        <PetSwitcher pets={pets} currentId={pet.id} path="/records" />
+        <PetSwitcher
+          pets={pets}
+          currentId={pet.id}
+          path="/records"
+          photoUrls={photoUrls}
+        />
         <EmptyState
           className="mt-4"
           art={<LivePetAvatar pet={pet} className="w-[120px]" />}
@@ -116,7 +121,12 @@ export default async function RecordsPage({
   return (
     <Page mood="results" title="Records" action={actions} wide>
       <div className="flex flex-col gap-5">
-        <PetSwitcher pets={pets} currentId={pet.id} path="/records" />
+        <PetSwitcher
+          pets={pets}
+          currentId={pet.id}
+          path="/records"
+          photoUrls={photoUrls}
+        />
         {next && <NextDueCard reminder={next} now={now} />}
 
         {/* Phones pick one of three views; from 1024px the upcoming list

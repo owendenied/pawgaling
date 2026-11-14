@@ -45,6 +45,7 @@ import {
   RecordsPlaceIcon,
   SettingsPlaceIcon,
 } from "@/components/icons/place-icons";
+import { PetPhoto } from "@/components/pets/pet-photo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -293,6 +294,7 @@ const SECTIONS = [
   "Buttons",
   "Controls",
   "Surfaces",
+  "Pets",
   "Rewards",
   "States",
   "Moods",
@@ -1682,6 +1684,26 @@ export function DesignPreview({
               What&apos;s your pet&apos;s name?
             </SpeechBubble>
             <SpeechBubble tail="right">Ready when you are.</SpeechBubble>
+          </div>
+        </Sub>
+      </Section>
+
+      <Section title="Pets">
+        <Sub
+          title="Pet photo"
+          note="A round photo wherever a pet is named. Without one, or if it fails to load, a faceless silhouette of the species in the pet's coat."
+        >
+          <div className="flex flex-wrap items-end gap-4">
+            {([28, 36, 44, 64] as const).map((size) => (
+              <PetPhoto key={size} species="dog" coat="#C68642" size={size} />
+            ))}
+            {([28, 36, 44, 64] as const).map((size) => (
+              <PetPhoto key={size} species="cat" coat="#8A8D91" size={size} />
+            ))}
+            <PetPhoto species="dog" coat="#FFFFFF" size={64} />
+            <PetPhoto species="cat" coat="#1F1D24" size={64} />
+            <PetPhoto species="cat" coat="#F3E3C7" size={64} />
+            <PetPhoto species="dog" coat="#2A2320" size={64} />
           </div>
         </Sub>
       </Section>

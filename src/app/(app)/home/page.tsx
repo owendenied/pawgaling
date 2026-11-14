@@ -23,6 +23,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getViewer } from "@/lib/auth/viewer";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
+import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import { formatAge } from "@/lib/format/dates";
@@ -56,12 +57,13 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const pet = choosePet(pets, (await searchParams).pet);
   // A new owner meets their own pet first.
   if (!pet) redirect("/onboarding");
-  const [viewer, recovery, { reminders, healthRecords }, checks] =
+  const [viewer, recovery, { reminders, healthRecords }, checks, photoUrls] =
     await Promise.all([
       getViewer(),
       getPetRecovery(pet.id),
       getPetRecords(pet.id),
       getChecks(pet.id),
+      getPetPhotoUrls(pets),
     ]);
 
   const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
@@ -140,7 +142,9 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 id: item.id,
                 name: item.name,
                 subtitle: `${item.breed} · ${formatAge(item.birthDate, now)}`,
+                species: item.species,
                 coat: item.traits.coatPrimary,
+                photoUrl: photoUrls[item.id],
               }))}
               currentId={pet.id}
               className="col-start-1 row-start-1 justify-self-start lg:hidden"

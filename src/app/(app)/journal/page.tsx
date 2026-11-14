@@ -15,6 +15,7 @@ import {
   CHIP_PICKED,
 } from "@/components/ui/chip";
 import { getPetRecords, getPets } from "@/lib/data";
+import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { getChecks } from "@/lib/data/checks";
 import { getPetRecovery } from "@/lib/data/recovery";
 import { formatDay } from "@/lib/format/dates";
@@ -137,10 +138,11 @@ export default async function JournalPage({
   const pet = choosePet(pets, params.pet);
   if (!pet) notFound();
   const filter = journalFilter(params.show);
-  const [checks, recovery, { healthRecords }] = await Promise.all([
+  const [checks, recovery, { healthRecords }, photoUrls] = await Promise.all([
     getChecks(pet.id),
     getPetRecovery(pet.id),
     getPetRecords(pet.id),
+    getPetPhotoUrls(pets),
   ]);
   const entries = journalEntries(
     {
@@ -168,7 +170,12 @@ export default async function JournalPage({
       <div className="mx-auto w-full max-w-4xl px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:py-10">
         <h1 className="type-title text-ink">Health Journal</h1>
         <div className="mt-4 flex flex-col gap-3">
-          <PetSwitcher pets={pets} currentId={pet.id} path="/journal" />
+          <PetSwitcher
+            pets={pets}
+            currentId={pet.id}
+            path="/journal"
+            photoUrls={photoUrls}
+          />
           <nav
             aria-label="Show"
             className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-2 md:mx-0 md:px-0"

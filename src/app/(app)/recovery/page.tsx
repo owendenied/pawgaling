@@ -18,6 +18,7 @@ import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
+import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { daysFrom } from "@/lib/format/dates";
 
@@ -32,6 +33,7 @@ export default async function RecoveryPage({
   const viewer = await requireViewer();
   const pets = await getPets();
   const pet = choosePet(pets, (await searchParams).pet);
+  const photoUrls = await getPetPhotoUrls(pets);
   if (!pet) notFound();
   const recovery = await getPetRecovery(pet.id);
   const {
@@ -45,7 +47,12 @@ export default async function RecoveryPage({
   if (!plan) {
     return (
       <Page mood="petWorld" title="Recovery plan">
-        <PetSwitcher pets={pets} currentId={pet.id} path="/recovery" />
+        <PetSwitcher
+          pets={pets}
+          currentId={pet.id}
+          path="/recovery"
+          photoUrls={photoUrls}
+        />
         <EmptyState
           className="mt-6"
           art={<LivePetAvatar pet={pet} className="w-[120px]" />}
@@ -78,7 +85,12 @@ export default async function RecoveryPage({
         wide
       >
         <div className="flex flex-col gap-4">
-          <PetSwitcher pets={pets} currentId={pet.id} path="/recovery" />
+          <PetSwitcher
+            pets={pets}
+            currentId={pet.id}
+            path="/recovery"
+            photoUrls={photoUrls}
+          />
           <div className="flex flex-wrap items-center gap-3">
             <UrgencyBadge urgency={plan.urgency} />
             <DoseStreakBadge
