@@ -44,7 +44,9 @@ test("the main navigation reaches every section", async ({ page }) => {
 
   for (const { tab, heading, title } of SECTIONS) {
     const link = nav.getByRole("link", { name: tab, exact: true });
-    await link.click();
+    // By keyboard: in development, Next.js's indicator sits over the
+    // phone's Home tab and would swallow a tap there.
+    await link.press("Enter");
     await expect(
       page.getByRole("heading", { level: 1, name: heading }),
     ).toBeVisible();
