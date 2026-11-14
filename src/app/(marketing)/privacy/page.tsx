@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Privacy notice" };
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-8">
-      <h2 className="text-2xl font-extrabold">{title}</h2>
-      <div className="mt-2 flex flex-col gap-3 text-lg">{children}</div>
+      <h2 className="type-section">{title}</h2>
+      <div className="mt-2 flex flex-col gap-3 type-body">{children}</div>
     </section>
   );
 }
@@ -29,9 +29,11 @@ export default function PrivacyPage() {
         </Link>
       </header>
       <main className="mx-auto max-w-2xl px-4 pb-16">
-        <h1 className="mt-4 text-4xl font-extrabold">Privacy notice</h1>
-        <p className="mt-2 text-muted">Last updated October 2026</p>
-        <p className="mt-4 text-lg">
+        <h1 className="mt-4 type-title">Privacy notice</h1>
+        <p className="mt-2 type-caption text-muted">
+          Last updated October 2026
+        </p>
+        <p className="mt-4 type-body">
           Pawgaling helps you look after your dog or cat between vet visits.
           This notice explains what we collect, why, and your rights, following
           the Data Privacy Act of 2012 (RA 10173).
@@ -63,7 +65,7 @@ export default function PrivacyPage() {
             Google&apos;s Gemini API. We use its free tier: under{" "}
             <a
               href={GEMINI_TERMS_URL}
-              className="font-extrabold text-ube underline underline-offset-4"
+              className="rounded-md font-extrabold text-ube underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
             >
               Google&apos;s free-tier terms
             </a>
@@ -104,7 +106,7 @@ export default function PrivacyPage() {
             Email{" "}
             <a
               href={`mailto:${PRIVACY_CONTACT_EMAIL}`}
-              className="font-extrabold text-ube underline underline-offset-4"
+              className="rounded-md font-extrabold text-ube underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
             >
               {PRIVACY_CONTACT_EMAIL}
             </a>{" "}

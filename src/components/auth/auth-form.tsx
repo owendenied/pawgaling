@@ -1,17 +1,15 @@
 "use client";
 
 import { CircleAlert, MailCheck } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FIELD, FIELD_HINT, FIELD_LABEL } from "@/components/ui/field";
 import {
   signInWithEmail,
   signUpWithEmail,
   type AuthFormState,
 } from "@/lib/auth/actions";
-
-const FIELD =
-  "h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 const INITIAL: AuthFormState = { error: null };
 
@@ -32,15 +30,24 @@ export function AuthForm({
     mode === "sign-in" ? signInWithEmail : signUpWithEmail,
     INITIAL,
   );
+  const id = useId();
 
   if (state.checkEmailAt) {
     return (
-      <div role="status" className="flex gap-3 rounded-2xl bg-secondary p-4">
-        <MailCheck aria-hidden className="mt-1 size-6 shrink-0" />
-        <p>
-          <span className="font-extrabold">Check your email.</span> We sent a
-          link to {state.checkEmailAt}. Open it on this phone or computer to
-          finish creating your account.
+      <div
+        role="status"
+        className="flex gap-3 rounded-card border-2 border-line px-4 py-4"
+      >
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-calamansi-tint text-calamansi-ink"
+        >
+          <MailCheck className="size-[22px]" />
+        </span>
+        <p className="type-body">
+          <span className="font-extrabold text-ink">Check your email.</span> We
+          sent a link to {state.checkEmailAt}. Open it on this phone or computer
+          to finish creating your account.
         </p>
       </div>
     );
@@ -50,41 +57,47 @@ export function AuthForm({
   return (
     <form action={action} className="flex flex-col gap-5">
       {next && <input type="hidden" name="next" value={next} />}
-      <label className="flex flex-col gap-2 font-extrabold">
-        Email
+      <div>
+        <label htmlFor={`${id}-email`} className={FIELD_LABEL}>
+          Email
+        </label>
         <input
+          id={`${id}-email`}
           name="email"
           type="email"
           autoComplete="email"
           required
           className={FIELD}
         />
-      </label>
-      <label className="flex flex-col gap-2 font-extrabold">
-        Password
+      </div>
+      <div>
+        <label htmlFor={`${id}-password`} className={FIELD_LABEL}>
+          Password
+        </label>
         <input
+          id={`${id}-password`}
           name="password"
           type="password"
           autoComplete={signUp ? "new-password" : "current-password"}
           minLength={signUp ? 8 : undefined}
           maxLength={72}
           required
-          aria-describedby={signUp ? "password-hint" : undefined}
+          aria-describedby={signUp ? `${id}-hint` : undefined}
           className={FIELD}
         />
         {signUp && (
-          <span id="password-hint" className="font-normal text-muted">
+          <span id={`${id}-hint`} className={FIELD_HINT}>
             At least 8 characters.
           </span>
         )}
-      </label>
+      </div>
       {state.error && (
-        <p role="alert" className="flex gap-2">
+        <p role="alert" className="flex gap-2 font-semibold text-ink">
           <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
           {state.error}
         </p>
       )}
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending} className="w-full">
         {signUp
           ? pending
             ? "Creating your account…"

@@ -1,5 +1,14 @@
+"use client";
+
+import { useReducedMotionConfig } from "motion/react";
+import { useEffect, useRef } from "react";
+
 import { PetAvatar } from "@/components/avatar/pet-avatar";
-import { AVATAR_MOODS, type PetAvatarTraits } from "@/components/avatar/types";
+import {
+  AVATAR_MOODS,
+  type PetAvatarHandle,
+  type PetAvatarTraits,
+} from "@/components/avatar/types";
 import {
   BanigMat,
   CapizWindow,
@@ -12,7 +21,8 @@ import { cn } from "@/lib/utils";
  * The landing page's room: a photo pinned to the wall, and the pet it
  * became, standing on the banig. Everything is sized by the scene's own
  * width (cqw), so the picture is the same on a phone and on desktop.
- * Only the pet moves.
+ * Only the pet moves: it idles, and waves once soon after the page opens
+ * (not with reduced motion).
  */
 export function LandingRoom({
   pet,
@@ -21,10 +31,20 @@ export function LandingRoom({
   pet: PetAvatarTraits;
   className?: string;
 }) {
+  const avatar = useRef<PetAvatarHandle>(null);
+  const reduceMotion = useReducedMotionConfig() ?? false;
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    // After the hero text has risen, so the wave is noticed.
+    const timer = window.setTimeout(() => avatar.current?.wave(), 700);
+    return () => window.clearTimeout(timer);
+  }, [reduceMotion]);
+
   return (
     <div
       className={cn(
-        "@container relative aspect-[588/540] overflow-hidden rounded-4xl bg-wall-light shadow-[0_6px_0_color-mix(in_srgb,var(--color-ink)_8%,transparent)]",
+        "@container relative aspect-[588/540] overflow-hidden rounded-stage bg-wall-light",
         className,
       )}
     >
@@ -66,6 +86,7 @@ export function LandingRoom({
       <BanigMat className="absolute bottom-[5.1cqw] left-1/2 w-[74.8cqw] -translate-x-1/2" />
       <PetAvatar
         {...pet}
+        ref={avatar}
         health={100}
         energy={90}
         mood={AVATAR_MOODS.happy}

@@ -10,7 +10,6 @@ export default function SignUpPage() {
   return (
     <AuthScreen
       title="Create your account"
-      description="Then add your pet and meet their avatar."
       next="/onboarding"
       switchTo={{
         prompt: "Already have an account?",
@@ -19,12 +18,12 @@ export default function SignUpPage() {
       }}
     >
       <AuthForm mode="sign-up" />
-      <p className="text-sm text-muted">
+      <p className="text-center type-caption text-muted">
         We only use your email to sign you in and send your pet&apos;s
         reminders. See the{" "}
         <Link
           href="/privacy"
-          className="font-extrabold text-ube underline underline-offset-4"
+          className="rounded-md font-extrabold text-ube underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
         >
           privacy notice
         </Link>
