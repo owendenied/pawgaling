@@ -30,8 +30,12 @@ import { enter } from "@/lib/design/motion";
 import type { ScreenMood as Mood } from "@/lib/design/moods";
 import { cn } from "@/lib/utils";
 
-/** +1 when the flow moves forward, -1 when it goes back. */
-const DirectionContext = createContext<1 | -1>(1);
+/**
+ * +1 when the flow moves forward, -1 when it goes back, and 0 before it
+ * has moved: the first question is already there when the page loads, so
+ * it doesn't wait for scripts to fade in.
+ */
+const DirectionContext = createContext<1 | -1 | 0>(0);
 
 interface FlowShellProps {
   /** Where the close button goes. */
@@ -75,7 +79,7 @@ export function FlowShell({
   // effect) so the new question already knows which side to enter from.
   const value = progress?.value ?? 0;
   const [previous, setPrevious] = useState(value);
-  const [direction, setDirection] = useState<1 | -1>(1);
+  const [direction, setDirection] = useState<1 | -1 | 0>(0);
   if (value !== previous) {
     setDirection(value > previous ? 1 : -1);
     setPrevious(value);
@@ -161,7 +165,11 @@ export function FlowQuestion({
   return (
     <motion.section
       key={stepKey}
-      initial={{ ...enter.stepIn.hidden, x: enter.stepIn.hidden.x * direction }}
+      initial={
+        direction === 0
+          ? false
+          : { ...enter.stepIn.hidden, x: enter.stepIn.hidden.x * direction }
+      }
       animate={enter.stepIn.shown}
       transition={transition}
       className={cn("flex flex-col gap-6", className)}
