@@ -26,16 +26,20 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
  */
 export function coatShade(coat: string): string {
   if (!HEX.test(coat)) return "var(--color-line-edge)";
+  return coatLuminance(coat) < 0.12
+    ? `color-mix(in srgb, ${coat} 74%, var(--color-white))`
+    : `color-mix(in srgb, ${coat} 78%, var(--color-ink))`;
+}
+
+/** The WCAG relative luminance of a 6-digit hex colour, 0 to 1. */
+function coatLuminance(coat: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
     const channel = parseInt(coat.slice(at, at + 2), 16) / 255;
     return channel <= 0.04045
       ? channel / 12.92
       : ((channel + 0.055) / 1.055) ** 2.4;
   });
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance < 0.12
-    ? `color-mix(in srgb, ${coat} 78%, var(--color-white))`
-    : `color-mix(in srgb, ${coat} 86%, var(--color-ink))`;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 /*
@@ -49,16 +53,16 @@ const DOG = {
   shape: (
     <>
       {SHOULDERS}
-      <path d="M16.5 11.5C12 10.5 8 13.5 7.6 19c-.3 4 .6 8.2 3 8.6 2.6.4 4.4-3.2 5-7.6z" />
-      <path d="M31.5 11.5C36 10.5 40 13.5 40.4 19c.3 4-.6 8.2-3 8.6-2.6.4-4.4-3.2-5-7.6z" />
+      <path d="M16.6 11.4C11.8 10.2 7.4 13.6 7 19.6c-.3 5 .9 11 3.9 11.6 3 .6 4.9-4 5.4-10.2z" />
+      <path d="M31.4 11.4c4.8-1.2 9.2 2.2 9.6 8.2.3 5-.9 11-3.9 11.6-3 .6-4.9-4-5.4-10.2z" />
       <ellipse cx="24" cy="21" rx="11.5" ry="10.8" />
     </>
   ),
   // Soft ears, hanging from the top of the head down its sides.
   ears: (
     <>
-      <path d="M16.5 11.5C12 10.5 8 13.5 7.6 19c-.3 4 .6 8.2 3 8.6 2.6.4 4.4-3.2 5-7.6z" />
-      <path d="M31.5 11.5C36 10.5 40 13.5 40.4 19c.3 4-.6 8.2-3 8.6-2.6.4-4.4-3.2-5-7.6z" />
+      <path d="M16.6 11.4C11.8 10.2 7.4 13.6 7 19.6c-.3 5 .9 11 3.9 11.6 3 .6 4.9-4 5.4-10.2z" />
+      <path d="M31.4 11.4c4.8-1.2 9.2 2.2 9.6 8.2.3 5-.9 11-3.9 11.6-3 .6-4.9-4-5.4-10.2z" />
     </>
   ),
 };
@@ -82,7 +86,9 @@ const CAT = {
 };
 
 function Silhouette({ species, coat }: { species: Species; coat: string }) {
-  const fill = HEX.test(coat) ? coat : "var(--color-line-edge)";
+  const known = HEX.test(coat);
+  const fill = known ? coat : "var(--color-line-edge)";
+  const light = known && coatLuminance(coat) > 0.6;
   const { shape, ears } = species === "cat" ? CAT : DOG;
   return (
     <svg
@@ -93,16 +99,18 @@ function Silhouette({ species, coat }: { species: Species; coat: string }) {
       className="size-full"
       strokeLinejoin="round"
     >
-      {/* Drawn twice: a wider line-edge copy underneath leaves a 2px
-          outline around the whole pet, so a white coat still shows on
-          cloud and a black one doesn't swallow its ears. */}
-      <g
-        fill="var(--color-line-edge)"
-        stroke="var(--color-line-edge)"
-        strokeWidth={5.5}
-      >
-        {shape}
-      </g>
+      {/* A light coat is drawn twice: a wider line-edge copy underneath
+          leaves a 2px outline around the whole pet, so white and cream
+          still show on cloud. Darker coats stand out on their own. */}
+      {light && (
+        <g
+          fill="var(--color-line-edge)"
+          stroke="var(--color-line-edge)"
+          strokeWidth={5.5}
+        >
+          {shape}
+        </g>
+      )}
       <g fill={fill} stroke={fill} strokeWidth={1.5}>
         {shape}
       </g>

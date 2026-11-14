@@ -73,7 +73,7 @@ export function BottomNav() {
             href={raised.href}
             aria-current={raisedCurrent ? "page" : undefined}
             // The ring goes around the disc, not the whole column.
-            className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-extrabold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:font-bold emergency:text-muted"
+            className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-extrabold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:font-bold emergency:text-muted emergency:aria-[current=page]:text-ink"
           >
             <span
               className={cn(

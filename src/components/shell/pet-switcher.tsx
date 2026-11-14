@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { PetPhoto } from "@/components/pets/pet-photo";
+import { Tick } from "@/components/ui/option-card";
 import {
   CHIP,
   CHIP_IDLE,
@@ -44,6 +45,7 @@ export function PetSwitcher({
               CHIP_INTERACTIVE,
               current ? CHIP_PICKED : CHIP_IDLE,
               "pl-1",
+              current && "pr-2.5",
             )}
           >
             <PetPhoto
@@ -51,9 +53,13 @@ export function PetSwitcher({
               photoUrl={photoUrls[pet.id]}
               coat={pet.traits.coatPrimary}
               size={28}
-              className={cn(current && "border-ube")}
             />
             {pet.name}
+            {current && (
+              <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-ube text-white">
+                <Tick className="size-2.5" />
+              </span>
+            )}
           </Link>
         );
       })}

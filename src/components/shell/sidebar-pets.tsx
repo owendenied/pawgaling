@@ -66,10 +66,10 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
                 title={pet.name}
                 className={cn(
                   "flex items-center gap-3 rounded-2xl border-2 p-2 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
-                  // Picked like an option: the ube border and tint, and a
-                  // tick, so it never rests on colour alone.
+                  // Picked quietly, with a border and a tick: the current
+                  // place above is the sidebar's one ube "you are here".
                   current
-                    ? "border-ube bg-ube-tint"
+                    ? "border-line bg-cloud"
                     : "border-transparent hover:bg-cloud",
                 )}
               >
@@ -78,15 +78,9 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
                   photoUrl={pet.photoUrl}
                   coat={pet.coat}
                   size={44}
-                  className={cn(current && "border-ube")}
                 />
                 <span className="min-w-0 flex-1">
-                  <span
-                    className={cn(
-                      "block truncate text-[15px] font-extrabold",
-                      current && "text-ube-ink",
-                    )}
-                  >
+                  <span className="block truncate text-[15px] font-extrabold">
                     {pet.name}
                   </span>
                   <span className="block truncate text-[13px] text-muted">
@@ -94,7 +88,7 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
                   </span>
                 </span>
                 {current && (
-                  <span className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-ube text-white">
+                  <span className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-ube text-white emergency:bg-ink">
                     <Tick className="size-3" />
                   </span>
                 )}

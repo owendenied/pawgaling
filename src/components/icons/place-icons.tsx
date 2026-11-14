@@ -125,14 +125,14 @@ function PlaceIcon({
 
 const HOUSE = "M4 10.6 12 4l8 6.6V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z";
 
-// The door is a paw print: four toe beans over a pad, like the wordmark's w.
+// The door is a paw print: toe beans over a pad, like the wordmark's w.
+// Three, not the wordmark's four: four merge into a bar at 24px.
 const PAW = (
   <>
     <path d="M12 14.3c1.7 0 3 1.2 3 2.5 0 1-.9 1.5-1.8 1.4-.5-.1-.8-.2-1.2-.2s-.7.1-1.2.2c-.9.1-1.8-.4-1.8-1.4 0-1.3 1.3-2.5 3-2.5z" />
-    <circle cx="8.5" cy="13.4" r=".95" />
-    <circle cx="10.8" cy="11.9" r=".95" />
-    <circle cx="13.2" cy="11.9" r=".95" />
-    <circle cx="15.5" cy="13.4" r=".95" />
+    <circle cx="9.3" cy="12.7" r="1.1" />
+    <circle cx="12" cy="11.6" r="1.1" />
+    <circle cx="14.7" cy="12.7" r="1.1" />
   </>
 );
 
@@ -155,8 +155,8 @@ export function HomePlaceIcon(props: PlaceIconProps) {
   );
 }
 
-const EARPIECES = "M5 3.5V8a4 4 0 0 0 8 0V3.5";
-const TUBE = "M9 12v2.5a4.5 4.5 0 0 0 9 0v-1.6";
+const EARPIECES = "M4.5 4v4.5a4.5 4.5 0 0 0 9 0V4";
+const TUBE = "M9 13v2a4.5 4.5 0 0 0 9 0v-1.4";
 
 /** Check: a stethoscope. */
 export function CheckPlaceIcon(props: PlaceIconProps) {
@@ -167,19 +167,19 @@ export function CheckPlaceIcon(props: PlaceIconProps) {
         <>
           <path d={EARPIECES} />
           <path d={TUBE} />
-          <circle cx="18" cy="10" r="2.2" />
+          <circle cx="18" cy="10.8" r="2.6" />
         </>
       }
       // A stethoscope is all tube, so the solid weight thickens it and
       // fills the chest piece.
       solid={
         <>
-          <path d={EARPIECES} fill="none" strokeWidth={2.8} />
-          <path d={TUBE} fill="none" strokeWidth={2.8} />
-          <circle cx="18" cy="9.8" r="2.6" />
+          <path d={EARPIECES} fill="none" strokeWidth={3.2} />
+          <path d={TUBE} fill="none" strokeWidth={3.2} />
+          <circle cx="18" cy="10.6" r="2.8" />
         </>
       }
-      cutout={<circle cx="18" cy="9.8" r="1.1" />}
+      cutout={<circle cx="18" cy="10.6" r="1.2" />}
     />
   );
 }
@@ -196,7 +196,7 @@ export function JournalPlaceIcon(props: PlaceIconProps) {
         <>
           <path d={BOOK} />
           <path d="M5 18a2.5 2.5 0 0 1 2.5-2.5H19" />
-          <path d="M11.5 3.5v6.3l2-1.5 2 1.5V3.5" />
+          <path d="M11.5 3.5v6.3l2-1.5 2 1.5V3.5z" fill="currentColor" />
         </>
       }
       solid={<path d={BOOK} />}
@@ -232,7 +232,7 @@ export function RecordsPlaceIcon(props: PlaceIconProps) {
 
 // Eight teeth around the 24px grid's centre.
 const GEAR =
-  "M10.59 5.65 10.85 3.28h2.3l.26 2.37a6.5 6.5 0 0 1 2.08.87l1.87-1.5 1.62 1.62-1.5 1.87a6.5 6.5 0 0 1 .87 2.08l2.37.26v2.3l-2.37.26a6.5 6.5 0 0 1-.87 2.08l1.5 1.87-1.62 1.62-1.87-1.5a6.5 6.5 0 0 1-2.08.87l-.26 2.37h-2.3l-.26-2.37a6.5 6.5 0 0 1-2.08-.87l-1.87 1.5-1.62-1.62 1.5-1.87a6.5 6.5 0 0 1-.87-2.08l-2.37-.26v-2.3l2.37-.26a6.5 6.5 0 0 1 .87-2.08l-1.5-1.87 1.62-1.62 1.87 1.5a6.5 6.5 0 0 1 2.08-.87z";
+  "M10.7 6.14L10.94 3.97L13.06 3.97L13.3 6.14A6 6 0 0 1 15.22 6.94L16.93 5.57L18.43 7.07L17.06 8.78A6 6 0 0 1 17.86 10.7L20.03 10.94L20.03 13.06L17.86 13.3A6 6 0 0 1 17.06 15.22L18.43 16.93L16.93 18.43L15.22 17.06A6 6 0 0 1 13.3 17.86L13.06 20.03L10.94 20.03L10.7 17.86A6 6 0 0 1 8.78 17.06L7.07 18.43L5.57 16.93L6.94 15.22A6 6 0 0 1 6.14 13.3L3.97 13.06L3.97 10.94L6.14 10.7A6 6 0 0 1 6.94 8.78L5.57 7.07L7.07 5.57L8.78 6.94A6 6 0 0 1 10.7 6.14Z";
 
 /** Settings: a gear. */
 export function SettingsPlaceIcon(props: PlaceIconProps) {
@@ -242,11 +242,11 @@ export function SettingsPlaceIcon(props: PlaceIconProps) {
       line={
         <>
           <path d={GEAR} />
-          <circle cx="12" cy="12" r="2.6" />
+          <circle cx="12" cy="12" r="2.4" />
         </>
       }
       solid={<path d={GEAR} />}
-      cutout={<circle cx="12" cy="12" r="2.6" />}
+      cutout={<circle cx="12" cy="12" r="2.4" />}
     />
   );
 }
