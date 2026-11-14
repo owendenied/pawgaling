@@ -23,6 +23,7 @@ function reminder(id: string, title: string, dueAt: string): Reminder {
 const REMINDERS = [
   reminder("r1", "Anti-rabies shot is due", "2026-11-11T09:00:00+08:00"),
   reminder("r2", "Yearly wellness visit", "2026-11-18T09:00:00+08:00"),
+  reminder("r3", "Deworming is due", "2026-12-14T09:00:00+08:00"),
 ];
 
 describe("ComingUp", () => {
@@ -50,6 +51,15 @@ describe("ComingUp", () => {
     const [first, second] = screen.getAllByRole("listitem");
     expect(first.className).not.toContain("hidden");
     expect(second.className).toContain("hidden md:block");
+  });
+
+  it("shows only the next two; the rest are in Records", () => {
+    render(
+      <ComingUp reminders={REMINDERS} petId="pet-1" phoneRows={1} now={NOW} />,
+    );
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByText("Deworming is due")).toBeNull();
   });
 
   it("says when nothing is due", () => {

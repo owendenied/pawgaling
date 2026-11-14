@@ -1,10 +1,19 @@
-import { PawPrint } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { EmptyState } from "@/components/design/empty-state";
+import { ScreenMood } from "@/components/design/screen-mood";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
-import { Page } from "@/components/shell/page";
+import { EntryArt } from "@/components/home/scrapbook-strip";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  CHIP,
+  CHIP_IDLE,
+  CHIP_INTERACTIVE,
+  CHIP_PICKED,
+} from "@/components/ui/chip";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { getPetRecovery } from "@/lib/data/recovery";
@@ -12,15 +21,122 @@ import { formatDay } from "@/lib/format/dates";
 import { journalEntries } from "@/lib/journal";
 import { cn } from "@/lib/utils";
 
+import {
+  byMonth,
+  JOURNAL_FILTERS,
+  journalFilter,
+  journalItems,
+  type JournalFilter,
+  type JournalItem,
+} from "./view";
+
 export const metadata: Metadata = { title: "Health Journal" };
 
+// A slight, fixed tilt and a strip of tape, turn and turn about, so the
+// page reads as handmade without anything moving.
+const TILT = ["-rotate-1", "rotate-[0.8deg]", "rotate-[-0.6deg]", "rotate-1"];
+const TAPE = ["left-6 -rotate-3", "right-8 rotate-2"];
+
+const EMPTY: Record<JournalFilter, string> = {
+  all: "Checks, recoveries and records show up here.",
+  checks: "Symptom checks show up here.",
+  recovery: "Recovery plans and their check-ins show up here.",
+  records: "Vaccines, deworming and vet visits show up here.",
+};
+
+function Polaroid({
+  item,
+  index,
+  coat,
+  now,
+}: {
+  item: JournalItem;
+  index: number;
+  coat: string;
+  now: Date;
+}) {
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className={cn(
+          "absolute -top-2.5 z-10 h-5 w-20 rounded-xs bg-mango/55",
+          TAPE[index % TAPE.length],
+        )}
+      />
+      {/* A small photo pinned on the page; the words beside it. */}
+      <div
+        aria-hidden
+        className={cn(
+          "w-[88px] shrink-0 self-start border-2 border-line bg-snow p-1 pb-3 md:w-24",
+          index % 2 ? "rotate-3" : "-rotate-3",
+        )}
+      >
+        <EntryArt kind={item.kind} coat={coat} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="type-caption text-muted">
+          <time dateTime={item.at}>{formatDay(item.at, now)}</time>
+        </p>
+        <h2 className="mt-0.5 type-section text-ink">{item.title}</h2>
+        {item.urgency && (
+          // Urgency the only allowed way: icon, exact label and colour.
+          <div className="mt-2">
+            <UrgencyBadge urgency={item.urgency} />
+          </div>
+        )}
+        {item.text && (
+          <p
+            className={cn(
+              "mt-2 type-body",
+              item.unfinished && "font-bold text-ube-ink",
+            )}
+          >
+            {item.text}
+          </p>
+        )}
+      </div>
+    </>
+  );
+  const frame = cn(
+    "relative flex h-full gap-4 bg-snow p-4 pt-5 shadow-polaroid",
+    TILT[index % TILT.length],
+  );
+  // A check opens its result, or the check itself to finish it; the
+  // whole polaroid is the link, so its name carries the whole entry.
+  return item.href ? (
+    <Link
+      href={item.href}
+      className={cn(
+        frame,
+        "outline-hidden transition-transform duration-90 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid active:translate-y-0.5 reduce-motion:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5",
+      )}
+    >
+      {body}
+    </Link>
+  ) : (
+    <article className={frame}>{body}</article>
+  );
+}
+
+/**
+ * The Health Journal: the one screen that keeps the warm wall and its
+ * handmade touches, so it reads as a scrapbook rather than a list. Every
+ * check, recovery and record is a tilted, taped polaroid, under month
+ * dividers. Chips filter it (All, Checks, Recovery, Records) through the
+ * `show` search parameter, so "Earlier checks" in the check flow can link
+ * straight to `/journal?show=checks`, where unfinished checks wait to be
+ * finished. Text on the wall is ink or ube-ink.
+ */
 export default async function JournalPage({
   searchParams,
 }: PageProps<"/journal">) {
   const now = new Date();
+  const params = await searchParams;
   const pets = await getPets();
-  const pet = choosePet(pets, (await searchParams).pet);
+  const pet = choosePet(pets, params.pet);
   if (!pet) notFound();
+  const filter = journalFilter(params.show);
   const [checks, recovery, { healthRecords }] = await Promise.all([
     getChecks(pet.id),
     getPetRecovery(pet.id),
@@ -35,56 +151,93 @@ export default async function JournalPage({
     },
     pet.id,
   );
+  const items = journalItems(
+    entries,
+    checks.filter((check) => check.petId === pet.id),
+    filter,
+  );
+  const coat = pet.traits.coatPrimary;
+  const hrefFor = (value: JournalFilter) =>
+    value === "all"
+      ? `/journal?pet=${pet.id}`
+      : `/journal?pet=${pet.id}&show=${value}`;
+  let index = 0;
 
   return (
-    <Page
-      mood="petWorld"
-      title="Health Journal"
-      description={`${pet.name}'s story, kept like a scrapbook.`}
-    >
-      <PetSwitcher pets={pets} currentId={pet.id} path="/journal" />
-      {entries.length === 0 ? (
-        <p className="mt-6 text-lg">Nothing here yet.</p>
-      ) : (
-        <ol className="mt-8 flex flex-col gap-8">
-          {entries.map((entry, index) => (
-            <li key={entry.id}>
-              <article
+    <ScreenMood mood="petWorld" className="bg-wall">
+      <div className="mx-auto w-full max-w-4xl px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:py-10">
+        <h1 className="type-title text-ink">Health Journal</h1>
+        <div className="mt-4 flex flex-col gap-3">
+          <PetSwitcher pets={pets} currentId={pet.id} path="/journal" />
+          <nav
+            aria-label="Show"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-2 md:mx-0 md:px-0"
+          >
+            {JOURNAL_FILTERS.map(({ value, label }) => (
+              <Link
+                key={value}
+                href={hrefFor(value)}
+                scroll={false}
+                aria-current={value === filter ? "page" : undefined}
                 className={cn(
-                  "relative rounded-3xl border-2 border-border bg-card p-5 shadow-[0_4px_0_var(--color-border)]",
-                  // Entries with a photo or clip are pinned in like polaroids.
-                  entry.hasMedia && (index % 2 ? "rotate-1" : "-rotate-1"),
+                  CHIP,
+                  CHIP_INTERACTIVE,
+                  value === filter ? CHIP_PICKED : CHIP_IDLE,
                 )}
               >
-                {entry.hasMedia && (
-                  <>
-                    <span
-                      aria-hidden
-                      className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 rotate-2 rounded-sm bg-mango/50"
-                    />
-                    <div
-                      aria-hidden
-                      className="mb-4 flex aspect-video items-center justify-center rounded-xl bg-line"
-                    >
-                      <PawPrint className="size-10 text-input" />
-                    </div>
-                  </>
-                )}
-                <p className="text-sm text-muted">
-                  <time dateTime={entry.at}>{formatDay(entry.at, now)}</time>
-                </p>
-                <h2 className="text-[21px] md:text-[22px]">{entry.title}</h2>
-                {entry.urgency && (
-                  <div className="mt-2">
-                    <UrgencyBadge urgency={entry.urgency} />
-                  </div>
-                )}
-                <p className="mt-2">{entry.text}</p>
-              </article>
-            </li>
-          ))}
-        </ol>
-      )}
-    </Page>
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        {items.length === 0 ? (
+          <EmptyState
+            className="mt-6 border-solid"
+            title="Nothing here yet"
+            body={EMPTY[filter]}
+            action={
+              filter === "all" || filter === "checks" ? (
+                <Link
+                  href={`/check?pet=${pet.id}`}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  Start a check
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : (
+          byMonth(items).map(({ month, items: group }) => {
+            const id = `month-${month.replace(/\s+/g, "-").toLowerCase()}`;
+            return (
+              <section key={month} aria-labelledby={id} className="mt-8">
+                {/* A divider, not a heading: the entries' titles are the
+                    page's headings, and the month labels their list. */}
+                <div className="flex items-center gap-3">
+                  <span aria-hidden className="h-0.5 flex-1 bg-ube-ink/15" />
+                  <p id={id} className="type-eyebrow text-ube-ink">
+                    {month}
+                  </p>
+                  <span aria-hidden className="h-0.5 flex-1 bg-ube-ink/15" />
+                </div>
+                <ol className="mt-6 grid gap-7 md:grid-cols-2 md:gap-x-6 md:gap-y-8">
+                  {group.map((item) => (
+                    <li key={item.id}>
+                      <Polaroid
+                        item={item}
+                        index={index++}
+                        coat={coat}
+                        now={now}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            );
+          })
+        )}
+      </div>
+    </ScreenMood>
   );
 }

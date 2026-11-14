@@ -39,7 +39,7 @@ export function PetMenu({
         // The visible name starts the label, so voice control finds it.
         aria-label={`${current?.name ?? "Pet"}, switch pet`}
         className={cn(
-          "edge depth-1 flex h-11 max-w-full min-w-0 shrink items-center gap-2 rounded-full border-2 border-line bg-snow pr-2.5 pl-1 text-ink outline-hidden [--edge:var(--color-line-edge)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+          "flex h-11 max-w-full min-w-0 shrink edge items-center gap-2 rounded-full border-2 border-line bg-snow pr-2.5 pl-1 text-ink outline-hidden [--edge:var(--color-line-edge)] depth-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
           className,
         )}
       >
@@ -69,7 +69,10 @@ export function PetMenu({
                   key={pet.id}
                   render={<Link href={`/home?pet=${pet.id}`} />}
                   aria-current={pet.id === currentId ? "true" : undefined}
-                  className={cn(ITEM, "aria-[current=true]:bg-ube-tint aria-[current=true]:text-ube-ink")}
+                  className={cn(
+                    ITEM,
+                    "aria-[current=true]:bg-ube-tint aria-[current=true]:text-ube-ink",
+                  )}
                 >
                   <span
                     aria-hidden

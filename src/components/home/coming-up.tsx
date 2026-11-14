@@ -1,18 +1,20 @@
 import Link from "next/link";
 
 import { CalendarIcon } from "@/components/icons/place-icons";
+import { IconTile } from "@/components/ui/row";
 import { formatDayAndTime } from "@/lib/format/dates";
 import type { Reminder } from "@/lib/types/records";
 import { cn } from "@/lib/utils";
 
+/** How many reminders Home shows: the next two, the rest are in Records. */
+export const COMING_UP_ROWS = 2;
+
 /**
- * What's coming up for the pet: the next reminders, each a row that
- * opens where it's handled (a check-in or a dose opens the recovery
- * plan, the rest Records), with "See all records" beside the heading.
- * Phones show `phoneRows` rows, so the sheet ends cleanly above its
- * button; 0 hides the list on phones. Desktop shows three. On phones
- * the rows are white on the paper sheet; on desktop they sit plainly in
- * the panel's card.
+ * What's coming up for the pet: the next two reminders, each a row that
+ * opens where it's handled (a check-in or a dose opens the recovery plan,
+ * the rest Records), with "See all records" beside the heading. Phones
+ * show `phoneRows` rows, so the sheet stays short above its button; 0
+ * hides the list on phones. From 768px it's a bordered card.
  */
 export function ComingUp({
   reminders,
@@ -27,19 +29,19 @@ export function ComingUp({
   phoneRows: number;
   now: Date;
 }) {
-  const rows = reminders.slice(0, 3);
+  const rows = reminders.slice(0, COMING_UP_ROWS);
   const records = `/records?pet=${petId}`;
 
   return (
     <section
       aria-labelledby="home-coming-up"
       className={cn(
-        "md:rounded-panel md:block md:bg-snow md:px-6 md:py-[22px]",
+        "md:block md:rounded-card md:border-2 md:border-line md:bg-snow md:px-4 md:pt-4 md:pb-2",
         phoneRows === 0 && "hidden",
       )}
     >
-      <div className="mb-2.5 flex items-baseline justify-between gap-3 md:mb-3">
-        <h2 id="home-coming-up" className="text-[21px] md:text-[22px]">
+      <div className="mb-1 flex items-baseline justify-between gap-3 md:px-2">
+        <h2 id="home-coming-up" className="type-eyebrow text-muted">
           Coming up
         </h2>
         <Link
@@ -50,9 +52,9 @@ export function ComingUp({
         </Link>
       </div>
       {rows.length === 0 ? (
-        <p className="text-[15px] text-muted">Nothing due soon.</p>
+        <p className="pb-3 type-body md:px-2">Nothing due soon.</p>
       ) : (
-        <ul className="flex flex-col gap-2 md:gap-3">
+        <ul className="-mx-2 flex flex-col md:mx-0">
           {rows.map((reminder, index) => (
             <li
               key={reminder.id}
@@ -64,20 +66,16 @@ export function ComingUp({
                     ? `/recovery?pet=${petId}`
                     : records
                 }
-                className="shadow-row flex items-center gap-3 rounded-2xl bg-card px-3 py-[9px] outline-hidden transition-transform duration-80 ease-out-strong hover:bg-ube-tint focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.98] md:-mx-2 md:bg-transparent md:px-2 md:py-1.5 md:shadow-none reduce-motion:transition-none"
+                className="flex min-h-16 items-center gap-3.5 rounded-2xl px-2 py-2.5 outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:bg-cloud"
               >
-                <span
-                  aria-hidden
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-tint text-sky-ink md:size-[38px]"
-                >
-                  <CalendarIcon className="size-[22px] md:size-5" />
-                </span>
+                <IconTile tone="sky">
+                  <CalendarIcon />
+                </IconTile>
                 <span className="min-w-0">
-                  {/* One line on a phone, so the sheet stays short. */}
-                  <span className="block truncate text-[15px] font-bold md:overflow-visible md:font-extrabold md:whitespace-normal">
+                  <span className="block truncate type-option text-ink md:whitespace-normal">
                     {reminder.title}
                   </span>
-                  <span className="block text-[13px] text-muted">
+                  <span className="block type-caption text-muted">
                     {formatDayAndTime(reminder.dueAt, now)}
                   </span>
                 </span>

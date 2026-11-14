@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createMockData, MOCK_IDS } from "@/lib/mock";
 
-import { checkedOn, homeActions, homeStatus, statusUrgency } from "./status";
+import { checkedOn, homeAction, homeStatus, statusUrgency } from "./status";
 
 const now = new Date("2026-11-03T17:00:00+08:00");
 const data = createMockData(now);
@@ -65,12 +65,12 @@ describe("homeStatus", () => {
   });
 });
 
-describe("homeActions", () => {
+describe("homeAction", () => {
   const petId = MOCK_IDS.pets.bantay;
 
   it("offers a new check on a calm day", () => {
-    const actions = homeActions({ kind: "calm", lastCheck: null }, petId, now);
-    expect(actions.primary).toEqual({
+    const actions = homeAction({ kind: "calm", lastCheck: null }, petId, now);
+    expect(actions).toEqual({
       href: `/check?pet=${petId}`,
       label: "Start a check",
     });
@@ -78,7 +78,7 @@ describe("homeActions", () => {
 
   it("leads to the recovery plan, or to the check-in once it's time", () => {
     const checkIn = data.checkIns[0];
-    const later = homeActions(
+    const later = homeAction(
       {
         kind: "recovering",
         plan: plan!,
@@ -88,9 +88,12 @@ describe("homeActions", () => {
       petId,
       now,
     );
-    expect(later.primary.label).toBe("Open the recovery plan");
+    expect(later).toEqual({
+      href: `/recovery?pet=${petId}`,
+      label: "See the plan",
+    });
 
-    const due = homeActions(
+    const due = homeAction(
       {
         kind: "recovering",
         plan: plan!,
@@ -100,21 +103,20 @@ describe("homeActions", () => {
       petId,
       now,
     );
-    expect(due.primary).toEqual({
+    expect(due).toEqual({
       href: `/recovery/check-in?pet=${petId}`,
-      label: "Do the check-in",
+      label: "Check in",
     });
-    expect(due.secondary.label).toBe("Open the recovery plan");
   });
 
   it("leads to a recent check's result", () => {
     const check = checksFor(petId)[0];
-    const actions = homeActions(
+    const actions = homeAction(
       { kind: "check", check, urgency: "see_vet_soon" },
       petId,
       now,
     );
-    expect(actions.primary.href).toBe(`/check/${check.id}`);
+    expect(actions.href).toBe(`/check/${check.id}`);
   });
 });
 

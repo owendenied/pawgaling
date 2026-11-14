@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import { RIVE_SPECIES } from "@/components/avatar/rive-file";
 import { ScreenMood } from "@/components/design/screen-mood";
+import { StreakBadge } from "@/components/design/streak-badge";
+import { ComingUp } from "@/components/home/coming-up";
+import { HomePet } from "@/components/home/home-pet";
 import { PetMenu } from "@/components/home/pet-menu";
 import {
   BanigMat,
@@ -14,55 +16,39 @@ import {
   WallPolaroid,
 } from "@/components/home/room-art";
 import { ScrapbookStrip } from "@/components/home/scrapbook-strip";
-import { ComingUp } from "@/components/home/coming-up";
 import { StatusCard } from "@/components/home/status-card";
+import { TodayCard } from "@/components/home/today-card";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { getViewer } from "@/lib/auth/viewer";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import { formatAge } from "@/lib/format/dates";
-import { greeting, manilaDayAndTime, skyAt } from "@/lib/format/time-of-day";
-import {
-  checkedOn,
-  homeActions,
-  homeStatus,
-  type HomeStatus,
-} from "@/lib/home/status";
+import { greeting, skyAt } from "@/lib/format/time-of-day";
+import { homeAction, homeStatus } from "@/lib/home/status";
+import { careStreak } from "@/lib/home/streak";
+import { todayQuests } from "@/lib/home/today";
 import { journalEntries } from "@/lib/journal";
 import { recentCheck } from "@/lib/types/check";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Home" };
 
-/*
- * The chip under the room's title: a few words and a dot. The dot never
- * stands for an urgency (that's the badge's job, on the status card,
- * with its exact label): calamansi on a calm day, ube when there's news.
- */
-function chipFor(
-  status: HomeStatus,
-  now: Date,
-): { label: string; dot: string } {
-  if (status.kind === "recovering")
-    return { label: "Recovering", dot: "bg-ube" };
-  if (status.kind === "check") {
-    return {
-      label: `Checked ${checkedOn(status.check.createdAt, now)}`,
-      dot: "bg-ube",
-    };
-  }
-  return { label: "Feeling good", dot: "bg-calamansi" };
-}
+// The room reaches the top of a phone's screen, so the status bar takes
+// the wall's colour here, not the app's white.
+export const viewport: Viewport = { themeColor: BRAND_COLORS.wall };
 
 /**
  * Home, the living room: the pet in its room, with Manila's sky in the
- * window. On phones the room fills the top and a paper sheet rises over
- * the floor with the news or what's next, and one main action. From
- * 768px the room is a stage with the panel below it, and from 1024px
- * beside it, as tall as the panel: how the pet is doing, what's coming
- * up and the newest scrapbook pages.
+ * window, on a white page. The top of the room holds the pet chip and the
+ * streak, as Duolingo's top bar holds the course and the flame. On phones
+ * the room fills the top and a white sheet rises over the floor with how
+ * the pet is doing, today's quests and one main action. From 768px the
+ * room is a framed stage with the panel below it, and from 1024px beside
+ * it: the status card with its one button, Today, the next two things
+ * coming up and the newest scrapbook pages. The pet waves once on arrival.
  */
 export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const now = new Date();
@@ -78,10 +64,16 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
       getChecks(pet.id),
     ]);
 
-  const { plan, latestCheckIn, nextCheckIn } = activeRecovery(recovery);
+  const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
+    activeRecovery(recovery);
   const status = homeStatus({ plan, nextCheckIn, checks }, now);
-  const actions = homeActions(status, pet.id, now);
-  const chip = chipFor(status, now);
+  const action = homeAction(status, pet.id, now);
+  const quests = todayQuests(
+    { medications, doseLogs: recovery.doseLogs, checkIns },
+    pet.id,
+    now,
+  );
+  const streak = careStreak({ medications, doseLogs: recovery.doseLogs }, now);
   // Without a recovery plan, the avatar mirrors the latest check.
   const avatarCheck = plan ? null : recentCheck(checks, now);
   const upcoming = reminders
@@ -100,63 +92,39 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   );
   const firstName = viewer?.kind === "owner" ? viewer.firstName : null;
   const coat = pet.traits.coatPrimary;
+  const sky = skyAt(now);
   const backyardPreview =
     viewer?.kind === "demo" && RIVE_SPECIES.includes(pet.species);
+  const petInput = {
+    pet,
+    activePlan: plan,
+    latestCheckIn,
+    recentCheck: avatarCheck,
+  };
 
   return (
-    <ScreenMood mood="petWorld" className="md:bg-cloud">
-      <div className="md:flex md:flex-col md:gap-6 md:p-7 lg:flex-row lg:items-stretch">
+    <ScreenMood mood="petWorld">
+      <div className="md:flex md:flex-col md:gap-6 md:p-6 lg:flex-row lg:items-start lg:p-8">
         {/*
          * The room. On phones everything is placed as a share of a
          * 390 × 406 scene (--scene-w wide): the screen's width, but
          * narrower on a shorter phone, so the room stays about the top half
-         * and the sheet keeps room for its button. From 768px it's a stage
-         * whose furniture is sized by the stage's own width (cqw), so it
-         * scales the same way beside the panel. From 1024px it stretches to
-         * the panel's height, up to the screen's, and stays pinned while a
-         * longer panel scrolls, so the pet stays in view and there's no empty
-         * band beside the panel; never below the room's own 81:80 shape.
-         * The window and the photos stand on the floor, so a taller stage
-         * only adds wall above them. (60vw − 234px is the stage's width
-         * beside the sidebar and the panel.)
+         * and the sheet keeps room for its news. From 768px it's a framed
+         * stage whose furniture is sized by the stage's own width (cqw), and
+         * from 1024px it stays pinned beside a longer panel, so the pet
+         * stays in view.
          */}
         <section
           aria-labelledby="room-title"
           className={cn(
-            "@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-500px)*0.9606)))] md:min-w-0 md:rounded-4xl lg:sticky lg:top-7 lg:max-h-[max(calc(100svh-3.5rem),calc((60vw-234px)*0.9877))] lg:flex-[3_1_380px]",
-            backyardPreview ? "lg:self-start" : "md:aspect-[81/80]",
+            "@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-540px)*0.9606)))] md:min-w-0 md:rounded-stage lg:sticky lg:top-8 lg:flex-[3_1_380px]",
+            !backyardPreview && "md:aspect-[81/80]",
           )}
         >
-          {/* The title, the status chip and the pet button. The chip sits under
-              the title on phones and beside it from 768px, clear of the pet. */}
-          <header className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-[22px] pt-[18px] md:absolute md:inset-x-[4.6cqw] md:top-[4cqw] md:grid-cols-[minmax(0,1fr)_auto_auto] md:p-0 lg:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-muted md:font-bold">
-                {greeting(now, firstName)}
-                {/* The day and time, where the stage is wide enough to keep
-                    the greeting on one line beside the chip. */}
-                <span className="hidden @[600px]:inline">
-                  {" · "}
-                  {manilaDayAndTime(now)}
-                </span>
-              </p>
-              <h1
-                id="room-title"
-                className="mt-0.5 text-[28px] leading-[1.1] md:mt-1 md:text-[clamp(24px,6.5cqw,42px)] md:leading-[1.05]"
-              >
-                {pet.name}&apos;s room
-              </h1>
-            </div>
-            <p className="shadow-chip col-start-1 row-start-2 mt-1.5 flex w-fit items-center gap-2 rounded-full bg-snow px-3 py-1 text-sm font-bold whitespace-nowrap md:col-start-2 md:row-start-1 md:mt-0 md:self-center @[520px]:gap-2.5 @[520px]:px-4 @[520px]:py-2.5 @[520px]:text-[15px] @[520px]:font-extrabold">
-              <span
-                aria-hidden
-                className={cn(
-                  "size-2.5 rounded-full @[520px]:size-[11px]",
-                  chip.dot,
-                )}
-              />
-              {chip.label}
-            </p>
+          {/* The pet chip and the streak, then whose room this is. From
+              1024px the sidebar holds the pets, so the title moves up
+              beside the streak. */}
+          <header className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-3.5 md:absolute md:inset-x-[4.6cqw] md:top-[4cqw] md:p-0">
             <PetMenu
               pets={pets.map((item) => ({
                 id: item.id,
@@ -165,18 +133,31 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 coat: item.traits.coatPrimary,
               }))}
               currentId={pet.id}
-              className="col-start-2 row-start-1 md:col-start-3 lg:hidden"
+              className="col-start-1 row-start-1 justify-self-start lg:hidden"
             />
+            <StreakBadge
+              days={streak}
+              label="days in a row with every dose given"
+              className="col-start-2 row-start-1"
+            />
+            <div className="col-span-2 col-start-1 row-start-2 mt-3 min-w-0 px-1 md:px-0 lg:col-span-1 lg:row-start-1 lg:mt-0">
+              <p className="type-caption text-muted">
+                {greeting(now, firstName)}
+              </p>
+              <h1
+                id="room-title"
+                className="type-title text-ink md:text-[clamp(26px,5.6cqw,40px)]"
+              >
+                {pet.name}&apos;s room
+              </h1>
+            </div>
           </header>
 
           {backyardPreview ? (
-            <LivePetAvatar
+            <HomePet
               key={pet.id}
-              pet={pet}
-              activePlan={plan}
-              latestCheckIn={latestCheckIn}
-              recentCheck={avatarCheck}
-              sky={skyAt(now)}
+              {...petInput}
+              sky={sky}
               className="mx-auto mt-4 mb-6 aspect-[39/44] w-(--scene-w) md:mt-[19cqw] md:mb-[4.6cqw] md:aspect-[20/13] md:w-[90.8%]"
             />
           ) : (
@@ -190,7 +171,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 of an 81:80 stage. */}
                 <div className="contents md:absolute md:inset-x-0 md:bottom-[32.4cqw] md:block md:h-[66.37cqw]">
                   <CapizWindow
-                    sky={skyAt(now)}
+                    sky={sky}
                     className="absolute top-[2.5%] left-[7.7%] w-[50.3%] md:top-[19.4cqw] md:left-[7cqw] md:w-[41.7cqw]"
                   />
                   <div className="absolute top-[6.9%] left-[64.6%] flex w-[24.6%] gap-[2.2cqw] md:top-[20.4cqw] md:right-[9cqw] md:left-auto md:w-auto">
@@ -209,11 +190,9 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 </div>
                 <Plant className="absolute top-[43.3%] left-[76.9%] w-[15.9%] md:hidden" />
                 <BanigMat className="absolute top-[78.3%] left-[5.9%] w-[84.6%] md:top-auto md:bottom-[5.2cqw] md:left-1/2 md:w-[77.2cqw] md:-translate-x-1/2" />
-                <LivePetAvatar
-                  pet={pet}
-                  activePlan={plan}
-                  latestCheckIn={latestCheckIn}
-                  recentCheck={avatarCheck}
+                <HomePet
+                  key={pet.id}
+                  {...petInput}
                   className="absolute top-[39.4%] left-[16.9%] w-[60.5%] md:top-auto md:bottom-[9.3cqw] md:left-1/2 md:w-[53.7cqw] md:-translate-x-[56%]"
                 />
               </div>
@@ -222,26 +201,23 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
         </section>
 
         {/*
-         * On phones, the paper sheet rising over the floor; from 768px,
-         * the panel below the stage, and from 1024px beside it.
+         * On phones, the white sheet rising over the floor, set off by a
+         * 2px line rather than a shadow; from 768px, the panel of bordered
+         * cards below the stage, and from 1024px beside it.
          */}
-        <div className="rounded-t-sheet shadow-sheet relative z-10 -mt-[22px] flex animate-sheet-rise flex-col gap-3.5 bg-snow px-5 pt-3 md:mt-0 md:animate-none md:gap-[18px] md:rounded-none md:bg-transparent md:p-0 md:shadow-none lg:min-w-0 lg:flex-[2_1_300px] reduce-motion:animate-fade-in">
-          <div
-            aria-hidden
-            className="mx-auto h-[5px] w-10 rounded-full bg-line md:hidden"
-          />
+        <div className="relative z-10 -mt-7 flex animate-sheet-rise flex-col gap-6 rounded-t-stage border-t-2 border-line bg-snow px-5 pt-6 md:mt-0 md:animate-none md:gap-5 md:rounded-none md:border-0 md:bg-transparent md:p-0 lg:max-w-[440px] lg:min-w-0 lg:flex-[2_1_320px] reduce-motion:animate-fade-in">
           <StatusCard
             status={status}
-            actions={actions}
+            action={action}
             name={pet.name}
             now={now}
           />
+          <TodayCard quests={quests} />
           <ComingUp
             reminders={upcoming}
             petId={pet.id}
-            // A phone's sheet holds one thing above its button, so nothing
-            // peeks out from under it: the news, or on a calm day the next
-            // reminder. The rest is a tap away.
+            // A phone's sheet stays short above its button: on a calm day
+            // the next reminder; otherwise the news and today's quests.
             phoneRows={status.kind === "calm" ? 1 : 0}
             now={now}
           />
@@ -252,20 +228,20 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             now={now}
           />
           {/*
-           * The phone's one main action. It floats above the bottom bar and
-           * its raised Check if the sheet runs past the screen, except on a
-           * phone under 760px tall, where it follows the sheet instead, so it
-           * never covers part of the news; it's a short scroll away there,
-           * and Check is always in the nav.
+           * The phone's one main action. It floats above the bottom bar if
+           * the sheet runs past the screen, except on a phone under 760px
+           * tall, where it follows the sheet instead, so it never covers
+           * the news; Check is always in the nav.
            */}
-          <div className="sticky bottom-0 -mx-5 bg-snow px-5 pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:hidden [@media(max-height:759px)]:static">
+          <div className="sticky bottom-0 -mx-5 -mt-2 bg-snow px-5 pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:hidden [@media(max-height:759px)]:static">
+            {status.kind === "calm" && (
+              <p className="mb-2 text-center type-body">Something seems off?</p>
+            )}
             <Link
-              href={actions.primary.href}
+              href={action.href}
               className={buttonVariants({ size: "lg", className: "w-full" })}
             >
-              {status.kind === "calm"
-                ? "Something seems off? Start a check"
-                : actions.primary.label}
+              {action.label}
             </Link>
           </div>
         </div>

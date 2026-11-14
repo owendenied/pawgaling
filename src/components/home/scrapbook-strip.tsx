@@ -18,12 +18,18 @@ const BACKDROP: Record<JournalEntry["kind"], string> = {
 // A slight, fixed tilt for each of the three polaroids.
 const TILT = ["-rotate-2", "rotate-2", "-rotate-1"];
 
-function EntryArt({
+/**
+ * A polaroid's little picture for a journal entry: the pet, in its coat
+ * colour, on a backdrop for the kind of entry.
+ */
+export function EntryArt({
   kind,
   coat,
+  className,
 }: {
   kind: JournalEntry["kind"];
   coat: string;
+  className?: string;
 }) {
   const coatStyle: CSSProperties = { fill: coat };
   return (
@@ -31,7 +37,7 @@ function EntryArt({
       viewBox="0 0 82 70"
       aria-hidden
       focusable="false"
-      className="block aspect-[82/70] w-full"
+      className={cn("block aspect-[82/70] w-full", className)}
     >
       <rect width="82" height="70" className={BACKDROP[kind]} />
       {kind === "recovered" && (
@@ -81,10 +87,10 @@ export function ScrapbookStrip({
   return (
     <section
       aria-labelledby="home-scrapbook"
-      className="rounded-panel hidden bg-snow px-6 py-[22px] md:block"
+      className="hidden rounded-card border-2 border-line bg-snow px-6 pt-4 pb-5 md:block"
     >
       <div className="mb-3.5 flex items-baseline justify-between gap-3">
-        <h2 id="home-scrapbook" className="text-[22px]">
+        <h2 id="home-scrapbook" className="type-eyebrow text-muted">
           From the scrapbook
         </h2>
         <Link
@@ -95,7 +101,7 @@ export function ScrapbookStrip({
         </Link>
       </div>
       {entries.length === 0 ? (
-        <p className="text-[15px] text-muted">
+        <p className="type-body">
           Nothing in the scrapbook yet. Checks, recoveries and records show up
           here.
         </p>
@@ -109,7 +115,7 @@ export function ScrapbookStrip({
               >
                 <figure
                   className={cn(
-                    "m-0 bg-card p-1.5 pb-2 shadow-polaroid",
+                    "m-0 border-2 border-line bg-snow p-1.5 pb-2 shadow-polaroid",
                     TILT[index],
                   )}
                 >
@@ -118,7 +124,7 @@ export function ScrapbookStrip({
                     <span className="block truncate font-heading text-[13px] text-ink-soft">
                       {entry.title}
                     </span>
-                    <span className="block text-xs text-muted">
+                    <span className="block text-xs font-semibold text-muted">
                       {formatDay(entry.at, now)}
                     </span>
                   </figcaption>
