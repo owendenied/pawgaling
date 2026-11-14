@@ -1,11 +1,4 @@
-import {
-  FileText,
-  Mail,
-  Pill,
-  Smartphone,
-  Stethoscope,
-  Syringe,
-} from "lucide-react";
+import { FileText, Pill, Stethoscope, Syringe } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -43,6 +36,15 @@ const KINDS: Record<
   vaccine: { heading: "Vaccines", tone: "sky", icon: <Syringe /> },
   deworming: { heading: "Deworming", tone: "calamansi", icon: <Pill /> },
   vet_visit: { heading: "Vet visits", tone: "ube", icon: <Stethoscope /> },
+};
+
+// What a reminder is for, on its tile.
+const REMINDER_ICONS: Record<Reminder["kind"], ReactNode> = {
+  vaccine: <Syringe />,
+  deworming: <Pill />,
+  wellness_visit: <Stethoscope />,
+  check_in: <CalendarIcon />,
+  medication: <Pill />,
 };
 
 type View = "upcoming" | "calendar" | "history";
@@ -159,15 +161,18 @@ export default async function RecordsPage({
               aria-labelledby="coming-up"
               className={cn(view === "calendar" && "hidden lg:block")}
             >
+              {/* Not "Coming up" again: the tab above already says it,
+                  and the next one is in the card. */}
               <h2
                 id="coming-up"
                 className="mb-3 type-section text-ink max-lg:sr-only"
               >
-                Coming up
+                After that
               </h2>
               <Upcoming
                 reminders={later}
                 hadNext={Boolean(next)}
+                petName={pet.name}
                 now={now}
                 historyHref={href("history")}
               />
@@ -202,18 +207,24 @@ export default async function RecordsPage({
 function Upcoming({
   reminders,
   hadNext,
+  petName,
   now,
   historyHref,
 }: {
   reminders: readonly Reminder[];
   hadNext: boolean;
+  petName: string;
   now: Date;
   historyHref: string;
 }) {
   if (reminders.length === 0) {
     return (
       <EmptyState
-        title={hadNext ? "Nothing else due yet." : "Nothing due soon."}
+        title={
+          hadNext
+            ? `Nothing else is due for ${petName} yet.`
+            : `Nothing is due for ${petName} yet.`
+        }
         body="Records with a next due date add reminders here."
         action={
           <Link
@@ -233,7 +244,9 @@ function Upcoming({
         <Row
           key={reminder.id}
           tone="sky"
-          icon={<CalendarIcon />}
+          // The tile says what kind of thing is due; sky is the colour
+          // of every reminder.
+          icon={REMINDER_ICONS[reminder.kind]}
           label={reminder.title}
           caption={`${formatDayAndTime(reminder.dueAt, now)} · ${formatDueIn(reminder.dueAt, now)}`}
           trailing={<Channels channels={reminder.channels} />}
@@ -243,20 +256,14 @@ function Upcoming({
   );
 }
 
-/** How a reminder arrives, as small icons named for screen readers. */
+/** How a reminder arrives, in words: "Email · Push". */
 function Channels({ channels }: { channels: Reminder["channels"] }) {
   return (
-    <span className="flex shrink-0 items-center gap-1.5 text-muted">
-      {channels.map((channel) =>
-        channel === "email" ? (
-          <Mail key={channel} aria-hidden className="size-[18px]" />
-        ) : (
-          <Smartphone key={channel} aria-hidden className="size-[18px]" />
-        ),
-      )}
-      <span className="sr-only">
-        {`By ${channels.map((channel) => (channel === "email" ? "email" : "push")).join(" and ")}`}
-      </span>
+    <span className="shrink-0 type-caption whitespace-nowrap text-muted">
+      <span className="sr-only">By </span>
+      {channels
+        .map((channel) => (channel === "email" ? "Email" : "Push"))
+        .join(" · ")}
     </span>
   );
 }
