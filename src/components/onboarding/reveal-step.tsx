@@ -520,10 +520,13 @@ function usePinnedScrollPadding(
       root.style.scrollPaddingTop = `${top + element.offsetHeight + 16}px`;
     };
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
+    // Follows the block as the avatar shrinks or the text wraps, where
+    // the browser can report it.
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(element);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       root.style.scrollPaddingTop = "";
     };
   }, [ref, active]);
