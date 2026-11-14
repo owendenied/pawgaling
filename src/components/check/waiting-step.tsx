@@ -1,15 +1,22 @@
 "use client";
 
-import { Circle, CircleCheck, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
+import { LoadingTips } from "@/components/design/loading-tips";
+import { PawLoader } from "@/components/design/paw-loader";
+import { Tick } from "@/components/ui/option-card";
+import { cn } from "@/lib/utils";
 
 // The demo walks through the steps a real check streams back.
 const STEP_MS = 900;
 
-/** While the check runs: the avatar is examined and the steps tick off. */
+/**
+ * While the check runs: the avatar is examined, the steps tick off with
+ * the paw loader on the one in progress, and a product tip (never care
+ * advice) changes every four seconds.
+ */
 export function WaitingStep({
   petState,
   steps,
@@ -40,22 +47,40 @@ export function WaitingStep({
   }, [reported, timed, steps.length, onDone]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <LivePetAvatar {...petState} examining className="mx-auto max-w-sm" />
-      <ol className="flex flex-col gap-3 text-lg">
+    <div className="flex flex-col items-center gap-6">
+      <LivePetAvatar
+        {...petState}
+        examining
+        className="mx-auto w-full max-w-60 md:max-w-72"
+      />
+      <ol className="flex w-full flex-col gap-1 rounded-card border-2 border-line bg-snow p-2">
         {steps.map((step, index) => (
-          <li key={step} className="flex items-center gap-3">
-            {index < current ? (
-              <CircleCheck aria-hidden className="size-6 shrink-0 text-ube" />
-            ) : index === current ? (
-              <LoaderCircle
-                aria-hidden
-                className="size-6 shrink-0 text-ube motion-safe:animate-spin"
-              />
-            ) : (
-              <Circle aria-hidden className="size-6 shrink-0 text-input" />
+          <li
+            key={step}
+            className={cn(
+              "flex min-h-12 items-center gap-3 rounded-2xl px-3",
+              index === current && "bg-cloud",
             )}
-            <span className={index > current ? "text-muted" : undefined}>
+          >
+            <span aria-hidden className="flex w-10 shrink-0 justify-center">
+              {index < current ? (
+                <span className="flex size-7 items-center justify-center rounded-full bg-calamansi text-ink">
+                  <Tick className="size-4 animate-pop-in reduce-motion:animate-fade-in" />
+                </span>
+              ) : index === current ? (
+                // The live region below says what's happening; the beans
+                // are only the picture of it, so they're hidden here.
+                <PawLoader label="" />
+              ) : (
+                <span className="size-7 rounded-full border-2 border-input bg-snow" />
+              )}
+            </span>
+            <span
+              className={cn(
+                "type-option",
+                index > current ? "text-muted" : "text-ink",
+              )}
+            >
               {step}
             </span>
           </li>
@@ -64,6 +89,7 @@ export function WaitingStep({
       <p aria-live="polite" className="sr-only">
         {steps[current] ?? "Done"}
       </p>
+      <LoadingTips className="max-w-none" />
     </div>
   );
 }

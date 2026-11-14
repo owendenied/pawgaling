@@ -60,7 +60,7 @@ export default async function CheckResultPage({
       >
         {check.status === "failed" ? (
           <>
-            <p className="text-lg">
+            <p className="type-body">
               We couldn&apos;t finish this check. Start a new one, and if your
               pet seems in danger, go to a vet now.
             </p>
@@ -68,7 +68,7 @@ export default async function CheckResultPage({
               href={`/check?pet=${pet.id}`}
               className={buttonVariants({ size: "lg", className: "mt-6" })}
             >
-              Back to symptom checks
+              Start a new check
             </Link>
           </>
         ) : (

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { MOCK_IDS } from "../../src/lib/mock/ids";
+
 // A 1 × 1 PNG: the photo path, since videos need H.264 encoding that not
 // every test browser has. The video path is covered by pnpm test:browser.
 const PNG = Buffer.from(
@@ -17,8 +19,20 @@ test("a check goes from photo to a result with the disclaimer", async ({
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto("/check");
-  await page.getByLabel("None of these").check();
+  // The check is a guided flow: the app's navigation steps out of the way.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Any urgent signs?" }),
+  ).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Earlier checks" }),
+  ).toHaveAttribute("href", /\/journal\?pet=.+&show=checks/);
+
+  await page.getByText("None of these", { exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Show what's wrong" }),
+  ).toBeFocused();
   await page.locator("#still").setInputFiles({
     name: "bantay.png",
     mimeType: "image/png",
@@ -35,7 +49,9 @@ test("a check goes from photo to a result with the disclaimer", async ({
 
   await expect(page.getByRole("img", { name: /^Bantay, / })).toBeVisible();
   await page.getByText("Back left leg", { exact: true }).click();
-  await expect(page.getByText("Back left leg").first()).toBeVisible();
+  await expect(
+    page.getByRole("radio", { name: "Back left leg" }),
+  ).toBeChecked();
   await page.getByRole("button", { name: "Check Bantay" }).click();
 
   await expect(
@@ -49,12 +65,30 @@ test("a check goes from photo to a result with the disclaimer", async ({
   await expect(page.getByText(/Ang resultang ito ay gawa ng AI/)).toBeVisible();
   // Someone was bitten, so the result points to a bite center too.
   await expect(page.getByText(/Animal Bite Treatment Center/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Start a recovery plan" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Vet summary" })).toBeVisible();
+  // Back in the app shell, the navigation returns.
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("closing the check part-way asks first", async ({ page }) => {
+  await page.goto("/check");
+  await page.getByText("None of these", { exact: true }).click();
+  await page.getByRole("button", { name: "Close the check" }).click();
+  await expect(
+    page.getByRole("alertdialog", { name: "Leave the check?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Keep going" }).click();
+  await expect(page).toHaveURL(/\/check/);
+  await expect(page.getByLabel("None of these")).toBeChecked();
 });
 
 test("an urgent sign goes straight to emergency mode", async ({ page }) => {
   await page.goto("/check");
-  await page.getByLabel(/Struggling to breathe/).check();
+  await page.getByText(/Struggling to breathe/).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(
@@ -63,6 +97,8 @@ test("an urgent sign goes straight to emergency mode", async ({ page }) => {
   await expect(
     page.getByText("Trouble breathing. This needs a vet right away."),
   ).toBeVisible();
+  // Emergency mode is never inside the flow shell: the navigation is back.
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   // Nothing was saved in the demo, so there's no summary to make.
   await expect(
     page.getByRole("link", { name: "Make a vet summary" }),
@@ -70,8 +106,8 @@ test("an urgent sign goes straight to emergency mode", async ({ page }) => {
 });
 
 test("emergency mode is still, with one clear action", async ({ page }) => {
-  await page.goto("/check");
-  await page.getByRole("link", { name: /Possible poisoning/ }).click();
+  // The demo's recorded chocolate check, which matched a red-flag rule.
+  await page.goto(`/check/${MOCK_IDS.checks.bantayChocolate}`);
 
   await expect(
     page.getByRole("heading", { level: 1, name: "Bantay needs a vet now" }),
