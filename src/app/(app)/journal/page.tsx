@@ -66,18 +66,22 @@ function Polaroid({
           TAPE[index % TAPE.length],
         )}
       />
-      {/* A small photo pinned on the page; the words beside it. */}
-      <div
-        aria-hidden
-        className={cn(
-          "w-[88px] shrink-0 self-start border-2 border-line bg-snow p-1 pb-3 md:w-24",
-          index % 2 ? "rotate-3" : "-rotate-3",
-        )}
-      >
-        <EntryArt kind={item.kind} coat={coat} />
-      </div>
+      {/* A small picture pinned on the page, only for an entry that has
+          a clip or a photo; the rest are slips of words, so a page of
+          entries never shows the same drawing over and over. */}
+      {item.hasMedia && (
+        <div
+          aria-hidden
+          className={cn(
+            "w-[88px] shrink-0 self-start border-2 border-line bg-snow p-1 pb-3 md:w-24",
+            index % 2 ? "rotate-3" : "-rotate-3",
+          )}
+        >
+          <EntryArt kind={item.kind} coat={coat} />
+        </div>
+      )}
       <div className="min-w-0 flex-1">
-        <p className="type-caption text-muted">
+        <p className="type-caption text-muted tabular-nums">
           <time dateTime={item.at}>{formatDay(item.at, now)}</time>
         </p>
         <h2 className="mt-0.5 type-section text-ink">{item.title}</h2>
@@ -227,7 +231,10 @@ export default async function JournalPage({
                     page's headings, and the month labels their list. */}
                 <div className="flex items-center gap-3">
                   <span aria-hidden className="h-0.5 flex-1 bg-ube-ink/15" />
-                  <p id={id} className="type-eyebrow text-ube-ink">
+                  <p
+                    id={id}
+                    className="font-heading text-[17px] font-semibold text-ube-ink tabular-nums"
+                  >
                     {month}
                   </p>
                   <span aria-hidden className="h-0.5 flex-1 bg-ube-ink/15" />
