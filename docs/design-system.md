@@ -347,7 +347,7 @@ With reduced motion: fades only. No loops, no confetti, no step slides; the prog
 
 ### Rewards
 
-- **Streak badge** ([`streak-badge.tsx`](../src/components/design/streak-badge.tsx)): the araw and "3 araw" in a `mango-tint` pill with a `mango` border; screen readers hear what the streak counts. The sun pulses once when the number grows. Never shown at zero, and a broken streak is never mentioned.
+- **Streak badge** ([`streak-badge.tsx`](../src/components/design/streak-badge.tsx)): the araw and "3 araw" ("3-day streak" with Filipino touches off) in a `mango-tint` pill with a `mango` border; screen readers hear what the streak counts ("3 days of doses given"). The sun pulses once when the number grows. Never shown at zero, and a broken streak is never mentioned.
 - **Araw and trophy** ([`reward-art.tsx`](../src/components/design/reward-art.tsx)): flat inline SVG from the tokens. The araw ("sun" and "day") stands for a streak; the trophy belongs to the Galing! celebration. Decorative: the text beside them carries the meaning.
 - **Confetti** ([`confetti.tsx`](../src/components/design/confetti.tsx)): forty flat pieces in the five job colours, falling for about 1.2s with the Web Animations API (`transform` and `opacity` only), `aria-hidden`, drawn once and removed. Bump `fire` to play it again. It only plays in `petWorld` without reduced motion; the headline carries the moment otherwise.
 - **Confirm banner** ([`confirm-banner.tsx`](../src/components/ui/confirm-banner.tsx)): the footer confirmation, a `calamansi-tint` bar rising from the bottom with a tick and two words ("Saved!", "Given!"), announced politely. It only says something went through; it never judges.
@@ -451,6 +451,26 @@ Every text pair in the contrast table passes WCAG 2.2 AA.
 - Warm, short and specific. Filipino touches in greetings and celebrations ("Magandang hapon", "Galing!", "Sige!", "araw"), plain English for anything medical.
 - Health information is written in the app's neutral voice. The pet never speaks medical results.
 - No guilt: a missed dose or check-in gets a gentle nudge, never a lost streak or a sad pet. No "Oops!", no pileups of exclamation marks, no filler.
+
+### Language
+
+Pawgaling's voice is English with Filipino touches, and that is the default. Owners who want plain English turn the touches off in Settings (**Filipino touches**, on by default).
+
+- **Every switchable string lives once**, in [`touches.ts`](../src/lib/copy/touches.ts), as a pair. No component writes a Filipino touch itself.
+
+| Touch                    | With Filipino touches           | Plain English                       |
+| ------------------------ | ------------------------------- | ----------------------------------- |
+| Home's greeting          | Magandang umaga / hapon / gabi  | Good morning / afternoon / evening  |
+| A streak, on its badge   | 3 araw                          | 3-day streak                        |
+| The wish over a recovery | Pagaling ka, Bantay!            | Get well soon, Bantay!              |
+| A finished recovery      | Galing! · Bantay is all better. | All better! · Bantay is well again. |
+| Praise by name           | Galing, Bantay!                 | Well done, Bantay!                  |
+| The Journal's entry      | Galing! All better              | All better!                         |
+| A quick confirmation     | Sige!                           | Done!                               |
+
+- **The English is written, not translated:** as warm and as short as the touch it stands in for.
+- **What the setting never changes:** the safety disclaimers, which are always shown in both languages exactly as in `src/lib/safety/disclaimers.ts`; breed names (Aspin and Puspin are names, and keep their English explanation); the languages a voice note accepts; and reminder emails and notifications, which are English.
+- **How it travels.** The setting is saved in the browser with the other preferences and mirrored to a cookie, `pawgaling-language` (one word, a year, `SameSite=Lax`, readable by scripts, nothing personal). Server pages read it with `getLanguage()` ([`language.ts`](../src/lib/copy/language.ts)); client components read the same value with `useLanguage()` from the `LanguageProvider` in the signed-in app's layout ([`language-provider.tsx`](../src/lib/copy/language-provider.tsx)), so the first render already matches and nothing flashes. Changing it writes the cookie and refreshes the route. The landing page stays static: it starts in the default voice and follows the cookie once it's running.
 
 ## Guardrails
 

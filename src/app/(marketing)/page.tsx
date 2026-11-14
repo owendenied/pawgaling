@@ -224,7 +224,7 @@ export default function LandingPage() {
                   mood={AVATAR_MOODS.happy}
                   bandage={0}
                   examined={false}
-                  aria-label="Bantay, a sample Aspin, standing on a banig mat"
+                  aria-label="Bantay, a sample Aspin, standing on a woven mat"
                   className="absolute bottom-3 left-1/2 w-[220px] -translate-x-1/2"
                 />
               </div>

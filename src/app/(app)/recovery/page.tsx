@@ -20,6 +20,8 @@ import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { requireViewer } from "@/lib/auth/viewer";
+import { getLanguage } from "@/lib/copy/language";
+import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
@@ -45,9 +47,10 @@ export default async function RecoveryPage({
   const pets = await getPets();
   const pet = choosePet(pets, (await searchParams).pet);
   if (!pet) notFound();
-  const [recovery, photoUrls] = await Promise.all([
+  const [recovery, photoUrls, language] = await Promise.all([
     getPetRecovery(pet.id),
     getPetPhotoUrls(pets),
+    getLanguage(),
   ]);
   const { plan, checkIns, medications } = activeRecovery(recovery);
 
@@ -78,7 +81,7 @@ export default async function RecoveryPage({
   const planIds = new Set(medications.map((item) => item.id));
   const logs = recovery.doseLogs.filter((log) => planIds.has(log.medicationId));
   const nowIso = now.toISOString();
-  const title = `Pagaling ka, ${pet.name}!`;
+  const title = touches.getWell(language, pet.name);
   // With one pet there's no pet chip, so the streak sits beside the title.
   const many = pets.length > 1;
   const ending = {

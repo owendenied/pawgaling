@@ -2,16 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useLanguage } from "@/lib/copy/language-provider";
+import { touches } from "@/lib/copy/touches";
 import { cn } from "@/lib/utils";
 
 import { Araw } from "./reward-art";
 
 /**
  * A streak: the araw sun and a number in a mango-tint pill, "3 araw"
- * ("araw" is both "sun" and "day"). When the number grows while the
- * badge is on screen, the sun pulses once. Never shown at zero, and a
- * broken streak is never mentioned: a missed day only gets a gentle nudge
- * elsewhere, never a sad badge.
+ * ("araw" is both "sun" and "day"), or "3-day streak" with Filipino
+ * touches off. When the number grows while the badge is on screen, the
+ * sun pulses once. Never shown at zero, and a broken streak is never
+ * mentioned: a missed day only gets a gentle nudge elsewhere, never a
+ * sad badge.
  */
 export function StreakBadge({
   days,
@@ -19,10 +22,14 @@ export function StreakBadge({
   className,
 }: {
   days: number;
-  /** What the streak counts, for screen readers: "days of doses given". */
+  /**
+   * What the streak counts, for screen readers, after "3 days": "of
+   * doses given", "in a row with every dose given".
+   */
   label: string;
   className?: string;
 }) {
+  const language = useLanguage();
   const previous = useRef(days);
   const [pulse, setPulse] = useState(0);
 
@@ -51,9 +58,9 @@ export function StreakBadge({
           pulse > 0 && "animate-pulse-once reduce-motion:animate-none",
         )}
       />
-      <span aria-hidden>{days} araw</span>
+      <span aria-hidden>{touches.streak(language, days)}</span>
       <span className="sr-only">
-        {days} {label}
+        {days} {days === 1 ? "day" : "days"} {label}
       </span>
     </span>
   );

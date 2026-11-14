@@ -1,3 +1,4 @@
+import { DEFAULT_LANGUAGE, touches, type Language } from "@/lib/copy/touches";
 import type { SymptomCheck } from "@/lib/types/check";
 import type { RecordKind, HealthRecord } from "@/lib/types/records";
 import type { CheckIn, RecoveryPlan } from "@/lib/types/recovery";
@@ -39,6 +40,7 @@ export function journalEntries(
     healthRecords: readonly HealthRecord[];
   },
   petId: string,
+  language: Language = DEFAULT_LANGUAGE,
 ): JournalEntry[] {
   const plans = data.plans.filter((plan) => plan.petId === petId);
   const planIds = new Set(plans.map((plan) => plan.id));
@@ -73,7 +75,7 @@ export function journalEntries(
         id: `${plan.id}-recovered`,
         kind: "recovered" as const,
         at: plan.endedOn ?? plan.startedOn,
-        title: "Galing! All better",
+        title: touches.recovered(language),
         text: plan.title,
         urgency: null,
         hasMedia: false,

@@ -171,7 +171,7 @@ export function DoseStreakBadge({
   return (
     <StreakBadge
       days={Math.min(...streaks)}
-      label="days of doses given"
+      label="of doses given"
       className={className}
     />
   );

@@ -21,6 +21,7 @@ import { TodayCard } from "@/components/home/today-card";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { getViewer } from "@/lib/auth/viewer";
+import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
@@ -57,14 +58,21 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const pet = choosePet(pets, (await searchParams).pet);
   // A new owner meets their own pet first.
   if (!pet) redirect("/onboarding");
-  const [viewer, recovery, { reminders, healthRecords }, checks, photoUrls] =
-    await Promise.all([
-      getViewer(),
-      getPetRecovery(pet.id),
-      getPetRecords(pet.id),
-      getChecks(pet.id),
-      getPetPhotoUrls(pets),
-    ]);
+  const [
+    viewer,
+    recovery,
+    { reminders, healthRecords },
+    checks,
+    photoUrls,
+    language,
+  ] = await Promise.all([
+    getViewer(),
+    getPetRecovery(pet.id),
+    getPetRecords(pet.id),
+    getChecks(pet.id),
+    getPetPhotoUrls(pets),
+    getLanguage(),
+  ]);
 
   const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
     activeRecovery(recovery);
@@ -91,6 +99,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
       healthRecords,
     },
     pet.id,
+    language,
   );
   const firstName = viewer?.kind === "owner" ? viewer.firstName : null;
   const coat = pet.traits.coatPrimary;
@@ -151,12 +160,12 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             />
             <StreakBadge
               days={streak}
-              label="days in a row with every dose given"
+              label="in a row with every dose given"
               className="col-start-2 row-start-1"
             />
             <div className="col-span-2 col-start-1 row-start-2 mt-3 min-w-0 px-1 md:px-0 lg:col-span-1 lg:row-start-1 lg:mt-0">
               <p className="type-caption text-muted">
-                {greeting(now, firstName)}
+                {greeting(now, firstName, language)}
               </p>
               <h1
                 id="room-title"
@@ -225,6 +234,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             action={action}
             name={pet.name}
             now={now}
+            language={language}
           />
           <TodayCard quests={quests} />
           <ComingUp

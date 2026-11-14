@@ -47,7 +47,7 @@ export default async function SettingsPage() {
       <div className="flex flex-col gap-8">
         <AccountCard viewer={viewer} />
 
-        <Group id="sound-motion" title="Sound and motion">
+        <Group id="preferences" title="Preferences">
           <RowGroup>
             <PreferenceSwitches />
           </RowGroup>

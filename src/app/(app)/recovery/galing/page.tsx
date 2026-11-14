@@ -12,11 +12,15 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { mockRecap } from "@/lib/ai/pipelines/recovery-recap";
+import { getLanguage } from "@/lib/copy/language";
+import { touches } from "@/lib/copy/touches";
 import { getPetRecovery } from "@/lib/data/recovery";
 import { daysFrom, formatFullDate, manilaDay } from "@/lib/format/dates";
 import { buildRecap } from "@/lib/safety/finalize";
 
-export const metadata: Metadata = { title: "Galing!" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: touches.allBetter(await getLanguage()) };
+}
 
 export default async function GalingPage({
   searchParams,
@@ -26,7 +30,10 @@ export default async function GalingPage({
   const query = await searchParams;
   const pet = choosePet(await getPets(), query.pet);
   if (!pet) notFound();
-  const recovery = await getPetRecovery(pet.id);
+  const [recovery, language] = await Promise.all([
+    getPetRecovery(pet.id),
+    getLanguage(),
+  ]);
   const plan = recovery.plans.find((item) => item.id === query.plan);
   // Owners celebrate a plan they marked as recovered; the demo saves
   // nothing, so its sample plan is still active.
@@ -61,9 +68,11 @@ export default async function GalingPage({
         <section className="flex flex-col items-center gap-2 rounded-stage bg-mango-tint px-6 pt-6 pb-8 text-center md:flex-row md:gap-8 md:px-10 md:py-8 md:text-left">
           <GalingCelebration pet={pet} className="w-44 shrink-0 md:w-52" />
           <div>
-            <h1 className="type-celebrate text-ink">Galing!</h1>
+            <h1 className="type-celebrate text-ink">
+              {touches.allBetter(language)}
+            </h1>
             <p className="mt-2 text-[18px] font-bold text-mango-ink">
-              {pet.name} is all better.
+              {touches.allBetterLine(language, pet.name)}
             </p>
           </div>
         </section>
@@ -122,8 +131,8 @@ export default async function GalingPage({
             </>
           )}
           <p className="mt-4 type-body">
-            Galing, {pet.name}! Keep up the regular checkups, and see a vet if
-            anything comes back.
+            {touches.wellDone(language, pet.name)} Keep up the regular checkups,
+            and see a vet if anything comes back.
           </p>
           {recap && (
             <div className="mt-5 border-t-2 border-line pt-4">

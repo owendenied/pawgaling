@@ -77,6 +77,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SwitchTrack } from "@/components/ui/switch";
 import { SCREEN_MOODS, type ScreenMood as Mood } from "@/lib/design/moods";
+import { useLanguage } from "@/lib/copy/language-provider";
+import { touches, type Language } from "@/lib/copy/touches";
 import { enter, staggerDelay, type SpringName } from "@/lib/design/motion";
 import { updatePreferences, usePreferences } from "@/lib/design/preferences";
 import {
@@ -182,7 +184,7 @@ const TYPE_SCALE = [
     className: "type-celebrate text-ink",
     name: "type-celebrate",
     spec: "Fredoka 700 · 36 → 48",
-    sample: "Galing!",
+    sample: (language: Language) => touches.allBetter(language),
   },
   {
     className: "type-question text-ink",
@@ -607,6 +609,7 @@ function ProgressSample() {
 }
 
 function RewardSamples() {
+  const language = useLanguage();
   const [days, setDays] = useState(3);
   const [stats, setStats] = useState(0);
   const [confetti, setConfetti] = useState(0);
@@ -698,7 +701,7 @@ function RewardSamples() {
         <Confetti fire={confetti} />
         <ConfirmBanner
           message={banner}
-          detail="Sige! It's in Bantay's records."
+          detail={`${touches.confirm(language)} It's in Bantay's records.`}
         />
       </Sub>
     </>
@@ -722,6 +725,7 @@ const ENTRANCES = [
 }[];
 
 function EntranceDemo({ name, spring, use }: (typeof ENTRANCES)[number]) {
+  const language = useLanguage();
   const [plays, setPlays] = useState(0);
   const transition = useMoodTransition(spring);
   const shape =
@@ -752,7 +756,7 @@ function EntranceDemo({ name, spring, use }: (typeof ENTRANCES)[number]) {
               <Tick className="size-5" /> Saved!
             </>
           )}
-          {name === "drop" && "Magandang hapon!"}
+          {name === "drop" && `${touches.greeting(language, "afternoon")}!`}
           {name === "pop" && <Tick className="size-6" />}
         </motion.div>
       </div>
@@ -1177,6 +1181,7 @@ export function DesignPreview({
   };
 }) {
   const { reduceMotion, soundOn } = usePreferences();
+  const language = useLanguage();
 
   return (
     <div className="flex flex-col gap-12">
@@ -1365,7 +1370,11 @@ export function DesignPreview({
                   {row.spec}
                 </span>
               </span>
-              <p className={cn("min-w-0", row.className)}>{row.sample}</p>
+              <p className={cn("min-w-0", row.className)}>
+                {typeof row.sample === "function"
+                  ? row.sample(language)
+                  : row.sample}
+              </p>
             </li>
           ))}
         </ul>
@@ -1654,7 +1663,7 @@ export function DesignPreview({
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Pagaling ka, Bantay!</CardTitle>
+                <CardTitle>{touches.getWell(language, "Bantay")}</CardTitle>
                 <CardDescription>
                   Next check-in: tomorrow morning.
                 </CardDescription>
@@ -1716,7 +1725,9 @@ export function DesignPreview({
           note="Greetings, prompts and product tips only. Never health information."
         >
           <div className="flex flex-wrap items-start gap-6">
-            <SpeechBubble tail="left">Magandang hapon!</SpeechBubble>
+            <SpeechBubble tail="left">
+              {touches.greeting(language, "afternoon")}!
+            </SpeechBubble>
             <SpeechBubble tail="bottom">
               What&apos;s your pet&apos;s name?
             </SpeechBubble>

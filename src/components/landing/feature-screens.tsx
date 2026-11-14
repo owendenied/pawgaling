@@ -101,7 +101,7 @@ export function TimelineScreen() {
         <p className="font-heading text-[19px] font-semibold text-ink tabular-nums">
           Day 3 of 4
         </p>
-        <StreakBadge days={3} label="days of doses given" />
+        <StreakBadge days={3} label="of doses given" />
       </div>
 
       <div className="relative mt-4 h-[136px]">

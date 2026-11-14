@@ -92,7 +92,7 @@ export function LandingRoom({
         mood={AVATAR_MOODS.happy}
         bandage={0}
         examined={false}
-        aria-label="Bantay, a sample Aspin made from one photo, standing on a banig mat"
+        aria-label="Bantay, a sample Aspin made from one photo, standing on a woven mat"
         className="absolute bottom-[8.8cqw] left-1/2 w-[51cqw] -translate-x-[56%]"
       />
     </div>

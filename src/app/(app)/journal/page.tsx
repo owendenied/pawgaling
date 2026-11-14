@@ -14,6 +14,7 @@ import {
   CHIP_INTERACTIVE,
   CHIP_PICKED,
 } from "@/components/ui/chip";
+import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { getChecks } from "@/lib/data/checks";
@@ -138,12 +139,14 @@ export default async function JournalPage({
   const pet = choosePet(pets, params.pet);
   if (!pet) notFound();
   const filter = journalFilter(params.show);
-  const [checks, recovery, { healthRecords }, photoUrls] = await Promise.all([
-    getChecks(pet.id),
-    getPetRecovery(pet.id),
-    getPetRecords(pet.id),
-    getPetPhotoUrls(pets),
-  ]);
+  const [checks, recovery, { healthRecords }, photoUrls, language] =
+    await Promise.all([
+      getChecks(pet.id),
+      getPetRecovery(pet.id),
+      getPetRecords(pet.id),
+      getPetPhotoUrls(pets),
+      getLanguage(),
+    ]);
   const entries = journalEntries(
     {
       checks,
@@ -152,6 +155,7 @@ export default async function JournalPage({
       healthRecords,
     },
     pet.id,
+    language,
   );
   const items = journalItems(
     entries,
