@@ -28,7 +28,7 @@ test("a check goes from photo to a result with the disclaimer", async ({
     page.getByRole("link", { name: "Earlier checks" }),
   ).toHaveAttribute("href", /\/journal\?pet=.+&show=checks/);
 
-  await page.getByText("None of these", { exact: true }).click();
+  await page.getByLabel("None of these").check();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Show what's wrong" }),
@@ -44,7 +44,7 @@ test("a check goes from photo to a result with the disclaimer", async ({
   await page
     .getByLabel(/Describe it in your own words/)
     .fill("Paika-ika siya since kahapon.");
-  await page.getByText("Yes", { exact: true }).click();
+  await page.getByLabel("Yes", { exact: true }).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("img", { name: /^Bantay, / })).toBeVisible();
@@ -76,7 +76,7 @@ test("a check goes from photo to a result with the disclaimer", async ({
 
 test("closing the check part-way asks first", async ({ page }) => {
   await page.goto("/check");
-  await page.getByText("None of these", { exact: true }).click();
+  await page.getByLabel("None of these").check();
   await page.getByRole("button", { name: "Close the check" }).click();
   await expect(
     page.getByRole("alertdialog", { name: "Leave the check?" }),
@@ -88,7 +88,7 @@ test("closing the check part-way asks first", async ({ page }) => {
 
 test("an urgent sign goes straight to emergency mode", async ({ page }) => {
   await page.goto("/check");
-  await page.getByText(/Struggling to breathe/).click();
+  await page.getByLabel(/Struggling to breathe/).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(

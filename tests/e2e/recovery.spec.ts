@@ -22,7 +22,10 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
   await expect(page.getByText("2 araw")).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
 
-  // The current node on the path starts the check-in.
+  // The current node on the path starts the check-in. It floats on a
+  // loop, which never settles for Playwright's stability check; with
+  // reduced motion it holds still, as it does for owners who ask for that.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page
     .getByRole("link", { name: /check-in, due .*\. Check in$/ })
     .click();

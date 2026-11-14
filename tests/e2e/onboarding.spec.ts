@@ -6,8 +6,8 @@ const PNG = Buffer.from(
   "base64",
 );
 
-// The agreements are option cards over visually hidden checkboxes, so
-// they're ticked by tapping their text, as an owner would.
+// The agreements are option cards: the real checkbox covers the whole
+// card, so it is ticked through its label.
 async function agreeToConsent(page: Page) {
   await page.goto("/onboarding");
   await expect(
@@ -15,7 +15,7 @@ async function agreeToConsent(page: Page) {
   ).toBeVisible();
   const next = page.getByRole("button", { name: "Continue" });
   await expect(next).toBeDisabled();
-  await page.getByText(/supports, but does not replace/).click();
+  await page.getByLabel(/supports, but does not replace/).check();
   await expect(page.getByLabel(/supports, but does not replace/)).toBeChecked();
   await next.click();
 
@@ -23,13 +23,13 @@ async function agreeToConsent(page: Page) {
     page.getByRole("heading", { level: 1, name: "Your photos and your data" }),
   ).toBeVisible();
   await expect(next).toBeDisabled();
-  await page.getByText(/^I'm 18 or older/).click();
+  await page.getByLabel(/^I.m 18 or older/).check();
   await next.click();
 }
 
 async function nameAndSpecies(page: Page) {
   await page.getByLabel("Your pet's name").fill("Kape");
-  await page.getByText("Dog", { exact: true }).click();
+  await page.getByLabel("Dog", { exact: true }).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add a photo of Kape" }),
