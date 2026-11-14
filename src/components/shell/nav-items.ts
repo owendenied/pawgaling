@@ -1,20 +1,22 @@
 import type { ComponentType } from "react";
 
 import {
-  CheckIcon,
   CheckPlaceIcon,
   HomePlaceIcon,
   JournalPlaceIcon,
   RecordsPlaceIcon,
   SettingsPlaceIcon,
-  type IconProps,
+  type PlaceIconProps,
 } from "@/components/icons/place-icons";
 
 export interface NavItem {
   href: string;
   label: string;
-  /** The place's own two-tone icon, in its job colour. */
-  icon: ComponentType<IconProps>;
+  /**
+   * The place's icon, in the current text colour: a line for places you
+   * aren't in, `filled` for the one you are.
+   */
+  icon: ComponentType<PlaceIconProps>;
   /** Other sections that count as this place, e.g. Recovery as Home. */
   also?: readonly string[];
 }
@@ -67,8 +69,6 @@ export const DESKTOP_NAV: readonly NavItem[] = [
  * of the thumb, as a white line icon on an ube disc. Settings has the
  * same name as on desktop.
  */
-export const RAISED_CHECK_ICON = CheckIcon;
-
 export const PHONE_NAV = {
   start: [HOME, JOURNAL],
   raised: CHECK,

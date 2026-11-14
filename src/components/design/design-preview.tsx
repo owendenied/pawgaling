@@ -35,6 +35,16 @@ import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
 import { SpeechBubble } from "@/components/design/speech-bubble";
 import { StreakBadge } from "@/components/design/streak-badge";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
+import {
+  CalendarIcon,
+  CheckPlaceIcon,
+  HomePlaceIcon,
+  JournalPlaceIcon,
+  MeIcon,
+  PlusIcon,
+  RecordsPlaceIcon,
+  SettingsPlaceIcon,
+} from "@/components/icons/place-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -265,9 +275,18 @@ const AVATAR_MOOD_NAMES: Record<number, string> = {
   [AVATAR_MOODS.unwell]: "Unwell",
 };
 
+const PLACE_ICONS = [
+  ["Home", HomePlaceIcon],
+  ["Check", CheckPlaceIcon],
+  ["Journal", JournalPlaceIcon],
+  ["Records", RecordsPlaceIcon],
+  ["Settings", SettingsPlaceIcon],
+] as const;
+
 const SECTIONS = [
   "Settings",
   "Logo",
+  "Icons",
   "Colors",
   "Type",
   "Shape",
@@ -1168,6 +1187,51 @@ export function DesignPreview({
             <PawMark className="h-14 w-[3.85rem]" />
           </span>
         </div>
+      </Section>
+
+      <Section title="Icons">
+        <Sub
+          title="Places"
+          note="One family, one colour at a time. A line for places you aren't in; filled, in a tinted tile, for the one you are."
+        >
+          <div className="flex flex-wrap items-end gap-x-10 gap-y-6">
+            <div className="flex items-center gap-5 text-muted">
+              {PLACE_ICONS.map(([name, Icon]) => (
+                <Icon key={name} className="size-7" />
+              ))}
+            </div>
+            <div className="flex items-center gap-2 text-ube-ink">
+              {PLACE_ICONS.map(([name, Icon]) => (
+                <span
+                  key={name}
+                  className="flex h-9 w-12 items-center justify-center rounded-xl border-2 border-ube bg-ube-tint"
+                >
+                  <Icon filled className="size-[26px]" />
+                </span>
+              ))}
+            </div>
+            <span className="flex size-[58px] items-center justify-center rounded-full bg-ube text-white">
+              <CheckPlaceIcon className="size-7" strokeWidth={2.4} />
+            </span>
+          </div>
+          <p className="mt-3 type-caption text-muted">
+            Home, Check, Journal, Records, Settings; then the raised Check on
+            phones.
+          </p>
+        </Sub>
+        <Sub
+          title="Utility"
+          note="24px, a 2px stroke, round caps and joins, in the current text colour."
+        >
+          <div className="flex items-center gap-5 text-ink">
+            <CalendarIcon />
+            <PlusIcon />
+            <MeIcon />
+            <Bell aria-hidden />
+            <Pill aria-hidden />
+            <Syringe aria-hidden />
+          </div>
+        </Sub>
       </Section>
 
       <Section title="Colors">

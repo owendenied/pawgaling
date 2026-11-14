@@ -134,7 +134,7 @@ Sizes are `type-*` utilities in `globals.css`. They are named `type-*`, not `tex
 | `type-eyebrow`   | Nunito 800      | 13, 0.08em, upper | Eyebrows and table heads: the only uppercase text        |
 | `type-stat`      | Fredoka 700     | 32 / 40           | Stat numbers, with `tabular-nums` so counts don't jitter |
 
-Button labels are Fredoka 600 at 17px (15 on small buttons, 18 on large), set by the button sizes. The desktop sidebar's place labels are 15px Nunito 800, uppercase with 0.06em tracking. For a one-off size, write an arbitrary value (`text-[17px]`), never a new theme name.
+Button labels are Fredoka 600 at 17px (15 on small buttons, 18 on large), set by the button sizes. The desktop sidebar's place labels are 15px Nunito 800 in sentence case; the phone's tab labels are 13px. For a one-off size, write an arbitrary value (`text-[17px]`), never a new theme name.
 
 ## Shape
 
@@ -374,10 +374,10 @@ There are two shells. The **app shell** frames every signed-in screen; the **flo
 | Desktop, 1024 up | A 256px white sidebar with a 2px right border: wordmark, places, your pets      | [`app-sidebar.tsx`](../src/components/shell/app-sidebar.tsx) |
 
 - **The places** live in [`nav-items.ts`](../src/components/shell/nav-items.ts): Home, Check, Journal, Records and Settings on desktop and tablet; Home, Journal, the raised Check, Records and Settings on phones. Each has the same name everywhere, and each landmark is named "Main" (only one shows at a time). Recovery counts as Home and the vet summary as Records (`also`), so a place is always lit.
-- **Labels only.** There are no place captions; the room story lives in the screens themselves. On the sidebar the labels are 15px Nunito 800, uppercase with 0.06em tracking.
-- **The current place** has an `ube-tint` fill, a 2px `ube` border and `ube-ink` text, the way Duolingo marks its current tab, and is never filled solid. On phones the current tab's icon sits in a tinted, bordered rounded square and its label turns `ube-ink`, so it doesn't rely on colour.
+- **Labels only.** There are no place captions; the room story lives in the screens themselves. On the sidebar the labels are 15px Nunito 800 in sentence case: nothing in the navigation is uppercase.
+- **The current place** has an `ube-tint` fill, a 2px `ube` border, `ube-ink` text and the filled weight of its icon, and is never filled solid. On phones the current tab's filled icon sits in a tinted, bordered rounded square and its label turns `ube-ink`, so it doesn't rely on colour.
 - **The raised Check** on phones is a 58px ube disc on a 5px `ube-edge`: the product's "something is wrong" button, the most tactile thing on the phone.
-- **Switching places never animates;** a tap only presses.
+- **Switching places never animates;** a tap only presses (the link sinks to 98% for 90ms), and the icon swaps weight at once.
 - **On an emergency screen the navigation steps back** (the `emergency:` variant): the raised Check lies flat like the other tabs and the current place turns `cloud` with a `line` border. It stays on screen as the way out, while "Go to a vet now" is the one clear action.
 - **Your pets** ([`sidebar-pets.tsx`](../src/components/shell/sidebar-pets.tsx)) on desktop lists the pets with their coat colour, breed and age, then "Add a pet". Switching keeps the section, through the `pet` search parameter, as the pet chips ([`pet-switcher.tsx`](../src/components/shell/pet-switcher.tsx)) do on smaller screens.
 - **The demo banner** ([`demo-banner.tsx`](../src/components/shell/demo-banner.tsx)) is a slim `mango-tint` strip: "Sample pets: nothing is saved." with "Create an account".
@@ -402,7 +402,7 @@ Flows: onboarding, `/check`, `/recovery/check-in`, `/recovery/new`, `/recovery/m
 ## Icons and illustration
 
 - **Utility icons:** Lucide and the app's own line icons in [`place-icons.tsx`](../src/components/icons/place-icons.tsx): 24px, a 2px stroke, round caps and joins, in the current text colour, decorative (whatever holds them carries the name).
-- **Place icons:** the five places have filled two-tone icons in their own colours on the same grid: Home in ube, Check in papaya, Journal in mango, Records in sky, Settings in ink. The colour is identity, not state; the current place is still marked by its border and tint. The raised Check uses the white line stethoscope.
+- **Place icons:** the five places are one family on the same grid, drawn in the current text colour: a house with a paw-print door (Home), a stethoscope (Check), a book with a ribbon (Journal), a folder with a tab (Records) and a gear (Settings). Each has two weights. The line weight is for places you aren't in, in `muted`. The `filled` weight is the same silhouette solid with its details knocked out, for the current place, in `ube-ink` (`ink` on an emergency screen). Colour comes from state, never from the icon, so the navigation shows one hue at a time. The raised Check keeps the white line stethoscope on ube.
 - **Illustration:** flat fills, at most three tones per object, flat colour bands for skies, one light direction (top-left), no outlines in the room art, drawn as inline SVG from the tokens. Local details drawn simply: a capiz window, a banig weave, a mango tree, sari-sari rooftops.
 - **Reward art:** the araw, the trophy and confetti (see Rewards).
 - No emoji anywhere.

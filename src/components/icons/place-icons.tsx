@@ -1,4 +1,4 @@
-import type { ReactNode, SVGProps } from "react";
+import { useId, type ReactNode, type SVGProps } from "react";
 
 /*
  * The app's own line icons: 24px, a 2px stroke with round caps and
@@ -27,46 +27,7 @@ function Icon({ children, ...props }: IconProps & { children: ReactNode }) {
   );
 }
 
-/** Home: the living room. */
-export function HomeIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z" />
-    </Icon>
-  );
-}
-
-/** Check: the clinic corner, a stethoscope. */
-export function CheckIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M5 3v5a4 4 0 0 0 8 0V3" />
-      <path d="M9 12v2.5a4.5 4.5 0 0 0 9 0V12" />
-      <circle cx="18" cy="10" r="2" />
-    </Icon>
-  );
-}
-
-/** Journal: the scrapbook. */
-export function JournalIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M5 4.5h9.5A3.5 3.5 0 0 1 18 8v11.5H8.5A3.5 3.5 0 0 1 5 16z" />
-      <path d="M5 16a3 3 0 0 1 3-3h10" />
-    </Icon>
-  );
-}
-
-/** Records: the drawer by the door, a folder. */
-export function RecordsIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
-    </Icon>
-  );
-}
-
-/** Me and Settings. */
+/** The owner: their account. */
 export function MeIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -106,147 +67,186 @@ export function PhoneDownloadIcon(props: IconProps) {
 }
 
 /*
- * The five places in the navigation, as filled two-tone icons on the
- * same 24px grid, each in its own colour: Home ube, Check papaya,
- * Journal mango, Records sky, Settings ink. Colour here is identity, not
- * state; the current place is marked by its border and tint.
+ * The five places in the navigation: one family on the same 24px grid,
+ * drawn in the current text colour, so colour always comes from state
+ * (muted, the current place's ube-ink, ink in an emergency) and never
+ * from the icon. Each has two weights: a 2px line for places you aren't
+ * in, and `filled`, the same silhouette solid with its details knocked
+ * out, for the place you are in.
  */
+export type PlaceIconProps = IconProps & {
+  /** The solid weight, for the current place. */
+  filled?: boolean;
+};
 
-/** Home, filled: an ube house with a darker roof and a door. */
-export function HomePlaceIcon(props: IconProps) {
+/**
+ * Draws one place icon. The filled weight keeps the line weight's stroke
+ * around its solid shape, so both have exactly the same outline, and
+ * cuts its details out with a mask so they show whatever is behind.
+ */
+function PlaceIcon({
+  filled = false,
+  line,
+  solid,
+  cutout,
+  ...props
+}: PlaceIconProps & {
+  line: ReactNode;
+  solid: ReactNode;
+  cutout: ReactNode;
+}) {
+  const mask = useId();
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width={24}
-      height={24}
-      aria-hidden
-      focusable="false"
-      {...props}
-    >
-      <path
-        d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"
-        fill="var(--color-ube)"
-      />
-      <path
-        d="M2.8 11.6 12 3.8l9.2 7.8"
-        fill="none"
-        stroke="var(--color-ube-edge)"
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <rect
-        x="9.6"
-        y="13.6"
-        width="4.8"
-        height="6.9"
-        rx="1.4"
-        fill="var(--color-ube-edge)"
-      />
-    </svg>
+    <Icon {...props}>
+      {filled ? (
+        <>
+          <mask
+            id={mask}
+            maskUnits="userSpaceOnUse"
+            x={0}
+            y={0}
+            width={24}
+            height={24}
+            stroke="none"
+          >
+            <rect width={24} height={24} fill="#fff" />
+            <g fill="#000">{cutout}</g>
+          </mask>
+          <g fill="currentColor" mask={`url(#${mask})`}>
+            {solid}
+          </g>
+        </>
+      ) : (
+        line
+      )}
+    </Icon>
   );
 }
 
-/** Check, filled: a papaya stethoscope with a darker chest piece. */
-export function CheckPlaceIcon(props: IconProps) {
+const HOUSE = "M4 10.6 12 4l8 6.6V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z";
+
+// The door is a paw print: four toe beans over a pad, like the wordmark's w.
+const PAW = (
+  <>
+    <path d="M12 14.3c1.7 0 3 1.2 3 2.5 0 1-.9 1.5-1.8 1.4-.5-.1-.8-.2-1.2-.2s-.7.1-1.2.2c-.9.1-1.8-.4-1.8-1.4 0-1.3 1.3-2.5 3-2.5z" />
+    <circle cx="8.5" cy="13.4" r=".95" />
+    <circle cx="10.8" cy="11.9" r=".95" />
+    <circle cx="13.2" cy="11.9" r=".95" />
+    <circle cx="15.5" cy="13.4" r=".95" />
+  </>
+);
+
+/** Home: a house with a paw print for a door. */
+export function HomePlaceIcon(props: PlaceIconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width={24}
-      height={24}
-      aria-hidden
-      focusable="false"
+    <PlaceIcon
       {...props}
-    >
-      <path
-        d="M5 3v5a4 4 0 0 0 8 0V3"
-        fill="none"
-        stroke="var(--color-papaya)"
-        strokeWidth={2.6}
-        strokeLinecap="round"
-      />
-      <path
-        d="M9 12v2.5a4.5 4.5 0 0 0 9 0V13"
-        fill="none"
-        stroke="var(--color-papaya)"
-        strokeWidth={2.6}
-        strokeLinecap="round"
-      />
-      <circle cx="18" cy="10" r="3" fill="var(--color-papaya-edge)" />
-      <circle cx="18" cy="10" r="1.1" fill="var(--color-white)" />
-    </svg>
+      line={
+        <>
+          <path d={HOUSE} />
+          <g fill="currentColor" stroke="none">
+            {PAW}
+          </g>
+        </>
+      }
+      solid={<path d={HOUSE} />}
+      cutout={PAW}
+    />
   );
 }
 
-/** Journal, filled: a mango scrapbook with a darker spine. */
-export function JournalPlaceIcon(props: IconProps) {
+const EARPIECES = "M5 3.5V8a4 4 0 0 0 8 0V3.5";
+const TUBE = "M9 12v2.5a4.5 4.5 0 0 0 9 0v-1.6";
+
+/** Check: a stethoscope. */
+export function CheckPlaceIcon(props: PlaceIconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width={24}
-      height={24}
-      aria-hidden
-      focusable="false"
+    <PlaceIcon
       {...props}
-    >
-      <rect
-        x="5"
-        y="3.5"
-        width="14.5"
-        height="17"
-        rx="2.5"
-        fill="var(--color-mango)"
-      />
-      <path
-        d="M5 6a2.5 2.5 0 0 1 2.5-2.5H9v17H7.5A2.5 2.5 0 0 1 5 18z"
-        fill="var(--color-mango-edge)"
-      />
-      <path
-        d="M12 9h4.5M12 12.5h3"
-        stroke="var(--color-mango-ink)"
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
-    </svg>
+      line={
+        <>
+          <path d={EARPIECES} />
+          <path d={TUBE} />
+          <circle cx="18" cy="10" r="2.2" />
+        </>
+      }
+      // A stethoscope is all tube, so the solid weight thickens it and
+      // fills the chest piece.
+      solid={
+        <>
+          <path d={EARPIECES} fill="none" strokeWidth={2.8} />
+          <path d={TUBE} fill="none" strokeWidth={2.8} />
+          <circle cx="18" cy="9.8" r="2.6" />
+        </>
+      }
+      cutout={<circle cx="18" cy="9.8" r="1.1" />}
+    />
   );
 }
 
-/** Records, filled: a sky folder with a darker back. */
-export function RecordsPlaceIcon(props: IconProps) {
+const BOOK =
+  "M7.5 3.5H17a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7.5A2.5 2.5 0 0 1 5 18V6a2.5 2.5 0 0 1 2.5-2.5z";
+
+/** Journal: a book with a ribbon bookmark. */
+export function JournalPlaceIcon(props: PlaceIconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width={24}
-      height={24}
-      aria-hidden
-      focusable="false"
+    <PlaceIcon
       {...props}
-    >
-      <path
-        d="M3 6.5a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
-        fill="var(--color-sky-edge)"
-      />
-      <path
-        d="M3 10a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
-        fill="var(--color-sky)"
-      />
-    </svg>
+      line={
+        <>
+          <path d={BOOK} />
+          <path d="M5 18a2.5 2.5 0 0 1 2.5-2.5H19" />
+          <path d="M11.5 3.5v6.3l2-1.5 2 1.5V3.5" />
+        </>
+      }
+      solid={<path d={BOOK} />}
+      cutout={
+        <>
+          <path d="M11.2 2v8.4l2.3-1.7 2.3 1.7V2z" />
+          <path d="M7.6 16.6H20" fill="none" stroke="#000" strokeWidth={1.6} />
+        </>
+      }
+    />
   );
 }
 
-/** Settings, filled: an ink person with a softer body. */
-export function SettingsPlaceIcon(props: IconProps) {
+const FOLDER =
+  "M3.5 7a2 2 0 0 1 2-2h3.7a2 2 0 0 1 1.5.7L12 7h6.5a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z";
+
+/** Records: a folder with a tab. */
+export function RecordsPlaceIcon(props: PlaceIconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width={24}
-      height={24}
-      aria-hidden
-      focusable="false"
+    <PlaceIcon
       {...props}
-    >
-      <path d="M4.5 20a7.5 7.5 0 0 1 15 0z" fill="var(--color-muted)" />
-      <circle cx="12" cy="8.5" r="4" fill="var(--color-ink)" />
-    </svg>
+      line={
+        <>
+          <path d={FOLDER} />
+          <path d="M3.5 11h17" />
+        </>
+      }
+      solid={<path d={FOLDER} />}
+      cutout={<path d="M2 11h20" fill="none" stroke="#000" strokeWidth={1.6} />}
+    />
+  );
+}
+
+// Eight teeth around the 24px grid's centre.
+const GEAR =
+  "M10.59 5.65 10.85 3.28h2.3l.26 2.37a6.5 6.5 0 0 1 2.08.87l1.87-1.5 1.62 1.62-1.5 1.87a6.5 6.5 0 0 1 .87 2.08l2.37.26v2.3l-2.37.26a6.5 6.5 0 0 1-.87 2.08l1.5 1.87-1.62 1.62-1.87-1.5a6.5 6.5 0 0 1-2.08.87l-.26 2.37h-2.3l-.26-2.37a6.5 6.5 0 0 1-2.08-.87l-1.87 1.5-1.62-1.62 1.5-1.87a6.5 6.5 0 0 1-.87-2.08l-2.37-.26v-2.3l2.37-.26a6.5 6.5 0 0 1 .87-2.08l-1.5-1.87 1.62-1.62 1.87 1.5a6.5 6.5 0 0 1 2.08-.87z";
+
+/** Settings: a gear. */
+export function SettingsPlaceIcon(props: PlaceIconProps) {
+  return (
+    <PlaceIcon
+      {...props}
+      line={
+        <>
+          <path d={GEAR} />
+          <circle cx="12" cy="12" r="2.6" />
+        </>
+      }
+      solid={<path d={GEAR} />}
+      cutout={<circle cx="12" cy="12" r="2.6" />}
+    />
   );
 }

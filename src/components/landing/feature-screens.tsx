@@ -6,7 +6,7 @@ import { Trophy } from "@/components/design/reward-art";
 import { SpeechBubble } from "@/components/design/speech-bubble";
 import { StreakBadge } from "@/components/design/streak-badge";
 import { BanigMat } from "@/components/home/room-art";
-import { CalendarIcon, CheckIcon } from "@/components/icons/place-icons";
+import { CalendarIcon, CheckPlaceIcon } from "@/components/icons/place-icons";
 import { Button } from "@/components/ui/button";
 import { OptionCard, Tick } from "@/components/ui/option-card";
 import { Progress } from "@/components/ui/progress";
@@ -125,7 +125,7 @@ function PathDot({ state }: { state: "done" | "now" | "end" }) {
       )}
     >
       {state === "done" && <Tick className="size-6" />}
-      {state === "now" && <CheckIcon className="size-6" />}
+      {state === "now" && <CheckPlaceIcon className="size-6" />}
       {state === "end" && <Trophy className="size-8" />}
     </span>
   );
