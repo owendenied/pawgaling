@@ -1,27 +1,47 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 
+import { logDose, undoDose } from "@/app/(app)/recovery/medicine-actions";
 import { StreakBadge } from "@/components/design/streak-badge";
+import { ConfirmBanner } from "@/components/ui/confirm-banner";
 import { doseStreak, manilaDay } from "@/lib/format/dates";
 import type { Medication } from "@/lib/types/recovery";
 
 /*
- * The demo saves nothing, so doses it marks live here, shared by the
- * medicine rows and the streak badge in the header: marking a dose there
- * grows the badge here. A signed-in owner's marks are saved and come
- * back through the page's own data, so this stays empty for them.
+ * Doses are marked in two places, the week grid and the medicine rows,
+ * and the streak badge in the header counts them. This holds what they
+ * share: the doses the demo marked (it saves nothing, so they live here;
+ * a signed-in owner's marks are saved and come back through the page's
+ * own data) and the dose that was just given, so "Given!" shows once
+ * whichever place marked it.
  */
 
 type Marks = {
   marked: readonly string[];
   setMarked: (key: string, given: boolean) => void;
+  /** The key of the dose just marked as given, for a moment. */
+  justGiven: string | null;
+  announce: (key: string | null) => void;
 };
 
 const DoseMarksContext = createContext<Marks>({
   marked: [],
   setMarked: () => {},
+  justGiven: null,
+  announce: () => {},
 });
+
+// How long "Given!" stays up before it slides away.
+const BANNER_MS = 2000;
 
 /** The key of one dose: its medicine and its time. */
 export const doseKey = (medicationId: string, slot: string) =>
@@ -29,21 +49,87 @@ export const doseKey = (medicationId: string, slot: string) =>
 
 export function DoseMarksProvider({ children }: { children: ReactNode }) {
   const [marked, setAll] = useState<string[]>([]);
+  const [justGiven, announce] = useState<string | null>(null);
   const setMarked = (key: string, given: boolean) =>
     setAll((current) =>
       given
         ? [...current.filter((item) => item !== key), key]
         : current.filter((item) => item !== key),
     );
+
+  useEffect(() => {
+    if (!justGiven) return;
+    const timer = window.setTimeout(() => announce(null), BANNER_MS);
+    return () => window.clearTimeout(timer);
+  }, [justGiven]);
+
   return (
-    <DoseMarksContext value={{ marked, setMarked }}>
+    <DoseMarksContext value={{ marked, setMarked, justGiven, announce }}>
       {children}
+      <ConfirmBanner message={justGiven ? "Given!" : null} />
     </DoseMarksContext>
   );
 }
 
 export function useDoseMarks(): Marks {
   return useContext(DoseMarksContext);
+}
+
+/**
+ * Marks a dose as given, or undoes it. Owners' marks are saved and the
+ * page reloads its data; the demo keeps them on this screen only.
+ *
+ * @param saving - True for a signed-in owner; false in the demo.
+ * @returns `change(medicationId, slot, give)`, whether a save is under
+ *   way, and what went wrong with the last one, if anything.
+ */
+export function useDoseMarking(saving: boolean) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const { setMarked, announce } = useDoseMarks();
+  const [problem, setProblem] = useState<string | null>(null);
+
+  function change(medicationId: string, slot: string, give: boolean) {
+    const key = doseKey(medicationId, slot);
+    setProblem(null);
+    if (!saving) {
+      setMarked(key, give);
+      announce(give ? key : null);
+      return;
+    }
+    startTransition(async () => {
+      const dose = { medicationId, scheduledFor: slot };
+      const result = await (give ? logDose(dose) : undoDose(dose)).catch(
+        () => ({ error: "Check your connection and try again." }),
+      );
+      if (result) {
+        setProblem(result.error);
+        return;
+      }
+      announce(give ? key : null);
+      router.refresh();
+    });
+  }
+
+  return { pending, problem, change };
+}
+
+/**
+ * Every dose marked as given: the saved ones plus, in the demo, the ones
+ * marked on this screen.
+ *
+ * @param logs - The saved marks, from the page's data.
+ * @param marked - The keys of the doses marked on this screen.
+ */
+export function givenDoses(
+  logs: readonly { medicationId: string; scheduledFor: string }[],
+  marked: readonly string[],
+): { medicationId: string; scheduledFor: string }[] {
+  const local = marked.map((key) => {
+    const at = key.indexOf(" ");
+    return { medicationId: key.slice(0, at), scheduledFor: key.slice(at + 1) };
+  });
+  return [...logs, ...local];
 }
 
 /**
@@ -55,10 +141,12 @@ export function DoseStreakBadge({
   medications,
   logs,
   nowIso,
+  className,
 }: {
   medications: readonly Medication[];
   logs: readonly { medicationId: string; scheduledFor: string }[];
   nowIso: string;
+  className?: string;
 }) {
   const { marked } = useDoseMarks();
   const now = new Date(nowIso);
@@ -81,6 +169,10 @@ export function DoseStreakBadge({
     return doseStreak([...saved, ...local], medication.doseTimes.length, now);
   });
   return (
-    <StreakBadge days={Math.min(...streaks)} label="days of doses given" />
+    <StreakBadge
+      days={Math.min(...streaks)}
+      label="days of doses given"
+      className={className}
+    />
   );
 }

@@ -2,7 +2,12 @@
 
 import { CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import {
+  useState,
+  useTransition,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 import { endPlan } from "@/app/(app)/recovery/actions";
 import {
@@ -62,26 +67,33 @@ function useEndPlan({ planId, petId, saving }: EndPlanProps) {
 }
 
 /**
- * The trophy at the end of the path, as the trigger for "Mark the
- * recovery as done?". The confirmation is a `success` button: it says
- * something is done, and it only ever appears inside the dialog.
+ * A trigger for "Mark the recovery as done?": the flag at the end of the
+ * timeline, or the Next up card's button once every check-in is done.
+ * The confirmation is a `success` button: it says something is done.
  */
 export function AllBetterDialog({
   label,
   className,
+  render,
   children,
   ...plan
 }: EndPlanProps & {
-  /** The trigger's accessible name. */
-  label: string;
+  /** The trigger's accessible name, when its text doesn't say enough. */
+  label?: string;
   className?: string;
-  /** What the trigger shows: the trophy. */
+  /** The element to use as the trigger, e.g. a `<Button>`. */
+  render?: ReactElement;
+  /** What the trigger shows. */
   children: ReactNode;
 }) {
   const { pending, end, problemLine, clear } = useEndPlan(plan);
   return (
     <AlertDialog onOpenChange={clear}>
-      <AlertDialogTrigger aria-label={label} className={className}>
+      <AlertDialogTrigger
+        aria-label={label}
+        className={className}
+        render={render}
+      >
         {children}
       </AlertDialogTrigger>
       <AlertDialogContent>

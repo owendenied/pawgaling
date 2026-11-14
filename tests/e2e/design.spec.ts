@@ -61,6 +61,7 @@ test("every section of the living spec is there", async ({ page }) => {
     "Controls",
     "Surfaces",
     "Pets",
+    "Recovery",
     "Rewards",
     "States",
     "Moods",

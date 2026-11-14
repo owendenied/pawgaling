@@ -46,6 +46,11 @@ import {
   SettingsPlaceIcon,
 } from "@/components/icons/place-icons";
 import { PetPhoto } from "@/components/pets/pet-photo";
+import { DoseMarksProvider } from "@/components/recovery/dose-marks";
+import { DoseWeek } from "@/components/recovery/dose-week";
+import { HealingTimeline } from "@/components/recovery/healing-timeline";
+import { NextUpCard } from "@/components/recovery/next-up-card";
+import type { Timeline } from "@/components/recovery/timeline-model";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -80,6 +85,7 @@ import {
   bodyRegionNumber,
   type BodyRegion,
 } from "@/lib/types/body-regions";
+import type { Medication } from "@/lib/types/recovery";
 import { cn } from "@/lib/utils";
 
 const REGION_OPTIONS = BODY_REGIONS.map((region) => ({
@@ -284,6 +290,14 @@ const PLACE_ICONS = [
   ["Settings", SettingsPlaceIcon],
 ] as const;
 
+// The samples save nothing: "All better" only opens its dialog.
+const SAMPLE_PLAN = {
+  planId: "sample-plan",
+  petId: "sample-pet",
+  petName: "Bantay",
+  saving: false,
+};
+
 const SECTIONS = [
   "Settings",
   "Logo",
@@ -295,6 +309,7 @@ const SECTIONS = [
   "Controls",
   "Surfaces",
   "Pets",
+  "Recovery",
   "Rewards",
   "States",
   "Moods",
@@ -856,11 +871,23 @@ function MotionCatalogue() {
             render={() => <Button>Press me</Button>}
           />
           <CssDemo
-            name="Current node float"
-            use="3px on a 2.4s loop: the only loop outside the pet"
+            name="Timeline fill"
+            use="500ms, once: the track fills from the start to today"
             render={() => (
-              <span className="flex size-16 animate-float items-center justify-center rounded-full bg-ube text-white shadow-[0_6px_0_var(--color-ube-edge)] reduce-motion:animate-none">
-                <Plus className="size-7" aria-hidden />
+              <span className="block h-2 w-40 overflow-hidden rounded-full bg-line">
+                <span
+                  className="block size-full animate-track-fill rounded-full bg-calamansi reduce-motion:animate-none"
+                  style={{ translate: "-35% 0" }}
+                />
+              </span>
+            )}
+          />
+          <CssDemo
+            name="Next stop pulse"
+            use="Once, after the track has filled; never a loop"
+            render={() => (
+              <span className="flex size-7 animate-pulse-once items-center justify-center rounded-full bg-ube shadow-[0_0_0_4px_var(--color-ube-tint)] reduce-motion:animate-none">
+                <span className="size-2.5 rounded-full bg-white" />
               </span>
             )}
           />
@@ -1134,10 +1161,20 @@ export function DesignPreview({
   dog,
   cat,
   view,
+  timelines,
+  doses,
 }: {
   dog: PetAvatarTraits;
   cat: PetAvatarTraits;
   view: string;
+  /** Sample plans for the healing timeline, built on the server. */
+  timelines: readonly { name: string; note: string; timeline: Timeline }[];
+  /** Sample medicines and marks for the week grid. */
+  doses: {
+    medications: readonly Medication[];
+    logs: readonly { medicationId: string; scheduledFor: string }[];
+    nowIso: string;
+  };
 }) {
   const { reduceMotion, soundOn } = usePreferences();
 
@@ -1705,6 +1742,29 @@ export function DesignPreview({
             <PetPhoto species="cat" coat="#F3E3C7" size={64} />
             <PetPhoto species="dog" coat="#2A2320" size={64} />
           </div>
+        </Sub>
+      </Section>
+
+      <Section title="Recovery">
+        {timelines.map(({ name, note, timeline }) => (
+          <Sub key={name} title={name} note={note}>
+            <div className="flex max-w-3xl flex-col gap-6">
+              <NextUpCard nextUp={timeline.nextUp} plan={SAMPLE_PLAN} />
+              <HealingTimeline
+                timeline={timeline}
+                pet={{ species: "dog", coat: dog.coatPrimary }}
+                plan={SAMPLE_PLAN}
+              />
+            </div>
+          </Sub>
+        ))}
+        <Sub
+          title="This week"
+          note="A row per dose time. Given is a ticked calamansi dot, today's is an ube ring to tap, one nobody marked is dashed, one to come is a faint dot."
+        >
+          <DoseMarksProvider>
+            <DoseWeek {...doses} saving={false} className="max-w-3xl" />
+          </DoseMarksProvider>
         </Sub>
       </Section>
 

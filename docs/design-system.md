@@ -2,7 +2,7 @@
 
 How Pawgaling looks, reads and moves: principles, tokens, type, shape and depth, the four moods, motion, components, the shells, states, accessibility and the guardrails. Everything here is built: the tokens and utilities live in [`src/app/globals.css`](../src/app/globals.css), the components in [`src/components/ui/`](../src/components/ui/), [`src/components/design/`](../src/components/design/) and [`src/components/shell/`](../src/components/shell/). The living spec at `/design` renders every token and component in every state, the four moods and the motion catalogue from the real components, so it can't drift from the app. Checked November 2026.
 
-The benchmark for craft is Duolingo's signed-in product: a guided lesson shell, chunky 3D controls, a winding path, a mascot that reacts and real celebrations. Pawgaling keeps its own identity on top of that: ube as the brand, sentence-case labels, Filipino touches, and no hearts, leagues, gems or guilt.
+The benchmark for craft is Duolingo's signed-in product: a guided lesson shell, chunky 3D controls, a mascot that reacts and real celebrations. Pawgaling keeps its own identity on top of that: ube as the brand, sentence-case labels, Filipino touches, a recovery shown as time passing rather than a game map, and no hearts, leagues, gems or guilt.
 
 ## Principles
 
@@ -24,7 +24,7 @@ Every page and card is white. Saturated colour appears only where it means somet
 | Token       | Hex       | Use                                                                                |
 | ----------- | --------- | ---------------------------------------------------------------------------------- |
 | `snow`      | `#FFFFFF` | Every page and card                                                                |
-| `cloud`     | `#F7F5FB` | Quiet fills: input backgrounds, skeletons, upcoming path nodes, hovered rows       |
+| `cloud`     | `#F7F5FB` | Quiet fills: input backgrounds, skeletons, the watch-for block, hovered rows       |
 | `line`      | `#E5E1EE` | 2px borders on cards, options, chips; dividers; the progress track                 |
 | `line-edge` | `#D2CCE0` | The solid edge under neutral pressable things                                      |
 | `input`     | `#8A879A` | Outlines that must be seen to use a control: form fields, checkbox and radio boxes |
@@ -138,15 +138,15 @@ Button labels are Fredoka 600 at 17px (15 on small buttons, 18 on large), set by
 
 ## Shape
 
-| Thing                               | Radius | Class               |
-| ----------------------------------- | ------ | ------------------- |
-| Checkbox boxes, small tiles         | 8px    | `rounded-lg`        |
-| Icon tiles, small buttons           | 12px   | `rounded-xl`        |
-| Buttons, options, inputs, rows      | 16px   | `rounded-2xl`       |
-| Large buttons                       | 18px   | `rounded-button-lg` |
-| Cards                               | 20px   | `rounded-card`      |
-| Stages (the room), marketing panels | 28px   | `rounded-stage`     |
-| Chips, progress bars, path nodes    | Round  | `rounded-full`      |
+| Thing                                | Radius | Class               |
+| ------------------------------------ | ------ | ------------------- |
+| Checkbox boxes, small tiles          | 8px    | `rounded-lg`        |
+| Icon tiles, small buttons            | 12px   | `rounded-xl`        |
+| Buttons, options, inputs, rows       | 16px   | `rounded-2xl`       |
+| Large buttons                        | 18px   | `rounded-button-lg` |
+| Cards                                | 20px   | `rounded-card`      |
+| Stages (the room), marketing panels  | 28px   | `rounded-stage`     |
+| Chips, progress bars, timeline stops | Round  | `rounded-full`      |
 
 Borders are 2px everywhere: `line` on cards, options and chips, `input` on fields and boxes. Give an element **one** radius class: `cn` doesn't know the custom names, so it can't resolve `rounded-2xl rounded-card`.
 
@@ -173,7 +173,7 @@ Every pressable thing uses one utility, so the press feels identical everywhere:
 - **The face travels the whole depth,** so the bottom of the control stays where it was and nothing around it shifts. Only `transform` is transitioned; the edge snaps, which at 90ms can't be seen.
 - **Hover lifts 1px on mouse pointers only,** so phones never get a stuck hover. Colour never changes on hover, so contrast can't drop.
 - **Set the edge colour** with `[--edge:var(--color-ube-edge)]`; it defaults to `line-edge`.
-- **Set the depth** with `depth-1` (2px: chips, small buttons, rows that open something), `depth-2` (4px, the default: buttons, option cards, pressable cards) or `depth-3` (6px: path nodes, the landing hero button). Button sizes set 3px (`sm`) and 5px (`lg`) directly.
+- **Set the depth** with `depth-1` (2px: chips, small buttons, rows that open something), `depth-2` (4px, the default: buttons, option cards, pressable cards) or `depth-3` (6px: the landing hero button). Button sizes set 3px (`sm`) and 5px (`lg`) directly.
 - **Disabled lies flat:** a `line` face, a `muted` label and no edge (`--edge: transparent`). The press and hover skip `:disabled`, `[aria-disabled="true"]` and `[data-disabled]`. Nothing fades to 50%.
 - In an emergency, the global rule in `globals.css` stops the transition too.
 
@@ -226,7 +226,7 @@ Presets live in [`src/lib/design/motion.ts`](../src/lib/design/motion.ts). Compo
 | Spring      | Visual duration | Bounce | Use                                                     |
 | ----------- | --------------- | ------ | ------------------------------------------------------- |
 | `snappy`    | 0.2s            | 0.15   | Option picked, chips, the switch knob, the confirmation |
-| `bouncy`    | 0.4s            | 0.4    | Things that pop in: a completed node, a badge, a bubble |
+| `bouncy`    | 0.4s            | 0.4    | Things that pop in: a badge, a tile, a bubble           |
 | `gentle`    | 0.35s           | 0      | Content moving between steps; everything on results     |
 | `celebrate` | 0.6s            | 0.55   | The reveal, the trophy, a streak growing                |
 
@@ -250,38 +250,38 @@ Use with `initial="hidden" animate="shown"` (and `exit="gone"` where a preset ha
 
 For things that move before React is ready, or that loop. Each has a `reduce-motion:` fallback where it's used.
 
-| Utility              | What                                                   | Reduced motion            |
-| -------------------- | ------------------------------------------------------ | ------------------------- |
-| `animate-fade-in`    | Opacity, 240ms                                         | Kept (it is the fallback) |
-| `animate-fade-up`    | 12px rise and fade, 240ms                              | `animate-fade-in`         |
-| `animate-pop-in`     | From 90% scale, 260ms with overshoot                   | `animate-fade-in`         |
-| `animate-sheet-rise` | 24px rise, 240ms: Home's sheet                         | `animate-fade-in`         |
-| `animate-float`      | 3px up and down, 2.4s loop: the current path node only | None                      |
-| `animate-bean`       | The paw loader's beans, in turn                        | None (beans hold still)   |
-| `animate-shimmer`    | A skeleton's highlight sliding across                  | Highlight hidden          |
-| `animate-pulse-once` | The araw pulsing once when a streak grows              | None                      |
+| Utility              | What                                                               | Reduced motion            |
+| -------------------- | ------------------------------------------------------------------ | ------------------------- |
+| `animate-fade-in`    | Opacity, 240ms                                                     | Kept (it is the fallback) |
+| `animate-fade-up`    | 12px rise and fade, 240ms                                          | `animate-fade-in`         |
+| `animate-pop-in`     | From 90% scale, 260ms with overshoot                               | `animate-fade-in`         |
+| `animate-sheet-rise` | 24px rise, 240ms: Home's sheet                                     | `animate-fade-in`         |
+| `animate-track-fill` | The healing timeline's fill sliding in from its start, 500ms, once | None (it is simply there) |
+| `animate-bean`       | The paw loader's beans, in turn                                    | None (beans hold still)   |
+| `animate-shimmer`    | A skeleton's highlight sliding across                              | Highlight hidden          |
+| `animate-pulse-once` | The araw when a streak grows; the timeline's next stop on load     | None                      |
 
 ### The catalogue
 
 Every moving thing in the app, so nothing gets invented in a component. `/design` plays each one with a replay button.
 
-| Moment                | What moves                                                              | Moods             |
-| --------------------- | ----------------------------------------------------------------------- | ----------------- |
-| Press                 | The face sinks into its edge                                            | All but emergency |
-| Option picked         | The tick pops in                                                        | flow, petWorld    |
-| Progress bar          | The fill slides with `translateX` inside a clipped track, never `width` | flow              |
-| Next step             | The old question leaves one side as the new one arrives from the other  | flow              |
-| Footer confirmation   | A calamansi-tint bar rises with a tick and two words                    | flow, petWorld    |
-| Dose marked           | The button becomes a tick, the araw pulses once                         | petWorld          |
-| Node completed        | The node bounces and turns calamansi                                    | petWorld          |
-| Current node          | Floats 3px on a 2.4s loop: the only loop outside the pet                | petWorld          |
-| Avatar reveal         | The polaroid pops, the avatar scales in, confetti, `celebrate()`        | petWorld          |
-| Galing!               | Confetti, the headline, three stat tiles counting up 150ms apart        | petWorld          |
-| Loading               | Three paw beans bounce in turn; a tip cross-fades every four seconds    | flow              |
-| Skeleton              | A light band slides across cloud blocks                                 | All but emergency |
-| Popover, menu, dialog | Scales from 97% at the trigger; 200ms in, 150ms out                     | All but emergency |
-| Switch                | The knob slides                                                         | All but emergency |
-| Changing nav sections | Nothing                                                                 | n/a               |
+| Moment                | What moves                                                               | Moods             |
+| --------------------- | ------------------------------------------------------------------------ | ----------------- |
+| Press                 | The face sinks into its edge                                             | All but emergency |
+| Option picked         | The tick pops in                                                         | flow, petWorld    |
+| Progress bar          | The fill slides with `translateX` inside a clipped track, never `width`  | flow              |
+| Next step             | The old question leaves one side as the new one arrives from the other   | flow              |
+| Footer confirmation   | A calamansi-tint bar rises with a tick and two words                     | flow, petWorld    |
+| Dose marked           | Today's circle fills with a tick that pops in, the araw pulses once      | petWorld          |
+| Timeline on load      | The solid part slides from the start to today; the next stop pulses once | petWorld          |
+| Check-in just done    | Its stop pops in, for ten minutes after it was finished                  | petWorld          |
+| Avatar reveal         | The polaroid pops, the avatar scales in, confetti, `celebrate()`         | petWorld          |
+| Galing!               | Confetti, the headline, three stat tiles counting up 150ms apart         | petWorld          |
+| Loading               | Three paw beans bounce in turn; a tip cross-fades every four seconds     | flow              |
+| Skeleton              | A light band slides across cloud blocks                                  | All but emergency |
+| Popover, menu, dialog | Scales from 97% at the trigger; 200ms in, 150ms out                      | All but emergency |
+| Switch                | The knob slides                                                          | All but emergency |
+| Changing nav sections | Nothing                                                                  | n/a               |
 
 ### Reduced motion
 
@@ -348,16 +348,30 @@ With reduced motion: fades only. No loops, no confetti, no step slides; the prog
 ### Rewards
 
 - **Streak badge** ([`streak-badge.tsx`](../src/components/design/streak-badge.tsx)): the araw and "3 araw" in a `mango-tint` pill with a `mango` border; screen readers hear what the streak counts. The sun pulses once when the number grows. Never shown at zero, and a broken streak is never mentioned.
-- **Araw and trophy** ([`reward-art.tsx`](../src/components/design/reward-art.tsx)): flat inline SVG from the tokens. The araw ("sun" and "day") stands for a streak; the trophy ends a recovery path. Decorative: the text beside them carries the meaning.
+- **Araw and trophy** ([`reward-art.tsx`](../src/components/design/reward-art.tsx)): flat inline SVG from the tokens. The araw ("sun" and "day") stands for a streak; the trophy belongs to the Galing! celebration. Decorative: the text beside them carries the meaning.
 - **Confetti** ([`confetti.tsx`](../src/components/design/confetti.tsx)): forty flat pieces in the five job colours, falling for about 1.2s with the Web Animations API (`transform` and `opacity` only), `aria-hidden`, drawn once and removed. Bump `fire` to play it again. It only plays in `petWorld` without reduced motion; the headline carries the moment otherwise.
 - **Confirm banner** ([`confirm-banner.tsx`](../src/components/ui/confirm-banner.tsx)): the footer confirmation, a `calamansi-tint` bar rising from the bottom with a tick and two words ("Saved!", "Given!"), announced politely. It only says something went through; it never judges.
+
+### Recovery
+
+A recovery is time passing: check-ins on fixed days, doses every day and a hoped-for end. The screen shows that as a calendar of healing, not a path of lessons.
+
+- **Next up** ([`next-up-card.tsx`](../src/components/recovery/next-up-card.tsx)): the screen's one primary button on an `ube-tint` card with no border. It names the open check-in and when it's due, with **Check in** (early is fine; a late one "was due", never "missed"). When every check-in is answered it offers **All better** (`success`), which opens "Mark the recovery as done?".
+- **Healing timeline** ([`healing-timeline.tsx`](../src/components/recovery/healing-timeline.tsx), [`timeline-model.ts`](../src/components/recovery/timeline-model.ts)): one 8px track across the whole column, from the day the plan started to its last check-in, with the **All better** flag after it. Its scale is days, so check-ins on days 2, 5 and 11 sit at true distances; only neighbours too close for their labels are nudged apart.
+  - The part behind today is solid `calamansi`; the part ahead is a dotted `line-edge`.
+  - **Stops** are 28px. Done: `calamansi` with the trend's arrow (better up, about the same right, worse down, never red) or a tick. Next: `ube` with an `ube-tint` ring, the one stop that pulses once. Upcoming: white with a `line-edge` ring. Skipped: a dashed ring, labelled "Skipped". The day sits under each in Fredoka with tabular numbers, then a caption.
+  - **Today** is a pin carrying the pet's photo or silhouette: the pet stands at today.
+  - **Long plans.** A phone draws at most three check-ins full size and a wide track seven; past that only the start, the newest answer, the next check-in and the last are full size and the rest are 10px dots, so the track never scrolls sideways. The track's own width picks the layout (a container query at 36rem).
+  - A stop with somewhere to go is a link (done to its result, next to the check-in) that presses to 96%. The flag is a small pressable chip on a 2px `mango-edge`.
+- **This week** ([`dose-week.tsx`](../src/components/recovery/dose-week.tsx), [`dose-week-model.ts`](../src/components/recovery/dose-week-model.ts)): a table with a row per dose time and a column per day, Monday to Sunday, today's letter on an `ube-tint` disc. Given: a `calamansi` dot with a tick. Today's: an `ube` ring on a 2px edge, the one cell that can be tapped; tapping marks it as given and tapping again undoes it. An earlier one nobody marked: a dashed `input` ring ("Not marked", never "missed"). Still to come: a faint dot. "Given!" rises once, whichever place marked the dose, and the streak's araw pulses.
+- **The rail** (from 1024px): the watch-for list on a `cloud` block, always in full; **Medicines from your vet**, exactly as entered, with today's doses as rows; **For the vet**; and a quiet "Stop the plan". On phones the order is Next up, the timeline, the watch-for list, this week, medicines, the vet summary; doses are marked in the week grid there.
 
 ### Loading and empty
 
 - **Paw loader** ([`paw-loader.tsx`](../src/components/design/paw-loader.tsx)): three toe beans bouncing in turn, with a `role="status"` label for screen readers (`showLabel` shows it too; `tone="white"` for an ube button). Never a bare spinner.
 - **Loading tips** ([`loading-tips.tsx`](../src/components/design/loading-tips.tsx)): one product tip at a time, cross-fading every four seconds. Tips are about using the app, never about care.
 - **Skeleton** ([`skeleton.tsx`](../src/components/ui/skeleton.tsx)): chunky `cloud` blocks in the shape of the screen to come, with a sliding highlight. Hidden from screen readers.
-- **Route loading** ([`route-loading.tsx`](../src/components/design/route-loading.tsx)): the paw loader over skeletons, in one of four shapes (`room`, `path`, `flow`, `list`).
+- **Route loading** ([`route-loading.tsx`](../src/components/design/route-loading.tsx)): the paw loader over skeletons, in one of four shapes (`room`, `timeline`, `flow`, `list`).
 - **Empty state** ([`empty-state.tsx`](../src/components/design/empty-state.tsx)): the pet at about 120px through `<PetAvatar>`'s own props, one short line and one button, in a dashed card. The line is a prompt, never health information.
 
 ## Shells and navigation
@@ -385,7 +399,7 @@ There are two shells. The **app shell** frames every signed-in screen; the **flo
 
 ### The page
 
-[`page.tsx`](../src/components/shell/page.tsx): `<Page mood title description? action? wide?>`. A `type-title` heading with the screen's one main action on the same line, an optional description only when it says something the title doesn't, and a 672px column (`wide`: 1024px, for screens with a rail). The bottom padding clears the phone's bottom bar.
+[`page.tsx`](../src/components/shell/page.tsx): `<Page mood title description? action? heading? wide?>`. A `type-title` heading with the screen's one main action on the same line, an optional description only when it says something the title doesn't, and a 672px column. `wide` is 1024px, for screens with a rail; `wide="full"` fills the space beside the sidebar up to 1200px, so the main column and its rail leave no empty margins at 1440. `heading` replaces the title row on a screen whose title shares its line with badges (Recovery); it renders the `<h1>` itself. The bottom padding clears the phone's bottom bar.
 
 ### The flow shell
 
@@ -410,23 +424,23 @@ Flows: onboarding, `/check`, `/recovery/check-in`, `/recovery/new`, `/recovery/m
 
 ## System states
 
-| State         | Pattern                                                                                                                                                                                                                                              |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route loading | Each section under `(app)` has a `loading.tsx` rendering `RouteLoading`: `room` for Home, `path` for Recovery, `flow` for the check, `list` for the Journal, Records, Settings and the vet summary, each with a label such as "Loading your records" |
-| Waiting on AI | The loading screen: the avatar, a checklist that ticks with the paw loader in a polite live region, and a product tip that changes every four seconds                                                                                                |
-| Empty         | The empty state: the pet, one line and one button ("No records yet" with **Add a record**)                                                                                                                                                           |
-| Error         | A calm message in a bordered card with **Try again**. No pet, no motion: something went wrong                                                                                                                                                        |
-| Saving        | The button keeps its width and shows the paw loader; it can't be pressed twice                                                                                                                                                                       |
-| Saved         | The footer confirmation in a flow, or a small banner outside one                                                                                                                                                                                     |
-| Not found     | The wordmark, "This page isn't here" and **Go home**                                                                                                                                                                                                 |
+| State         | Pattern                                                                                                                                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route loading | Each section under `(app)` has a `loading.tsx` rendering `RouteLoading`: `room` for Home, `timeline` for Recovery, `flow` for the check, `list` for the Journal, Records, Settings and the vet summary, each with a label such as "Loading your records" |
+| Waiting on AI | The loading screen: the avatar, a checklist that ticks with the paw loader in a polite live region, and a product tip that changes every four seconds                                                                                                    |
+| Empty         | The empty state: the pet, one line and one button ("No records yet" with **Add a record**)                                                                                                                                                               |
+| Error         | A calm message in a bordered card with **Try again**. No pet, no motion: something went wrong                                                                                                                                                            |
+| Saving        | The button keeps its width and shows the paw loader; it can't be pressed twice                                                                                                                                                                           |
+| Saved         | The footer confirmation in a flow, or a small banner outside one                                                                                                                                                                                         |
+| Not found     | The wordmark, "This page isn't here" and **Go home**                                                                                                                                                                                                     |
 
 ## Accessibility
 
 Every text pair in the contrast table passes WCAG 2.2 AA.
 
 - **Borders.** `line` on white is 1.3:1. That's fine for cards and for buttons whose label already says what they are, and not where the outline is the only sign of a control: fields, checkbox boxes and radio dots use `input` (3.5:1), and every option card contains such a box. Under `prefers-contrast: more`, `line` becomes `input`, so every 2px border outlines.
-- **State without colour.** A picked option has a filled, ticked box; the current place has a border; a switch's knob carries a tick; a done path node has a tick and a skipped one is dashed and labelled; urgency keeps its icon and exact label.
-- **Keyboard and screen readers.** Option cards, chips, pills and switches stay on native inputs. Each flow step moves focus to its heading. The progress bar has `role="progressbar"` and a text value. Loading steps keep their polite live region. Confetti, the paw loader's beans and the path's trail are `aria-hidden`. Tap-to-point on the avatar always comes with its own list of regions.
+- **State without colour.** A picked option has a filled, ticked box; the current place has a border; a switch's knob carries a tick; a done timeline stop carries its trend's arrow or a tick, and a skipped one is dashed and labelled; a given dose is ticked; urgency keeps its icon and exact label.
+- **Keyboard and screen readers.** Option cards, chips, pills and switches stay on native inputs. Each flow step moves focus to its heading. The progress bar has `role="progressbar"` and a text value. Loading steps keep their polite live region. Confetti, the paw loader's beans, and the timeline's track and today pin are `aria-hidden`; the timeline is an ordered list whose stops name their state, with "Day 3 of 4" as real text. Tap-to-point on the avatar always comes with its own list of regions.
 - **Targets.** Every control is 44px or taller; the default button is 48px.
 - **Hover** effects sit behind `(hover: hover) and (pointer: fine)`, so phones never get a stuck hover.
 - **Motion** has a `reduce-motion:` form everywhere, and no animation carries information that isn't also in text.
@@ -446,7 +460,7 @@ These hold on every screen. A change that breaks one is a bug, however good it l
 - Urgency is shown through `<UrgencyBadge>` only, with `URGENCY_LABELS`.
 - `MOOD_RULES.emergency` and the `[data-mood="emergency"]` rules in `globals.css` stay exactly as they are; emergency screens never render inside a flow shell.
 - Disclaimers are visible wherever an AI result is, with their text untouched, the demo included.
-- The watch-for list on a recovery plan ("See a vet if", "Go to a vet now if") is always visible, never folded away.
+- The watch-for list on a recovery plan ("See a vet if", "Go to a vet now if") is always visible, never folded away. A medicine's name, instructions and the line "Entered exactly as your vet prescribed. Pawgaling only reminds you; it never changes a dose." stay exactly as they are.
 - Results screens stay in the `results` mood: no bounce, no confetti.
 - The avatar is drawn only through its existing props and `celebrate()`, `wave()`, `eat()`. It never carries medical content; speech bubbles hold greetings, prompts and product tips only.
 - `BRAND_COLORS` equals `globals.css`, and `ink`, `white` and `wall` keep their values.

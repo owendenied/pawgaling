@@ -38,10 +38,13 @@ const ITEM =
 export function PetMenu({
   pets,
   currentId,
+  path = "/home",
   className,
 }: {
   pets: readonly PetMenuPet[];
   currentId: string;
+  /** The screen to stay on when switching pets. */
+  path?: string;
   className?: string;
 }) {
   const current = pets.find((pet) => pet.id === currentId);
@@ -82,7 +85,7 @@ export function PetMenu({
               {pets.map((pet) => (
                 <Menu.LinkItem
                   key={pet.id}
-                  render={<Link href={`/home?pet=${pet.id}`} />}
+                  render={<Link href={`${path}?pet=${pet.id}`} />}
                   aria-current={pet.id === currentId ? "true" : undefined}
                   className={cn(
                     ITEM,
