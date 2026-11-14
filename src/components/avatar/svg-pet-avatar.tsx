@@ -10,26 +10,40 @@ import { useId, useImperativeHandle } from "react";
 import { useScreenMood } from "@/components/design/screen-mood";
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import { MOOD_RULES } from "@/lib/design/moods";
-import { bodyRegionFromNumber } from "@/lib/types/body-regions";
+import {
+  bodyRegionFromNumber,
+  type BodyRegion,
+} from "@/lib/types/body-regions";
+import { AVATAR_PATTERNS } from "@/lib/types/pet";
 import { cn } from "@/lib/utils";
 
-import { coatTone, mixHex } from "./parts/coat";
+import {
+  BODY,
+  HEAD,
+  earShape,
+  furShape,
+  muzzleShape,
+  tailShape,
+} from "./parts/anatomy";
+import { CoatPattern } from "./parts/coat-art";
+import { coatPalette, coatTone, mixHex } from "./parts/coat";
 import { TapRegions } from "./parts/regions";
 import {
   Bandage,
   Collar,
   Ears,
-  earsHangInFront,
   Face,
   FAR_LEG_REGIONS,
   HEAD_REGIONS,
-  Markings,
+  RecoveryCone,
   Tail,
   variantOf,
 } from "./parts/shapes";
 import { AVATAR_MOODS, type PetAvatarProps } from "./types";
 
-type SvgPetAvatarProps = Omit<PetAvatarProps, "aria-label">;
+export type SvgPetAvatarProps = Omit<PetAvatarProps, "aria-label"> & {
+  selectedRegion?: BodyRegion | null;
+};
 
 // small, medium, large
 const BUILD_SCALES = [0.88, 1, 1.12] as const;
@@ -37,8 +51,6 @@ const KNOWN_MOODS: readonly number[] = Object.values(AVATAR_MOODS);
 
 // The body is a chunky pill sitting low on short legs; the head is a ball
 // in front of it.
-const BODY = { x: 82, y: 106, width: 108, height: 64, rx: 32 } as const;
-const HEAD = { cx: 72, cy: 86, r: 44 } as const;
 const FAR_LEGS = [100, 162] as const;
 const NEAR_LEGS = [82, 146] as const;
 
@@ -63,14 +75,19 @@ function clamp(value: number): number {
 export function SvgPetAvatar(props: SvgPetAvatarProps) {
   const {
     species,
-    coatPrimary,
-    coatSecondary,
     pattern,
     ears,
     tail,
     build,
+    coatType,
+    muzzle,
+    eyeColorLeft,
+    eyeColorRight,
+    markings = [],
+    customSkin,
     examined,
     onRegionTap,
+    selectedRegion,
     ref,
     className,
   } = props;
@@ -87,39 +104,45 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
   const jump = useAnimationControls();
   const head = useAnimationControls();
   const paw = useAnimationControls();
+  const gestures =
+    !reduceMotion && rules.motion === "full" && !examined && !onRegionTap;
 
   useImperativeHandle(
     ref,
     () => ({
       celebrate: () => {
+        if (!gestures) return;
         void jump.start({
           y: [0, -26, 0, -12, 0],
           transition: { duration: 0.9, ease: "easeOut" },
         });
       },
       eat: () => {
+        if (!gestures) return;
         void head.start({ y: [0, 7, 0, 7, 0], transition: { duration: 0.9 } });
       },
       wave: () => {
+        if (!gestures) return;
         void paw.start({
           rotate: [0, 55, 35, 55, 0],
           transition: { duration: 1.1 },
         });
       },
     }),
-    [jump, head, paw],
+    [jump, head, paw, gestures],
   );
 
   const idle = !reduceMotion && rules.motion !== "none";
   const wagging =
-    idle &&
-    rules.motion === "full" &&
-    mood <= AVATAR_MOODS.neutral &&
-    energy >= 40;
+    idle && gestures && mood <= AVATAR_MOODS.neutral && energy >= 40;
   // Low energy breathes slower: 2 s when full of energy, 4 s when drained.
   const breathSeconds = 2 + ((100 - energy) / 100) * 2;
-  const kind = variantOf(["solid", "patches", "tabby"] as const, pattern);
-  const floppyEars = earsHangInFront(species, ears);
+  const ear = earShape(species, ears);
+  const tailArt = tailShape(species, tail);
+  const snout = muzzleShape(species, muzzle);
+  const fur = furShape(coatType);
+  const patched = pattern === AVATAR_PATTERNS.patches;
+  const pointed = pattern === AVATAR_PATTERNS.pointed;
   const bandageRegion = bodyRegionFromNumber(props.bandage);
   const bandageOnHead =
     bandageRegion !== null && HEAD_REGIONS.includes(bandageRegion);
@@ -127,27 +150,53 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
     bandageRegion !== null && FAR_LEG_REGIONS.includes(bandageRegion);
   const scale = variantOf(BUILD_SCALES, build);
 
-  // The whole pet looks paler as health drops: legs, ears and tail too.
-  const paleness = ((100 - health) / 100) * 0.35;
-  const coat = mixHex(coatPrimary, BRAND_COLORS.white, paleness);
-  const markings = mixHex(coatSecondary, BRAND_COLORS.white, paleness);
-  // How the coat reads decides the face's rims and the shading's strength.
-  const tone = coatTone(coatPrimary);
+  const {
+    primary: coat,
+    secondary,
+    accent,
+    accessory,
+    tail: tailColor,
+    tone,
+  } = coatPalette(props, health);
   const light = tone === "light";
   const dark = tone === "dark";
-  // The right eye sits half inside the head patch on a patched coat.
+  const patternTone = coatTone(secondary);
+  const fullMask = pointed || pattern === AVATAR_PATTERNS.mask;
+  const faceTone = fullMask ? patternTone : tone;
   const rims = [
-    dark,
-    dark || (kind === "patches" && coatTone(coatSecondary) === "dark"),
+    faceTone === "dark",
+    faceTone === "dark" || (patched && patternTone === "dark"),
   ] as const;
-  // A light coat's tail is drawn a shade darker, so it shows on the wall.
-  const tailColor = light ? mixHex(coat, BRAND_COLORS.ink, 0.1) : coat;
   const sock = light ? "fill-white" : "fill-muzzle";
   const shine = dark ? 0.15 : 0.32;
+  const sockMarking = markings.includes("socks");
+  const boots = sockMarking || pointed;
+  const bootColor = sockMarking
+    ? props.coatTertiary
+      ? accent
+      : BRAND_COLORS.white
+    : secondary;
+  const muzzleColor = markings.includes("muzzleMask")
+    ? mixHex(props.coatTertiary ? accent : secondary, BRAND_COLORS.white, 0.42)
+    : undefined;
+  const bandageSpot =
+    bandageRegion === "ears"
+      ? ear.bandage
+      : bandageRegion === "tail"
+        ? tailArt.bandage
+        : bandageRegion === "mouth"
+          ? ([
+              82 + (snout.mouthX ?? 0),
+              110 + (snout.mouthY ?? 0),
+              -15,
+            ] as const)
+          : undefined;
 
   const bandage = bandageRegion && (
-    <Bandage region={bandageRegion} floppyEars={floppyEars} />
+    <Bandage region={bandageRegion} spot={bandageSpot} />
   );
+  const headShape = fur.head ? <path d={fur.head} /> : <circle {...HEAD} />;
+  const bodyShape = fur.body ? <path d={fur.body} /> : <rect {...BODY} />;
 
   return (
     <svg
@@ -156,12 +205,8 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
       className={cn("overflow-visible", className)}
     >
       <defs>
-        <clipPath id={`${id}-body`}>
-          <rect {...BODY} />
-        </clipPath>
-        <clipPath id={`${id}-head`}>
-          <circle {...HEAD} />
-        </clipPath>
+        <clipPath id={`${id}-body`}>{bodyShape}</clipPath>
+        <clipPath id={`${id}-head`}>{headShape}</clipPath>
       </defs>
 
       {/* The soft floor shadow. */}
@@ -178,6 +223,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
       <g transform={`translate(124 188) scale(${scale}) translate(-124 -188)`}>
         <motion.g animate={jump}>
           <motion.g
+            data-coat={fur.name}
             style={{ originY: 1 }}
             animate={idle ? { scaleY: [1, 1.03, 1] } : { scaleY: 1 }}
             transition={
@@ -192,10 +238,13 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
           >
             <Tail
               species={species}
-              variant={tail}
-              color={tailColor}
+              shape={tailArt}
+              color={pointed ? secondary : tailColor}
+              tip={pattern === AVATAR_PATTERNS.custom ? accent : undefined}
               wagging={wagging}
-            />
+            >
+              {bandageRegion === "tail" && bandage}
+            </Tail>
 
             {/* Far legs (the pet's right), in the shade behind the body. */}
             <g fill={coat}>
@@ -203,6 +252,13 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
                 <rect key={x} x={x} y="140" width="18" height="46" rx="9" />
               ))}
             </g>
+            {boots && (
+              <g fill={bootColor}>
+                {FAR_LEGS.map((x) => (
+                  <rect key={x} x={x} y="171" width="18" height="15" rx="7.5" />
+                ))}
+              </g>
+            )}
             <g className="fill-ink" opacity="0.12">
               {FAR_LEGS.map((x) => (
                 <rect key={x} x={x} y="140" width="18" height="46" rx="9" />
@@ -210,10 +266,15 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
             </g>
             {bandageOnFarLeg && bandage}
 
-            <rect {...BODY} fill={coat} />
+            <g fill={coat}>{bodyShape}</g>
             <g clipPath={`url(#${id}-body)`}>
-              <Markings part="body" pattern={pattern} color={markings} />
-              {kind === "patches" && (
+              <CoatPattern
+                part="body"
+                pattern={pattern}
+                color={secondary}
+                accent={accent}
+              />
+              {patched && (
                 // A light belly, like the muzzle and socks.
                 <ellipse cx="130" cy="166" rx="34" ry="10" className={sock} />
               )}
@@ -248,7 +309,19 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
                 rx="10"
                 fill={coat}
               />
-              <ellipse cx="92" cy="182.5" rx="10" ry="4.5" className={sock} />
+              {boots ? (
+                <rect
+                  data-marking={sockMarking ? "socks" : undefined}
+                  x={NEAR_LEGS[0]}
+                  y="169"
+                  width="20"
+                  height="17"
+                  rx="8.5"
+                  fill={bootColor}
+                />
+              ) : (
+                <ellipse cx="92" cy="182.5" rx="10" ry="4.5" className={sock} />
+              )}
             </motion.g>
             <rect
               x={NEAR_LEGS[1]}
@@ -258,24 +331,43 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
               rx="10"
               fill={coat}
             />
-            <ellipse cx="156" cy="182.5" rx="10" ry="4.5" className={sock} />
+            {boots ? (
+              <rect
+                x={NEAR_LEGS[1]}
+                y="169"
+                width="20"
+                height="17"
+                rx="8.5"
+                fill={bootColor}
+              />
+            ) : (
+              <ellipse cx="156" cy="182.5" rx="10" ry="4.5" className={sock} />
+            )}
 
-            {!bandageOnHead && !bandageOnFarLeg && bandage}
+            {!bandageOnHead &&
+              !bandageOnFarLeg &&
+              bandageRegion !== "tail" &&
+              bandage}
 
             <motion.g animate={head}>
               <g transform={HEAD_POSTURE[mood]}>
-                {!floppyEars && (
+                {customSkin?.recoveryCone && <RecoveryCone />}
+                <Collar skin={customSkin} accent={accessory} />
+                {!ear.front && (
                   <Ears
-                    species={species}
-                    variant={ears}
-                    color={coat}
+                    shape={ear}
+                    color={pointed ? secondary : coat}
                     tone={tone}
                   />
                 )}
-                <Collar />
-                <circle {...HEAD} fill={coat} />
+                <g fill={coat}>{headShape}</g>
                 <g clipPath={`url(#${id}-head)`}>
-                  <Markings part="head" pattern={pattern} color={markings} />
+                  <CoatPattern
+                    part="head"
+                    pattern={pattern}
+                    color={secondary}
+                    accent={accent}
+                  />
                   {/* The light comes from the top left, so the lower right
                       of the head is a little darker; more on a light coat,
                       so its edge shows against the wall. */}
@@ -296,19 +388,23 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
                   className="fill-white"
                   opacity={dark ? 0.16 : 0.34}
                 />
-                {floppyEars && (
+                {ear.front && (
                   <Ears
-                    species={species}
-                    variant={ears}
-                    color={kind === "patches" ? markings : coat}
+                    shape={ear}
+                    color={patched || pointed ? secondary : coat}
                     tone={tone}
                   />
                 )}
                 <Face
                   species={species}
+                  muzzle={snout}
+                  eyeColors={[eyeColorLeft, eyeColorRight]}
+                  markings={markings}
+                  accent={props.coatTertiary && accent}
+                  muzzleColor={muzzleColor}
                   mood={mood}
                   blinking={idle}
-                  tone={tone}
+                  tone={faceTone}
                   rims={rims}
                   clipId={`${id}-face`}
                 />
@@ -319,7 +415,15 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
         </motion.g>
 
         {onRegionTap && (
-          <TapRegions floppyEars={floppyEars} onRegionTap={onRegionTap} />
+          <TapRegions
+            ears={ear}
+            tail={tailArt}
+            muzzle={snout}
+            fur={fur}
+            headTransform={HEAD_POSTURE[mood]}
+            selectedRegion={selectedRegion}
+            onRegionTap={onRegionTap}
+          />
         )}
       </g>
 

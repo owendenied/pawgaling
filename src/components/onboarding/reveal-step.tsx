@@ -6,30 +6,21 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { TraitEditor } from "@/components/avatar/trait-editor";
 import { AVATAR_MOODS, type PetAvatarHandle } from "@/components/avatar/types";
 import { useMoodTransition } from "@/components/design/screen-mood";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
-import { fixtures } from "@/lib/ai/fixtures";
-import { traitsOutputSchema } from "@/lib/ai/schemas/traits";
 import { enter } from "@/lib/design/motion";
+import { defaultAvatarTraits } from "@/lib/pets/avatar-presets";
 import type { Species } from "@/lib/types/common";
 import type { AvatarTraits } from "@/lib/types/pet";
 
 import { StepScreen } from "./step-screen";
-import { TraitEditor } from "./trait-editor";
 import { TraitsProblem } from "./traits-problem";
 
 // Below this, the owner is asked to check each trait.
 const SURE_ENOUGH = 0.6;
-
-// Where "Set the look yourself" starts: the sample pets' look.
-function startingTraits(species: Species): AvatarTraits {
-  const sample = traitsOutputSchema.parse(
-    species === "dog" ? fixtures.traits.aspin : fixtures.traits.puspin,
-  );
-  return sample.traits!;
-}
 
 function RevealedAvatar({
   name,
@@ -67,9 +58,8 @@ function RevealedAvatar({
 }
 
 /**
- * Reads the photo, then reveals the avatar and lets the owner adjust it.
- * When the photo gives no traits, it says why and offers a retry or
- * setting the look by hand.
+ * Reveals the selected breed's starting look or reads the optional
+ * photo. The owner can switch to hand editing before the read finishes.
  *
  * `read` asks for the traits (once per attempt). `onSave` saves the pet
  * with the confirmed traits and resolves to an error to show, if any.
@@ -78,6 +68,7 @@ function RevealedAvatar({
 export function RevealStep({
   name,
   species,
+  breed,
   photoUrl,
   read,
   onBack,
@@ -86,17 +77,20 @@ export function RevealStep({
 }: {
   name: string;
   species: Species;
-  photoUrl: string;
+  breed?: string;
+  photoUrl: string | null;
   read: () => Promise<TraitsReading>;
   onBack: () => void;
   onChoosePhoto: () => void;
   onSave?: (traits: AvatarTraits) => Promise<string | null>;
 }) {
   const [reading, setReading] = useState<TraitsReading | "reading" | "by-hand">(
-    "reading",
+    photoUrl ? "reading" : "by-hand",
   );
   const [attempt, setAttempt] = useState(0);
-  const [traits, setTraits] = useState<AvatarTraits | null>(null);
+  const [traits, setTraits] = useState<AvatarTraits | null>(() =>
+    photoUrl ? null : defaultAvatarTraits(species, breed),
+  );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -120,7 +114,7 @@ export function RevealStep({
   // may be a live call. `read` is left out of the dependencies because the
   // flow makes a new one on every render.
   useEffect(() => {
-    if (startedAttempt.current === attempt) return;
+    if (!photoUrl || startedAttempt.current === attempt) return;
     startedAttempt.current = attempt;
     void read()
       .catch((): TraitsReading => ({ status: "error" }))
@@ -130,7 +124,7 @@ export function RevealStep({
         setReading(result);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
+  }, [attempt, photoUrl]);
 
   function retry() {
     setReading("reading");
@@ -138,7 +132,8 @@ export function RevealStep({
   }
 
   function setByHand() {
-    setTraits(startingTraits(species));
+    startedAttempt.current = null;
+    setTraits(defaultAvatarTraits(species, breed));
     setReading("by-hand");
   }
 
@@ -147,7 +142,7 @@ export function RevealStep({
       <StepScreen mood="results" title={`Looking at ${name}'s photo…`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
         <img
-          src={photoUrl}
+          src={photoUrl ?? undefined}
           alt={`Photo of ${name}`}
           className="mt-6 aspect-square w-full max-w-xs rounded-3xl border-2 border-border object-cover"
         />
@@ -161,6 +156,13 @@ export function RevealStep({
           />
           Picking out coat colors, ears and tail.
         </p>
+        <Button
+          variant="secondary"
+          onClick={setByHand}
+          className="mt-5 self-start"
+        >
+          Set the look yourself
+        </Button>
       </StepScreen>
     );
   }
@@ -195,9 +197,9 @@ export function RevealStep({
             ? "We're not sure about this one. Check each part below and change anything that's off."
             : "Pawgaling picked this look from your photo. Change anything that's off."}
       </p>
-      <div className="mt-6">
+      <fieldset disabled={saving} className="mt-6">
         <TraitEditor species={species} traits={traits} onChange={setTraits} />
-      </div>
+      </fieldset>
       {saveError && (
         <p role="alert" className="mt-6 flex gap-2">
           <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />

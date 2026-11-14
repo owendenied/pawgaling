@@ -19,26 +19,116 @@ const hexColorSchema = z
  */
 const variantSchema = z.number().int().min(0);
 
-export const AVATAR_PATTERNS = { solid: 0, patches: 1, tabby: 2 } as const;
+export const AVATAR_PATTERNS = {
+  solid: 0,
+  patches: 1,
+  tabby: 2,
+  brindle: 3,
+  merle: 4,
+  tuxedo: 5,
+  pointed: 6,
+  calico: 7,
+  saddle: 8,
+  spotted: 9,
+  mask: 10,
+  custom: 11,
+} as const;
 export const AVATAR_BUILDS = { small: 0, medium: 1, large: 2 } as const;
+export const AVATAR_FIGURES = {
+  side: 0,
+  seated: 1,
+  stocky: 2,
+  slender: 3,
+  shortLegs: 4,
+} as const;
+export const AVATAR_MUZZLES = {
+  standard: 0,
+  snub: 1,
+  long: 2,
+  broad: 3,
+  bearded: 4,
+} as const;
+export const AVATAR_COAT_TYPES = {
+  smooth: 0,
+  fluffy: 1,
+  curly: 2,
+  wire: 3,
+} as const;
+
+// Indices 0 and 1 retain their original species-specific meanings.
+const sharedEars = {
+  button: 2,
+  hound: 4,
+  rounded: 5,
+  tufted: 6,
+  earTipped: 7,
+} as const;
+export const AVATAR_EARS = {
+  dog: { floppy: 0, pointy: 1, folded: 3, ...sharedEars },
+  cat: { pointy: 0, folded: 1, floppy: 3, ...sharedEars },
+} as const;
+const sharedTails = { straight: 0, plume: 2, kinked: 4, whip: 5 } as const;
+export const AVATAR_TAILS = {
+  dog: { ...sharedTails, curled: 1, bobtail: 3 },
+  cat: { ...sharedTails, bobtail: 1, curled: 3 },
+} as const;
+
+export const AVATAR_MARKINGS = [
+  "eyebrows",
+  "muzzleMask",
+  "blaze",
+  "socks",
+] as const;
+export const AVATAR_CHARMS = ["tag", "heart", "star", "none"] as const;
+const customSkinSchema = z.object({
+  bandana: z.boolean().default(false),
+  charm: z.enum(AVATAR_CHARMS).default("tag"),
+  recoveryCone: z.boolean().default(false),
+});
+export const DEFAULT_AVATAR_SKIN = customSkinSchema.parse({});
 
 /**
  * How a pet's avatar looks, as picked from its photo and adjusted by the
  * owner. Species lives on the pet itself; the avatar gets both.
  */
-export const avatarTraitsSchema = z.object({
+const basicTraits = {
   coatPrimary: hexColorSchema,
   coatSecondary: hexColorSchema,
-  /** 0 solid, 1 patches, 2 tabby. */
   pattern: variantSchema,
-  /** 0 or 1 for now: two ear shapes per species. */
   ears: variantSchema,
-  /** 0 or 1 for now: two tail types per species. */
   tail: variantSchema,
-  /** 0 small, 1 medium, 2 large. */
   build: variantSchema,
+};
+const addedTraits = {
+  figure: variantSchema,
+  muzzle: variantSchema,
+  coatType: variantSchema,
+  coatTertiary: hexColorSchema.nullable(),
+  eyeColorLeft: hexColorSchema.nullable(),
+  eyeColorRight: hexColorSchema.nullable(),
+  markings: z.array(z.enum(AVATAR_MARKINGS)).max(AVATAR_MARKINGS.length),
+  customSkin: customSkinSchema,
+};
+
+// Reads preserve the stored trait shape. Editors and new writes resolve
+// defaults so older pets can be customized without a data migration.
+const storedAvatarTraitsSchema = z
+  .object(basicTraits)
+  .extend(z.object(addedTraits).partial().shape);
+
+export const avatarTraitsSchema = z.object({
+  ...basicTraits,
+  figure: addedTraits.figure.default(AVATAR_FIGURES.side),
+  muzzle: addedTraits.muzzle.default(AVATAR_MUZZLES.standard),
+  coatType: addedTraits.coatType.default(AVATAR_COAT_TYPES.smooth),
+  coatTertiary: addedTraits.coatTertiary.default(null),
+  eyeColorLeft: addedTraits.eyeColorLeft.default(null),
+  eyeColorRight: addedTraits.eyeColorRight.default(null),
+  markings: addedTraits.markings.default([]),
+  customSkin: customSkinSchema.default(() => ({ ...DEFAULT_AVATAR_SKIN })),
 });
-export type AvatarTraits = z.infer<typeof avatarTraitsSchema>;
+/** Stored traits and renderer inputs can also come from older pets. */
+export type AvatarTraits = z.input<typeof avatarTraitsSchema>;
 
 export const petSexSchema = z.enum(["male", "female", "unknown"]);
 
@@ -58,24 +148,25 @@ export const petSchema = z.object({
   sex: petSexSchema,
   weightKg: z.number().positive().max(150).nullable(),
   photoPath: storagePathSchema.nullable(),
-  traits: avatarTraitsSchema,
+  traits: storedAvatarTraitsSchema,
   createdAt: dateTimeSchema,
 });
-export type Pet = z.infer<typeof petSchema>;
+export type Pet = z.input<typeof petSchema>;
 
 /**
  * What onboarding sends to save a new pet. The server adds the owner and
  * checks that the photo sits in the owner's folder.
  */
-export const newPetSchema = petSchema.pick({
-  name: true,
-  species: true,
-  breed: true,
-  isMixedBreed: true,
-  birthDate: true,
-  sex: true,
-  weightKg: true,
-  photoPath: true,
-  traits: true,
-});
-export type NewPet = z.infer<typeof newPetSchema>;
+export const newPetSchema = petSchema
+  .pick({
+    name: true,
+    species: true,
+    breed: true,
+    isMixedBreed: true,
+    birthDate: true,
+    sex: true,
+    weightKg: true,
+    photoPath: true,
+  })
+  .extend({ traits: avatarTraitsSchema });
+export type NewPet = z.input<typeof newPetSchema>;

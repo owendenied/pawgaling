@@ -17,9 +17,11 @@ import type { BodyRegion } from "@/lib/types/body-regions";
 import { cn } from "@/lib/utils";
 
 import { RIVE_SPECIES } from "./rive-file";
+import { seatedBody } from "./parts/seated-anatomy";
+import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
 import type { PetAvatarHandle, PetAvatarProps } from "./types";
-import { toPetViewModel } from "./use-pet-state";
+import { supportsRiveTraits, toPetViewModel } from "./use-pet-state";
 
 // The Rive runtime is a large download, so only pages that draw a Rive
 // avatar load it.
@@ -74,10 +76,12 @@ export function PetAvatar({ sky, ...props }: AvatarPresentationProps) {
     readDesktop,
   );
   const scene = sky ? (phone ? "phone" : "desktop") : undefined;
+  const riveCompatible = supportsRiveTraits(props);
   return (
     <AvatarRenderer
-      key={[props.species, scene ?? "portrait"].join(":")}
+      key={[props.species, scene ?? "portrait", riveCompatible].join(":")}
       {...props}
+      riveCompatible={riveCompatible}
       scene={scene}
       sky={sky}
     />
@@ -92,8 +96,12 @@ function AvatarRenderer({
   className,
   scene,
   sky,
+  riveCompatible,
   ...avatar
-}: AvatarPresentationProps & { scene?: "desktop" | "phone" }) {
+}: AvatarPresentationProps & {
+  scene?: "desktop" | "phone";
+  riveCompatible: boolean;
+}) {
   const rules = MOOD_RULES[useScreenMood()];
   const reduceMotion = useReducedMotionConfig() ?? false;
   const calm = rules.motion !== "full";
@@ -104,8 +112,14 @@ function AvatarRenderer({
 
   const [status, setStatus] = useState<RiveStatus>();
   const showRive =
-    inBrowser && RIVE_SPECIES.includes(avatar.species) && status !== "failed";
+    inBrowser &&
+    riveCompatible &&
+    RIVE_SPECIES.includes(avatar.species) &&
+    status !== "failed";
   const riveReady = showRive && status === "ready";
+  const VectorAvatar = seatedBody(avatar.figure)
+    ? SeatedPetAvatar
+    : SvgPetAvatar;
 
   useImperativeHandle(ref, () => {
     const current = () => (riveReady ? rive : svg).current;
@@ -128,10 +142,11 @@ function AvatarRenderer({
       className={cn("relative aspect-[6/5] w-full", className)}
     >
       {!riveReady && (
-        <SvgPetAvatar
+        <VectorAvatar
           {...avatar}
           ref={svg}
           onRegionTap={onRegionTap}
+          selectedRegion={selectedRegion}
           className={cn(
             "absolute inset-0",
             scene ? "m-auto w-3/5" : "size-full",

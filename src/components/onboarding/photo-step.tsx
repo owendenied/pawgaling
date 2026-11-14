@@ -20,6 +20,7 @@ export interface PetDraft {
   species: Species | null;
   /** Object URL of the cleaned photo. */
   photoUrl: string | null;
+  suggestFromPhoto: boolean;
 }
 
 const PROBLEM_TEXT: Record<PhotoProblem, string> = {
@@ -38,6 +39,7 @@ export function PhotoStep({
   draft,
   onChange,
   onPhoto,
+  onRemovePhoto,
   onBack,
   onContinue,
   readingBusy = false,
@@ -45,6 +47,7 @@ export function PhotoStep({
   draft: PetDraft;
   onChange: (changes: Partial<Omit<PetDraft, "photoUrl">>) => void;
   onPhoto: (photo: Blob) => void;
+  onRemovePhoto: () => void;
   /** Missing when there's no step before this one. */
   onBack?: () => void;
   onContinue: () => void;
@@ -54,10 +57,7 @@ export function PhotoStep({
   const [preparing, setPreparing] = useState(false);
   const [problem, setProblem] = useState<PhotoProblem | null>(null);
   const ready =
-    draft.name.trim() !== "" &&
-    draft.species !== null &&
-    draft.photoUrl !== null &&
-    !preparing;
+    draft.name.trim() !== "" && draft.species !== null && !preparing;
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -101,7 +101,9 @@ export function PhotoStep({
         />
 
         <div className="flex flex-col gap-3">
-          <p className="font-extrabold">A clear photo</p>
+          <p className="font-extrabold">
+            Pet photo <span className="font-normal text-muted">(optional)</span>
+          </p>
           <p id="photo-hint" className="-mt-2 text-muted">
             Just your pet, in good light, facing the camera. No people&apos;s
             faces.
@@ -126,6 +128,7 @@ export function PhotoStep({
             id="photo"
             type="file"
             accept="image/*"
+            disabled={preparing}
             aria-describedby="photo-hint"
             className="peer sr-only"
             onChange={(event) => {
@@ -144,6 +147,33 @@ export function PhotoStep({
             <Camera aria-hidden />
             {draft.photoUrl ? "Choose another photo" : "Choose a photo"}
           </label>
+          {draft.photoUrl && (
+            <>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={draft.suggestFromPhoto}
+                  onChange={(event) =>
+                    onChange({ suggestFromPhoto: event.target.checked })
+                  }
+                  className="size-4 accent-ube"
+                />
+                Use this photo to suggest an avatar
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setProblem(null);
+                  onRemovePhoto();
+                }}
+                className="self-start"
+                disabled={preparing}
+              >
+                Remove photo
+              </Button>
+            </>
+          )}
           <p aria-live="polite" className="text-muted">
             {preparing ? "Getting the photo ready…" : ""}
           </p>

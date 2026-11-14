@@ -1,10 +1,6 @@
 /**
- * Photo → avatar traits, version 1.
- *
- * - Version: traits.v1 (2026-10-29)
- * - What changed: first version.
- * - Latest eval: 5/5 cases pass, mean score 1.00, on gemini-3.5-flash-lite
- *   (evals/traits, 2026-10-29).
+ * Photo → avatar traits. Version 3 adds seated figure options to the
+ * coat textures, facial details, patterns, ears and tails in version 2.
  *
  * Reads one cleaned photo and describes the cartoon avatar: coat colors,
  * pattern, ears, tail and build. The owner reviews every trait before the
@@ -15,7 +11,7 @@ import type { ModelMessage } from "ai";
 
 import { describePet, SAFETY_RULES, type PetContext } from "./safety";
 
-export const TRAITS_PROMPT_VERSION = "traits.v1";
+export const TRAITS_PROMPT_VERSION = "traits.v3";
 
 const SYSTEM = `${SAFETY_RULES}
 
@@ -27,10 +23,17 @@ Answer with:
 - traits: null when petFound is false. Otherwise:
   - coatPrimary: the main coat color, as a 6-digit hex code like "#C68642". Use the color the fur really has in normal daylight, not the lighting or shadows.
   - coatSecondary: the second coat color (patches, chest, paws, belly or stripes), as a 6-digit hex code. For a one-color coat, repeat coatPrimary.
-  - pattern: 0 for solid (one color, or nearly), 1 for patches (clear areas of a second color, including a white chest or paws), 2 for tabby (stripes or swirls).
-  - ears: for a dog, 0 floppy or 1 pointy (standing up). For a cat, 0 pointy or 1 folded.
-  - tail: for a dog, 0 straight or 1 curled over the back. For a cat, 0 long or 1 short. If the tail can't be seen, choose what is most common for the breed and lower your confidence.
+  - coatTertiary: a third distinct coat color as a 6-digit hex code, or null when no third color is visible.
+  - pattern: 0 solid, 1 piebald patches, 2 tabby/tiger, 3 brindle, 4 merle/dapple, 5 tuxedo, 6 pointed (contrasting face, ears, paws and tail), 7 calico/tortoiseshell, 8 saddle/blanket, 9 spotted, 10 husky-style mask. Only the owner can choose pattern 11 (custom skin).
+  - ears: for a dog, 0 floppy, 1 pointy, 2 half-flop/button, 3 rose/folded. For a cat, 0 pointy, 1 rose/folded, 2 half-flop/button, 3 floppy. For either species: 4 long hound, 5 rounded, 6 cropped/tufted, 7 ear-tipped (a visibly missing tip on one otherwise pointy ear).
+  - tail: 0 straight or upright. For a dog, 1 curled and 3 bobtail. For a cat, 1 bobtail and 3 curled. For either species: 2 plume, 4 kinked/hooked, 5 whip/thin. Use 0 and lower confidence if hidden.
   - build: 0 small, 1 medium or 2 large, for the pet's body size and frame compared with others of its species. A typical Aspin is medium; a typical Puspin is small.
+  - figure: 1 standard seated, 2 broad and stocky, 3 narrow and slender, or 4 noticeably short legs. Use 1 when unclear.
+  - muzzle: 0 standard, 1 snub, 2 long, 3 broad/boxy, 4 fluffy/bearded.
+  - coatType: 0 smooth/short, 1 double/fluffy, 2 curly/wavy, 3 wire/scruffy.
+  - eyeColorLeft and eyeColorRight: the iris color of each of the pet's own eyes as a 6-digit hex code. Report each independently, using null for any hidden or unclear eye. In a head-on photo the pet's left eye is on the viewer's right.
+  - markings: a list of clearly visible markings chosen from "eyebrows" (tan pips), "muzzleMask", "blaze" and "socks". Use an empty list if none are visible.
+  - customSkin: always {"bandana": false, "charm": "none", "recoveryCone": false}. The owner chooses accessories.
 - confidence: from 0 to 1, how sure you are of the traits overall. Use below 0.6 when the pet is partly hidden, blurry, far away or in poor light.`;
 
 /**

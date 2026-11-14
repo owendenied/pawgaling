@@ -1,6 +1,8 @@
 import type { Species } from "@/lib/types/common";
 import type { Pet } from "@/lib/types/pet";
 
+import { avatarPresetNames } from "./avatar-presets";
+
 /** Filipino mixed breeds: asong Pinoy and pusang Pinoy. */
 export const LOCAL_BREED: Record<Species, string> = {
   dog: "Aspin",
@@ -14,35 +16,8 @@ export const MIXED_BREED = "Mixed breed";
  * type any other breed.
  */
 export const COMMON_BREEDS: Record<Species, readonly string[]> = {
-  dog: [
-    "Beagle",
-    "Belgian Malinois",
-    "Chihuahua",
-    "Chow Chow",
-    "Dachshund",
-    "German Shepherd",
-    "Golden Retriever",
-    "Japanese Spitz",
-    "Labrador Retriever",
-    "Maltese",
-    "Pomeranian",
-    "Poodle",
-    "Pug",
-    "Shih Tzu",
-    "Siberian Husky",
-  ],
-  cat: [
-    "American Shorthair",
-    "Bengal",
-    "British Shorthair",
-    "Exotic Shorthair",
-    "Himalayan",
-    "Maine Coon",
-    "Persian",
-    "Ragdoll",
-    "Scottish Fold",
-    "Siamese",
-  ],
+  dog: avatarPresetNames("dog").filter((breed) => breed !== LOCAL_BREED.dog),
+  cat: avatarPresetNames("cat").filter((breed) => breed !== LOCAL_BREED.cat),
 };
 
 /** Aspin or Puspin, another mix, or a named breed. */
