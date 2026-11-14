@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,7 +9,7 @@ import {
   savePet,
   type TraitsReading,
 } from "@/app/(onboarding)/onboarding/actions";
-import { Wordmark } from "@/components/brand/wordmark";
+import { FlowShell } from "@/components/shell/flow-shell";
 import { manilaDay } from "@/lib/format/dates";
 import { uploadPhoto } from "@/lib/media/upload-media";
 import {
@@ -22,23 +21,32 @@ import type { AvatarTraits } from "@/lib/types/pet";
 
 import { ConsentStep } from "./consent-step";
 import { DetailsStep } from "./details-step";
+import { NameStep } from "./name-step";
 import { PhotoStep, type PetDraft } from "./photo-step";
 import { RevealStep } from "./reveal-step";
+import { FooterSlotProvider } from "./step-footer";
 
-const STEPS = ["consent", "photo", "details", "reveal"] as const;
+const STEPS = ["role", "data", "name", "photo", "details", "reveal"] as const;
 type Step = (typeof STEPS)[number];
+const CONSENT_STEPS: readonly Step[] = ["role", "data"];
 
 /**
- * Onboarding: consent, the pet's name and photo, its details, then the
- * avatar reveal. For a signed-in owner, consent is saved before anything
- * else (owners who already agreed to this version skip it), the photo
- * uploads in the background while they fill in the details, and the pet
- * is saved once they confirm the avatar. In the demo nothing is saved.
+ * Onboarding, one small thing per screen inside the flow shell: what
+ * Pawgaling is, what happens to data (the two consent screens), the pet's
+ * name and species, a photo, its details, then the avatar reveal. For a
+ * signed-in owner, consent is saved before anything else (owners who
+ * already agreed to this version skip it), the photo uploads in the
+ * background while they fill in the details, and the pet is saved once
+ * they confirm the avatar. In the demo nothing is saved.
+ *
+ * One FlowShell stays mounted for every step, so the progress bar slides
+ * between them; each step hands its buttons to the shell's footer.
  */
 export function OnboardingFlow({
   saving,
   consented,
   readingBusy = false,
+  closeHref,
 }: {
   /** True for a signed-in owner; false in the demo. */
   saving: boolean;
@@ -46,11 +54,19 @@ export function OnboardingFlow({
   consented: boolean;
   /** True when today's photo reading is nearly used up. */
   readingBusy?: boolean;
+  /** Where closing goes: Home when there are pets already, else the start. */
+  closeHref: string;
 }) {
-  const [step, setStep] = useState<Step>(consented ? "photo" : "consent");
   const steps: readonly Step[] = consented
-    ? STEPS.filter((s) => s !== "consent")
+    ? STEPS.filter((s) => !CONSENT_STEPS.includes(s))
     : STEPS;
+  const [step, setStep] = useState<Step>(steps[0]);
+  // The first screen doesn't grab focus on load; every later one moves
+  // focus to its heading.
+  const [moved, setMoved] = useState(false);
+  // True once the avatar is on screen, so the bar fills up.
+  const [revealed, setRevealed] = useState(false);
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const router = useRouter();
   const [draft, setDraft] = useState<PetDraft>({
     name: "",
@@ -89,9 +105,15 @@ export function OnboardingFlow({
     return path;
   }
 
+  function go(next: Step) {
+    setMoved(true);
+    setRevealed(false);
+    setStep(next);
+  }
+
   async function agree(): Promise<boolean> {
     if (saving && !(await recordConsent())) return false;
-    setStep("photo");
+    go("name");
     return true;
   }
 
@@ -146,61 +168,96 @@ export function OnboardingFlow({
     return null;
   }
 
+  const name = draft.name.trim();
+  // Anything typed or picked would be lost by closing, so it asks first.
+  const entered =
+    name !== "" || draft.species !== null || draft.photoUrl !== null;
+
   return (
-    <>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-border bg-snow px-4 py-3">
-        <Link
-          href="/"
-          aria-label="pawgaling, home"
-          className="inline-flex rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
-        >
-          <Wordmark className="text-2xl" />
-        </Link>
-        <p className="text-sm font-extrabold text-muted">
-          Step {steps.indexOf(step) + 1} of {steps.length}
-        </p>
-      </header>
-      <main className="flex flex-1 flex-col">
-        {step === "consent" && <ConsentStep onAgree={agree} />}
-        {step === "photo" && (
-          <PhotoStep
+    <FlowShell
+      closeHref={closeHref}
+      closeLabel="Close and leave onboarding"
+      confirmClose={
+        entered
+          ? {
+              title: name
+                ? `Leave without ${name}?`
+                : "Leave without your pet?",
+              description: "What you've entered so far won't be kept.",
+              leave: "Leave",
+            }
+          : undefined
+      }
+      progress={{
+        value: steps.indexOf(step) + (revealed ? 1 : 0),
+        max: steps.length,
+        label: "Getting started",
+      }}
+      mood={step === "reveal" ? "petWorld" : "flow"}
+      // A `display: contents` slot, so the steps' buttons lay out as the
+      // footer's own children.
+      footer={<div ref={setFooter} className="contents" />}
+    >
+      <FooterSlotProvider value={footer}>
+        {(step === "role" || step === "data") && (
+          <ConsentStep
+            screen={step}
+            onScreen={go}
+            onAgree={agree}
+            focusOnMount={moved}
+          />
+        )}
+        {step === "name" && (
+          <NameStep
             draft={draft}
             onChange={(changes) =>
               setDraft((current) => ({ ...current, ...changes }))
             }
+            onBack={consented ? undefined : () => go("data")}
+            onContinue={() => go("photo")}
+            focusOnMount={moved}
+          />
+        )}
+        {step === "photo" && (
+          <PhotoStep
+            name={name}
+            photoUrl={draft.photoUrl}
             onPhoto={setPhoto}
             readingBusy={readingBusy}
-            onBack={consented ? undefined : () => setStep("consent")}
+            onBack={() => go("name")}
             onContinue={() => {
               if (saving && photo.current) void startUpload(photo.current);
-              setStep("details");
+              go("details");
             }}
+            focusOnMount={moved}
           />
         )}
         {step === "details" && draft.species && (
           <DetailsStep
-            name={draft.name.trim()}
+            name={name}
             species={draft.species}
             details={details}
             onChange={(changes) =>
               setDetails((current) => ({ ...current, ...changes }))
             }
-            onBack={() => setStep("photo")}
-            onContinue={() => setStep("reveal")}
+            onBack={() => go("photo")}
+            onContinue={() => go("reveal")}
+            focusOnMount={moved}
           />
         )}
         {step === "reveal" && draft.species && draft.photoUrl && (
           <RevealStep
-            name={draft.name.trim()}
+            name={name}
             species={draft.species}
             photoUrl={draft.photoUrl}
             read={read}
-            onBack={() => setStep("details")}
-            onChoosePhoto={() => setStep("photo")}
+            onBack={() => go("details")}
+            onChoosePhoto={() => go("photo")}
             onSave={saving ? save : undefined}
+            onReady={setRevealed}
           />
         )}
-      </main>
-    </>
+      </FooterSlotProvider>
+    </FlowShell>
   );
 }

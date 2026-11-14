@@ -1,10 +1,11 @@
 "use client";
 
 import { Camera, CircleAlert } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type DragEvent } from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { ChoicePills } from "@/components/ui/choice-pills";
+import { PawLoader } from "@/components/design/paw-loader";
+import { FlowQuestion } from "@/components/shell/flow-shell";
+import { Button } from "@/components/ui/button";
 import {
   PhotoError,
   preparePhoto,
@@ -13,7 +14,7 @@ import {
 import type { Species } from "@/lib/types/common";
 import { cn } from "@/lib/utils";
 
-import { StepScreen } from "./step-screen";
+import { FOOTER_BUTTON, FOOTER_PRIMARY, StepFooter } from "./step-footer";
 
 export interface PetDraft {
   name: string;
@@ -28,36 +29,33 @@ const PROBLEM_TEXT: Record<PhotoProblem, string> = {
   unreadable: "We couldn't open that photo. Try a JPG or PNG.",
 };
 
-const SPECIES_OPTIONS = [
-  { value: "dog", label: "Dog" },
-  { value: "cat", label: "Cat" },
-] as const;
-
-/** The pet's name, whether it's a dog or a cat, and a photo. */
+/**
+ * One large dashed drop area for the pet's photo: tap it to take or
+ * choose one (or drop a file on it on a computer). Once chosen, the photo
+ * fills the area, and tapping again swaps it.
+ */
 export function PhotoStep({
-  draft,
-  onChange,
+  name,
+  photoUrl,
   onPhoto,
   onBack,
   onContinue,
   readingBusy = false,
+  focusOnMount = true,
 }: {
-  draft: PetDraft;
-  onChange: (changes: Partial<Omit<PetDraft, "photoUrl">>) => void;
+  name: string;
+  photoUrl: string | null;
   onPhoto: (photo: Blob) => void;
-  /** Missing when there's no step before this one. */
-  onBack?: () => void;
+  onBack: () => void;
   onContinue: () => void;
   /** True when today's photo reading is nearly used up. */
   readingBusy?: boolean;
+  focusOnMount?: boolean;
 }) {
   const [preparing, setPreparing] = useState(false);
   const [problem, setProblem] = useState<PhotoProblem | null>(null);
-  const ready =
-    draft.name.trim() !== "" &&
-    draft.species !== null &&
-    draft.photoUrl !== null &&
-    !preparing;
+  const [dragging, setDragging] = useState(false);
+  const ready = photoUrl !== null && !preparing;
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -72,56 +70,26 @@ export function PhotoStep({
     }
   }
 
-  function submit(event: FormEvent) {
+  function drop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
-    if (ready) onContinue();
+    setDragging(false);
+    void pick(event.dataTransfer.files[0]);
   }
 
   return (
-    <StepScreen mood="results" title="Add your pet">
-      <form className="mt-6 flex flex-col gap-6" onSubmit={submit}>
-        <label className="flex flex-col gap-2 font-extrabold">
-          Your pet&apos;s name
-          <input
-            value={draft.name}
-            onChange={(event) => onChange({ name: event.target.value })}
-            maxLength={40}
-            autoComplete="off"
-            required
-            className="h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
-          />
-        </label>
-
-        <ChoicePills
-          legend="Dog or cat?"
-          name="species"
-          options={SPECIES_OPTIONS}
-          value={draft.species}
-          onChange={(species) => onChange({ species })}
-        />
-
-        <div className="flex flex-col gap-3">
-          <p className="font-extrabold">A clear photo</p>
-          <p id="photo-hint" className="-mt-2 text-muted">
+    <>
+      <FlowQuestion
+        stepKey="photo"
+        title={`Add a photo of ${name}`}
+        description={
+          <p id="photo-hint">
             Just your pet, in good light, facing the camera. No people&apos;s
             faces.
           </p>
-          {readingBusy && (
-            <p className="text-muted">
-              Photo reading is busy today. If it can&apos;t read yours, you can
-              set the look yourself.
-            </p>
-          )}
-          {draft.photoUrl && (
-            // A local preview of the cleaned photo; there's nothing for the
-            // image optimizer to do with a blob URL.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={draft.photoUrl}
-              alt={`Photo of ${draft.name.trim() || "your pet"}`}
-              className="aspect-square w-full max-w-xs rounded-3xl border-2 border-border object-cover"
-            />
-          )}
+        }
+        focusOnMount={focusOnMount}
+      >
+        <div className="flex flex-col gap-4">
           <input
             id="photo"
             type="file"
@@ -136,41 +104,88 @@ export function PhotoStep({
           />
           <label
             htmlFor="photo"
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={drop}
             className={cn(
-              buttonVariants({ variant: "secondary" }),
-              "cursor-pointer self-start peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube",
+              "relative mx-auto flex aspect-square w-full max-w-[360px] cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-stage border-2 border-dashed text-center",
+              "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
+              photoUrl
+                ? "border-transparent bg-cloud"
+                : dragging
+                  ? "border-ube bg-ube-tint"
+                  : "border-input bg-cloud hover:bg-ube-tint",
             )}
           >
-            <Camera aria-hidden />
-            {draft.photoUrl ? "Choose another photo" : "Choose a photo"}
+            {photoUrl ? (
+              <>
+                {/* A local preview of the cleaned photo; there's nothing for
+                    the image optimizer to do with a blob URL. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photoUrl}
+                  alt={`Photo of ${name}`}
+                  className="absolute inset-0 size-full animate-fade-in object-cover"
+                />
+                <span className="absolute bottom-4 inline-flex h-10 items-center gap-2 rounded-full border-2 border-line bg-snow px-4 text-[15px] font-bold text-ink">
+                  <Camera aria-hidden className="size-4" />
+                  Change photo
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="flex size-20 items-center justify-center rounded-full bg-ube text-white">
+                  <Camera aria-hidden className="size-9" />
+                </span>
+                <span className="font-heading text-[19px] font-semibold text-ube-ink">
+                  Add a photo
+                </span>
+              </>
+            )}
+            {preparing && (
+              <span className="absolute inset-0 flex items-center justify-center bg-snow/85">
+                <PawLoader label="Getting the photo ready…" showLabel />
+              </span>
+            )}
           </label>
-          <p aria-live="polite" className="text-muted">
-            {preparing ? "Getting the photo ready…" : ""}
-          </p>
+
+          {readingBusy && (
+            <p className="text-center type-caption text-muted">
+              Photo reading is busy today. If it can&apos;t read yours, you can
+              set the look yourself.
+            </p>
+          )}
           {problem && (
-            <p role="alert" className="flex gap-2">
+            <p role="alert" className="flex gap-2 font-semibold text-ink">
               <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
               {PROBLEM_TEXT[problem]}
             </p>
           )}
         </div>
-
-        <div className="flex gap-3">
-          {onBack && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              onClick={onBack}
-            >
-              Back
-            </Button>
-          )}
-          <Button type="submit" size="lg" className="flex-1" disabled={!ready}>
-            Continue
-          </Button>
-        </div>
-      </form>
-    </StepScreen>
+      </FlowQuestion>
+      <StepFooter>
+        <Button
+          variant="secondary"
+          size="lg"
+          className={FOOTER_BUTTON}
+          onClick={onBack}
+        >
+          Back
+        </Button>
+        <Button
+          size="lg"
+          className={FOOTER_PRIMARY}
+          disabled={!ready}
+          onClick={() => {
+            if (ready) onContinue();
+          }}
+        >
+          Continue
+        </Button>
+      </StepFooter>
+    </>
   );
 }

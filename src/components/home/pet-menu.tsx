@@ -15,9 +15,10 @@ const ITEM =
   "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[15px] outline-hidden data-highlighted:bg-ube-tint";
 
 /**
- * The button at the top of the room on phones and tablets, showing the
- * pet's coat: switch to another pet or add one. Settings is in the nav.
- * On desktop the sidebar lists the pets, so it's hidden there. It opens
+ * The pet chip at the top of the room on phones and tablets, as
+ * Duolingo's top bar holds the course: the pet's coat and name, opening a
+ * menu to switch to another pet or add one. Settings is in the nav. On
+ * desktop the sidebar lists the pets, so it's hidden there. It opens
  * from the button itself, scaling up from 97% in 200ms, and closes a
  * little faster, in 150ms, both inside the 150–250ms the app's UI moves
  * in. With reduced motion it only fades.
@@ -35,9 +36,10 @@ export function PetMenu({
   return (
     <Menu.Root>
       <Menu.Trigger
-        aria-label="Switch pet"
+        // The visible name starts the label, so voice control finds it.
+        aria-label={`${current?.name ?? "Pet"}, switch pet`}
         className={cn(
-          "shadow-chip flex h-11 shrink-0 items-center gap-1 rounded-full bg-snow pr-2 pl-1.5 text-muted outline-hidden transition-transform duration-80 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
+          "edge depth-1 flex h-11 max-w-full min-w-0 shrink items-center gap-2 rounded-full border-2 border-line bg-snow pr-2.5 pl-1 text-ink outline-hidden [--edge:var(--color-line-edge)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
           className,
         )}
       >
@@ -46,13 +48,20 @@ export function PetMenu({
           style={{ backgroundColor: current?.coat }}
           className={cn(COAT, "size-8")}
         />
-        <ChevronDown aria-hidden className="size-4" strokeWidth={2.5} />
+        <span className="truncate font-heading text-[17px] font-semibold">
+          {current?.name}
+        </span>
+        <ChevronDown
+          aria-hidden
+          className="size-4 shrink-0 text-muted"
+          strokeWidth={2.5}
+        />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner sideOffset={8} align="end" className="z-50">
-          <Menu.Popup className="min-w-60 origin-(--transform-origin) rounded-2xl border-2 border-line bg-card p-1.5 text-ink shadow-card outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
+        <Menu.Positioner sideOffset={8} align="start" className="z-50">
+          <Menu.Popup className="min-w-60 origin-(--transform-origin) rounded-2xl border-2 border-line bg-snow p-1.5 text-ink outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
             <Menu.Group>
-              <Menu.GroupLabel className="px-3 pt-2 pb-1 text-xs font-extrabold tracking-[0.08em] text-muted uppercase">
+              <Menu.GroupLabel className="px-3 pt-2 pb-1 type-eyebrow text-muted">
                 Your pets
               </Menu.GroupLabel>
               {pets.map((pet) => (
@@ -60,7 +69,7 @@ export function PetMenu({
                   key={pet.id}
                   render={<Link href={`/home?pet=${pet.id}`} />}
                   aria-current={pet.id === currentId ? "true" : undefined}
-                  className={cn(ITEM, "aria-[current=true]:bg-ube-tint")}
+                  className={cn(ITEM, "aria-[current=true]:bg-ube-tint aria-[current=true]:text-ube-ink")}
                 >
                   <span
                     aria-hidden

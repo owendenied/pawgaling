@@ -1,9 +1,14 @@
 "use client";
 
-import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
-import { Button } from "@/components/ui/button";
+import { ImageOff } from "lucide-react";
+import { useEffect, useRef } from "react";
 
-import { StepScreen } from "./step-screen";
+import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
+import { ScreenMood } from "@/components/design/screen-mood";
+import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/row";
+
+import { FOOTER_BUTTON, FOOTER_PRIMARY, StepFooter } from "./step-footer";
 
 type Problem = Exclude<TraitsReading, { status: "found" }>;
 
@@ -51,8 +56,10 @@ function copy(problem: Problem, name: string, species: string) {
 
 /**
  * What the reveal step shows when the photo gave no traits: why, in plain
- * words, and a way forward. Setting the look by hand always works, so
- * onboarding never dead-ends on the AI.
+ * words, in a still bordered card, and a way forward. No pet and no
+ * motion: something went wrong, so the screen stays calm (the `results`
+ * mood). Setting the look by hand always works, so onboarding never
+ * dead-ends on the photo reading.
  */
 export function TraitsProblem({
   problem,
@@ -70,25 +77,48 @@ export function TraitsProblem({
   onSetByHand: () => void;
 }) {
   const { title, body, retry } = copy(problem, name, species);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, [problem]);
+
   return (
-    <StepScreen mood="results" title={title}>
-      <p className="mt-2 text-lg text-muted">{body}</p>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+    <ScreenMood mood="results" className="flex flex-col">
+      <div className="flex flex-col gap-4 rounded-card border-2 border-line bg-snow p-5 md:p-6">
+        <IconTile tone="cloud">
+          <ImageOff />
+        </IconTile>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="type-question text-ink outline-hidden"
+        >
+          {title}
+        </h1>
+        <p className="type-body">{body}</p>
+      </div>
+      <StepFooter>
+        <Button
+          size="lg"
+          variant="secondary"
+          className={FOOTER_BUTTON}
+          onClick={onSetByHand}
+        >
+          Set the look yourself
+        </Button>
         {retry ? (
-          <Button size="lg" onClick={onRetry}>
+          <Button size="lg" className={FOOTER_PRIMARY} onClick={onRetry}>
             Try again
           </Button>
         ) : (
-          <Button size="lg" onClick={onChoosePhoto}>
+          <Button size="lg" className={FOOTER_PRIMARY} onClick={onChoosePhoto}>
             {problem.status === "other-species"
               ? "Change the photo or species"
               : "Choose another photo"}
           </Button>
         )}
-        <Button size="lg" variant="secondary" onClick={onSetByHand}>
-          Set the look yourself
-        </Button>
-      </div>
-    </StepScreen>
+      </StepFooter>
+    </ScreenMood>
   );
 }

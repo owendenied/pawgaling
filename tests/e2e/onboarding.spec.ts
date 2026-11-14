@@ -6,13 +6,34 @@ const PNG = Buffer.from(
   "base64",
 );
 
+// The agreements are option cards over visually hidden checkboxes, so
+// they're ticked by tapping their text, as an owner would.
 async function agreeToConsent(page: Page) {
   await page.goto("/onboarding");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "A companion, not a vet" }),
+  ).toBeVisible();
   const next = page.getByRole("button", { name: "Continue" });
   await expect(next).toBeDisabled();
-  await page.getByLabel(/supports, but does not replace/).check();
-  await page.getByLabel(/processed by Google's Gemini API/).check();
+  await page.getByText(/supports, but does not replace/).click();
+  await expect(page.getByLabel(/supports, but does not replace/)).toBeChecked();
   await next.click();
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your photos and your data" }),
+  ).toBeVisible();
+  await expect(next).toBeDisabled();
+  await page.getByText(/^I'm 18 or older/).click();
+  await next.click();
+}
+
+async function nameAndSpecies(page: Page) {
+  await page.getByLabel("Your pet's name").fill("Kape");
+  await page.getByText("Dog", { exact: true }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Add a photo of Kape" }),
+  ).toBeVisible();
 }
 
 test("a new owner goes from consent to their pet's avatar", async ({
@@ -25,9 +46,8 @@ test("a new owner goes from consent to their pet's avatar", async ({
   page.on("pageerror", (error) => errors.push(error.message));
 
   await agreeToConsent(page);
+  await nameAndSpecies(page);
 
-  await page.getByLabel("Your pet's name").fill("Kape");
-  await page.getByText("Dog", { exact: true }).click();
   await page.locator("#photo").setInputFiles({
     name: "kape.png",
     mimeType: "image/png",
@@ -50,6 +70,8 @@ test("a new owner goes from consent to their pet's avatar", async ({
     page.getByRole("heading", { level: 1, name: "Meet Kape!" }),
   ).toBeVisible();
   await expect(page.getByRole("img", { name: "Kape's avatar" })).toBeVisible();
+  // A sure reading keeps the editor behind one button.
+  await page.getByRole("button", { name: "Adjust the look" }).click();
   await page.getByText("Floppy", { exact: true }).click();
   await expect(page.getByLabel("Floppy")).toBeChecked();
 
@@ -64,6 +86,7 @@ test("a new owner goes from consent to their pet's avatar", async ({
 
 test("a file that isn't a photo gets a clear message", async ({ page }) => {
   await agreeToConsent(page);
+  await nameAndSpecies(page);
   await page.locator("#photo").setInputFiles({
     name: "notes.txt",
     mimeType: "text/plain",

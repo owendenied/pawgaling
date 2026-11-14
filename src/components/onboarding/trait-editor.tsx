@@ -1,5 +1,7 @@
 "use client";
 
+import type { Ref } from "react";
+
 import {
   BUILD_OPTIONS,
   EAR_OPTIONS,
@@ -20,27 +22,35 @@ function ColorField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="flex flex-col gap-2 font-extrabold">
+    <label className="flex flex-col gap-2 font-extrabold text-ink">
       {label}
       <input
         type="color"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-12 w-20 cursor-pointer rounded-xl border-2 border-border bg-card p-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+        className="h-12 w-20 cursor-pointer rounded-2xl border-2 border-input bg-snow p-1 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
       />
     </label>
   );
 }
 
-/** Lets the owner fix any trait the AI got wrong. Changes show live. */
+/**
+ * Lets the owner fix any trait the photo reading got wrong. Changes show
+ * live on the avatar above. `headingRef` lets the reveal move focus here
+ * when it opens the editor.
+ */
 export function TraitEditor({
   species,
   traits,
   onChange,
+  id,
+  headingRef,
 }: {
   species: Species;
   traits: AvatarTraits;
   onChange: (traits: AvatarTraits) => void;
+  id?: string;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const set = (changes: Partial<AvatarTraits>) =>
     onChange({ ...traits, ...changes });
@@ -52,8 +62,17 @@ export function TraitEditor({
   ] as const;
 
   return (
-    <section aria-labelledby="adjust-look" className="flex flex-col gap-5">
-      <h2 id="adjust-look" className="text-xl font-extrabold">
+    <section
+      id={id}
+      aria-labelledby="adjust-look"
+      className="flex flex-col gap-5"
+    >
+      <h2
+        ref={headingRef}
+        id="adjust-look"
+        tabIndex={-1}
+        className="type-section text-ink outline-hidden"
+      >
         Adjust the look
       </h2>
       <div className="flex gap-6">

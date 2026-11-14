@@ -1,13 +1,25 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
+import {
+  CircleAlert,
+  Eye,
+  ScanEye,
+  ShieldCheck,
+  UserRoundX,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { PawLoader } from "@/components/design/paw-loader";
+import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { OptionCard } from "@/components/ui/option-card";
+import { Row, RowGroup } from "@/components/ui/row";
 import { GEMINI_TERMS_URL } from "@/lib/privacy";
 
-import { StepScreen } from "./step-screen";
+import { FOOTER_BUTTON, FOOTER_PRIMARY, StepFooter } from "./step-footer";
+
+/** The two consent screens: what Pawgaling is, then what happens to data. */
+export type ConsentScreen = "role" | "data";
 
 // Opens in a new tab: following a link here would otherwise lose the
 // owner's progress through onboarding, which lives in the page.
@@ -17,7 +29,7 @@ function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="font-extrabold text-ube underline underline-offset-4"
+      className="rounded-sm font-extrabold text-ube underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
     >
       {children}
       <span className="sr-only"> (opens in a new tab)</span>
@@ -25,25 +37,47 @@ function NewTabLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
+// The consent sentences are set in body weight inside a Row, whose label
+// is otherwise bold: these are sentences to read, not labels to scan.
+function Point({ children }: { children: ReactNode }) {
+  return (
+    <span className="block text-base leading-normal font-medium text-ink-soft">
+      {children}
+    </span>
+  );
+}
+
 /**
- * The consent screen, shown before anything is uploaded. It names the
- * Gemini free-tier data terms plainly, as the privacy rules require.
+ * Consent, shown before anything is uploaded, as two screens so each
+ * agreement sits under the text it refers to: first what Pawgaling is
+ * (and isn't), then what happens to photos and data, naming the Gemini
+ * free-tier terms plainly as the privacy rules require. The wording is
+ * versioned by CONSENT_VERSION, so only the layout may change here.
  *
- * `onAgree` may save the consent first: it can return a promise of
- * whether that worked, and the screen waits for it.
+ * The flow says which screen shows; the ticks live here, so going back
+ * to the first screen keeps them. `onAgree` may save the consent first:
+ * it can return a promise of whether that worked, and the screen waits.
  */
 export function ConsentStep({
+  screen,
+  onScreen,
   onAgree,
+  focusOnMount = true,
 }: {
+  screen: ConsentScreen;
+  onScreen: (screen: ConsentScreen) => void;
   onAgree: () => void | Promise<boolean>;
+  focusOnMount?: boolean;
 }) {
   const [understandsRole, setUnderstandsRole] = useState(false);
   const [agreesToProcessing, setAgreesToProcessing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const ready = understandsRole && agreesToProcessing && !saving;
 
   async function agree() {
+    // The button stays ube while saving, to show the loader, so a second
+    // press is stopped here instead.
+    if (saving) return;
     setSaving(true);
     setFailed(false);
     const saved = await Promise.resolve(onAgree()).catch(() => false);
@@ -53,124 +87,157 @@ export function ConsentStep({
     }
   }
 
-  return (
-    <StepScreen mood="results" title="Before we start" focusOnMount={false}>
-      <p className="mt-2 text-lg text-muted">
-        What Pawgaling is, and what happens to what you share.
-      </p>
-
-      <div className="mt-6 flex flex-col gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>A companion, not a vet</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+  if (screen === "role") {
+    return (
+      <>
+        <FlowQuestion
+          stepKey="role"
+          title="A companion, not a vet"
+          focusOnMount={focusOnMount}
+        >
+          <div className="flex flex-col gap-4 text-[19px] leading-[1.45] font-semibold text-ink-soft md:text-[21px]">
             <p>
               Pawgaling helps you notice problems early and arrive at the vet
               prepared. It doesn&apos;t diagnose illness, prescribe treatment,
               or replace checkups, vaccines or medicine from your vet.
             </p>
-            <p className="font-extrabold">
+            <p className="font-extrabold text-ink">
               If your pet seems to be in danger, go to a vet now. Don&apos;t
               wait for the app.
             </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Your photos, videos and voice notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex list-disc flex-col gap-2 pl-5">
-              <li>
+          </div>
+          <OptionCard
+            name="understands-role"
+            checked={understandsRole}
+            onChange={setUnderstandsRole}
+            label="I understand Pawgaling supports, but does not replace, my veterinarian."
+            className="mt-2"
+          />
+        </FlowQuestion>
+        <StepFooter>
+          <Button
+            size="lg"
+            className={FOOTER_PRIMARY}
+            disabled={!understandsRole}
+            onClick={() => onScreen("data")}
+          >
+            Continue
+          </Button>
+        </StepFooter>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <FlowQuestion
+        stepKey="data"
+        title="Your photos and your data"
+        focusOnMount={focusOnMount}
+      >
+        <RowGroup>
+          <Row
+            tone="sky"
+            icon={<ScanEye />}
+            className="items-start"
+            label={
+              <Point>
                 They&apos;re processed by Google&apos;s Gemini API to draw your
                 pet&apos;s avatar, check symptoms and read vaccine cards.
-              </li>
-              <li>
+              </Point>
+            }
+          />
+          <Row
+            tone="mango"
+            icon={<Eye />}
+            className="items-start"
+            label={
+              <Point>
                 We use Gemini&apos;s free tier. Under{" "}
                 <NewTabLink href={GEMINI_TERMS_URL}>
                   Google&apos;s free-tier terms
                 </NewTabLink>
                 , Google may use what you send to improve its products, and
                 people at Google may read it.
-              </li>
-              <li>
+              </Point>
+            }
+          />
+          <Row
+            tone="papaya"
+            icon={<UserRoundX />}
+            className="items-start"
+            label={
+              <Point>
                 So keep people&apos;s faces out of photos and videos, and crop
                 names and addresses off vaccine cards. You can always type
                 instead of recording a voice note.
-              </li>
-              <li>
+              </Point>
+            }
+          />
+          <Row
+            tone="calamansi"
+            icon={<ShieldCheck />}
+            className="items-start"
+            label={
+              <Point>
                 Before anything leaves your phone, we remove the location and
                 other hidden details from photos and videos. Everything is kept
                 in private storage.
-              </li>
-            </ul>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Your choices</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <p>
-              We only collect what the app needs, following the Data Privacy Act
-              of 2012 (RA 10173). You can delete any pet, photo or video, or
-              your whole account, at any time. Deleting removes your data from
-              Pawgaling, but not copies Google may have kept under its free-tier
-              terms.
-            </p>
-            <p>
-              <NewTabLink href="/privacy">Read the privacy notice</NewTabLink>
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <fieldset className="mt-6 flex flex-col gap-4">
-        <legend className="sr-only">Agreements</legend>
-        <label className="flex gap-3 text-lg">
-          <input
-            type="checkbox"
-            checked={understandsRole}
-            onChange={(event) => setUnderstandsRole(event.target.checked)}
-            className="mt-1 size-6 shrink-0 accent-ube"
+              </Point>
+            }
           />
-          I understand Pawgaling supports, but does not replace, my
-          veterinarian.
-        </label>
-        <label className="flex gap-3 text-lg">
-          <input
-            type="checkbox"
-            checked={agreesToProcessing}
-            onChange={(event) => setAgreesToProcessing(event.target.checked)}
-            className="mt-1 size-6 shrink-0 accent-ube"
-          />
-          I&apos;m 18 or older (or have a parent&apos;s or guardian&apos;s
-          permission), and I agree that my pet&apos;s photos, videos and voice
-          notes are processed by Google&apos;s Gemini API as described above.
-        </label>
-      </fieldset>
+        </RowGroup>
 
-      {failed && (
-        <p role="alert" className="mt-6 flex gap-2">
-          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-          We couldn&apos;t save that. Check your connection and try again.
-        </p>
-      )}
-      <Button
-        size="lg"
-        className="mt-6 w-full"
-        disabled={!ready}
-        onClick={() => void agree()}
-        aria-describedby="consent-hint"
-      >
-        {saving ? "Saving…" : "Continue"}
-      </Button>
-      <p id="consent-hint" className="mt-2 text-center text-sm text-muted">
-        {understandsRole && agreesToProcessing
-          ? "Next: add your pet."
-          : "Check both boxes to continue."}
-      </p>
-    </StepScreen>
+        <section aria-labelledby="your-choices" className="flex flex-col gap-2">
+          <h2 id="your-choices" className="type-section text-ink">
+            Your choices
+          </h2>
+          <p className="type-body">
+            We only collect what the app needs, following the Data Privacy Act
+            of 2012 (RA 10173). You can delete any pet, photo or video, or your
+            whole account, at any time. Deleting removes your data from
+            Pawgaling, but not copies Google may have kept under its free-tier
+            terms.
+          </p>
+          <p className="type-body">
+            <NewTabLink href="/privacy">Read the privacy notice</NewTabLink>
+          </p>
+        </section>
+
+        <OptionCard
+          name="agrees-to-processing"
+          checked={agreesToProcessing}
+          onChange={setAgreesToProcessing}
+          label="I'm 18 or older (or have a parent's or guardian's permission), and I agree that my pet's photos, videos and voice notes are processed by Google's Gemini API as described above."
+        />
+
+        {failed && (
+          <p role="alert" className="flex gap-2 font-semibold text-ink">
+            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            We couldn&apos;t save that. Check your connection and try again.
+          </p>
+        )}
+      </FlowQuestion>
+      <StepFooter>
+        <Button
+          variant="secondary"
+          size="lg"
+          className={FOOTER_BUTTON}
+          disabled={saving}
+          onClick={() => onScreen("role")}
+        >
+          Back
+        </Button>
+        <Button
+          size="lg"
+          className={FOOTER_PRIMARY}
+          disabled={!agreesToProcessing}
+          aria-busy={saving}
+          onClick={() => void agree()}
+        >
+          {saving ? <PawLoader tone="white" label="Saving…" /> : "Continue"}
+        </Button>
+      </StepFooter>
+    </>
   );
 }
