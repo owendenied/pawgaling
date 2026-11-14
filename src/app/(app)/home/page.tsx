@@ -117,14 +117,24 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
         <section
           aria-labelledby="room-title"
           className={cn(
-            "@container relative overflow-hidden bg-wall [--scene-w:min(100vw,480px,max(260px,calc((100svh-540px)*0.9606)))] md:min-w-0 md:rounded-stage lg:sticky lg:top-8 lg:flex-[3_1_380px]",
-            !backyardPreview && "md:aspect-[81/80]",
+            "@container relative [--scene-w:min(100vw,480px,max(260px,calc((100svh-540px)*0.9606)))] md:min-w-0 lg:sticky lg:top-8 lg:flex-[3_1_380px]",
+            // The Rive backyard is its own framed scene on the white page;
+            // the drawn room is a framed wall-coloured stage.
+            !backyardPreview &&
+              "overflow-hidden bg-wall md:aspect-[81/80] md:rounded-stage",
           )}
         >
           {/* The pet chip and the streak, then whose room this is. From
               1024px the sidebar holds the pets, so the title moves up
               beside the streak. */}
-          <header className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-3.5 md:absolute md:inset-x-[4.6cqw] md:top-[4cqw] md:p-0">
+          <header
+            className={cn(
+              "relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-3.5",
+              backyardPreview
+                ? "md:px-1 md:pt-0 md:pb-4"
+                : "md:absolute md:inset-x-[4.6cqw] md:top-[4cqw] md:p-0",
+            )}
+          >
             <PetMenu
               pets={pets.map((item) => ({
                 id: item.id,
@@ -158,7 +168,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               key={pet.id}
               {...petInput}
               sky={sky}
-              className="mx-auto mt-4 mb-6 aspect-[39/44] w-(--scene-w) md:mt-[19cqw] md:mb-[4.6cqw] md:aspect-[20/13] md:w-[90.8%]"
+              className="mx-auto mt-4 mb-6 aspect-[39/44] w-[min(var(--scene-w),calc(100%-2rem))] overflow-hidden rounded-stage md:m-0 md:aspect-[20/13] md:w-full"
             />
           ) : (
             <>
