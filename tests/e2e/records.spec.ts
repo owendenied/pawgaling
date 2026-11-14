@@ -10,7 +10,9 @@ import {
 
 test("the demo opens the record form but saves nothing", async ({ page }) => {
   await page.goto("/records");
-  await page.getByRole("link", { name: "Add a record" }).click();
+  // Adding starts with a choice: scan the card or type it in.
+  await page.getByRole("button", { name: "Add a record" }).click();
+  await page.getByRole("link", { name: "Type it in" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add a record" }),
   ).toBeVisible();
@@ -23,9 +25,10 @@ test("the demo opens the record form but saves nothing", async ({ page }) => {
 });
 
 test("a demo record opens for editing, without a delete", async ({ page }) => {
-  await page.goto("/records");
+  // The whole history row opens the editor.
+  await page.goto("/records?view=history");
   await page
-    .getByRole("link", { name: /^Edit Anti-rabies, given/ })
+    .getByRole("link", { name: /^Anti-rabies/ })
     .first()
     .click();
   await expect(
@@ -56,9 +59,7 @@ test.describe("an owner's records", () => {
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(page).toHaveURL(`/records?pet=${petId}`);
-    await expect(
-      page.getByText("Given Mar 14, 2026 · Next due Mar 14, 2027"),
-    ).toBeVisible();
+    await expect(page.getByText("Saved!")).toBeVisible();
     const { data: saved } = await admin
       .from("health_records")
       .select("*")
@@ -100,23 +101,28 @@ test.describe("an owner's records", () => {
       },
     ]);
 
-    await page.getByRole("link", { name: /^Edit Anti-rabies/ }).click();
+    await page.getByRole("link", { name: "History", exact: true }).click();
+    await expect(
+      page.getByText("Given Mar 14, 2026 · Next due Mar 14, 2027"),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /^Anti-rabies/ }).click();
     await page.getByText("Deworming", { exact: true }).click();
     await page.getByLabel("Name on the card").fill("Deworming");
     await page.getByLabel(/^Next due/).fill("");
     await page.getByRole("button", { name: "Save" }).click();
 
     await expect(page).toHaveURL(`/records?pet=${petId}`);
+    // No next due date any more, so no reminders.
+    await expect(page.getByText("Nothing due soon.")).toBeVisible();
+    await page.getByRole("link", { name: "History", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Deworming" }),
     ).toBeVisible();
     await expect(
       page.getByText("Given Mar 14, 2026", { exact: true }),
     ).toBeVisible();
-    // No next due date any more, so no reminders.
-    await expect(page.getByText("Nothing due soon.")).toBeVisible();
 
-    await page.getByRole("link", { name: /^Edit Deworming/ }).click();
+    await page.getByRole("link", { name: /^Deworming/ }).click();
     await page.getByRole("button", { name: "Delete record" }).click();
     const dialog = page.getByRole("alertdialog", {
       name: "Delete this record?",

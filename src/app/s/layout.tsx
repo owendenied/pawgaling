@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 /** Pages opened from a share link, without an account or the app shell. */
 export default function SharedLayout({ children }: LayoutProps<"/s">) {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="border-b-2 border-border bg-snow px-4 py-3 print:hidden">
+    <div className="flex min-h-dvh flex-col bg-snow">
+      <header className="border-b-2 border-line bg-snow px-4 py-3 print:hidden">
         <Link
           href="/"
           aria-label="pawgaling, home"

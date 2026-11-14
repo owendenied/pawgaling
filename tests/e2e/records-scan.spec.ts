@@ -31,6 +31,7 @@ async function readCard(page: Page) {
 
 test("the demo reads the sample card and saves nothing", async ({ page }) => {
   await page.goto("/records");
+  await page.getByRole("button", { name: "Add a record" }).click();
   await page.getByRole("link", { name: "Scan a card" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Scan a card" }),
@@ -96,6 +97,7 @@ test.describe("an owner's card scan", () => {
       await deworming.getByLabel(/^Next due/).fill("2026-11-02");
       await page.getByRole("button", { name: "Save 3 records" }).click();
       await expect(page).toHaveURL(`/records?pet=${petId}`);
+      await page.getByRole("link", { name: "History", exact: true }).click();
       await expect(
         page.getByText("Given Aug 2, 2026 · Next due Nov 2, 2026"),
       ).toBeVisible();
@@ -125,7 +127,7 @@ test.describe("an owner's card scan", () => {
         .delete()
         .in("id", [saved![0].id, saved![1].id]);
       await page.reload();
-      await page.getByRole("link", { name: /^Edit Deworming/ }).click();
+      await page.getByRole("link", { name: /^Deworming/ }).click();
       await page.getByRole("button", { name: "Delete record" }).click();
       await page
         .getByRole("alertdialog")

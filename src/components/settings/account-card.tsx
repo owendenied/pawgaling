@@ -1,56 +1,61 @@
 import Link from "next/link";
 
+import { MeIcon } from "@/components/icons/place-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Row, RowGroup } from "@/components/ui/row";
 import type { Viewer } from "@/lib/auth/access";
 import { leaveDemo, signOut } from "@/lib/auth/actions";
 
 /**
  * Who is signed in, with a way out: sign out for owners, leave for the
- * demo. Nothing shows when the app has no accounts at all.
+ * demo. A row group like the rest of Settings. Nothing shows when the
+ * app has no accounts at all.
  */
 export function AccountCard({ viewer }: { viewer: Viewer }) {
   if (viewer.kind === "demo" && viewer.reason === "no-backend") return null;
 
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Account</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-4">
-        {viewer.kind === "owner" ? (
-          <>
-            {viewer.email && (
-              <p>
-                Signed in as{" "}
-                <span className="font-extrabold">{viewer.email}</span>
-              </p>
-            )}
+  if (viewer.kind === "owner") {
+    return (
+      <RowGroup>
+        <Row
+          icon={<MeIcon />}
+          tone="ube"
+          label="Signed in"
+          caption={
+            viewer.email && <span className="break-all">{viewer.email}</span>
+          }
+          trailing={
             <form action={signOut}>
-              <Button type="submit" variant="secondary">
+              <Button type="submit" variant="secondary" size="sm">
                 Sign out
               </Button>
             </form>
-          </>
-        ) : (
-          <>
-            <p>
-              You&apos;re trying Pawgaling with sample pets. Nothing you do here
-              is saved.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/sign-up" className={buttonVariants()}>
-                Create an account
-              </Link>
-              <form action={leaveDemo}>
-                <Button type="submit" variant="secondary">
-                  Leave the demo
-                </Button>
-              </form>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+          }
+        />
+      </RowGroup>
+    );
+  }
+
+  // The demo: the one place in Settings with a main action, since making
+  // an account is what keeps anything.
+  return (
+    <RowGroup>
+      <Row
+        icon={<MeIcon />}
+        tone="mango"
+        label="Sample pets"
+        caption="You're trying Pawgaling with sample pets. Nothing you do here is saved."
+      />
+      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row">
+        <Link href="/sign-up" className={buttonVariants()}>
+          Create an account
+        </Link>
+        <form action={leaveDemo} className="contents">
+          <Button type="submit" variant="secondary">
+            Leave the demo
+          </Button>
+        </form>
+      </div>
+    </RowGroup>
   );
 }

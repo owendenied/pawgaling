@@ -29,8 +29,11 @@ const monthTitle = new Intl.DateTimeFormat("en-PH", {
 });
 
 /**
- * A month calendar with a dot on each day something is due. `today` comes
- * from the server as a Manila date, so server and browser always agree.
+ * A month calendar with a dot on each day something is due. Today is a
+ * bordered ube-tint tile, so it doesn't rest on colour; a due day carries
+ * a sky dot and, for screen readers, the names of what's due. `today`
+ * comes from the server as a Manila date, so server and browser always
+ * agree. Months change without sliding: it's a quick, repeated action.
  */
 export function DueCalendar({
   today,
@@ -57,7 +60,7 @@ export function DueCalendar({
   }
 
   return (
-    <div className="rounded-3xl border-2 border-border bg-card p-4">
+    <div className="rounded-card border-2 border-line bg-snow p-3 md:p-4">
       <div className="flex items-center justify-between">
         <Button
           variant="ghost"
@@ -67,7 +70,7 @@ export function DueCalendar({
         >
           <ChevronLeft aria-hidden />
         </Button>
-        <p aria-live="polite" className="text-lg font-extrabold">
+        <p aria-live="polite" className="type-section text-ink">
           {monthTitle.format(first)}
         </p>
         <Button
@@ -79,11 +82,15 @@ export function DueCalendar({
           <ChevronRight aria-hidden />
         </Button>
       </div>
-      <table className="mt-3 w-full table-fixed text-center">
+      <table className="mt-2 w-full table-fixed border-separate border-spacing-1 text-center">
         <thead>
           <tr>
             {WEEKDAYS.map((weekday) => (
-              <th key={weekday} scope="col" className="pb-2 text-sm text-muted">
+              <th
+                key={weekday}
+                scope="col"
+                className="pb-1 type-caption font-extrabold text-muted"
+              >
                 <span aria-hidden>{weekday[0]}</span>
                 <span className="sr-only">{weekday}</span>
               </th>
@@ -98,13 +105,14 @@ export function DueCalendar({
                 const day = `${month}-${String(date).padStart(2, "0")}`;
                 const due = items.filter((item) => item.day === day);
                 return (
-                  <td key={column} className="p-0.5">
+                  <td key={column} className="p-0">
                     <div
                       aria-current={day === today ? "date" : undefined}
                       className={cn(
-                        "flex h-11 flex-col items-center justify-center gap-0.5 rounded-xl",
+                        "flex h-12 flex-col items-center justify-center gap-1 rounded-xl border-2 border-transparent text-[17px] font-bold text-ink md:h-14",
+                        due.length > 0 && "bg-sky-tint text-sky-ink",
                         day === today &&
-                          "bg-secondary font-extrabold text-ube-ink",
+                          "border-ube bg-ube-tint font-extrabold text-ube-ink",
                       )}
                     >
                       {date}
@@ -112,7 +120,7 @@ export function DueCalendar({
                         <>
                           <span
                             aria-hidden
-                            className="size-1.5 rounded-full bg-sky-ink"
+                            className="size-2 rounded-full bg-sky-ink"
                           />
                           <span className="sr-only">
                             {`: ${due.map((item) => item.label).join(", ")}`}

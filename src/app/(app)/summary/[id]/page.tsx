@@ -35,6 +35,8 @@ export default async function SummaryPage({
       title={`Vet summary: ${pet.name}`}
       description={`Prepared ${formatFullDate(manilaDay(summary.preparedAt))} with Pawgaling`}
     >
+      {/* The toolbar sits under the title and its date, which a pet's
+          name can make long, so it never splits the two. */}
       <SummaryActions pdfHref={`/summary/${id}/pdf`} />
       <Card className="mt-6 print:hidden">
         <CardHeader>
