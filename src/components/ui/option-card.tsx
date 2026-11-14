@@ -52,7 +52,9 @@ export function OptionCard({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="peer sr-only"
+        // Invisible but covering the whole card, so a tap or click anywhere
+        // lands on the real input (and test tools can check it directly).
+        className="peer absolute inset-0 z-10 m-0 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
       />
       <span
         className={cn(
