@@ -259,7 +259,6 @@ For things that move before React is ready, or that loop. Each has a `reduce-mot
 | `animate-fade-in`    | Opacity, 240ms                                                     | Kept (it is the fallback) |
 | `animate-fade-up`    | 12px rise and fade, 240ms                                          | `animate-fade-in`         |
 | `animate-pop-in`     | From 90% scale, 260ms with overshoot                               | `animate-fade-in`         |
-| `animate-sheet-rise` | 24px rise, 240ms: Home's sheet                                     | `animate-fade-in`         |
 | `animate-track-fill` | The healing timeline's fill sliding in from its start, 500ms, once | None (it is simply there) |
 | `animate-bean`       | The paw loader's beans, in turn                                    | None (beans hold still)   |
 | `animate-shimmer`    | A skeleton's highlight sliding across                              | Highlight hidden          |
@@ -347,7 +346,7 @@ With reduced motion: fades only. No loops, no confetti, no step slides; the prog
 - **Stat tile** ([`stat-tile.tsx`](../src/components/ui/stat-tile.tsx)): a coloured 2px frame with a band on top carrying an eyebrow, and a white body with an icon and a number that counts up once on screen (in `petWorld`, without reduced motion). Screen readers hear only the final number. For Galing! and other summaries of effort, three at most.
 - **Speech bubble** ([`speech-bubble.tsx`](../src/components/design/speech-bubble.tsx)): `snow`, 2px `line`, 16px radius, a tail toward the pet (`left`, `bottom`, `right`), Nunito 700 17. It drops in. The pet only ever says greetings, prompts and product tips here.
 - **Pet photo** ([`pet-photo.tsx`](../src/components/pets/pet-photo.tsx)): a round photo of the pet with a 2px `line` ring, at 28, 36, 44 or 64px, wherever a pet is named: the sidebar, Home's pet chip and its menu, the pet chips. Photos live in the private bucket, so the server signs a link for each (`getPetPhotoUrls`, one hour) and nothing keeps it in the browser. It is decorative (`alt=""`); the name beside it carries the meaning. Without a photo, or when it fails to load, it shows a faceless silhouette of the species in the pet's coat on `cloud`: a round head with soft hanging ears for a dog, two pointed ears for a cat, no eyes, nose or mouth. A light coat gets a 2px `line-edge` outline so white and cream still show on `cloud`; the ears take a second tone, darker than the coat or lighter on a very dark one. The sample pets have no photos, so the demo shows the silhouettes.
-- **Polaroid:** the scrapbook's white frame with a slight tilt and a Fredoka caption on `shadow-polaroid`. The Journal is the one place with handmade touches.
+- **Polaroid and slip:** the scrapbook's white frame with a slight tilt on `shadow-polaroid`. An entry with a clip or a photo carries a small pinned picture; the rest are slips of words (the date, a Fredoka title, a line). Home shows the three newest as slips under the room. The Journal is the one place with handmade touches.
 
 ### Rewards
 
@@ -476,6 +475,21 @@ Pawgaling's voice is English with Filipino touches, and that is the default. Own
 - **The English is written, not translated:** as warm and as short as the touch it stands in for.
 - **What the setting never changes:** the safety disclaimers, which are always shown in both languages exactly as in `src/lib/safety/disclaimers.ts`; breed names (Aspin and Puspin are names, and keep their English explanation); the languages a voice note accepts; and reminder emails and notifications, which are English.
 - **How it travels.** The setting is saved in the browser with the other preferences and mirrored to a cookie, `pawgaling-language` (one word, a year, `SameSite=Lax`, readable by scripts, nothing personal). Server pages read it with `getLanguage()` ([`language.ts`](../src/lib/copy/language.ts)); client components read the same value with `useLanguage()` from the `LanguageProvider` in the signed-in app's layout ([`language-provider.tsx`](../src/lib/copy/language-provider.tsx)), so the first render already matches and nothing flashes. Changing it writes the cookie and refreshes the route. The landing page stays static: it starts in the default voice and follows the cookie once it's running.
+
+## What we avoid
+
+The habits that make a screen look assembled rather than designed. Each is a rule, and a screen that breaks one gets fixed.
+
+1. **One eyebrow a screen, and none in the navigation.** `type-eyebrow` is for a table's column heads and the one label that truly needs it. Section and card titles are `type-section` in sentence case; a line above a heading is a `type-caption` in sentence case. The sidebar's "Your pets" and the pet menu's label are 15px Nunito 800, not uppercase.
+2. **A card only for a unit you can act on.** Related rows sit under a plain heading with hairline dividers; whitespace and type size carry the hierarchy, not more borders. Neighbouring blocks shouldn't look alike without a reason. Home's panel is one status card, then today and what's coming up as one plain list; Recovery is a tinted card, a track, a table and a quiet block.
+3. **One row of badges in a header,** on the title's line where there's room. On a phone a long urgency label takes its own row, and nothing else stacks under it.
+4. **Colour for meaning, never decoration.** Icons in the navigation are one colour at a time. An icon tile's tint says what the row is: sky for reminders and records, papaya for a medicine, calamansi for done, mango for a reward. Settings' tiles are `cloud`, since a switch has no job colour.
+5. **No dead space on desktop.** At 1440 a screen with a rail fills the space beside the sidebar (`wide="full"`, Recovery), or its column and rail sit centred at 1024px (`wide`: Records, Settings, a check's result). No narrow column floating in white.
+6. **Say the specific thing.** Use the pet's name and the real date: "No reminders for Bantay yet. Add a record to get one.", not "Nothing due soon." Labels are short and verb-first.
+7. **Motion answers an action, marks progress or celebrates a real moment.** Nothing plays just because a screen opened: Home's sheet doesn't rise, a finished quest's tick doesn't pop on every visit, and a dose's tick pops only when it has just been marked.
+8. **Type has rhythm.** Use the whole `type-*` scale. Numbers that matter (dates, days, doses, times) are Fredoka or carry `tabular-nums`. Captions are `muted`, body copy `ink-soft`, labels `ink`.
+
+And one about pictures: **no stand-in art where a photo would be.** A journal entry shows a little picture only when it has a clip or a photo; the rest are slips of words. A pet without a photo gets a silhouette that says "a dog" or "a cat", not a fake portrait.
 
 ## Guardrails
 
