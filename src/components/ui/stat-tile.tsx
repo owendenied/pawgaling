@@ -1,10 +1,18 @@
 "use client";
 
 import { animate, useInView, useReducedMotionConfig } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
 import { cn } from "@/lib/utils";
+
+const noop = () => () => {};
 
 const TONES = {
   mango: {
@@ -48,7 +56,14 @@ export function StatTile({
   // Follows both the device and the in-app setting (<MotionPreferences>).
   const reduce = useReducedMotionConfig() ?? false;
   const mood = useScreenMood();
-  const counts = !reduce && mood === "petWorld";
+  // The server can't know the motion setting, so the first render (on
+  // both sides) shows the final number; counting starts once mounted.
+  const mounted = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  const counts = mounted && !reduce && mood === "petWorld";
   const [count, setCount] = useState(0);
   const style = TONES[tone];
 
