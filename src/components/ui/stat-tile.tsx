@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, useInView, useReducedMotion } from "motion/react";
+import { animate, useInView, useReducedMotionConfig } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
@@ -45,7 +45,8 @@ export function StatTile({
 }: StatTileProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true });
-  const reduce = useReducedMotion();
+  // Follows both the device and the in-app setting (<MotionPreferences>).
+  const reduce = useReducedMotionConfig() ?? false;
   const mood = useScreenMood();
   const counts = !reduce && mood === "petWorld";
   const [count, setCount] = useState(0);

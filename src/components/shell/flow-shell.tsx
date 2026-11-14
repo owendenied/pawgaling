@@ -71,16 +71,15 @@ export function FlowShell({
   mood = "flow",
   children,
 }: FlowShellProps) {
-  const previous = useRef(progress?.value ?? 0);
+  // Which way the flow last moved, worked out while rendering (not in an
+  // effect) so the new question already knows which side to enter from.
+  const value = progress?.value ?? 0;
+  const [previous, setPrevious] = useState(value);
   const [direction, setDirection] = useState<1 | -1>(1);
-
-  useEffect(() => {
-    const value = progress?.value ?? 0;
-    if (value !== previous.current) {
-      setDirection(value > previous.current ? 1 : -1);
-      previous.current = value;
-    }
-  }, [progress?.value]);
+  if (value !== previous) {
+    setDirection(value > previous ? 1 : -1);
+    setPrevious(value);
+  }
 
   return (
     <ScreenMood mood={mood} className="flex flex-col">

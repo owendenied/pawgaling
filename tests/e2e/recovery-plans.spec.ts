@@ -112,14 +112,19 @@ test("an owner starts a recovery plan from a check's result", async ({
 
   // The first check-in, answered early: its reminder is no longer needed.
   await page.goto(`/recovery/check-in?pet=${petId}`);
-  await page.getByLabel("None of these").check();
-  await page.getByRole("button", { name: "Continue" }).click();
+  // One question a screen, each answered with an option card.
+  const next = () => page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("None of these", { exact: true }).click();
+  await next();
   await page.getByText("Better", { exact: true }).click();
-  await page.getByText("Normal", { exact: true }).first().click();
-  await page.getByText("Normal", { exact: true }).last().click();
+  await next();
+  await page.getByText("Normal", { exact: true }).click();
+  await next();
+  await page.getByText("Normal", { exact: true }).click();
+  await next();
   await page.getByText("No", { exact: true }).click();
   await page.getByLabel(/Anything else/).fill("Mas magaan na ang lakad niya.");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await next();
   await page.getByRole("button", { name: "Skip the clip" }).click();
 
   // The comparison runs (mock mode: the sample limp getting better), is
@@ -199,7 +204,7 @@ test("an urgent sign at a check-in opens emergency mode", async ({
 
   await page.goto(`/recovery/check-in?pet=${petId}`);
   await signIn(page, owner);
-  await page.getByLabel(/Collapsed, fainted/).check();
+  await page.getByText(/Collapsed, fainted/).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page).toHaveURL(/\/check\/[0-9a-f-]{36}$/, { timeout: 30_000 });
@@ -244,9 +249,7 @@ test("an owner adds a medicine and marks its doses", async ({
 
   await page.goto(`/recovery?pet=${petId}`);
   await signIn(page, owner);
-  await page
-    .getByRole("link", { name: "Add a medicine from your vet" })
-    .click();
+  await page.getByRole("link", { name: "Add a medicine" }).click();
   await page.getByLabel("Medicine name").fill("Prescribed medicine");
   await page
     .getByLabel(/Instructions, as written/)
@@ -305,7 +308,9 @@ test("an owner finishes a plan and celebrates", async ({ page, owner }) => {
 
   await page.goto(`/recovery?pet=${petId}`);
   await signIn(page, owner);
-  await page.getByRole("button", { name: "Kape is all better" }).click();
+  await page
+    .getByRole("button", { name: "All better: mark the recovery as done" })
+    .click();
   await page.getByRole("button", { name: "Yes, all better" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Galing!" }),

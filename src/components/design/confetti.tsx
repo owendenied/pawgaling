@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
+import { useReducedMotionConfig } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useScreenMood } from "./screen-mood";
@@ -32,7 +32,8 @@ function random(seed: number) {
  * @param fire - Bump this number to play the burst again.
  */
 export function Confetti({ fire = 1 }: { fire?: number }) {
-  const reduce = useReducedMotion();
+  // Follows both the device and the in-app setting (<MotionPreferences>).
+  const reduce = useReducedMotionConfig() ?? false;
   const mood = useScreenMood();
   // The burst that has finished and been removed.
   const [doneFor, setDoneFor] = useState<number | null>(null);
