@@ -10,21 +10,33 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function DesignPage() {
+const VIEWS = ["upcoming", "calendar", "history"];
+
+export default async function DesignPage({
+  searchParams,
+}: PageProps<"/design">) {
   const { pets } = createMockData();
   const dog = pets.find((pet) => pet.id === MOCK_IDS.pets.bantay);
   const cat = pets.find((pet) => pet.id === MOCK_IDS.pets.mingming);
   if (!dog || !cat) notFound();
+  // The segmented control's sample keeps its view in the URL, as Records does.
+  const requested = (await searchParams).view;
+  const view =
+    typeof requested === "string" && VIEWS.includes(requested)
+      ? requested
+      : "upcoming";
 
   return (
     <Page
       mood="petWorld"
       title="Design system"
-      description="A live preview of the tokens, components, moods and avatar, for review."
+      description="The living spec: every token, every component in every state, the four moods and the motion catalogue."
+      wide
     >
       <DesignPreview
         dog={{ species: dog.species, ...dog.traits }}
         cat={{ species: cat.species, ...cat.traits }}
+        view={view}
       />
     </Page>
   );
