@@ -163,7 +163,11 @@ describe("healingTimeline", () => {
       checkIn("c1", "2026-11-13T09:00:00+08:00", { trend: "same" }),
       checkIn("c2", "2026-11-14T09:00:00+08:00", { trend: null }),
     ]);
-    expect(stops[1]).toMatchObject({ caption: "About the same" });
+    // Short under the stop, in full in its name.
+    expect(stops[1]).toMatchObject({
+      caption: "The same",
+      name: "Day 2 check-in, done, about the same",
+    });
     expect(stops[2]).toMatchObject({
       caption: "Done",
       trend: null,
@@ -251,15 +255,27 @@ describe("healingTimeline", () => {
     });
   });
 
-  it("pops a check-in that was just finished, once", () => {
-    const { stops } = timeline([
+  it("pops the check-in the owner just came back from, and no other", () => {
+    const checkIns = [
       checkIn("old", "2026-11-13T09:00:00+08:00", { trend: "better" }),
       checkIn("new", "2026-11-14T09:00:00+08:00", {
         trend: "better",
         at: "2026-11-14T11:56:00+08:00",
       }),
-    ]);
-    expect(stops.map((stop) => stop.fresh)).toEqual([false, false, true]);
+    ];
+    const fresh = (justDoneId?: string) =>
+      healingTimeline({
+        plan: PLAN,
+        checkIns,
+        petId: "pet",
+        now: NOW,
+        justDoneId,
+      }).stops.map((stop) => stop.fresh);
+
+    expect(fresh("new")).toEqual([false, false, true]);
+    // Not on an ordinary visit, and not for one finished long ago.
+    expect(fresh()).toEqual([false, false, false]);
+    expect(fresh("old")).toEqual([false, false, false]);
   });
 
   it("draws only the stops that matter full size on a long plan", () => {

@@ -486,11 +486,13 @@
   }
   /*
    * Asked for more contrast: every 2px border becomes the input colour,
-   * so cards and options read as outlined, not just tinted.
+   * so cards and options read as outlined, not just tinted. The same for
+   * the solid edges, which also draw the timeline's rings and dots.
    */
   @media (prefers-contrast: more) {
     :root {
       --color-line: var(--color-input);
+      --color-line-edge: var(--color-input);
     }
   }
   /*

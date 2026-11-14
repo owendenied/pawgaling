@@ -33,7 +33,10 @@ export interface TimelineStop {
   caption: string | null;
   /** The trend of a done check-in, for its glyph. */
   trend: Trend | null;
-  /** True for a check-in done in the last few minutes: it pops in once. */
+  /**
+   * True for the check-in the owner has just come back from, if it was
+   * finished in the last few minutes: its stop pops in.
+   */
   fresh: boolean;
   /** What a screen reader hears, e.g. "Day 2 check-in, done, better". */
   name: string;
@@ -73,6 +76,14 @@ export interface Timeline {
 const TRENDS: Record<Trend, string> = {
   better: "Better",
   same: "About the same",
+  worse: "Worse",
+};
+
+// Under a stop there's room for a word or two, so "About the same" is
+// shortened there. A stop's name still says it in full.
+const CAPTIONS: Record<Trend, string> = {
+  better: "Better",
+  same: "The same",
   worse: "Worse",
 };
 
@@ -153,6 +164,8 @@ export function spreadStops(
  * @param checkIns - The plan's check-ins, in any order.
  * @param petId - For the links.
  * @param now - The current time.
+ * @param justDoneId - The check-in whose result the owner has just come
+ *   back from, if any. Its stop pops in when it was finished recently.
  * @returns The stops, today's place and what's next.
  */
 export function healingTimeline({
@@ -160,11 +173,13 @@ export function healingTimeline({
   checkIns,
   petId,
   now,
+  justDoneId,
 }: {
   plan: Pick<RecoveryPlan, "startedOn" | "sourceCheckId">;
   checkIns: readonly CheckIn[];
   petId: string;
   now: Date;
+  justDoneId?: string;
 }): Timeline {
   const sorted = [...checkIns].sort(
     (a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt),
@@ -228,9 +243,9 @@ export function healingTimeline({
       stops.push({
         ...base,
         state: "done",
-        caption: trend ? TRENDS[trend] : "Done",
+        caption: trend ? CAPTIONS[trend] : "Done",
         trend,
-        fresh: age >= 0 && age <= FRESH_MS,
+        fresh: checkIn.id === justDoneId && age >= 0 && age <= FRESH_MS,
         name: `${label} check-in, done${trend ? `, ${TRENDS[trend].toLowerCase()}` : ""}`,
         href: `/recovery/check-in/${checkIn.id}`,
       });

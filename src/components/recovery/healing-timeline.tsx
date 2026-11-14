@@ -48,11 +48,13 @@ const LOOK: Record<TimelineStop["state"], string> = {
   skipped: "border-2 border-dashed border-input bg-snow",
 };
 
+// On the solid part of the track a done dot is ink, so it shows; ahead
+// of today the dots are the track's own colour, a little larger.
 const DOT: Record<TimelineStop["state"], string> = {
-  done: "bg-calamansi",
+  done: "bg-ink",
   next: "bg-ube",
-  upcoming: "border-2 border-line-edge bg-snow",
-  skipped: "border-2 border-dashed border-input bg-snow",
+  upcoming: "bg-input",
+  skipped: "bg-snow outline-2 outline-dashed outline-input",
 };
 
 const ARROWS: Record<Trend, string> = {
@@ -91,7 +93,7 @@ function Glyph({ stop }: { stop: TimelineStop }) {
  * plan. A stop that is full size only on a wide track draws both, and
  * the track's width shows one.
  */
-function Face({ stop }: { stop: TimelineStop }) {
+function Face({ stop, calm }: { stop: TimelineStop; calm: boolean }) {
   const full = stop.prominent
     ? "always"
     : stop.prominentWide
@@ -107,8 +109,10 @@ function Face({ stop }: { stop: TimelineStop }) {
             LOOK[stop.state],
             full === "wide" ? "hidden @xl:flex" : "flex",
             // The next stop pulses once, after the track has filled up to
-            // today; a check-in finished a moment ago pops in.
+            // today; a check-in finished a moment ago pops in. One moment
+            // a load: nothing pulses beside a pop.
             stop.state === "next" &&
+              !calm &&
               "animate-pulse-once [animation-delay:450ms] reduce-motion:animate-none",
             stop.fresh && "animate-pop-in reduce-motion:animate-fade-in",
           )}
@@ -123,9 +127,11 @@ function Face({ stop }: { stop: TimelineStop }) {
             full === "wide" ? "flex @xl:hidden" : "flex",
           )}
         >
+          {/* Small and plain on a phone, where dots sit 10px apart; a
+              little larger, with a ring, where there's room. */}
           <span
             className={cn(
-              "size-2.5 rounded-full shadow-[0_0_0_2px_var(--color-snow)]",
+              "size-1.5 rounded-full @xl:size-2.5 @xl:shadow-[0_0_0_2px_var(--color-snow)]",
               DOT[stop.state],
             )}
           />
@@ -171,9 +177,15 @@ function Face({ stop }: { stop: TimelineStop }) {
  * The first stop's labels start at its marker's edge, so they never hang
  * off the screen.
  */
-function Stop({ stop }: { stop: TimelineStop }) {
+function Stop({ stop, calm }: { stop: TimelineStop; calm: boolean }) {
   const column = cn(
-    "flex w-[72px] flex-col",
+    "flex flex-col",
+    // A dot is as wide as its marker, so neighbours never overlap.
+    stop.prominent
+      ? "w-[72px]"
+      : stop.prominentWide
+        ? "w-7 @xl:w-[72px]"
+        : "w-7",
     stop.kind === "start"
       ? "items-start text-left"
       : "items-center text-center",
@@ -181,22 +193,26 @@ function Stop({ stop }: { stop: TimelineStop }) {
   // A dot has no label, so hovering it names it.
   const title = stop.prominentWide ? undefined : stop.name;
 
-  return stop.href ? (
+  // Only a full-size stop is a link: dots are too close together to tap,
+  // and every check-in is in the Journal too.
+  return stop.href && stop.prominentWide ? (
     <Link
       href={stop.href}
       aria-label={stop.name}
       title={title}
       className={cn(
         column,
-        "rounded-xl transition-transform duration-90 ease-out-strong active:scale-[0.96] reduce-motion:transition-none",
+        "rounded-xl transition-transform duration-90 ease-out-strong active:scale-[0.96] reduce-motion:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-px",
+        // Where it's drawn as a dot it's reached by keyboard only.
+        !stop.prominent && "pointer-events-none @xl:pointer-events-auto",
         FOCUS,
       )}
     >
-      <Face stop={stop} />
+      <Face stop={stop} calm={calm} />
     </Link>
   ) : (
     <span className={column} title={title}>
-      <Face stop={stop} />
+      <Face stop={stop} calm={calm} />
       <span className="sr-only">{stop.name}</span>
     </span>
   );
@@ -245,6 +261,8 @@ export function HealingTimeline({
   className?: string;
 }) {
   const { stops, today, summary, twiceADay } = timeline;
+  // A stop that just popped in is the load's one moment.
+  const calm = stops.some((stop) => stop.fresh);
   const todayAt = places(today.position, today.positionWide);
 
   return (
@@ -313,7 +331,8 @@ export function HealingTimeline({
           <span className="h-[18px] w-0.5 rounded-full bg-ink" />
         </div>
 
-        <ol aria-label="Recovery timeline">
+        {/* role: Safari drops the list role from a list with no markers. */}
+        <ol role="list" aria-label="Recovery timeline">
           {stops.map((stop) => (
             <li
               key={stop.key}
@@ -329,15 +348,15 @@ export function HealingTimeline({
               )}
               style={places(stop.position, stop.positionWide)}
             >
-              <Stop stop={stop} />
+              <Stop stop={stop} calm={calm} />
             </li>
           ))}
-          <li className="absolute top-[60px] right-0">
+          <li className="absolute top-[56px] right-0">
             <AllBetterDialog
               {...plan}
               label="All better: mark the recovery as done"
               className={cn(
-                "flex h-9 w-[108px] edge cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-mango bg-mango-tint font-heading text-[15px] font-semibold whitespace-nowrap text-mango-ink [--edge:var(--color-mango-edge)] depth-1",
+                "flex h-11 w-[108px] edge cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-mango bg-mango-tint font-heading text-[15px] font-semibold whitespace-nowrap text-mango-ink [--edge:var(--color-mango-edge)] depth-1",
                 FOCUS,
               )}
             >

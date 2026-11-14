@@ -31,6 +31,12 @@ type Marks = {
   /** The key of the dose just marked as given, for a moment. */
   justGiven: string | null;
   announce: (key: string | null) => void;
+  /**
+   * True while a mark is being saved. Shared, so the week grid and a
+   * medicine row can't save the same dose at once.
+   */
+  saving: boolean;
+  setSaving: (saving: boolean) => void;
 };
 
 const DoseMarksContext = createContext<Marks>({
@@ -38,6 +44,8 @@ const DoseMarksContext = createContext<Marks>({
   setMarked: () => {},
   justGiven: null,
   announce: () => {},
+  saving: false,
+  setSaving: () => {},
 });
 
 // How long "Given!" stays up before it slides away.
@@ -50,6 +58,7 @@ export const doseKey = (medicationId: string, slot: string) =>
 export function DoseMarksProvider({ children }: { children: ReactNode }) {
   const [marked, setAll] = useState<string[]>([]);
   const [justGiven, announce] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const setMarked = (key: string, given: boolean) =>
     setAll((current) =>
       given
@@ -64,7 +73,9 @@ export function DoseMarksProvider({ children }: { children: ReactNode }) {
   }, [justGiven]);
 
   return (
-    <DoseMarksContext value={{ marked, setMarked, justGiven, announce }}>
+    <DoseMarksContext
+      value={{ marked, setMarked, justGiven, announce, saving, setSaving }}
+    >
       {children}
       <ConfirmBanner message={justGiven ? "Given!" : null} />
     </DoseMarksContext>
@@ -85,8 +96,8 @@ export function useDoseMarks(): Marks {
  */
 export function useDoseMarking(saving: boolean) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const { setMarked, announce } = useDoseMarks();
+  const [, startTransition] = useTransition();
+  const { setMarked, announce, saving: pending, setSaving } = useDoseMarks();
   const [problem, setProblem] = useState<string | null>(null);
 
   function change(medicationId: string, slot: string, give: boolean) {
@@ -97,17 +108,23 @@ export function useDoseMarking(saving: boolean) {
       announce(give ? key : null);
       return;
     }
+    if (pending) return;
+    setSaving(true);
     startTransition(async () => {
-      const dose = { medicationId, scheduledFor: slot };
-      const result = await (give ? logDose(dose) : undoDose(dose)).catch(
-        () => ({ error: "Check your connection and try again." }),
-      );
-      if (result) {
-        setProblem(result.error);
-        return;
+      try {
+        const dose = { medicationId, scheduledFor: slot };
+        const result = await (give ? logDose(dose) : undoDose(dose)).catch(
+          () => ({ error: "Check your connection and try again." }),
+        );
+        if (result) {
+          setProblem(result.error);
+          return;
+        }
+        announce(give ? key : null);
+        router.refresh();
+      } finally {
+        setSaving(false);
       }
-      announce(give ? key : null);
-      router.refresh();
     });
   }
 

@@ -54,29 +54,33 @@ Each job colour is a family of four, the way Duolingo pairs every colour with a 
 
 WCAG 2.2 AA needs 4.5:1 for normal text and 3:1 for large text (24px, or 18.66px bold) and for graphics. Every pair below was calculated with the WCAG formula.
 
-| Text or graphic | On                  | Contrast    | OK for                              |
-| --------------- | ------------------- | ----------- | ----------------------------------- |
-| `ink`           | `snow` / `cloud`    | 14.2 / 13.1 | All text                            |
-| `ink-soft`      | `snow`              | 9.1         | All text                            |
-| `muted`         | `snow` / `cloud`    | 6.4 / 5.9   | All text                            |
-| `muted`         | `ube-tint` / `wall` | 5.4 / 5.0   | All text                            |
-| `white`         | `ube`               | 5.0         | All text (button labels)            |
-| `ube`           | `snow` / `cloud`    | 5.0 / 4.6   | All text (links)                    |
-| `ube`           | `ube-tint` / `wall` | 4.2 / 3.9   | **Not for text.** Use `ube-ink`     |
-| `ube-ink`       | `ube-tint` / `wall` | 7.8 / 7.3   | All text (picked options, the nav)  |
-| `ink`           | `mango` / `papaya`  | 8.8 / 6.1   | All text (urgency badges)           |
-| `ink`           | `calamansi` / `sky` | 6.2 / 5.7   | All text                            |
-| `white`         | `calamansi` / `sky` | 2.3 / 2.5   | **Never**                           |
-| `white`         | `mango` / `papaya`  | 1.6 / 2.4   | **Never**                           |
-| `mango-ink`     | `mango-tint`        | 6.2         | All text                            |
-| `papaya-ink`    | `papaya-tint`       | 5.7         | All text                            |
-| `calamansi-ink` | `calamansi-tint`    | 5.8         | All text                            |
-| `sky-ink`       | `sky-tint`          | 5.2         | All text                            |
-| `ink`           | `gumamela-tint`     | 12.2        | All text                            |
-| `white`         | `gumamela`          | 3.9         | **Large text only (24px+)**         |
-| `gumamela`      | `gumamela-tint`     | 3.4         | The emergency note's border only    |
-| `input`         | `snow` / `cloud`    | 3.5 / 3.2   | Form field and checkbox outlines    |
-| `line`          | `snow`              | 1.3         | Decoration only (see Accessibility) |
+| Text or graphic | On                  | Contrast    | OK for                                                                                      |
+| --------------- | ------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `ink`           | `snow` / `cloud`    | 14.2 / 13.1 | All text                                                                                    |
+| `ink-soft`      | `snow`              | 9.1         | All text                                                                                    |
+| `muted`         | `snow` / `cloud`    | 6.4 / 5.9   | All text                                                                                    |
+| `muted`         | `ube-tint` / `wall` | 5.4 / 5.0   | All text                                                                                    |
+| `white`         | `ube`               | 5.0         | All text (button labels)                                                                    |
+| `ube`           | `snow` / `cloud`    | 5.0 / 4.6   | All text (links)                                                                            |
+| `ube`           | `ube-tint` / `wall` | 4.2 / 3.9   | **Not for text.** Use `ube-ink`                                                             |
+| `ube-ink`       | `ube-tint` / `wall` | 7.8 / 7.3   | All text (picked options, the nav)                                                          |
+| `ube-ink`       | `snow`              | 9.2         | All text (the timeline's "Next")                                                            |
+| `ink-soft`      | `ube-tint`          | 7.7         | All text (the Next up card)                                                                 |
+| `ink`           | `mango` / `papaya`  | 8.8 / 6.1   | All text (urgency badges)                                                                   |
+| `ink`           | `calamansi` / `sky` | 6.2 / 5.7   | All text                                                                                    |
+| `white`         | `calamansi` / `sky` | 2.3 / 2.5   | **Never**                                                                                   |
+| `white`         | `mango` / `papaya`  | 1.6 / 2.4   | **Never**                                                                                   |
+| `mango-ink`     | `mango-tint`        | 6.2         | All text                                                                                    |
+| `papaya-ink`    | `papaya-tint`       | 5.7         | All text                                                                                    |
+| `calamansi-ink` | `calamansi-tint`    | 5.8         | All text                                                                                    |
+| `calamansi-ink` | `snow`              | 6.5         | All text (the timeline's "Better")                                                          |
+| `sky-ink`       | `sky-tint`          | 5.2         | All text                                                                                    |
+| `ink`           | `gumamela-tint`     | 12.2        | All text                                                                                    |
+| `white`         | `gumamela`          | 3.9         | **Large text only (24px+)**                                                                 |
+| `gumamela`      | `gumamela-tint`     | 3.4         | The emergency note's border only                                                            |
+| `input`         | `snow` / `cloud`    | 3.5 / 3.2   | Form field and checkbox outlines                                                            |
+| `line`          | `snow`              | 1.3         | Decoration only (see Accessibility)                                                         |
+| `line-edge`     | `snow`              | 1.6         | Decoration only: the timeline's dotted track and upcoming rings, which a label always names |
 
 The rules that follow from it:
 
@@ -361,9 +365,10 @@ A recovery is time passing: check-ins on fixed days, doses every day and a hoped
   - The part behind today is solid `calamansi`; the part ahead is a dotted `line-edge`.
   - **Stops** are 28px. Done: `calamansi` with the trend's arrow (better up, about the same right, worse down, never red) or a tick. Next: `ube` with an `ube-tint` ring, the one stop that pulses once. Upcoming: white with a `line-edge` ring. Skipped: a dashed ring, labelled "Skipped". The day sits under each in Fredoka with tabular numbers, then a caption.
   - **Today** is a pin carrying the pet's photo or silhouette: the pet stands at today.
-  - **Long plans.** A phone draws at most three check-ins full size and a wide track seven; past that only the start, the newest answer, the next check-in and the last are full size and the rest are 10px dots, so the track never scrolls sideways. The track's own width picks the layout (a container query at 36rem).
-  - A stop with somewhere to go is a link (done to its result, next to the check-in) that presses to 96%. The flag is a small pressable chip on a 2px `mango-edge`.
-- **This week** ([`dose-week.tsx`](../src/components/recovery/dose-week.tsx), [`dose-week-model.ts`](../src/components/recovery/dose-week-model.ts)): a table with a row per dose time and a column per day, Monday to Sunday, today's letter on an `ube-tint` disc. Given: a `calamansi` dot with a tick. Today's: an `ube` ring on a 2px edge, the one cell that can be tapped; tapping marks it as given and tapping again undoes it. An earlier one nobody marked: a dashed `input` ring ("Not marked", never "missed"). Still to come: a faint dot. "Given!" rises once, whichever place marked the dose, and the streak's araw pulses.
+  - **Long plans.** A phone draws at most three check-ins full size and a wide track seven; past that only the start, the newest answer, the next check-in and the last are full size and the rest are small dots (6px on a phone, 10px where there's room), so the track never scrolls sideways. The track's own width picks the layout (a container query at 36rem).
+  - A full-size stop with somewhere to go is a link (done to its result, next to the check-in) that presses to 96%; dots aren't links, since every check-in is in the Journal too. The flag is a 44px pressable chip on a 2px `mango-edge`.
+  - **One moment a load.** The solid part fills once and the next stop pulses once. Coming back from a check-in's result, that check-in's stop pops in instead, and nothing pulses.
+- **This week** ([`dose-week.tsx`](../src/components/recovery/dose-week.tsx), [`dose-week-model.ts`](../src/components/recovery/dose-week-model.ts)): a table with a row per dose time and a column per day, Monday to Sunday, today's letter on an `ube-tint` disc. Given: a `calamansi` dot with a tick. Today's: an `ube` ring on a 2px edge, the one cell that can be tapped; tapping marks it as given and tapping again undoes it. An earlier one nobody marked: a dashed `input` ring ("Not marked", never "missed"). Still to come: a faint dot. A key under the table names the three shapes. Each button's name carries the medicine, the day and the time, since two medicines can share a time. "Given!" rises once, whichever place marked the dose, and the streak's araw pulses.
 - **The rail** (from 1024px): the watch-for list on a `cloud` block, always in full; **Medicines from your vet**, exactly as entered, with today's doses as rows; **For the vet**; and a quiet "Stop the plan". On phones the order is Next up, the timeline, the watch-for list, this week, medicines, the vet summary; doses are marked in the week grid there.
 
 ### Loading and empty
@@ -438,7 +443,7 @@ Flows: onboarding, `/check`, `/recovery/check-in`, `/recovery/new`, `/recovery/m
 
 Every text pair in the contrast table passes WCAG 2.2 AA.
 
-- **Borders.** `line` on white is 1.3:1. That's fine for cards and for buttons whose label already says what they are, and not where the outline is the only sign of a control: fields, checkbox boxes and radio dots use `input` (3.5:1), and every option card contains such a box. Under `prefers-contrast: more`, `line` becomes `input`, so every 2px border outlines.
+- **Borders.** `line` on white is 1.3:1. That's fine for cards and for buttons whose label already says what they are, and not where the outline is the only sign of a control: fields, checkbox boxes and radio dots use `input` (3.5:1), and every option card contains such a box. Under `prefers-contrast: more`, `line` and `line-edge` become `input`, so every 2px border outlines and the timeline's rings and dots reach 3.5:1.
 - **State without colour.** A picked option has a filled, ticked box; the current place has a border; a switch's knob carries a tick; a done timeline stop carries its trend's arrow or a tick, and a skipped one is dashed and labelled; a given dose is ticked; urgency keeps its icon and exact label.
 - **Keyboard and screen readers.** Option cards, chips, pills and switches stay on native inputs. Each flow step moves focus to its heading. The progress bar has `role="progressbar"` and a text value. Loading steps keep their polite live region. Confetti, the paw loader's beans, and the timeline's track and today pin are `aria-hidden`; the timeline is an ordered list whose stops name their state, with "Day 3 of 4" as real text. Tap-to-point on the avatar always comes with its own list of regions.
 - **Targets.** Every control is 44px or taller; the default button is 48px.

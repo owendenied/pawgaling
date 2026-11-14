@@ -1,7 +1,6 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
-import { Fragment } from "react";
 
 import { Tick } from "@/components/ui/option-card";
 import type { Medication } from "@/lib/types/recovery";
@@ -24,8 +23,9 @@ const FOCUS =
   "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 
 // Today's dose is the one cell that can be tapped, so it's the one that
-// stands on an edge and sinks when pressed.
-const TODAY_BUTTON = `mx-auto flex size-9 edge items-center justify-center rounded-full border-2 depth-1 ${FOCUS} disabled:cursor-default`;
+// stands on an edge and sinks when pressed. The circle is 36px; its tap
+// area reaches 6px further out, to the 48px cell.
+const TODAY_BUTTON = `relative mx-auto flex size-9 edge items-center justify-center rounded-full border-2 depth-1 after:absolute after:-inset-2 after:rounded-full ${FOCUS} aria-disabled:cursor-default`;
 
 /**
  * One cell: a dot whose shape says the state, with the words for screen
@@ -48,17 +48,20 @@ function Dose({
   pending: boolean;
   onChange: (give: boolean) => void;
 }) {
-  const what = `${day.name}, ${row.timeLabel}`;
+  // Two medicines can share a time, so the name says which one.
+  const what = `${row.medicationName}, ${day.name}, ${row.timeLabel}`;
 
   if (day.isToday && (cell.state === "due" || cell.state === "given")) {
     const given = cell.state === "given";
     return (
       <button
         type="button"
-        aria-pressed={given}
         aria-label={given ? `Given: ${what}. Undo` : `Mark as given: ${what}`}
-        disabled={pending}
-        onClick={() => onChange(!given)}
+        // Not `disabled`: that would drop keyboard focus mid-save.
+        aria-disabled={pending}
+        onClick={() => {
+          if (!pending) onChange(!given);
+        }}
         className={cn(
           TODAY_BUTTON,
           given
@@ -136,6 +139,22 @@ export function DoseWeek({
   });
   if (rows.length === 0) return null;
 
+  // The rows, grouped under the medicine they belong to.
+  const medicines = rows.reduce<
+    { id: string; name: string; rows: DoseWeekRow[] }[]
+  >((groups, row) => {
+    const group = groups.find((item) => item.id === row.medicationId);
+    if (group) group.rows.push(row);
+    else {
+      groups.push({
+        id: row.medicationId,
+        name: row.medicationName,
+        rows: [row],
+      });
+    }
+    return groups;
+  }, []);
+
   const tappable = rows.some((row) =>
     row.cells.some(
       (cell, index) => days[index].isToday && cell.state !== "off",
@@ -163,34 +182,36 @@ export function DoseWeek({
                 aria-current={day.isToday ? "date" : undefined}
                 className="pb-1.5 text-center"
               >
-                <abbr
-                  title={day.isToday ? `${day.name}, today` : day.name}
+                <span
+                  aria-hidden
                   className={cn(
-                    "mx-auto flex size-7 items-center justify-center rounded-full type-eyebrow no-underline",
+                    "mx-auto flex size-7 items-center justify-center rounded-full type-eyebrow",
                     day.isToday ? "bg-ube-tint text-ube-ink" : "text-muted",
                   )}
                 >
                   {day.letter}
-                </abbr>
+                </span>
+                <span className="sr-only">
+                  {day.isToday ? `${day.name}, today` : day.name}
+                </span>
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <Fragment key={row.key}>
-              {row.medicationId !== rows[index - 1]?.medicationId && (
-                <tr>
-                  <th
-                    scope="colgroup"
-                    colSpan={8}
-                    className="border-t-2 border-line pt-3 pb-1 text-left type-caption font-bold text-ink"
-                  >
-                    {row.medicationName}
-                  </th>
-                </tr>
-              )}
-              <tr>
+        {/* One group of rows per medicine, headed by its name. */}
+        {medicines.map((medicine) => (
+          <tbody key={medicine.id}>
+            <tr>
+              <th
+                scope="rowgroup"
+                colSpan={8}
+                className="border-t-2 border-line pt-3 pb-1 text-left type-caption font-bold text-ink"
+              >
+                {medicine.name}
+              </th>
+            </tr>
+            {medicine.rows.map((row) => (
+              <tr key={row.key}>
                 <th
                   scope="row"
                   className="py-1.5 text-left font-heading text-[15px] font-semibold whitespace-nowrap text-ink tabular-nums"
@@ -212,12 +233,37 @@ export function DoseWeek({
                   </td>
                 ))}
               </tr>
-            </Fragment>
-          ))}
-        </tbody>
+            ))}
+          </tbody>
+        ))}
       </table>
+      {/* The key: each state's own shape beside its name. */}
+      <ul className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 type-caption text-muted">
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="flex size-5 items-center justify-center rounded-full bg-calamansi text-ink"
+          >
+            <Tick className="size-3" />
+          </span>
+          Given
+        </li>
+        <li className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="size-5 rounded-full border-2 border-dashed border-input"
+          />
+          Not marked
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="flex size-5 items-center justify-center">
+            <span className="size-2.5 rounded-full bg-line-edge" />
+          </span>
+          Coming up
+        </li>
+      </ul>
       {tappable && (
-        <p className="mt-2 type-caption text-muted">
+        <p className="mt-1.5 type-caption text-muted">
           Tap today&apos;s circle once a dose is given.
         </p>
       )}

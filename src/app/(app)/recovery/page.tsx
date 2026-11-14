@@ -45,7 +45,8 @@ export default async function RecoveryPage({
   const now = new Date();
   const viewer = await requireViewer();
   const pets = await getPets();
-  const pet = choosePet(pets, (await searchParams).pet);
+  const query = await searchParams;
+  const pet = choosePet(pets, query.pet);
   if (!pet) notFound();
   const [recovery, photoUrls, language] = await Promise.all([
     getPetRecovery(pet.id),
@@ -90,7 +91,14 @@ export default async function RecoveryPage({
     petName: pet.name,
     saving,
   };
-  const timeline = healingTimeline({ plan, checkIns, petId: pet.id, now });
+  const timeline = healingTimeline({
+    plan,
+    checkIns,
+    petId: pet.id,
+    now,
+    // Set by a check-in's result on the way back, so its stop pops once.
+    justDoneId: typeof query.done === "string" ? query.done : undefined,
+  });
 
   return (
     <DoseMarksProvider>
