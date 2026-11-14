@@ -51,7 +51,10 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
     // It takes the place of the pet chips on desktop; only one of the two
     // is ever shown.
     <nav aria-labelledby="sidebar-pets">
-      <p id="sidebar-pets" className="mx-2 mb-2 type-eyebrow text-muted">
+      <p
+        id="sidebar-pets"
+        className="mx-2 mb-2 text-[15px] font-extrabold text-muted"
+      >
         Your pets
       </p>
       {/* Many pets scroll here, so the places below never move. */}

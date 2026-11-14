@@ -1,4 +1,4 @@
-import { Info, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -41,63 +41,59 @@ function Group({
 export default async function SettingsPage() {
   const viewer = await requireViewer();
   const email = viewer.kind === "owner" ? viewer.email : null;
+  const emailReady = !emailInTesting();
 
   return (
-    <Page mood="results" title="Settings">
-      <div className="flex flex-col gap-8">
-        <AccountCard viewer={viewer} />
+    <Page mood="results" title="Settings" wide>
+      {/* The settings in one column; what Pawgaling is beside them from
+          1024px, so the screen has no empty half. */}
+      <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-14">
+        <div className="flex flex-col gap-8">
+          <AccountCard viewer={viewer} />
 
-        <Group id="preferences" title="Preferences">
-          <RowGroup>
-            <PreferenceSwitches />
-          </RowGroup>
-        </Group>
+          <Group id="preferences" title="Preferences">
+            <RowGroup>
+              <PreferenceSwitches />
+            </RowGroup>
+          </Group>
 
-        <Group
-          id="reminders"
-          title="Reminders"
-          note="For vaccines, deworming and vet visits: a week before they're due and on the day, at 9:00 AM."
-        >
-          <RowGroup>
-            <Row
-              icon={<Mail />}
-              tone="sky"
-              label="Email"
-              caption={
-                email ? (
-                  <>
-                    This is how reminders always reach you, at{" "}
-                    <span className="break-all text-ink">{email}</span>.
-                  </>
-                ) : (
-                  "This is how reminders always reach you."
-                )
-              }
-            />
-            <PushSettings saving={viewer.kind === "owner"} />
-          </RowGroup>
-          {emailInTesting() && (
-            <p className="flex gap-3 rounded-2xl bg-sky-tint p-4 font-semibold text-ink">
-              <Info
-                aria-hidden
-                className="mt-0.5 size-5 shrink-0 text-sky-ink"
+          <Group
+            id="reminders"
+            title="Reminders"
+            note="For vaccines, deworming and vet visits: a week before they're due and on the day, at 9:00 AM."
+          >
+            <RowGroup>
+              <Row
+                icon={<Mail />}
+                tone="sky"
+                label="Email"
+                // One row, one truth: while email is being set up, the row
+                // says so itself rather than a notice below contradicting it.
+                caption={
+                  !emailReady ? (
+                    <>
+                      <span className="font-extrabold text-ink">
+                        Still being set up.
+                      </span>{" "}
+                      For now, email reminders reach the Pawgaling team&apos;s
+                      inbox, not yours. Turn on push to get them on this device.
+                    </>
+                  ) : email ? (
+                    <>
+                      This is how reminders always reach you, at{" "}
+                      <span className="break-all text-ink">{email}</span>.
+                    </>
+                  ) : (
+                    "This is how reminders always reach you."
+                  )
+                }
               />
-              <span>
-                <span className="font-extrabold">
-                  Email reminders are still being set up.
-                </span>{" "}
-                Until Pawgaling&apos;s sending address is verified, they only
-                reach the Pawgaling team&apos;s inbox, not yours. Turn on push
-                notifications to get reminders on this device.
-              </span>
-            </p>
-          )}
-        </Group>
+              <PushSettings saving={viewer.kind === "owner"} />
+            </RowGroup>
+          </Group>
+        </div>
 
-        <section
-          aria-labelledby="about"
-          className="rounded-card border-2 border-line bg-snow p-5"
-        >
+        <section aria-labelledby="about" className="lg:pt-1">
           <h2 id="about" className="type-section text-ink">
             About Pawgaling
           </h2>

@@ -79,7 +79,7 @@ export function PetMenu({
         <Menu.Positioner sideOffset={8} align="start" className="z-50">
           <Menu.Popup className="min-w-60 origin-(--transform-origin) rounded-2xl border-2 border-line bg-snow p-1.5 text-ink outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
             <Menu.Group>
-              <Menu.GroupLabel className="px-3 pt-2 pb-1 type-eyebrow text-muted">
+              <Menu.GroupLabel className="px-3 pt-2 pb-1 text-[15px] font-extrabold text-muted">
                 Your pets
               </Menu.GroupLabel>
               {pets.map((pet) => (
