@@ -3,7 +3,7 @@
 import { CircleAlert } from "lucide-react";
 import { motion, useReducedMotionConfig } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
 import { PetAvatar } from "@/components/avatar/pet-avatar";
@@ -289,6 +289,8 @@ export function RevealStep({
   const [ticked, setTicked] = useState(0);
   const [traits, setTraits] = useState<AvatarTraits | null>(null);
   const [editing, setEditing] = useState(false);
+  const pinned = useRef<HTMLDivElement>(null);
+  usePinnedScrollPadding(pinned, editing);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const editorHeading = useRef<HTMLHeadingElement>(null);
@@ -406,6 +408,7 @@ export function RevealStep({
     <>
       <div className="flex flex-col">
         <div
+          ref={pinned}
           className={cn(
             editing &&
               "sticky top-16 z-20 border-b-2 border-line bg-snow pb-4 md:top-20",
@@ -496,4 +499,32 @@ export function RevealStep({
       </StepFooter>
     </>
   );
+}
+
+/**
+ * While the avatar is pinned above the trait editor, scrolling to a
+ * control (by keyboard focus or "scroll into view") stops below it rather
+ * than behind it: the page's scroll padding follows the pinned block's
+ * bottom edge, and is cleared when the editor closes.
+ */
+function usePinnedScrollPadding(
+  ref: RefObject<HTMLDivElement | null>,
+  active: boolean,
+) {
+  useEffect(() => {
+    const element = ref.current;
+    if (!active || !element) return;
+    const root = document.documentElement;
+    const update = () => {
+      const top = Number.parseFloat(getComputedStyle(element).top) || 0;
+      root.style.scrollPaddingTop = `${top + element.offsetHeight + 16}px`;
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingTop = "";
+    };
+  }, [ref, active]);
 }
