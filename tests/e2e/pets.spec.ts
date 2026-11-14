@@ -107,7 +107,7 @@ test("an owner's onboarding pet is saved and shown at home", async ({
     ).toBeVisible();
   }
   await expect(page.getByRole("img", { name: /^Kape/ })).toBeVisible();
-  await expect(page.getByText("Nothing due soon.")).toBeVisible();
+  await expect(page.getByText(/^No reminders for Kape yet./)).toBeVisible();
   await page.getByRole("link", { name: "See all records" }).click();
   await expect(page).toHaveURL(`/records?pet=${pet.id}`);
   await expect(page.getByText("No records yet.")).toBeVisible();

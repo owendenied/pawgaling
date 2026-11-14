@@ -4,7 +4,6 @@ import { CalendarIcon } from "@/components/icons/place-icons";
 import { Chevron, IconTile } from "@/components/ui/row";
 import { Progress } from "@/components/ui/progress";
 import type { Quest } from "@/lib/home/today";
-import { cn } from "@/lib/utils";
 
 // A small pill bottle, in the line icons' style.
 function MedicineIcon({ className }: { className?: string }) {
@@ -27,10 +26,10 @@ function MedicineIcon({ className }: { className?: string }) {
 }
 
 /**
- * One of today's quests, like Duolingo's daily quests: an icon tile, the
- * label, a small bar ("1 of 2") and, once it's complete, a calamansi tick
- * in place of the chevron, so done never rests on colour alone. The whole
- * row opens where the quest is done.
+ * One of today's quests: an icon tile, the label, a small bar ("1 of 2")
+ * and, once it's complete, a calamansi tick in place of the chevron, so
+ * done never rests on colour alone. The whole row opens where the quest
+ * is done.
  */
 export function QuestRow({ quest }: { quest: Quest }) {
   const complete = quest.done >= quest.total;
@@ -43,7 +42,7 @@ export function QuestRow({ quest }: { quest: Quest }) {
   return (
     <Link
       href={quest.href}
-      className="flex min-h-16 items-center gap-3.5 rounded-2xl px-2 py-2.5 outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:bg-cloud"
+      className="-mx-2 flex min-h-16 items-center gap-3.5 rounded-2xl px-2 py-2.5 outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:bg-cloud"
     >
       <IconTile tone={quest.kind === "dose" ? "papaya" : "sky"}>
         {quest.kind === "dose" ? <MedicineIcon /> : <CalendarIcon />}
@@ -72,9 +71,9 @@ export function QuestRow({ quest }: { quest: Quest }) {
       </span>
       {complete ? (
         <span
-          className={cn(
-            "flex size-7 shrink-0 animate-pop-in items-center justify-center rounded-full bg-calamansi text-ink reduce-motion:animate-fade-in",
-          )}
+          // No pop: it would replay on every visit to Home, where the
+          // quest was not just finished.
+          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-calamansi text-ink"
         >
           <svg
             aria-hidden

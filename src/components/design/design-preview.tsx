@@ -912,13 +912,6 @@ function MotionCatalogue() {
             )}
           />
           <CssDemo
-            name="Sheet rise"
-            use="Home's sheet, before React is ready"
-            render={() => (
-              <span className="h-12 w-40 animate-sheet-rise rounded-card border-2 border-line bg-snow reduce-motion:animate-fade-in" />
-            )}
-          />
-          <CssDemo
             name="Paw loader and shimmer"
             use="Loops while waiting; both stop with reduced motion"
             render={() => (
