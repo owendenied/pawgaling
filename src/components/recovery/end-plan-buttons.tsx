@@ -2,7 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { endPlan } from "@/app/(app)/recovery/actions";
 import {
@@ -18,23 +18,20 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 
-/**
- * Ends a recovery plan, after the owner confirms: "all better" opens the
- * Galing! celebration, "stop" just ends it. The demo saves nothing and
- * goes straight to the celebration.
- */
-export function EndPlanButtons({
-  planId,
-  petId,
-  petName,
-  saving,
-}: {
+interface EndPlanProps {
   planId: string;
   petId: string;
   petName: string;
   /** True for a signed-in owner; false in the demo. */
   saving: boolean;
-}) {
+}
+
+/**
+ * Ends the plan: "recovered" opens the Galing! celebration, "stopped"
+ * just ends it. The demo saves nothing and goes straight to the
+ * celebration.
+ */
+function useEndPlan({ planId, petId, saving }: EndPlanProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [problem, setProblem] = useState<string | null>(null);
@@ -56,67 +53,97 @@ export function EndPlanButtons({
   }
 
   const problemLine = problem && (
-    <p role="alert" className="flex gap-2">
+    <p role="alert" className="flex gap-2 type-body">
       <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
       {problem}
     </p>
   );
+  return { pending, end, problemLine, clear: () => setProblem(null) };
+}
 
+/**
+ * The trophy at the end of the path, as the trigger for "Mark the
+ * recovery as done?". The confirmation is a `success` button: it says
+ * something is done, and it only ever appears inside the dialog.
+ */
+export function AllBetterDialog({
+  label,
+  className,
+  children,
+  ...plan
+}: EndPlanProps & {
+  /** The trigger's accessible name. */
+  label: string;
+  className?: string;
+  /** What the trigger shows: the trophy. */
+  children: ReactNode;
+}) {
+  const { pending, end, problemLine, clear } = useEndPlan(plan);
   return (
-    <div className="flex flex-col gap-3 sm:flex-row">
-      <AlertDialog onOpenChange={() => setProblem(null)}>
-        <AlertDialogTrigger render={<Button size="lg" />}>
-          {petName} is all better
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Mark the recovery as done?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Only when {petName} is back to normal. If you&apos;re not sure,
-              ask your vet first. Check-ins and reminders still to come stop.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {problemLine}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Not yet</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={pending}
-              onClick={() => end("recovered")}
-            >
-              {pending ? "Finishing…" : "Yes, all better"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+    <AlertDialog onOpenChange={clear}>
+      <AlertDialogTrigger aria-label={label} className={className}>
+        {children}
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Mark the recovery as done?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Only when {plan.petName} is back to normal. If you&apos;re not sure,
+            ask your vet first. Check-ins and reminders still to come stop.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {problemLine}
+        <AlertDialogFooter>
+          <AlertDialogCancel>Not yet</AlertDialogCancel>
+          <AlertDialogAction
+            variant="success"
+            disabled={pending}
+            onClick={() => end("recovered")}
+          >
+            {pending ? "Finishing…" : "Yes, all better"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
-      {saving && (
-        <AlertDialog onOpenChange={() => setProblem(null)}>
-          <AlertDialogTrigger render={<Button size="lg" variant="secondary" />}>
-            Stop the plan
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Stop this recovery plan?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Check-ins and reminders still to come stop; what you&apos;ve
-                done so far stays in {petName}&apos;s journal. Keep any medicine
-                going as your vet said.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            {problemLine}
-            <AlertDialogFooter>
-              <AlertDialogCancel>Keep the plan</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={pending}
-                onClick={() => end("stopped")}
-              >
-                {pending ? "Stopping…" : "Stop the plan"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
-    </div>
+/** "Stop the plan": a quiet text button at the end, with a confirmation. */
+export function StopPlanButton(plan: EndPlanProps) {
+  const { pending, end, problemLine, clear } = useEndPlan(plan);
+  return (
+    <AlertDialog onOpenChange={clear}>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="link"
+            className="self-center text-muted hover:text-ink lg:self-start"
+          />
+        }
+      >
+        Stop the plan
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Stop this recovery plan?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Check-ins and reminders still to come stop; what you&apos;ve done so
+            far stays in {plan.petName}&apos;s journal. Keep any medicine going
+            as your vet said.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {problemLine}
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep the plan</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={pending}
+            onClick={() => end("stopped")}
+          >
+            {pending ? "Stopping…" : "Stop the plan"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

@@ -23,22 +23,24 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
 
   // The current node on the path starts the check-in.
-  await page.getByRole("link", { name: /check-in, due .*\. Check in$/ }).click();
+  await page
+    .getByRole("link", { name: /check-in, due .*\. Check in$/ })
+    .click();
   // Urgent signs come first, as in a symptom check; one question a screen.
   const next = () => page.getByRole("button", { name: "Continue" }).click();
-  await page.getByText("None of these", { exact: true }).click();
+  await page.getByLabel("None of these", { exact: true }).check();
   await next();
-  await page.getByText("Worse", { exact: true }).click();
+  await page.getByLabel("Worse", { exact: true }).check();
   await next();
-  await page.getByText("Less than usual", { exact: true }).click();
+  await page.getByLabel("Less than usual", { exact: true }).check();
   await next();
-  await page.getByText("Lower", { exact: true }).click();
+  await page.getByLabel("Lower", { exact: true }).check();
   await next();
   // The watch question lists the plan's "See a vet if…" signs.
   await expect(
     page.getByText("Not putting any weight on the leg at all"),
   ).toBeVisible();
-  await page.getByText("No", { exact: true }).click();
+  await page.getByLabel("No", { exact: true }).check();
   await next();
 
   await expect(
@@ -119,7 +121,9 @@ test.describe("on a phone", () => {
       path.getByRole("link", { name: "Day 2 check-in, done, better" }),
     ).toBeVisible();
     await expect(
-      path.getByRole("button", { name: "All better: mark the recovery as done" }),
+      path.getByRole("button", {
+        name: "All better: mark the recovery as done",
+      }),
     ).toBeVisible();
 
     // Safety content is never folded away.

@@ -3,28 +3,27 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
+import { EmptyState } from "@/components/design/empty-state";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
+import {
+  DoseMarksProvider,
+  DoseStreakBadge,
+} from "@/components/recovery/dose-marks";
 import { DoseTracker } from "@/components/recovery/dose-tracker";
-import { EndPlanButtons } from "@/components/recovery/end-plan-buttons";
+import { StopPlanButton } from "@/components/recovery/end-plan-buttons";
+import { pathNodes } from "@/components/recovery/path-nodes";
+import { RecoveryPath } from "@/components/recovery/recovery-path";
 import { Page } from "@/components/shell/page";
 import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
-import { formatDay, formatDayAndTime } from "@/lib/format/dates";
-import { checkInStatus } from "@/lib/types/recovery";
+import { daysFrom } from "@/lib/format/dates";
 
 export const metadata: Metadata = { title: "Recovery plan" };
 
-const TRENDS = { better: "Better", same: "About the same", worse: "Worse" };
+const RAIL_CARD = "rounded-card border-2 border-line bg-snow p-5";
 
 export default async function RecoveryPage({
   searchParams,
@@ -47,148 +46,154 @@ export default async function RecoveryPage({
     return (
       <Page mood="petWorld" title="Recovery plan">
         <PetSwitcher pets={pets} currentId={pet.id} path="/recovery" />
-        <p className="mt-6 text-lg">
-          {pet.name} has no recovery plan right now.
-        </p>
-        <Link
-          href={`/check?pet=${pet.id}`}
-          className={buttonVariants({ className: "mt-4" })}
-        >
-          Check symptoms
-        </Link>
+        <EmptyState
+          className="mt-6"
+          art={<LivePetAvatar pet={pet} className="w-[120px]" />}
+          title={`${pet.name} has no recovery plan right now.`}
+          action={
+            <Link href={`/check?pet=${pet.id}`} className={buttonVariants()}>
+              Check symptoms
+            </Link>
+          }
+        />
       </Page>
     );
   }
 
-  const done = checkIns.filter((checkIn) => checkIn.completedAt).reverse();
+  const saving = viewer.kind === "owner";
+  const checkInHref = `/recovery/check-in?pet=${pet.id}`;
+  // On phones the check-in also sits in a footer once it's due (today
+  // or late), so it's always one thumb away.
+  const due = next !== null && daysFrom(now, next.dueAt) <= 0;
+  const planIds = new Set(medications.map((item) => item.id));
+  const logs = recovery.doseLogs.filter((log) => planIds.has(log.medicationId));
+  const nowIso = now.toISOString();
 
   return (
-    <Page
-      mood="petWorld"
-      title={`Pagaling ka, ${pet.name}!`}
-      description={`Recovery plan: ${plan.title}`}
-    >
-      <PetSwitcher pets={pets} currentId={pet.id} path="/recovery" />
-      <LivePetAvatar
-        pet={pet}
-        activePlan={plan}
-        latestCheckIn={latestCheckIn}
-        className="mx-auto mt-4 max-w-xs"
-      />
-      <div className="mt-6 flex flex-col gap-6">
-        <Card>
-          <CardHeader className="justify-items-start">
+    <DoseMarksProvider>
+      <Page
+        mood="petWorld"
+        title={`Pagaling ka, ${pet.name}!`}
+        description={plan.title}
+        wide
+      >
+        <div className="flex flex-col gap-4">
+          <PetSwitcher pets={pets} currentId={pet.id} path="/recovery" />
+          <div className="flex flex-wrap items-center gap-3">
             <UrgencyBadge urgency={plan.urgency} />
-            <p className="text-muted">
-              Started {formatDay(plan.startedOn, now)}
-            </p>
-          </CardHeader>
-          {next && (
-            <CardContent>
-              {checkInStatus(next, now) === "missed"
-                ? `A check-in was due ${formatDayAndTime(next.dueAt, now)}. Do it when you can.`
-                : `Next check-in: ${formatDayAndTime(next.dueAt, now)}`}
-            </CardContent>
-          )}
-          <CardContent>
-            <h2 className="text-lg font-extrabold">
-              {plan.urgency === "monitor"
-                ? "See a vet if:"
-                : "Go to a vet now if:"}
-            </h2>
-            <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
-              {plan.watchFor.map((sign) => (
-                <li key={sign}>{sign}</li>
-              ))}
-            </ul>
-          </CardContent>
-          <CardFooter>
-            <Link
-              href={`/recovery/check-in?pet=${pet.id}`}
-              className={buttonVariants()}
-            >
-              Do the check-in
-            </Link>
-          </CardFooter>
-        </Card>
-
-        <section aria-labelledby="medicines" className="flex flex-col gap-4">
-          <h2 id="medicines" className="text-2xl font-extrabold">
-            Medicines from your vet
-          </h2>
-          {medications.length === 0 && (
-            <p className="text-muted">
-              If your vet prescribed a medicine, add it here for dose reminders
-              and a streak.
-            </p>
-          )}
-          {medications.map((medication) => (
-            <DoseTracker
-              key={medication.id}
-              medication={medication}
-              logs={recovery.doseLogs
-                .filter((log) => log.medicationId === medication.id)
-                .map((log) => log.scheduledFor)}
-              nowIso={now.toISOString()}
-              saving={viewer.kind === "owner"}
+            <DoseStreakBadge
+              medications={medications}
+              logs={logs}
+              nowIso={nowIso}
             />
-          ))}
-          {viewer.kind === "owner" && (
-            <Link
-              href={`/recovery/medicines/new?pet=${pet.id}`}
-              className={buttonVariants({
-                variant: "secondary",
-                className: "self-start",
-              })}
-            >
-              Add a medicine from your vet
-            </Link>
-          )}
-        </section>
+          </div>
+        </div>
 
-        <section aria-labelledby="past-check-ins">
-          <h2 id="past-check-ins" className="text-2xl font-extrabold">
-            Check-ins so far
-          </h2>
-          <ul className="mt-3 flex flex-col gap-3">
-            {done.map((checkIn) => (
-              <li
-                key={checkIn.id}
-                className="rounded-2xl border-2 border-border bg-card p-4"
-              >
-                <p className="font-extrabold">
-                  {checkIn.result?.ai
-                    ? TRENDS[checkIn.result.ai.trend]
-                    : "Done"}{" "}
-                  · {formatDay(checkIn.completedAt ?? checkIn.dueAt, now)}
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-12">
+          <RecoveryPath
+            nodes={pathNodes({ plan, checkIns, petId: pet.id, now })}
+            petState={{ pet, activePlan: plan, latestCheckIn }}
+            plan={{
+              planId: plan.id,
+              petId: pet.id,
+              petName: pet.name,
+              saving,
+            }}
+          />
+
+          <div className="flex flex-col gap-6">
+            {/* Safety content: always shown in full, never folded away. */}
+            <section aria-labelledby="watch-for" className={RAIL_CARD}>
+              <h2 id="watch-for" className="type-section text-ink">
+                {plan.urgency === "monitor"
+                  ? "See a vet if:"
+                  : "Go to a vet now if:"}
+              </h2>
+              <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-5 type-body marker:text-muted">
+                {plan.watchFor.map((sign) => (
+                  <li key={sign}>{sign}</li>
+                ))}
+              </ul>
+            </section>
+
+            <section
+              aria-labelledby="medicines"
+              className={`${RAIL_CARD} flex flex-col gap-5`}
+            >
+              <h2 id="medicines" className="type-section text-ink">
+                Medicines from your vet
+              </h2>
+              {medications.length === 0 && (
+                <p className="type-body">
+                  If your vet prescribed a medicine, add it here for dose
+                  reminders and a streak.
                 </p>
-                <p className="text-muted">{checkIn.result?.ai?.summary}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+              )}
+              {medications.map((medication) => (
+                <DoseTracker
+                  key={medication.id}
+                  medication={medication}
+                  logs={logs
+                    .filter((log) => log.medicationId === medication.id)
+                    .map((log) => log.scheduledFor)}
+                  nowIso={nowIso}
+                  saving={saving}
+                />
+              ))}
+              {saving && (
+                <Link
+                  href={`/recovery/medicines/new?pet=${pet.id}`}
+                  className={buttonVariants({
+                    variant: "secondary",
+                    className: "self-start",
+                  })}
+                >
+                  Add a medicine
+                </Link>
+              )}
+            </section>
 
-        <EndPlanButtons
-          planId={plan.id}
-          petId={pet.id}
-          petName={pet.name}
-          saving={viewer.kind === "owner"}
-        />
+            <section aria-labelledby="for-the-vet" className={RAIL_CARD}>
+              <h2 id="for-the-vet" className="type-section text-ink">
+                For the vet
+              </h2>
+              <p className="mt-1 type-body">
+                Every check-in and dose, on one page.
+              </p>
+              <Link
+                href={`/summary/${plan.id}`}
+                className={buttonVariants({
+                  variant: "secondary",
+                  className: "mt-4",
+                })}
+              >
+                Vet summary
+              </Link>
+            </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>For the vet</CardTitle>
-          </CardHeader>
-          <CardFooter>
+            {saving && (
+              <StopPlanButton
+                planId={plan.id}
+                petId={pet.id}
+                petName={pet.name}
+                saving={saving}
+              />
+            )}
+          </div>
+        </div>
+
+        {due && (
+          <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 border-t-2 border-line bg-snow px-4 py-3 md:hidden print:hidden">
             <Link
-              href={`/summary/${plan.id}`}
-              className={buttonVariants({ variant: "secondary" })}
+              href={checkInHref}
+              className={buttonVariants({ size: "lg", className: "w-full" })}
             >
-              Make a vet summary
+              Check in
             </Link>
-          </CardFooter>
-        </Card>
-      </div>
-    </Page>
+          </div>
+        )}
+        {due && <div aria-hidden className="h-20 md:hidden" />}
+      </Page>
+    </DoseMarksProvider>
   );
 }

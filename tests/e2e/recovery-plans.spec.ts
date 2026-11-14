@@ -114,15 +114,15 @@ test("an owner starts a recovery plan from a check's result", async ({
   await page.goto(`/recovery/check-in?pet=${petId}`);
   // One question a screen, each answered with an option card.
   const next = () => page.getByRole("button", { name: "Continue" }).click();
-  await page.getByText("None of these", { exact: true }).click();
+  await page.getByLabel("None of these", { exact: true }).check();
   await next();
-  await page.getByText("Better", { exact: true }).click();
+  await page.getByLabel("Better", { exact: true }).check();
   await next();
-  await page.getByText("Normal", { exact: true }).click();
+  await page.getByLabel("Normal", { exact: true }).check();
   await next();
-  await page.getByText("Normal", { exact: true }).click();
+  await page.getByLabel("Normal", { exact: true }).check();
   await next();
-  await page.getByText("No", { exact: true }).click();
+  await page.getByLabel("No", { exact: true }).check();
   await page.getByLabel(/Anything else/).fill("Mas magaan na ang lakad niya.");
   await next();
   await page.getByRole("button", { name: "Skip the clip" }).click();
@@ -204,7 +204,7 @@ test("an urgent sign at a check-in opens emergency mode", async ({
 
   await page.goto(`/recovery/check-in?pet=${petId}`);
   await signIn(page, owner);
-  await page.getByText(/Collapsed, fainted/).click();
+  await page.getByLabel(/Collapsed, fainted/).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page).toHaveURL(/\/check\/[0-9a-f-]{36}$/, { timeout: 30_000 });
