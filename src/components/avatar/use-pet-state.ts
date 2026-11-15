@@ -7,7 +7,13 @@ import {
   type BodyRegion,
 } from "@/lib/types/body-regions";
 import type { SymptomCheck } from "@/lib/types/check";
-import type { Pet } from "@/lib/types/pet";
+import {
+  AVATAR_COAT_TYPES,
+  AVATAR_FIGURES,
+  AVATAR_MUZZLES,
+  DEFAULT_AVATAR_SKIN,
+  type Pet,
+} from "@/lib/types/pet";
 import type {
   CheckIn,
   CheckInAnswers,
@@ -15,7 +21,7 @@ import type {
 } from "@/lib/types/recovery";
 import type { Urgency } from "@/lib/types/urgency";
 
-import { EAR_OPTIONS, TAIL_OPTIONS } from "./trait-options";
+import { parseHex } from "./parts/coat";
 import {
   AVATAR_MOODS,
   PET_AREAS,
@@ -136,12 +142,9 @@ export function usePetState(
 // A plain tan coat, so a color that can't be read still draws a pet.
 const FALLBACK_COAT: Rgb = { r: 0xc6, g: 0x86, b: 0x42 };
 
-function rgb(hex: string): Rgb {
-  const match = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!match) return FALLBACK_COAT;
-  const value = Number.parseInt(match[1], 16);
-  return { r: value >> 16, g: (value >> 8) & 0xff, b: value & 0xff };
-}
+// The shipped Rive view model only knows the original two ear and tail slots.
+const RIVE_EARS = [0, 1] as const;
+const RIVE_TAILS = [0, 1] as const;
 
 // Negative, fractional and out-of-range numbers all miss the list.
 function option<T>(options: readonly T[], index: number): T {
@@ -150,6 +153,27 @@ function option<T>(options: readonly T[], index: number): T {
 
 function percent(value: number, fallback: number): number {
   return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : fallback;
+}
+
+export function supportsRiveTraits(traits: PetAvatarTraits): boolean {
+  const skin = traits.customSkin;
+  return (
+    (traits.figure ?? AVATAR_FIGURES.side) === AVATAR_FIGURES.side &&
+    PET_PATTERNS[traits.pattern] !== undefined &&
+    PET_BUILDS[traits.build] !== undefined &&
+    RIVE_EARS[traits.ears] !== undefined &&
+    RIVE_TAILS[traits.tail] !== undefined &&
+    (traits.muzzle ?? AVATAR_MUZZLES.standard) === AVATAR_MUZZLES.standard &&
+    (traits.coatType ?? AVATAR_COAT_TYPES.smooth) ===
+      AVATAR_COAT_TYPES.smooth &&
+    !traits.coatTertiary &&
+    !traits.eyeColorLeft &&
+    !traits.eyeColorRight &&
+    !traits.markings?.length &&
+    !skin?.bandana &&
+    !skin?.recoveryCone &&
+    (skin?.charm ?? DEFAULT_AVATAR_SKIN.charm) === DEFAULT_AVATAR_SKIN.charm
+  );
 }
 
 /**
@@ -167,12 +191,12 @@ export function toPetViewModel(
   props: PetAvatarTraits & PetAvatarState,
 ): PetViewModel {
   return {
-    coatPrimary: rgb(props.coatPrimary),
-    coatSecondary: rgb(props.coatSecondary),
+    coatPrimary: parseHex(props.coatPrimary) ?? FALLBACK_COAT,
+    coatSecondary: parseHex(props.coatSecondary) ?? FALLBACK_COAT,
     pattern: option(PET_PATTERNS, props.pattern),
     build: option(PET_BUILDS, props.build),
-    ears: option(EAR_OPTIONS[props.species], props.ears).value,
-    tail: option(TAIL_OPTIONS[props.species], props.tail).value,
+    ears: option(RIVE_EARS, props.ears),
+    tail: option(RIVE_TAILS, props.tail),
     health: percent(props.health, HEALTHY.health),
     energy: percent(props.energy, HEALTHY.energy),
     mood: option(PET_MOODS, props.mood),

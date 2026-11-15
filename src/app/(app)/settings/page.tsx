@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react";
+import { Mail, PawPrint } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -9,6 +9,7 @@ import { PushSettings } from "@/components/settings/push-settings";
 import { Page } from "@/components/shell/page";
 import { Row, RowGroup } from "@/components/ui/row";
 import { requireViewer } from "@/lib/auth/viewer";
+import { getPets } from "@/lib/data";
 import { emailInTesting } from "@/lib/notifications/email";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -39,7 +40,7 @@ function Group({
 }
 
 export default async function SettingsPage() {
-  const viewer = await requireViewer();
+  const [viewer, pets] = await Promise.all([requireViewer(), getPets()]);
   const email = viewer.kind === "owner" ? viewer.email : null;
   const emailReady = !emailInTesting();
 
@@ -50,6 +51,23 @@ export default async function SettingsPage() {
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-14">
         <div className="flex flex-col gap-8">
           <AccountCard viewer={viewer} />
+
+          {pets.length > 0 && (
+            <Group id="pet-avatars" title="Pet avatars">
+              <RowGroup>
+                {pets.map((pet) => (
+                  <Row
+                    key={pet.id}
+                    icon={<PawPrint />}
+                    tone="ube"
+                    label={pet.name}
+                    caption="Edit avatar"
+                    href={`/settings/pets/${pet.id}/avatar`}
+                  />
+                ))}
+              </RowGroup>
+            </Group>
+          )}
 
           <Group id="preferences" title="Preferences">
             <RowGroup>

@@ -35,9 +35,10 @@ const CONSENT_STEPS: readonly Step[] = ["role", "data"];
  * Pawgaling is, what happens to data (the two consent screens), the pet's
  * name and species, a photo, its details, then the avatar reveal. For a
  * signed-in owner, consent is saved before anything else (owners who
- * already agreed to this version skip it), the photo uploads in the
- * background while they fill in the details, and the pet is saved once
- * they confirm the avatar. In the demo nothing is saved.
+ * already agreed to this version skip it). The photo is optional; it
+ * uploads only when it's read for suggestions or when the owner saves,
+ * and the pet is saved once they confirm the avatar. In the demo nothing
+ * is saved.
  *
  * One FlowShell stays mounted for every step, so the progress bar slides
  * between them; each step hands its buttons to the shell's footer.
@@ -72,6 +73,7 @@ export function OnboardingFlow({
     name: "",
     species: null,
     photoUrl: null,
+    suggestFromPhoto: true,
   });
   const [details, setDetails] = useState<PetDetailsForm>(EMPTY_PET_DETAILS);
   // The photo's object URL, freed when it's replaced or onboarding ends.
@@ -79,6 +81,9 @@ export function OnboardingFlow({
   const photo = useRef<Blob | null>(null);
   // The upload of the current photo; a failed one is retried on save.
   const upload = useRef<{ photo: Blob; path: Promise<string> } | null>(null);
+  const petDetails = draft.species
+    ? petDetailsFromForm(details, draft.species, manilaDay(new Date()))
+    : null;
 
   useEffect(
     () => () => {
@@ -93,6 +98,14 @@ export function OnboardingFlow({
     photoUrl.current = url;
     photo.current = blob;
     setDraft((current) => ({ ...current, photoUrl: url }));
+  }
+
+  function removePhoto() {
+    if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
+    photoUrl.current = null;
+    photo.current = null;
+    upload.current = null;
+    setDraft((current) => ({ ...current, photoUrl: null }));
   }
 
   function startUpload(blob: Blob): Promise<string> {
@@ -119,12 +132,10 @@ export function OnboardingFlow({
 
   // The photo is uploaded first, so the server reads it from storage.
   async function read(): Promise<TraitsReading> {
-    const pet = draft.species
-      ? petDetailsFromForm(details, draft.species, manilaDay(new Date()))
-      : null;
-    if (!draft.species || !pet) return { status: "error" };
+    if (!draft.species || !petDetails || !photo.current)
+      return { status: "error" };
     let photoPath: string | null = null;
-    if (saving && photo.current) {
+    if (saving) {
       try {
         photoPath = await startUpload(photo.current);
       } catch {
@@ -135,31 +146,28 @@ export function OnboardingFlow({
       photoPath,
       pet: {
         species: draft.species,
-        breed: pet.breed,
-        isMixedBreed: pet.isMixedBreed,
-        birthDate: pet.birthDate,
+        breed: petDetails.breed,
+        isMixedBreed: petDetails.isMixedBreed,
+        birthDate: petDetails.birthDate,
       },
     });
   }
 
   async function save(traits: AvatarTraits): Promise<string | null> {
     const name = draft.name.trim();
-    const pet = draft.species
-      ? petDetailsFromForm(details, draft.species, manilaDay(new Date()))
-      : null;
-    if (!draft.species || !pet || !photo.current) {
+    if (!draft.species || !petDetails) {
       return "Some details are missing. Go back and check them.";
     }
-    let photoPath: string;
+    let photoPath: string | null = null;
     try {
-      photoPath = await startUpload(photo.current);
+      if (photo.current) photoPath = await startUpload(photo.current);
     } catch {
       return `We couldn't upload ${name}'s photo. Check your connection and try again.`;
     }
     const result = await savePet({
       name,
       species: draft.species,
-      ...pet,
+      ...petDetails,
       photoPath,
       traits,
     });
@@ -222,11 +230,15 @@ export function OnboardingFlow({
           <PhotoStep
             name={name}
             photoUrl={draft.photoUrl}
+            suggestFromPhoto={draft.suggestFromPhoto}
+            onSuggestFromPhoto={(suggestFromPhoto) =>
+              setDraft((current) => ({ ...current, suggestFromPhoto }))
+            }
             onPhoto={setPhoto}
+            onRemovePhoto={removePhoto}
             readingBusy={readingBusy}
             onBack={() => go("name")}
             onContinue={() => {
-              if (saving && photo.current) void startUpload(photo.current);
               go("details");
             }}
             focusOnMount={moved}
@@ -245,11 +257,12 @@ export function OnboardingFlow({
             focusOnMount={moved}
           />
         )}
-        {step === "reveal" && draft.species && draft.photoUrl && (
+        {step === "reveal" && draft.species && petDetails && (
           <RevealStep
             name={name}
             species={draft.species}
-            photoUrl={draft.photoUrl}
+            breed={petDetails.breed}
+            photoUrl={draft.suggestFromPhoto ? draft.photoUrl : null}
             read={read}
             onBack={() => go("details")}
             onChoosePhoto={() => go("photo")}

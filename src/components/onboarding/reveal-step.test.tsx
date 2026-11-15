@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
@@ -52,6 +52,9 @@ it("offers a retry when Pawgaling is busy, then reveals the avatar", async () =>
 
 it("lets the owner set the look by hand when the photo can't be read", async () => {
   renderStep({ status: "limit" });
+  await screen.findByRole("heading", {
+    name: "That's a lot of photos for today",
+  });
   fireEvent.click(
     await screen.findByRole("button", { name: "Set the look yourself" }),
   );
@@ -73,6 +76,39 @@ it("keeps the editor behind Adjust the look when the reading is sure", async () 
   expect(
     screen.getByRole("heading", { name: "Adjust the look" }),
   ).toBeDefined();
+});
+
+it("ignores a photo result that arrives after the owner switches to manual editing", async () => {
+  let finish!: (result: TraitsReading) => void;
+  const read = vi.fn(
+    () =>
+      new Promise<TraitsReading>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  render(
+    <RevealStep
+      name="Kape"
+      species="dog"
+      breed="Aspin"
+      photoUrl="blob:kape"
+      read={read}
+      onBack={() => {}}
+      onChoosePhoto={() => {}}
+    />,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Set the look yourself" }),
+  );
+  await act(async () => {
+    finish({ status: "found", traits: TRAITS, confidence: 0.95 });
+  });
+  expect(
+    screen.getByRole("heading", { name: "Make Kape's avatar" }),
+  ).toBeDefined();
+  expect(
+    screen.getByRole("radio", { name: "Half-flop / button" }),
+  ).toHaveProperty("checked", true);
 });
 
 it("asks the owner to check an answer the reading isn't sure about", async () => {

@@ -9,15 +9,75 @@ function options(...labels: string[]) {
   return labels.map((label, value) => ({ value, label }));
 }
 
-export const PATTERN_OPTIONS = options("Solid", "Patches", "Tabby");
+export const PATTERN_OPTIONS = options(
+  "Solid",
+  "Piebald patches",
+  "Tabby / tiger",
+  "Brindle",
+  "Merle / dapple",
+  "Tuxedo",
+  "Pointed",
+  "Calico / tortoiseshell",
+  "Saddle",
+  "Spotted",
+  "Husky mask",
+  "Custom skin",
+);
 export const BUILD_OPTIONS = options("Small", "Medium", "Large");
+export const FIGURE_OPTIONS = options(
+  "Side view",
+  "Seated",
+  "Stocky",
+  "Slender",
+  "Short legs",
+);
+export const MUZZLE_OPTIONS = options(
+  "Standard",
+  "Snub",
+  "Long",
+  "Broad",
+  "Bearded",
+);
+export const COAT_TYPE_OPTIONS = options(
+  "Smooth / short",
+  "Double / fluffy",
+  "Curly / wavy",
+  "Wire / scruffy",
+);
 
+const ears = ["Long hound", "Rounded", "Cropped / tufted", "Ear-tipped"];
 export const EAR_OPTIONS: Record<Species, ReturnType<typeof options>> = {
-  dog: options("Floppy", "Pointy"),
-  cat: options("Pointy", "Folded"),
+  dog: options(
+    "Floppy",
+    "Pointy",
+    "Half-flop / button",
+    "Rose / folded",
+    ...ears,
+  ),
+  cat: options(
+    "Pointy",
+    "Rose / folded",
+    "Half-flop / button",
+    "Floppy",
+    ...ears,
+  ),
 };
 
 export const TAIL_OPTIONS: Record<Species, ReturnType<typeof options>> = {
-  dog: options("Straight", "Curled"),
-  cat: options("Long", "Short"),
+  dog: options(
+    "Straight",
+    "Curled",
+    "Plume",
+    "Bobtail",
+    "Kinked / hooked",
+    "Whip",
+  ),
+  cat: options(
+    "Straight",
+    "Bobtail",
+    "Plume",
+    "Curled",
+    "Kinked / hooked",
+    "Whip",
+  ),
 };

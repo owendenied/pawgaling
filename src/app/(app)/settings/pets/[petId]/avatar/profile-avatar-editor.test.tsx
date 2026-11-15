@@ -1,0 +1,66 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+
+import { getAvatarPreset } from "@/lib/pets/avatar-presets";
+import { AVATAR_PATTERNS } from "@/lib/types/pet";
+
+import { ProfileAvatarEditor } from "./profile-avatar-editor";
+
+const actions = vi.hoisted(() => ({
+  saveAvatar: vi.fn(),
+  readSavedAvatarPhoto: vi.fn(),
+}));
+vi.mock("./actions", () => actions);
+
+it("previews a saved photo suggestion and keeps the owner's accessories until they save", async () => {
+  const traits = getAvatarPreset("dog", "Aspin")!;
+  actions.readSavedAvatarPhoto.mockResolvedValue({
+    status: "found",
+    confidence: 0.9,
+    traits: { ...traits, pattern: AVATAR_PATTERNS.merle },
+  });
+  actions.saveAvatar.mockResolvedValue({ saved: true });
+  render(
+    <ProfileAvatarEditor
+      petId="kape"
+      name="Kape"
+      species="dog"
+      initialTraits={{
+        ...traits,
+        customSkin: { bandana: true, charm: "star" },
+      }}
+      canReadPhoto
+      saving
+    />,
+  );
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Suggest from saved photo" }),
+  );
+  expect((await screen.findByRole("status")).textContent).toContain(
+    "Check the suggested look",
+  );
+  expect(actions.readSavedAvatarPhoto).toHaveBeenCalledWith("kape");
+  expect(actions.saveAvatar).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Coat pattern")).toHaveProperty(
+    "value",
+    String(AVATAR_PATTERNS.merle),
+  );
+  expect(screen.getByRole("checkbox", { name: "Bandana" })).toHaveProperty(
+    "checked",
+    true,
+  );
+  expect(screen.getByLabelText("Collar charm")).toHaveProperty("value", "star");
+
+  fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
+  expect((await screen.findByRole("status")).textContent).toContain(
+    "Kape’s avatar was saved.",
+  );
+  expect(actions.saveAvatar).toHaveBeenCalledWith({
+    petId: "kape",
+    traits: expect.objectContaining({
+      pattern: AVATAR_PATTERNS.merle,
+      customSkin: { bandana: true, charm: "star", recoveryCone: false },
+    }),
+  });
+});

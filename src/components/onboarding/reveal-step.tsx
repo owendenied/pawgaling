@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 
 import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
 import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { TraitEditor } from "@/components/avatar/trait-editor";
 import { AVATAR_MOODS, type PetAvatarHandle } from "@/components/avatar/types";
 import { Confetti } from "@/components/design/confetti";
 import { PawLoader } from "@/components/design/paw-loader";
@@ -15,15 +16,13 @@ import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tick } from "@/components/ui/option-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fixtures } from "@/lib/ai/fixtures";
-import { traitsOutputSchema } from "@/lib/ai/schemas/traits";
 import { enter } from "@/lib/design/motion";
+import { defaultAvatarTraits } from "@/lib/pets/avatar-presets";
 import type { Species } from "@/lib/types/common";
 import type { AvatarTraits } from "@/lib/types/pet";
 import { cn } from "@/lib/utils";
 
 import { FOOTER_BUTTON, FOOTER_PRIMARY, StepFooter } from "./step-footer";
-import { TraitEditor } from "./trait-editor";
 import { TraitsProblem } from "./traits-problem";
 
 // Below this, the owner is asked to check each trait, so the editor opens
@@ -41,14 +40,6 @@ const BEAT_MS = 450;
 const EDITOR_ID = "trait-editor";
 
 type Mode = "found" | "unsure" | "by-hand";
-
-// Where "Set the look yourself" starts: the sample pets' look.
-function startingTraits(species: Species): AvatarTraits {
-  const sample = traitsOutputSchema.parse(
-    species === "dog" ? fixtures.traits.aspin : fixtures.traits.puspin,
-  );
-  return sample.traits!;
-}
 
 /** The photo in a white polaroid frame, tilted a little. */
 function Polaroid({
@@ -91,11 +82,14 @@ function Reading({
   photoUrl,
   ticked,
   onBack,
+  onSetByHand,
 }: {
   name: string;
   photoUrl: string;
   ticked: number;
   onBack: () => void;
+  /** Stops waiting for the photo and opens the editor. */
+  onSetByHand: () => void;
 }) {
   return (
     <>
@@ -150,6 +144,14 @@ function Reading({
         >
           Back
         </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          className={FOOTER_BUTTON}
+          onClick={onSetByHand}
+        >
+          Set the look yourself
+        </Button>
       </StepFooter>
     </>
   );
@@ -172,7 +174,8 @@ function RevealedPet({
 }: {
   name: string;
   species: Species;
-  photoUrl: string;
+  /** Missing when the owner skipped the photo. */
+  photoUrl: string | null;
   traits: AvatarTraits;
   mode: Mode;
   /** Smaller while the editor is open, so the avatar stays in view. */
@@ -204,18 +207,20 @@ function RevealedPet({
           aria-hidden
           className="absolute inset-x-[8%] top-[2%] aspect-square rounded-full bg-ube-tint"
         />
-        <motion.div
-          variants={{
-            hidden: { ...enter.pop.hidden, rotate: -8 },
-            shown: { ...enter.pop.shown, rotate: -8 },
-          }}
-          initial="hidden"
-          animate="shown"
-          transition={pop}
-          className="absolute -top-2 -left-5 z-10 w-[26%]"
-        >
-          <Polaroid photoUrl={photoUrl} name={name} className="p-1.5 pb-5" />
-        </motion.div>
+        {photoUrl && (
+          <motion.div
+            variants={{
+              hidden: { ...enter.pop.hidden, rotate: -8 },
+              shown: { ...enter.pop.shown, rotate: -8 },
+            }}
+            initial="hidden"
+            animate="shown"
+            transition={pop}
+            className="absolute -top-2 -left-5 z-10 w-[26%]"
+          >
+            <Polaroid photoUrl={photoUrl} name={name} className="p-1.5 pb-5" />
+          </motion.div>
+        )}
         <motion.div
           variants={enter.pop}
           initial="hidden"
@@ -251,12 +256,14 @@ function RevealedPet({
 }
 
 /**
- * Reads the photo, then reveals the avatar. While reading, the photo sits
- * in a polaroid with a checklist ticking off; then the avatar arrives with
- * one sentence and one main button. The trait editor waits behind
- * "Adjust the look", and opens by itself when the reading isn't sure or
- * the owner sets the look by hand. When the photo gives no traits, it
- * says why and offers a retry or setting the look by hand.
+ * Reads the optional photo, then reveals the avatar. While reading, the
+ * photo sits in a polaroid with a checklist ticking off, and the owner can
+ * switch to setting the look by hand; then the avatar arrives with one
+ * sentence and one main button. Without a photo, the editor opens on the
+ * chosen breed's starting look. The trait editor waits behind "Adjust the
+ * look", and opens by itself when the reading isn't sure or the owner sets
+ * the look by hand. When the photo gives no traits, it says why and offers
+ * a retry or setting the look by hand.
  *
  * `read` asks for the traits (once per attempt). `onSave` saves the pet
  * with the confirmed traits and resolves to an error to show, if any.
@@ -266,6 +273,7 @@ function RevealedPet({
 export function RevealStep({
   name,
   species,
+  breed,
   photoUrl,
   read,
   onBack,
@@ -275,7 +283,8 @@ export function RevealStep({
 }: {
   name: string;
   species: Species;
-  photoUrl: string;
+  breed?: string;
+  photoUrl: string | null;
   read: () => Promise<TraitsReading>;
   onBack: () => void;
   onChoosePhoto: () => void;
@@ -283,12 +292,14 @@ export function RevealStep({
   onReady?: (ready: boolean) => void;
 }) {
   const [reading, setReading] = useState<TraitsReading | "reading" | "by-hand">(
-    "reading",
+    photoUrl ? "reading" : "by-hand",
   );
   const [attempt, setAttempt] = useState(0);
   const [ticked, setTicked] = useState(0);
-  const [traits, setTraits] = useState<AvatarTraits | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [traits, setTraits] = useState<AvatarTraits | null>(() =>
+    photoUrl ? null : defaultAvatarTraits(species, breed),
+  );
+  const [editing, setEditing] = useState(photoUrl === null);
   const pinned = useRef<HTMLDivElement>(null);
   usePinnedScrollPadding(pinned, editing);
   const [saving, setSaving] = useState(false);
@@ -315,11 +326,17 @@ export function RevealStep({
 
   useEffect(() => () => window.clearTimeout(beat.current), []);
 
+  // Without a photo the editor is on screen from the start.
+  useEffect(() => {
+    if (!photoUrl) onReady?.(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // One read per attempt: development runs effects twice, and each read
   // may be a live call. `read` is left out of the dependencies because the
   // flow makes a new one on every render.
   useEffect(() => {
-    if (startedAttempt.current === attempt) return;
+    if (!photoUrl || startedAttempt.current === attempt) return;
     startedAttempt.current = attempt;
     void read()
       .catch((): TraitsReading => ({ status: "error" }))
@@ -338,7 +355,7 @@ export function RevealStep({
         }, BEAT_MS);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
+  }, [attempt, photoUrl]);
 
   useEffect(() => {
     if (editing && openedByTap.current) editorHeading.current?.focus();
@@ -367,22 +384,28 @@ export function RevealStep({
   }
 
   function setByHand() {
-    setTraits(startingTraits(species));
+    // A photo answer that arrives after this is ignored.
+    startedAttempt.current = null;
+    window.clearTimeout(beat.current);
+    setTraits(defaultAvatarTraits(species, breed));
     setEditing(true);
     setReading("by-hand");
     onReady?.(true);
   }
 
-  if (reading === "reading") {
+  if (reading === "reading" && photoUrl) {
     return (
       <Reading
         name={name}
         photoUrl={photoUrl}
         ticked={ticked}
         onBack={onBack}
+        onSetByHand={setByHand}
       />
     );
   }
+  // Only a photo is ever read, so this is unreachable without one.
+  if (reading === "reading") return null;
 
   if (reading !== "by-hand" && reading.status !== "found") {
     return (
@@ -432,7 +455,10 @@ export function RevealStep({
         </div>
 
         {editing && (
-          <div className="mt-6 animate-fade-up reduce-motion:animate-fade-in">
+          <fieldset
+            disabled={saving}
+            className="mt-6 animate-fade-up reduce-motion:animate-fade-in"
+          >
             <TraitEditor
               id={EDITOR_ID}
               headingRef={editorHeading}
@@ -440,7 +466,7 @@ export function RevealStep({
               traits={traits}
               onChange={setTraits}
             />
-          </div>
+          </fieldset>
         )}
 
         {saveError && (

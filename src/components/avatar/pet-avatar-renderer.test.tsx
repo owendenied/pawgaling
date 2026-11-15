@@ -3,6 +3,7 @@ import { MotionConfig } from "motion/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ScreenMood } from "@/components/design/screen-mood";
+import { AVATAR_COAT_TYPES } from "@/lib/types/pet";
 
 import { PetAvatar } from "./pet-avatar";
 import type { PetAvatarProps } from "./types";
@@ -115,6 +116,21 @@ describe("PetAvatar renderers", () => {
     await screen.findByTestId("rive");
     expect(screen.getByRole("img").dataset.renderer).toBe("svg");
     expect(container.querySelector("svg")).not.toBeNull();
+  });
+
+  it("switches back to SVG when the chosen look needs expanded traits", async () => {
+    const { rerender } = renderAvatar();
+    await screen.findByTestId("rive");
+    await vi.waitFor(() =>
+      expect(screen.getByRole("img").dataset.renderer).toBe("rive"),
+    );
+    rerender(
+      <MotionConfig skipAnimations>
+        <PetAvatar {...props} coatType={AVATAR_COAT_TYPES.wire} />
+      </MotionConfig>,
+    );
+    expect(screen.getByRole("img").dataset.renderer).toBe("svg");
+    expect(screen.queryByTestId("rive")).toBeNull();
   });
 
   it("keeps the SVG avatar when Rive fails", async () => {

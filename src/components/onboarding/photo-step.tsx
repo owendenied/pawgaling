@@ -21,6 +21,7 @@ export interface PetDraft {
   species: Species | null;
   /** Object URL of the cleaned photo. */
   photoUrl: string | null;
+  suggestFromPhoto: boolean;
 }
 
 const PROBLEM_TEXT: Record<PhotoProblem, string> = {
@@ -30,14 +31,18 @@ const PROBLEM_TEXT: Record<PhotoProblem, string> = {
 };
 
 /**
- * One large dashed drop area for the pet's photo: tap it to take or
- * choose one (or drop a file on it on a computer). Once chosen, the photo
- * fills the area, and tapping again swaps it.
+ * One large dashed drop area for the pet's optional photo: tap it to take
+ * or choose one (or drop a file on it on a computer). Once chosen, the
+ * photo fills the area, and tapping again swaps it. The owner decides
+ * whether the photo suggests the avatar, or removes it again.
  */
 export function PhotoStep({
   name,
   photoUrl,
+  suggestFromPhoto,
+  onSuggestFromPhoto,
   onPhoto,
+  onRemovePhoto,
   onBack,
   onContinue,
   readingBusy = false,
@@ -45,7 +50,11 @@ export function PhotoStep({
 }: {
   name: string;
   photoUrl: string | null;
+  /** Whether the photo is read to suggest the avatar's look. */
+  suggestFromPhoto: boolean;
+  onSuggestFromPhoto: (suggest: boolean) => void;
   onPhoto: (photo: Blob) => void;
+  onRemovePhoto: () => void;
   onBack: () => void;
   onContinue: () => void;
   /** True when today's photo reading is nearly used up. */
@@ -55,7 +64,8 @@ export function PhotoStep({
   const [preparing, setPreparing] = useState(false);
   const [problem, setProblem] = useState<PhotoProblem | null>(null);
   const [dragging, setDragging] = useState(false);
-  const ready = photoUrl !== null && !preparing;
+  // The photo is optional: without one, the owner sets the look by hand.
+  const ready = !preparing;
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -83,8 +93,8 @@ export function PhotoStep({
         title={`Add a photo of ${name}`}
         description={
           <p id="photo-hint">
-            Just your pet, in good light, facing the camera. No people&apos;s
-            faces.
+            Optional. Just your pet, in good light, facing the camera. No
+            people&apos;s faces.
           </p>
         }
         focusOnMount={focusOnMount}
@@ -94,6 +104,7 @@ export function PhotoStep({
             id="photo"
             type="file"
             accept="image/*"
+            disabled={preparing}
             aria-describedby="photo-hint"
             className="peer sr-only"
             onChange={(event) => {
@@ -151,6 +162,31 @@ export function PhotoStep({
               </span>
             )}
           </label>
+
+          {photoUrl && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <label className="flex min-h-11 items-center gap-2 font-semibold text-ink">
+                <input
+                  type="checkbox"
+                  checked={suggestFromPhoto}
+                  onChange={(event) => onSuggestFromPhoto(event.target.checked)}
+                  className="size-5 accent-ube"
+                />
+                Use this photo to suggest an avatar
+              </label>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setProblem(null);
+                  onRemovePhoto();
+                }}
+                disabled={preparing}
+              >
+                Remove photo
+              </Button>
+            </div>
+          )}
 
           {readingBusy && (
             <p className="text-center type-caption text-muted">
