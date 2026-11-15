@@ -65,9 +65,7 @@ const ARROWS: Record<Trend, string> = {
 
 /** What a full-size marker shows: the trend, a tick, or a dot. */
 function Glyph({ stop }: { stop: TimelineStop }) {
-  if (stop.kind === "start") {
-    return <span className="size-2.5 rounded-full bg-ink" />;
-  }
+  if (stop.kind === "start") return <Tick className="size-4" />;
   if (stop.state === "next") {
     return <span className="size-2.5 rounded-full bg-white" />;
   }

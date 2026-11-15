@@ -25,6 +25,7 @@ import {
   manilaDay,
 } from "@/lib/format/dates";
 import type { RecordKind, Reminder } from "@/lib/types/records";
+import { emailInTesting } from "@/lib/notifications/email";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Records" };
@@ -173,6 +174,7 @@ export default async function RecordsPage({
                 reminders={later}
                 hadNext={Boolean(next)}
                 petName={pet.name}
+                delivering={!emailInTesting()}
                 now={now}
                 historyHref={href("history")}
               />
@@ -210,12 +212,15 @@ function Upcoming({
   petName,
   now,
   historyHref,
+  delivering,
 }: {
   reminders: readonly Reminder[];
   hadNext: boolean;
   petName: string;
   now: Date;
   historyHref: string;
+  /** False while email reminders are still being set up. */
+  delivering: boolean;
 }) {
   if (reminders.length === 0) {
     return (
@@ -249,7 +254,11 @@ function Upcoming({
           icon={REMINDER_ICONS[reminder.kind]}
           label={reminder.title}
           caption={`${formatDayAndTime(reminder.dueAt, now)} · ${formatDueIn(reminder.dueAt, now)}`}
-          trailing={<Channels channels={reminder.channels} />}
+          // While email is still being set up, Settings says so; the
+          // rows don't claim a delivery that isn't happening.
+          trailing={
+            delivering ? <Channels channels={reminder.channels} /> : undefined
+          }
         />
       ))}
     </RowGroup>

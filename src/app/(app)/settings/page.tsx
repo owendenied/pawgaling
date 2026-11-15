@@ -27,7 +27,7 @@ function Group({
 }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div className="px-1">
+      <div>
         <h2 id={id} className="type-section text-ink">
           {title}
         </h2>

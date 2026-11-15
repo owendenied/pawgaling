@@ -69,25 +69,31 @@ function Polaroid({
       {/* A small picture pinned on the page, only for an entry that has
           a clip or a photo; the rest are slips of words, so a page of
           entries never shows the same drawing over and over. */}
-      {item.hasMedia && (
-        <div
-          aria-hidden
-          className={cn(
-            "w-[88px] shrink-0 self-start border-2 border-line bg-snow p-1 pb-3 md:w-24",
-            index % 2 ? "rotate-3" : "-rotate-3",
-          )}
-        >
-          <EntryArt kind={item.kind} coat={coat} />
+      <div className="flex items-center gap-4">
+        {item.hasMedia && (
+          <div
+            aria-hidden
+            className={cn(
+              "w-[72px] shrink-0 border-2 border-line bg-snow p-1 pb-2.5",
+              index % 2 ? "rotate-3" : "-rotate-3",
+            )}
+          >
+            <EntryArt kind={item.kind} coat={coat} />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="type-caption text-muted tabular-nums">
+            <time dateTime={item.at}>{formatDay(item.at, now)}</time>
+          </p>
+          <h2 className="mt-0.5 type-section text-ink">{item.title}</h2>
         </div>
-      )}
-      <div className="min-w-0 flex-1">
-        <p className="type-caption text-muted tabular-nums">
-          <time dateTime={item.at}>{formatDay(item.at, now)}</time>
-        </p>
-        <h2 className="mt-0.5 type-section text-ink">{item.title}</h2>
+      </div>
+      {/* The badge and the words take the slip's full width, so a long
+          urgency label stays on one line. */}
+      <div>
         {item.urgency && (
           // Urgency the only allowed way: icon, exact label and colour.
-          <div className="mt-2">
+          <div className="mt-3">
             <UrgencyBadge urgency={item.urgency} />
           </div>
         )}
@@ -105,7 +111,7 @@ function Polaroid({
     </>
   );
   const frame = cn(
-    "relative flex h-full gap-4 bg-snow p-4 pt-5 shadow-polaroid",
+    "relative flex h-full flex-col bg-snow p-4 pt-5 shadow-polaroid",
     TILT[index % TILT.length],
   );
   // A check opens its result, or the check itself to finish it; the

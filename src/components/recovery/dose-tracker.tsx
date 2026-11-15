@@ -24,8 +24,8 @@ import { RemoveMedicineButton } from "./remove-medicine-button";
  * it, the row's araw pulses once and "Given!" rises from the bottom. A
  * dose not marked yet gets a nudge, never a sad pet. Owners' marks are
  * saved (and can be undone); the demo keeps them on this screen only,
- * shared with the week grid and the streak badge. On phones the week grid
- * above is where doses are marked, so the rows show from 1024px.
+ * shared with the week grid and the streak badge: a dose can be marked
+ * here, by its labelled button, or on today's circle in the grid.
  */
 export function DoseTracker({
   medication,
@@ -71,7 +71,7 @@ export function DoseTracker({
         </p>
       </div>
       {active ? (
-        <ul className="divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line max-lg:hidden">
+        <ul className="divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line">
           {slots.map((slot) => {
             const done = given(slot);
             const fresh = justGiven === doseKey(medication.id, slot);

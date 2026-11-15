@@ -161,9 +161,7 @@ export function TimelineScreen() {
                   : "bg-calamansi text-ink shadow-[0_0_0_3px_var(--color-snow)]",
               )}
             >
-              {stop.look === "done" && (
-                <span className="size-2.5 rounded-full bg-ink" />
-              )}
+              {stop.look === "done" && <Tick className="size-4" />}
               {stop.look === "better" && (
                 <svg
                   viewBox="0 0 24 24"

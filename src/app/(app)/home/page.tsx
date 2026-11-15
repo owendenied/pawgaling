@@ -236,7 +236,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
          * from 1024px beside it. It doesn't animate in: Home is opened all
          * day, and switching places never moves.
          */}
-        <div className="relative z-10 -mt-7 flex flex-col gap-6 rounded-t-stage border-t-2 border-line bg-snow px-5 pt-6 md:mt-0 md:gap-7 md:rounded-none md:border-0 md:bg-transparent md:p-0 lg:max-w-[440px] lg:min-w-0 lg:flex-[2_1_320px]">
+        <div className="relative z-10 -mt-7 flex flex-col gap-3 rounded-t-stage border-t-2 border-line bg-snow px-5 pt-6 md:mt-0 md:gap-7 md:rounded-none md:border-0 md:bg-transparent md:p-0 lg:max-w-[440px] lg:min-w-0 lg:flex-[2_1_320px]">
           <StatusCard
             status={status}
             action={action}

@@ -57,7 +57,7 @@ export default async function RecoveryPage({
 
   if (!plan) {
     return (
-      <Page mood="petWorld" title="Recovery plan">
+      <Page mood="petWorld" title={`${pet.name}'s recovery`} wide>
         <PetSwitcher
           pets={pets}
           currentId={pet.id}
