@@ -523,8 +523,8 @@ Everything outside `src/components/avatar/` builds against these props only ([`t
 | -------------------------------- | -------------------------------------------------------------------------------- |
 | `species`                        | `dog` or `cat`                                                                   |
 | `coatPrimary`, `coatSecondary`   | Hex colors                                                                       |
-| `pattern`                        | 0 solid, 1 patches, 2 tabby                                                      |
-| `ears`, `tail`                   | 0 or 1 (two variants each, per species)                                          |
+| `pattern`                        | 0 solid … 11 custom (`AVATAR_PATTERNS` in `src/lib/types/pet.ts`)                |
+| `ears`, `tail`                   | Variant numbers per species (`AVATAR_EARS`, `AVATAR_TAILS`)                      |
 | `build`                          | 0 small, 1 medium, 2 large                                                       |
 | `health`, `energy`               | 0–100                                                                            |
 | `mood`                           | 0 happy, 1 neutral, 2 worried, 3 unwell                                          |
@@ -533,6 +533,42 @@ Everything outside `src/components/avatar/` builds against these props only ([`t
 | `celebrate()`, `eat()`, `wave()` | One-off actions, called through a `ref`                                          |
 | `onRegionTap(region)`            | Tap-to-point: taps on the picture report the region. Pointer only (see Behavior) |
 | `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"            |
+
+### 3D model contract
+
+The 3D pet is a GLB file per species, made in Blender: `public/avatar/dog.glb` and `public/avatar/cat.glb`. Every name and budget below is defined once in [`model-contract.ts`](../src/lib/avatar/model-contract.ts), and [`check-model.test.ts`](../src/lib/avatar/check-model.test.ts) holds every committed model to it, so a model that breaks the contract fails CI. A species without a model yet is skipped, and the SVG pet draws it.
+
+**Scale and direction:** metres, Y up, the pet facing +Z with its paws on y = 0. The medium build stands 0.6–1.4 m tall.
+
+| Part            | In the file                                                                                          | Driven by                               |
+| --------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Body            | Skinned mesh `Body`, armature `Rig` (at most 64 bones, 4 weights per vertex)                         |                                         |
+| Shape           | Shape keys `build_small`, `build_large`, `figure_*`, `muzzle_*`, `coat_*`                            | `build`, `figure`, `muzzle`, `coatType` |
+| Face            | Shape keys `face_happy`, `face_worried`, `face_unwell`, `blink`                                      | `mood`, blinking                        |
+| Ears, tail      | One mesh per variant: `Ears_0`…`Ears_7`, `Tail_0`…`Tail_5`; one of each shows                        | `ears`, `tail`                          |
+| Coat            | Material `Coat` with textures `pattern_masks_0`–`2` and `marking_masks`                              | coat colours, `pattern`, `markings`     |
+| Eyes            | Materials `Eye`, `Iris_L`, `Iris_R`                                                                  | `eyeColorLeft`, `eyeColorRight`         |
+| Accessories     | `Collar` (always), `Bandana`, `RecoveryCone`, `Charm_tag`, `Charm_heart`, `Charm_star`               | `customSkin`                            |
+| Bandages        | `Bandage_<region>` for each of the 12 body regions, parented to the region's bone                    | `bandage`                               |
+| Tap areas       | Invisible `Hit_<region>` for each of the 12 body regions                                             | `onRegionTap`, `selectedRegion`         |
+| Poses           | Clips `pose_stand`, `pose_sit`, `pose_lie`                                                           | `figure` (`seated` sits), room          |
+| Moods           | Clips `idle_happy`, `idle_neutral`, `idle_worried`, `idle_unwell`, `low_energy`, `examined`, `still` | `mood`, `energy`, `health`, `examined`  |
+| One-off actions | Clips `celebrate`, `eat`, `wave`                                                                     | the ref handle                          |
+| Movement        | Clips `walk`, `trot`, `sit_down`, `stand_up`, `lie_down`, `sleep`, `stretch`, `play_bow`             | the room                                |
+| Reactions       | Clips `pat_head`, `glance_left`, `glance_right`                                                      | touch and idle variety                  |
+
+- **Shape keys come from the trait lists.** The first value of each trait is the base shape; every other value is a shape key named after it (`muzzle_bearded`). `seated` is a pose, not a shape. Ears and tails carry every shape key the body has, so they deform with it.
+- **Pattern masks:** each non-solid pattern is one channel, in trait order: channel n of `pattern_masks_k` is pattern 4k + n + 1. The value picks the colour: under 0.25 the coat, 0.25–0.75 the second colour, over 0.75 the accent. `marking_masks` holds the four markings in order: eyebrows, muzzle mask, blaze, socks.
+- **Layered clips:** poses and movement drive the whole body; moods, reactions and one-off actions animate only the head, ears, tail and chest, so they play on top of any pose.
+- **New trait values** show up as missing names in the check until the model has them, so the model can't fall behind the trait editor unnoticed.
+
+**Budgets**, from the phone test (a pet in a room held 90 fps on an upper mid-range Android):
+
+| Budget                                                        | Limit                      |
+| ------------------------------------------------------------- | -------------------------- |
+| Triangles on screen (body, largest variants, all accessories) | 13,000, before the outline |
+| File size, compressed                                         | 1.5 MB                     |
+| Texture side                                                  | 2,048 px                   |
 
 ### The SVG pet
 
