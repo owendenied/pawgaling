@@ -441,27 +441,27 @@ A dose the owner marked as given, for the medication streak. Unique on `(medicat
 
 ### `red_flag_rules`
 
-Signs that always mean "Go to a vet now". They are vet-reviewed data: the app reads them, and only migrations change them (see [safety.md](safety.md#changing-a-rule)). Not linked to owners.
+Signs that always mean "Go to a vet now". They are safety data, written by the team from published sources: the app reads them, and only migrations change them (see [safety.md](safety.md#changing-a-rule)). Not linked to owners.
 
-| Column                       | Type        | Rules                                                         | Meaning                                                                  |
-| ---------------------------- | ----------- | ------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `id`                         | uuid        | PK                                                            | Saved in a result's `redFlagMatches`                                     |
-| `code`                       | text        | unique, lowercase letters, digits and `_`                     | Stable name, used as the key in a check's `answers`                      |
-| `species`                    | `species`   | optional                                                      | Null when the rule is for dogs and cats                                  |
-| `question`                   | text        | 1–200 characters; optional                                    | The yes/no question asked before a check                                 |
-| `keywords`                   | text[]      | a question or at least one keyword                            | Words and phrases matched in the owner's description and the AI's answer |
-| `message`                    | text        | 1–200 characters                                              | What the emergency screen says                                           |
-| `vet_reviewed`               | boolean     | default false; true only with `reviewed_by` and `reviewed_on` | Whether a licensed vet has reviewed the rule                             |
-| `reviewed_by`, `reviewed_on` | text, date  | optional                                                      | Who reviewed it, and when                                                |
-| `active`                     | boolean     | default true                                                  | Inactive rules are ignored                                               |
-| `sort_order`                 | smallint    |                                                               | The order of the questions                                               |
-| `created_at`, `updated_at`   | timestamptz |                                                               |                                                                          |
+| Column                       | Type        | Rules                                                         | Meaning                                                                    |
+| ---------------------------- | ----------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `id`                         | uuid        | PK                                                            | Saved in a result's `redFlagMatches`                                       |
+| `code`                       | text        | unique, lowercase letters, digits and `_`                     | Stable name, used as the key in a check's `answers`                        |
+| `species`                    | `species`   | optional                                                      | Null when the rule is for dogs and cats                                    |
+| `question`                   | text        | 1–200 characters; optional                                    | The yes/no question asked before a check                                   |
+| `keywords`                   | text[]      | a question or at least one keyword                            | Words and phrases matched in the owner's description and the AI's answer   |
+| `message`                    | text        | 1–200 characters                                              | What the emergency screen says                                             |
+| `vet_reviewed`               | boolean     | default false; true only with `reviewed_by` and `reviewed_on` | Whether a licensed vet has reviewed the rule; always false (no vet review) |
+| `reviewed_by`, `reviewed_on` | text, date  | optional                                                      | Who reviewed it, and when                                                  |
+| `active`                     | boolean     | default true                                                  | Inactive rules are ignored                                                 |
+| `sort_order`                 | smallint    |                                                               | The order of the questions                                                 |
+| `created_at`, `updated_at`   | timestamptz |                                                               |                                                                            |
 
 Everyone can read active rules, the demo included, since the questions are shown before every check. No one but a migration can change them.
 
 ### `breed_risks`
 
-What a breed is prone to, so the triage prompt knows which signs matter more for the pet. Context for the AI, never a diagnosis. Like the red-flag rules, they are vet-reviewed data that only migrations change (see [safety.md](safety.md#breed-risks)). Not linked to owners.
+What a breed is prone to, so the triage prompt knows which signs matter more for the pet. Context for the AI, never a diagnosis. Like the red-flag rules, they are safety data that only migrations change (see [safety.md](safety.md#breed-risks)). Not linked to owners.
 
 | Column                       | Type        | Rules                                                         | Meaning                                                               |
 | ---------------------------- | ----------- | ------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -471,7 +471,7 @@ What a breed is prone to, so the triage prompt knows which signs matter more for
 | `aliases`                    | text[]      | default empty                                                 | Other spellings owners use, lowercase                                 |
 | `risk`                       | text        | 1–80 characters                                               | A short name, e.g. "Flat face"                                        |
 | `note`                       | text        | 1–300 characters                                              | What it means for a symptom check, in plain words; sent in the prompt |
-| `vet_reviewed`               | boolean     | default false; true only with `reviewed_by` and `reviewed_on` | Whether a licensed vet has reviewed it                                |
+| `vet_reviewed`               | boolean     | default false; true only with `reviewed_by` and `reviewed_on` | Whether a licensed vet has reviewed it; always false (no vet review)  |
 | `reviewed_by`, `reviewed_on` | text, date  | optional                                                      | Who reviewed it, and when                                             |
 | `active`                     | boolean     | default true                                                  | Inactive rows are ignored                                             |
 | `sort_order`                 | smallint    |                                                               | The order in the prompt                                               |

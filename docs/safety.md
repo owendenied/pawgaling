@@ -33,11 +33,11 @@ When a rule matches the owner's answers or description, the check is finalized a
 
 ### Changing a rule
 
-Rules are vet-reviewed data. To add or change one:
+Rules are safety data, written by the team from published veterinary references, never code. The project has no veterinary review: `vet_reviewed` stays false, nothing in the app relies on it, and nothing in the app or these docs says a vet reviewed a rule. To add or change one:
 
-1. Write a new migration that inserts or updates the row, with `vet_reviewed = false`.
-2. Tell the team, and have a licensed vet review the wording, keywords and message.
-3. Record the review with another migration that sets `vet_reviewed = true`, `reviewed_by` and `reviewed_on`, and add a line to the log below.
+1. Write a new migration that inserts or updates the row, leaving `vet_reviewed` false.
+2. Cite the published source for the sign, its keywords and its message in [Sources](#sources) below.
+3. Tell the team.
 
 Never edit rules in the dashboard: every change goes through a migration, so it's reviewed and recorded.
 
@@ -47,7 +47,7 @@ Some breeds are prone to particular problems: flat-faced dogs and cats breathe l
 
 - Matching ignores case, spaces and punctuation, and knows other spellings ("shitzu", "GSD").
 - **Mixed breeds, Aspin and Puspin included, get none:** a mix's risks can't be read from a breed name.
-- They are vet-reviewed data, changed the same way as a red-flag rule (above): a migration with `vet_reviewed = false`, a vet's review, then a migration recording it.
+- They are safety data, changed the same way as a red-flag rule (above): a migration, with its published source cited in [Sources](#sources).
 
 ## The finalize step
 
@@ -86,9 +86,11 @@ A recovery check-in's follow-up comparison goes through the same steps, in [`fin
 
 The recap on the "Galing!" card is AI-written too, so it goes through [`finalizeRecap`](../src/lib/safety/finalize.ts): validate, the medication filter, the disclaimer, then save. Only the server writes it. The prompt never sees medicine names, and the card shows the disclaimer under the story.
 
-## Vet review log
+## Sources
 
-| Date | Rules                                                | Reviewed by      | Notes                                                                                                      |
-| ---- | ---------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| –    | The 9 starter rules (Oct 29, 2026)                   | Not yet reviewed | Written by the team from common emergency signs; `vet_reviewed = false` until a licensed vet reviews them  |
-| –    | The 17 starter breed risks, 13 breeds (Oct 29, 2026) | Not yet reviewed | Written by the team from well-known breed traits; `vet_reviewed = false` until a licensed vet reviews them |
+The published references each red-flag rule and breed risk is based on. Add a row with every migration that adds or changes one.
+
+| Rows                                  | Added        | Source                                                          |
+| ------------------------------------- | ------------ | --------------------------------------------------------------- |
+| The 9 starter red-flag rules          | Oct 29, 2026 | Not cited yet: written by the team from common emergency signs  |
+| The 17 starter breed risks, 13 breeds | Oct 29, 2026 | Not cited yet: written by the team from well-known breed traits |
