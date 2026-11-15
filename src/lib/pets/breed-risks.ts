@@ -5,7 +5,7 @@ import type { Pet } from "@/lib/types/pet";
 
 /**
  * A breed risk from the breed_risks table: context for the triage prompt,
- * never a diagnosis. They are vet-reviewed data: see docs/safety.md before
+ * never a diagnosis. They are safety data: see docs/safety.md before
  * changing one.
  */
 export const breedRiskSchema = z.object({

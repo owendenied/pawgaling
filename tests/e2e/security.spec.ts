@@ -27,6 +27,7 @@ test.describe("headers", () => {
     ]) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.headers(), path).toMatchObject(SECURITY_HEADERS);
+      expect(response.headers(), path).not.toHaveProperty("x-powered-by");
     }
   });
 

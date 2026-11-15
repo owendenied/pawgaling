@@ -5,8 +5,8 @@ import { idSchema, speciesSchema, type Species } from "@/lib/types/common";
 import type { RedFlagMatch } from "@/lib/types/results";
 
 /**
- * A red-flag rule from the red_flag_rules table. Rules are vet-reviewed
- * data, never code: see docs/safety.md before changing one.
+ * A red-flag rule from the red_flag_rules table. Rules are safety data,
+ * never code: see docs/safety.md before changing one.
  */
 export const redFlagRuleSchema = z.object({
   id: idSchema,
