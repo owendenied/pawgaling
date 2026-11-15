@@ -260,7 +260,8 @@ test("an owner adds a medicine and marks its doses", async ({
   await page.getByRole("button", { name: "Add the medicine" }).click();
 
   await expect(page).toHaveURL(`/recovery?pet=${petId}`, { timeout: 20_000 });
-  await expect(page.getByText("Prescribed medicine")).toBeVisible();
+  // Its name heads the week grid's rows and the medicine itself.
+  await expect(page.getByText("Prescribed medicine").first()).toBeVisible();
   const { data: medicine } = await admin
     .from("medications")
     .select("id, dose_times, end_on")

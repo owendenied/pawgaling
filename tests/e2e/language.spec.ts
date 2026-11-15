@@ -9,10 +9,15 @@ test("Filipino touches are on by default and can be turned off", async ({
   page,
 }) => {
   const errors: string[] = [];
+  // WebKit reports a link prefetch that page.goto cut short as an error
+  // ("… due to access control checks."); that isn't the app's.
+  const note = (text: string) => {
+    if (!text.endsWith("due to access control checks.")) errors.push(text);
+  };
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() === "error") note(message.text());
   });
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", (error) => note(error.message));
 
   // The product's own voice first: a Filipino greeting and a streak in araw.
   await page.goto("/home");
@@ -35,6 +40,9 @@ test("Filipino touches are on by default and can be turned off", async ({
         )?.value,
     )
     .toBe("english");
+  // Changing it refreshes the route; let that finish before moving on,
+  // or WebKit reports the next navigation as interrupted.
+  await page.waitForLoadState("networkidle");
 
   await page.goto("/home");
   await expect(page.getByText(ENGLISH_GREETING)).toBeVisible();
@@ -71,6 +79,7 @@ test("Filipino touches are on by default and can be turned off", async ({
   await expect(touches).not.toBeChecked();
   await row.click();
   await expect(touches).toBeChecked();
+  await page.waitForLoadState("networkidle");
   await page.goto("/home");
   await expect(page.getByText(TAGLISH_GREETING)).toBeVisible();
   await expect(page.getByText("1 araw")).toBeVisible();
