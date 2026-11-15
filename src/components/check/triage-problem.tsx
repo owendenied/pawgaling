@@ -36,7 +36,7 @@ const COPY: Record<Problem, { title: string; body: string; retry: boolean }> = {
 /**
  * What the waiting screen shows when triage couldn't finish: why, in
  * plain words, a retry when one can help, and a reminder that a vet
- * never has to wait for the app.
+ * never has to wait for the app. Still and calm, in a bordered card.
  */
 export function TriageProblem({
   problem,
@@ -49,19 +49,21 @@ export function TriageProblem({
   name: string;
   petId: string;
   onRetry: () => void;
-  /** Where "back" goes; the pet's symptom checks unless given. */
+  /** Where "back" goes; the pet's earlier checks unless given. */
   back?: { href: string; label: string };
 }) {
   const { title, body, retry } = COPY[problem];
   return (
-    <div className="flex flex-col gap-4">
-      <div role="alert">
-        <p className="text-xl font-extrabold">{title}</p>
-        <p className="mt-1 text-lg">{body}</p>
+    <div className="flex flex-col gap-5">
+      <div className="rounded-card border-2 border-line bg-snow p-5">
+        <div role="alert">
+          <p className="type-section text-ink">{title}</p>
+          <p className="mt-1.5 type-body">{body}</p>
+        </div>
+        <p className="mt-4 border-t-2 border-line pt-4 font-bold text-ink">
+          If {name} seems worse, or you&apos;re worried, go to a vet now.
+        </p>
       </div>
-      <p className="text-lg">
-        If {name} seems worse, or you&apos;re worried, go to a vet now.
-      </p>
       <div className="flex flex-col gap-3 sm:flex-row">
         {retry && (
           <Button size="lg" onClick={onRetry}>
@@ -69,13 +71,14 @@ export function TriageProblem({
           </Button>
         )}
         <Link
-          href={back?.href ?? `/check?pet=${petId}`}
+          // Saved checks wait in the Journal's Checks filter.
+          href={back?.href ?? `/journal?pet=${petId}&show=checks`}
           className={buttonVariants({
             size: "lg",
             variant: retry ? "secondary" : "default",
           })}
         >
-          {back?.label ?? "Back to symptom checks"}
+          {back?.label ?? "Earlier checks"}
         </Link>
       </div>
     </div>

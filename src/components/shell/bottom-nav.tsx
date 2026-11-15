@@ -7,12 +7,13 @@ import { cn } from "@/lib/utils";
 
 import { isCurrentSection, PHONE_NAV, type NavItem } from "./nav-items";
 
-// Taps answer at once: a small shrink in 80ms, never a slide, and no
-// motion between sections, which people switch between all day. The
-// current tab is ube with a short bar above its icon, so it doesn't rely
-// on color alone.
+// Taps only press, with no motion between sections: people switch
+// between them all day. Every icon is drawn in the tab's own text colour.
+// The current tab's icon is the filled weight in a tinted, bordered
+// rounded square and its label turns ube-ink, so it doesn't rely on
+// colour alone.
 const TAB =
-  "relative flex h-full w-full flex-col items-center gap-[3px] rounded-2xl pt-2.5 text-xs font-bold text-muted outline-hidden transition-transform duration-80 ease-out-strong before:absolute before:top-0 before:h-[3px] before:w-6 before:rounded-full focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ube active:scale-[0.97] aria-[current=page]:font-extrabold aria-[current=page]:text-ube aria-[current=page]:before:bg-ube reduce-motion:transition-none";
+  "group flex h-full w-full flex-col items-center justify-center gap-1 text-[13px] font-bold text-muted outline-hidden focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ube aria-[current=page]:font-extrabold aria-[current=page]:text-ube-ink emergency:aria-[current=page]:text-ink";
 
 function Tab({ item, current }: { item: NavItem; current: boolean }) {
   const Icon = item.icon;
@@ -23,7 +24,16 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
         aria-current={current ? "page" : undefined}
         className={TAB}
       >
-        <Icon />
+        <span
+          className={cn(
+            "flex h-9 w-12 items-center justify-center rounded-xl border-2 transition-transform duration-90 ease-out-strong group-active:scale-[0.94] reduce-motion:transition-none",
+            current
+              ? "border-ube bg-ube-tint emergency:border-line emergency:bg-cloud"
+              : "border-transparent",
+          )}
+        >
+          <Icon filled={current} className="size-[26px]" />
+        </span>
         {item.label}
       </Link>
     </li>
@@ -31,11 +41,13 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
 }
 
 /**
- * The phone's navigation: five places along the bottom with plain
- * labels, and Check raised in the middle on its own solid edge, where the
- * thumb rests. On an emergency screen the raised Check lies flat like the
- * other tabs, so "Go to a vet now" stays the one clear action. Hidden from
- * the tablet size up, where the top bar and the sidebar take over.
+ * The phone's navigation: five places along the bottom with labels on
+ * white, and Check raised in the middle on its own 5px solid edge, where
+ * the thumb rests: it's the "something is wrong" button, so it's the
+ * most tactile thing on the phone. It hides during a guided flow. On an
+ * emergency screen the raised Check lies flat like the other tabs, so
+ * "Go to a vet now" stays the one clear action. Hidden from the tablet
+ * size up, where the top bar and the sidebar take over.
  */
 export function BottomNav() {
   const pathname = usePathname();
@@ -46,9 +58,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-divider bg-paper pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-snow pb-[env(safe-area-inset-bottom)] md:hidden print:hidden in-flow:hidden"
     >
-      <ul className="grid h-20 grid-cols-5">
+      <ul className="grid h-[76px] grid-cols-5">
         {start.map((item) => (
           <Tab
             key={item.href}
@@ -61,20 +73,16 @@ export function BottomNav() {
             href={raised.href}
             aria-current={raisedCurrent ? "page" : undefined}
             // The ring goes around the disc, not the whole column.
-            className="group -mt-[26px] flex flex-col items-center gap-[3px] text-xs font-extrabold text-ink outline-hidden aria-[current=page]:text-ube emergency:mt-0 emergency:pt-2.5 emergency:font-bold emergency:text-muted"
+            className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-extrabold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:font-bold emergency:text-muted emergency:aria-[current=page]:text-ink"
           >
             <span
               className={cn(
-                "flex size-[58px] items-center justify-center rounded-full bg-ube text-white shadow-[0_4px_0_var(--color-ube-press)] transition-transform duration-80 ease-out-strong",
+                "flex size-[58px] edge items-center justify-center rounded-full bg-ube text-white [--depth:5px] [--edge:var(--color-ube-edge)]",
                 "group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-ube group-focus-visible:outline-solid",
-                "group-active:translate-y-0.5 group-active:shadow-[0_2px_0_var(--color-ube-press)] reduce-motion:transition-none",
-                "emergency:size-6 emergency:bg-transparent emergency:text-current emergency:shadow-none",
+                "emergency:size-9 emergency:bg-transparent emergency:text-current emergency:[--edge:transparent]",
               )}
             >
-              <Raised
-                className="size-[26px] emergency:size-6"
-                strokeWidth={2.2}
-              />
+              <Raised className="size-7 emergency:size-6" strokeWidth={2.4} />
             </span>
             {raised.label}
           </Link>

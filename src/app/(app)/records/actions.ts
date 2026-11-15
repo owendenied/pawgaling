@@ -80,7 +80,7 @@ export async function saveRecord(input: {
     if (error) return { error: NOT_SAVED };
   }
   await syncPetReminders(owner, petId);
-  redirect(`/records?pet=${petId}`);
+  redirect(`/records?pet=${petId}&done=saved`);
 }
 
 /**
@@ -117,5 +117,5 @@ export async function deleteRecord(
     await removeCardIfUnused(owner, data.source_image_path);
   }
   await syncPetReminders(owner, data.pet_id);
-  redirect(`/records?pet=${data.pet_id}`);
+  redirect(`/records?pet=${data.pet_id}&done=deleted`);
 }

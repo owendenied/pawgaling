@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { PetPhoto } from "@/components/pets/pet-photo";
+import { Tick } from "@/components/ui/option-card";
 import {
   CHIP,
   CHIP_IDLE,
@@ -11,17 +13,22 @@ import { cn } from "@/lib/utils";
 
 /**
  * Chips for moving between the owner's pets on a screen, on phones and
- * tablets; on desktop the sidebar lists the pets instead. The chosen pet
- * is kept in the `pet` search parameter, so it survives a reload.
+ * tablets; on desktop the sidebar lists the pets instead. Each chip
+ * carries the pet's photo, or its silhouette. The chosen pet is kept in
+ * the `pet` search parameter, so it survives a reload.
+ *
+ * @param photoUrls - Signed links by pet id, from `getPetPhotoUrls`.
  */
 export function PetSwitcher({
   pets,
   currentId,
   path,
+  photoUrls = {},
 }: {
   pets: readonly Pet[];
   currentId: string;
   path: string;
+  photoUrls?: Readonly<Record<string, string>>;
 }) {
   if (pets.length < 2) return null;
   return (
@@ -37,9 +44,22 @@ export function PetSwitcher({
               CHIP,
               CHIP_INTERACTIVE,
               current ? CHIP_PICKED : CHIP_IDLE,
+              "pl-1",
+              current && "pr-2.5",
             )}
           >
+            <PetPhoto
+              species={pet.species}
+              photoUrl={photoUrls[pet.id]}
+              coat={pet.traits.coatPrimary}
+              size={28}
+            />
             {pet.name}
+            {current && (
+              <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-ube text-white">
+                <Tick className="size-2.5" />
+              </span>
+            )}
           </Link>
         );
       })}

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { CardScanFlow } from "@/components/records/card-scan-flow";
-import { Page } from "@/components/shell/page";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { aiMode } from "@/lib/ai/models";
 import { taskNearlyUsedUp } from "@/lib/ai/router";
@@ -27,18 +26,12 @@ export default async function ScanCardPage({
   const owner = viewer.kind === "owner";
 
   return (
-    <Page
-      mood="results"
-      title="Scan a card"
-      description={`Read the vaccine and deworming lines from ${pet.name}'s card. You check every line before it's saved.`}
-    >
-      <CardScanFlow
-        petId={pet.id}
-        petName={pet.name}
-        species={pet.species}
-        saving={owner}
-        readingBusy={owner && (await readingBusy())}
-      />
-    </Page>
+    <CardScanFlow
+      petId={pet.id}
+      petName={pet.name}
+      species={pet.species}
+      saving={owner}
+      readingBusy={owner && (await readingBusy())}
+    />
   );
 }

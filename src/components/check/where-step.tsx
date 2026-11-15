@@ -2,13 +2,13 @@
 
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
-import { Button } from "@/components/ui/button";
-import { ChoicePills } from "@/components/ui/choice-pills";
+import { CHIP, CHIP_IDLE } from "@/components/ui/chip";
 import {
   BODY_REGION_LABELS,
   BODY_REGIONS,
   type BodyRegion,
 } from "@/lib/types/body-regions";
+import { cn } from "@/lib/utils";
 
 const OPTIONS = [
   ...BODY_REGIONS.map((region) => ({
@@ -18,50 +18,66 @@ const OPTIONS = [
   { value: "unsure", label: "Not sure" },
 ];
 
-/** Tap-to-point: on the avatar, or from a list that works with any input. */
+/**
+ * Tap-to-point on the avatar, with the regions as chips beneath it. The
+ * chips are native radios, so they stay the way to choose with a
+ * keyboard or screen reader; a tap on the avatar picks the same chip.
+ */
 export function WhereStep({
   petState,
   region,
   onRegion,
-  onBack,
-  onContinue,
 }: {
   petState: PetStateInput;
   region: BodyRegion | null;
   onRegion: (region: BodyRegion | null) => void;
-  onBack: () => void;
-  onContinue: () => void;
 }) {
+  const picked = region ?? "unsure";
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-muted">
-        Tap the spot on {petState.pet.name}, or pick it from the list.
-      </p>
       <LivePetAvatar
         {...petState}
         onRegionTap={onRegion}
-        className="mx-auto max-w-sm"
+        selectedRegion={region}
+        className="mx-auto w-full max-w-72 md:max-w-80"
       />
-      <p aria-live="polite" className="text-center text-lg font-extrabold">
-        {region ? BODY_REGION_LABELS[region] : "Nothing picked yet"}
+      <p aria-live="polite" className="sr-only">
+        {region
+          ? `Picked: ${BODY_REGION_LABELS[region]}`
+          : "Nothing picked yet"}
       </p>
-      <ChoicePills
-        legend="Where does it hurt?"
-        name="region"
-        options={OPTIONS}
-        value={region ?? "unsure"}
-        onChange={(value) =>
-          onRegion(value === "unsure" ? null : (value as BodyRegion))
-        }
-      />
-      <div className="flex gap-3">
-        <Button size="lg" variant="secondary" onClick={onBack}>
-          Back
-        </Button>
-        <Button size="lg" className="flex-1" onClick={onContinue}>
-          Check {petState.pet.name}
-        </Button>
-      </div>
+      <fieldset>
+        <legend className="sr-only">Where does it hurt?</legend>
+        <div className="flex flex-wrap justify-center gap-2.5">
+          {OPTIONS.map((option) => (
+            <label key={option.value} className="cursor-pointer">
+              <input
+                type="radio"
+                name="region"
+                value={option.value}
+                checked={picked === option.value}
+                onChange={() =>
+                  onRegion(
+                    option.value === "unsure"
+                      ? null
+                      : (option.value as BodyRegion),
+                  )
+                }
+                className="peer sr-only"
+              />
+              <span
+                className={cn(
+                  CHIP,
+                  CHIP_IDLE,
+                  "peer-checked:border-ube peer-checked:bg-ube-tint peer-checked:text-ube-ink peer-checked:[--edge:var(--color-ube)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
+                )}
+              >
+                {option.label}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
     </div>
   );
 }

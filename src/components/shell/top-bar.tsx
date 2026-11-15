@@ -10,15 +10,15 @@ import { DESKTOP_NAV, isCurrentSection } from "./nav-items";
 
 /**
  * The tablet's navigation, from 768 to 1023px: the sidebar laid out as a
- * bar across the top, with the same places in the same order and no
- * captions, so it fits on one line. Like the sidebar, it steps back on
- * an emergency screen.
+ * bar across the top, with the same places in the same order. Like the
+ * sidebar, it hides during a guided flow and steps back on an emergency
+ * screen.
  */
 export function TopBar() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 hidden items-center gap-4 border-b border-divider bg-paper px-6 py-3 md:flex lg:hidden print:hidden">
+    <header className="sticky top-0 z-30 hidden items-center gap-4 border-b-2 border-line bg-snow px-6 py-3 md:flex lg:hidden print:hidden in-flow:hidden">
       <Link
         href="/home"
         aria-label="pawgaling, home"
@@ -37,13 +37,16 @@ export function TopBar() {
                   href={href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "flex h-11 items-center gap-1.5 rounded-2xl px-2.5 text-[15px] font-extrabold outline-hidden transition-transform duration-80 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.98] reduce-motion:transition-none",
+                    "flex h-11 items-center gap-2 rounded-2xl border-2 px-2.5 text-[15px] font-extrabold outline-hidden transition-transform duration-90 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
                     current
-                      ? "bg-ube text-white emergency:bg-ube-tint emergency:text-ink"
-                      : "text-ink hover:bg-ube-tint",
+                      ? "border-ube bg-ube-tint text-ube-ink emergency:border-line emergency:bg-cloud emergency:text-ink"
+                      : "border-transparent text-ink-soft hover:bg-cloud",
                   )}
                 >
-                  <Icon className="size-5 shrink-0" />
+                  <Icon
+                    filled={current}
+                    className={cn("size-6 shrink-0", !current && "text-muted")}
+                  />
                   {label}
                 </Link>
               </li>

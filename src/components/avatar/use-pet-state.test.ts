@@ -176,8 +176,8 @@ describe("toPetViewModel", () => {
   });
 
   it("lists enum values in the same order as the prop numbers", () => {
-    for (const [name, value] of Object.entries(AVATAR_PATTERNS)) {
-      expect(PET_PATTERNS[value]).toBe(name);
+    for (const [value, name] of PET_PATTERNS.entries()) {
+      expect(AVATAR_PATTERNS[name]).toBe(value);
     }
     for (const [name, value] of Object.entries(AVATAR_BUILDS)) {
       expect(PET_BUILDS[value]).toBe(name);

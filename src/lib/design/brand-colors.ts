@@ -7,8 +7,8 @@
  */
 export const BRAND_COLORS = {
   ink: "#2b2840",
-  ube: "#6b4fcb",
+  ube: "#7a4ff0",
   white: "#ffffff",
-  mango: "#ffc23d",
+  mango: "#ffc21a",
   wall: "#f3e2cc",
 } as const;

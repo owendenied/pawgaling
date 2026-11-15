@@ -47,7 +47,7 @@ export function ClipMoments({
         playsInline
         preload="metadata"
         aria-label={`Your video of ${name}`}
-        className="aspect-video w-full rounded-2xl bg-ink object-contain"
+        className="aspect-video w-full rounded-card bg-ink object-contain"
       />
       {moments.length > 0 && (
         <ul className="flex flex-col gap-2">
@@ -77,9 +77,9 @@ export function ClipMoments({
                     tabIndex={-1}
                     className="pointer-events-none aspect-video w-28 shrink-0 rounded-xl bg-ink object-cover"
                   />
-                  <span className="flex flex-col gap-1">
-                    <span className="flex items-center gap-1 font-extrabold">
-                      <Play aria-hidden className="size-4 shrink-0" />
+                  <span className="flex flex-col items-start gap-1.5 type-body">
+                    <span className="inline-flex h-7 items-center gap-1 rounded-full border-2 border-line bg-cloud px-2.5 text-sm font-extrabold text-ink tabular-nums">
+                      <Play aria-hidden className="size-3.5 shrink-0" />
                       {moment.time}
                     </span>
                     {moment.observation}

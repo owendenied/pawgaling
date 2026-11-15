@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { aiMode } from "@/lib/ai/models";
@@ -81,6 +82,9 @@ export async function savePet(input: NewPet): Promise<SavePetResult> {
       error: `We couldn't save ${pet.name}. Check your connection and try again.`,
     };
   }
+  // The app's layout lists the owner's pets and may already be cached
+  // (sections prefetch it down to their loading screens), so drop it.
+  revalidatePath("/", "layout");
   return { petId: data.id };
 }
 

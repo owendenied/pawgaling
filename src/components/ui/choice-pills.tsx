@@ -25,7 +25,7 @@ export function ChoicePills<T extends string | number>({
 }: ChoicePillsProps<T>) {
   return (
     <fieldset>
-      <legend className="mb-2 font-extrabold">{legend}</legend>
+      <legend className="mb-2.5 font-extrabold">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label key={option.value} className="group cursor-pointer">
@@ -41,7 +41,7 @@ export function ChoicePills<T extends string | number>({
               className={cn(
                 CHIP,
                 CHIP_IDLE,
-                "group-active:scale-[0.97] peer-checked:border-ube peer-checked:bg-ube-tint peer-checked:text-ube-press peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ube",
+                "peer-checked:border-ube peer-checked:bg-ube-tint peer-checked:text-ube-ink peer-checked:[--edge:var(--color-ube)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
               )}
             >
               {option.label}

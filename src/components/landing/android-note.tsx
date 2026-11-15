@@ -19,19 +19,19 @@ export function AndroidNote() {
         className={buttonVariants({
           variant: "secondary",
           size: "lg",
-          className: "h-14 px-6 md:h-[58px]",
+          className: "px-6",
         })}
       >
         <PhoneDownloadIcon className="size-[22px]" />
         Get the Android app
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner sideOffset={10} align="start" className="z-50">
-          <Popover.Popup className="w-[min(22rem,calc(100vw-2rem))] origin-(--transform-origin) rounded-3xl border-2 border-line bg-card p-5 text-ink shadow-card outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
-            <Popover.Title className="font-heading text-xl">
+        <Popover.Positioner sideOffset={10} className="z-50">
+          <Popover.Popup className="w-[min(22rem,calc(100vw-2rem))] origin-(--transform-origin) rounded-card border-2 border-line bg-snow p-5 text-ink outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
+            <Popover.Title className="type-section">
               The Android app is coming soon
             </Popover.Title>
-            <Popover.Description className="mt-1.5 text-[15px] text-ink-soft">
+            <Popover.Description className="mt-1.5 type-body">
               For now, use Pawgaling on the web: it works in your phone&apos;s
               browser, and you can add it to your Home Screen like an app.
             </Popover.Description>

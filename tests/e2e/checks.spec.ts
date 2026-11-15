@@ -94,7 +94,7 @@ test("an owner's photo check is saved, triaged and finalized", async ({
   await page
     .getByLabel(/Describe it in your own words/)
     .fill("Paika-ika siya since kahapon.");
-  await page.getByText("No", { exact: true }).click();
+  await page.getByLabel("No", { exact: true }).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByText("Back left leg", { exact: true }).click();
   await page.getByRole("button", { name: "Check Kape" }).click();
@@ -174,11 +174,11 @@ test("a check the AI couldn't finish stays saved to finish later", async ({
   await signIn(page, owner);
   await page.getByLabel("None of these").check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: /Skip, I.ll describe it/ }).click();
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
   await page
     .getByLabel(/Describe it in your own words/)
     .fill("Bumabahing siya kanina.");
-  await page.getByText("No", { exact: true }).click();
+  await page.getByLabel("No", { exact: true }).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Check Kape" }).click();
 
@@ -188,7 +188,7 @@ test("a check the AI couldn't finish stays saved to finish later", async ({
   await expect(
     page.getByText("If Kape seems worse, or you're worried, go to a vet now."),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Back to symptom checks" }).click();
+  await page.getByRole("link", { name: "Earlier checks" }).click();
   await page.getByRole("link", { name: /Not finished yet/ }).click();
 
   await page.getByRole("button", { name: "Finish the check" }).click();

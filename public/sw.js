@@ -5,6 +5,13 @@
  * src/lib/notifications/push.ts as { title, body, url, tag }.
  */
 
+// Settings registers this worker when push is turned on, so pages that
+// were already open aren't its own until they reload. Claiming them lets
+// a tap on a reminder move one of those windows to the reminder's page.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
 self.addEventListener("push", (event) => {
   const message = event.data ? event.data.json() : {};
   event.waitUntil(
@@ -43,8 +50,13 @@ self.addEventListener("notificationclick", (event) => {
         (client) => new URL(client.url).origin === self.location.origin,
       );
       if (open) {
-        await open.navigate(url);
-        return open.focus();
+        try {
+          const moved = await open.navigate(url);
+          return (moved ?? open).focus();
+        } catch {
+          // navigate() refuses a window this worker doesn't control;
+          // open the page in a new one instead.
+        }
       }
       return self.clients.openWindow(url);
     })(),

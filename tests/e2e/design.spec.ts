@@ -46,8 +46,50 @@ test("keyboard focus shows the ube ring", async ({ page }) => {
   ]) {
     await control.focus();
     await expect(control).toHaveCSS("outline-style", "solid");
-    await expect(control).toHaveCSS("outline-color", "rgb(107, 79, 203)");
+    await expect(control).toHaveCSS("outline-color", "rgb(122, 79, 240)");
   }
+});
+
+test("every section of the living spec is there", async ({ page }) => {
+  await page.goto("/design");
+  for (const section of [
+    "Icons",
+    "Colors",
+    "Type",
+    "Shape",
+    "Buttons",
+    "Controls",
+    "Surfaces",
+    "Pets",
+    "Recovery",
+    "Rewards",
+    "States",
+    "Moods",
+    "Motion",
+    "Avatar",
+  ]) {
+    await expect(
+      page.getByRole("heading", { level: 2, name: section, exact: true }),
+    ).toBeVisible();
+  }
+  // Each animation in the catalogue can be replayed.
+  for (const name of ["fadeUp", "pop", "stepIn", "banner", "drop"]) {
+    await expect(
+      page.getByRole("button", { name: `Replay ${name}`, exact: true }),
+    ).toBeVisible();
+  }
+  // The old tokens are gone from the palette.
+  await expect(
+    page.locator("#colors").getByText("paper", { exact: true }),
+  ).toHaveCount(0);
+});
+
+test("an option card picks like a native checkbox", async ({ page }) => {
+  await page.goto("/design");
+  const option = page.getByLabel("Limping");
+  await option.check();
+  await expect(option).toBeChecked();
+  await expect(page.getByLabel("Disabled option")).toBeDisabled();
 });
 
 test("buttons styled as links keep their variant's look", async ({ page }) => {
@@ -57,7 +99,7 @@ test("buttons styled as links keep their variant's look", async ({ page }) => {
   // The secondary border, not the transparent base one.
   await expect(
     links.getByRole("link", { name: "secondary", exact: true }),
-  ).toHaveCSS("border-top-color", "rgb(226, 212, 194)");
+  ).toHaveCSS("border-top-color", "rgb(229, 225, 238)");
   // White on gumamela only passes as large text, so the label stays 24px.
   await expect(links.getByRole("link", { name: "Go to a vet now" })).toHaveCSS(
     "font-size",

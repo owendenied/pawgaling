@@ -83,6 +83,7 @@ export default async function CheckInResultPage({
       <FollowUpResult
         name={pet.name}
         petId={pet.id}
+        checkInId={checkIn.id}
         result={checkIn.result}
         before={before}
       />

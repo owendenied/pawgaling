@@ -21,8 +21,9 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "jsdom",
-          // Unit tests sit next to the code they test; tests/e2e is Playwright's.
-          include: ["src/**/*.test.{ts,tsx}"],
+          // Unit tests sit next to the code they test (scripts too);
+          // tests/e2e is Playwright's.
+          include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
           exclude: ["src/**/*.browser.test.{ts,tsx}"],
           setupFiles: ["./vitest.setup.ts"],
         },

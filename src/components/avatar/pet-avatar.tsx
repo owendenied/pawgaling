@@ -12,20 +12,37 @@ import {
 
 import { useScreenMood } from "@/components/design/screen-mood";
 import { MOOD_RULES } from "@/lib/design/moods";
+import type { Sky } from "@/lib/format/time-of-day";
+import type { BodyRegion } from "@/lib/types/body-regions";
 import { cn } from "@/lib/utils";
 
 import { RIVE_SPECIES } from "./rive-file";
+import { seatedBody } from "./parts/seated-anatomy";
+import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
 import type { PetAvatarHandle, PetAvatarProps } from "./types";
-import { toPetViewModel } from "./use-pet-state";
+import { supportsRiveTraits, toPetViewModel } from "./use-pet-state";
 
 // The Rive runtime is a large download, so only pages that draw a Rive
 // avatar load it.
 const RivePetAvatar = lazy(() => import("./rive-pet-avatar"));
 
 type RiveStatus = "ready" | "failed";
+type AvatarPresentationProps = PetAvatarProps & {
+  selectedRegion?: BodyRegion | null;
+  sky?: Sky;
+};
 
 const noSubscribe = () => () => {};
+const phoneScene = "(width < 768px)";
+const readPhone = () => window.matchMedia(phoneScene).matches;
+const readDesktop = () => false;
+
+function subscribePhone(listener: () => void) {
+  const media = window.matchMedia(phoneScene);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
 
 // Rive needs a real canvas, so the server and hydration render the SVG
 // avatar, and Rive starts only in the browser after that.
@@ -52,37 +69,57 @@ function useInBrowser(): boolean {
  * picture can't be focused, so a screen using it must also offer its own
  * accessible list of regions.
  */
-export function PetAvatar({
+export function PetAvatar({ sky, ...props }: AvatarPresentationProps) {
+  const phone = useSyncExternalStore(
+    sky ? subscribePhone : noSubscribe,
+    sky ? readPhone : readDesktop,
+    readDesktop,
+  );
+  const scene = sky ? (phone ? "phone" : "desktop") : undefined;
+  const riveCompatible = supportsRiveTraits(props);
+  return (
+    <AvatarRenderer
+      key={[props.species, scene ?? "portrait", riveCompatible].join(":")}
+      {...props}
+      riveCompatible={riveCompatible}
+      scene={scene}
+      sky={sky}
+    />
+  );
+}
+
+function AvatarRenderer({
   "aria-label": label,
   onRegionTap,
+  selectedRegion,
   ref,
   className,
+  scene,
+  sky,
+  riveCompatible,
   ...avatar
-}: PetAvatarProps) {
+}: AvatarPresentationProps & {
+  scene?: "desktop" | "phone";
+  riveCompatible: boolean;
+}) {
   const rules = MOOD_RULES[useScreenMood()];
   const reduceMotion = useReducedMotionConfig() ?? false;
-  // Calm screens (results) tone the SVG avatar's idle down. The Rive file
-  // has no input for that, so there the Rive avatar holds still instead.
   const calm = rules.motion !== "full";
   const still = reduceMotion || calm;
   const inBrowser = useInBrowser();
   const svg = useRef<PetAvatarHandle>(null);
   const rive = useRef<PetAvatarHandle>(null);
 
-  // Rive reads its options once, so each species and motion setting gets
-  // its own instance and its own status.
-  const riveKey = `${avatar.species}:${still}`;
-  const [statuses, setStatuses] = useState<Record<string, RiveStatus>>({});
-  const status = statuses[riveKey];
+  const [status, setStatus] = useState<RiveStatus>();
   const showRive =
-    inBrowser && RIVE_SPECIES.includes(avatar.species) && status !== "failed";
+    inBrowser &&
+    riveCompatible &&
+    RIVE_SPECIES.includes(avatar.species) &&
+    status !== "failed";
   const riveReady = showRive && status === "ready";
-
-  function setStatus(next: RiveStatus) {
-    setStatuses((all) =>
-      all[riveKey] === next ? all : { ...all, [riveKey]: next },
-    );
-  }
+  const VectorAvatar = seatedBody(avatar.figure)
+    ? SeatedPetAvatar
+    : SvgPetAvatar;
 
   useImperativeHandle(ref, () => {
     const current = () => (riveReady ? rive : svg).current;
@@ -98,30 +135,40 @@ export function PetAvatar({
   return (
     // The SVG's viewBox is 240 × 200; the box keeps that shape.
     <div
-      role="img"
-      aria-label={label}
+      role={scene && riveReady ? undefined : "img"}
+      aria-label={scene && riveReady ? undefined : label}
       data-renderer={riveReady ? "rive" : "svg"}
       // Its content is absolutely placed, so the box needs its own width.
       className={cn("relative aspect-[6/5] w-full", className)}
     >
       {!riveReady && (
-        <SvgPetAvatar
+        <VectorAvatar
           {...avatar}
           ref={svg}
           onRegionTap={onRegionTap}
-          className="absolute inset-0 size-full"
+          selectedRegion={selectedRegion}
+          className={cn(
+            "absolute inset-0",
+            scene ? "m-auto w-3/5" : "size-full",
+          )}
         />
       )}
       {showRive && (
         <Suspense>
           <RivePetAvatar
-            key={riveKey}
             species={avatar.species}
             values={toPetViewModel(avatar)}
             still={still}
+            calm={calm}
+            reducedMotion={reduceMotion}
+            scene={scene}
+            sky={sky}
+            label={label}
+            interactive={riveReady}
             onReady={() => setStatus("ready")}
             onError={() => setStatus("failed")}
             onRegionTap={onRegionTap}
+            selectedRegion={selectedRegion}
             ref={rive}
             // Invisible, and lets taps through to the SVG, until ready.
             className={cn(

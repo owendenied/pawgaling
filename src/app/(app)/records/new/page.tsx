@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { RecordForm } from "@/components/records/record-form";
-import { Page } from "@/components/shell/page";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
@@ -21,18 +20,14 @@ export default async function NewRecordPage({
   const kind = recordKindSchema.safeParse(params.kind).data ?? null;
 
   return (
-    <Page
-      mood="results"
+    <RecordForm
+      petId={pet.id}
+      species={pet.species}
+      recordId={null}
+      initial={emptyRecordForm(kind)}
+      saving={viewer.kind === "owner"}
       title="Add a record"
       description={`A vaccine, deworming or vet visit for ${pet.name}.`}
-    >
-      <RecordForm
-        petId={pet.id}
-        species={pet.species}
-        recordId={null}
-        initial={emptyRecordForm(kind)}
-        saving={viewer.kind === "owner"}
-      />
-    </Page>
+    />
   );
 }

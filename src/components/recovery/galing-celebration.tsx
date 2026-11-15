@@ -5,14 +5,22 @@ import { useEffect, useRef } from "react";
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import type { PetAvatarHandle } from "@/components/avatar/types";
 import { avatarLabel, usePetState } from "@/components/avatar/use-pet-state";
+import { Confetti } from "@/components/design/confetti";
 import type { Pet } from "@/lib/types/pet";
 
 /**
- * The healed avatar celebrating the end of a recovery. With no active
- * plan it's happy and healthy; it celebrates once when shown (Rive skips
- * it with reduced motion). It only reacts; the recap card does the words.
+ * The lesson-complete moment: confetti falls once and the healed avatar
+ * celebrates (with no active plan it's happy and healthy). With reduced
+ * motion there's no confetti and the avatar holds still; the headline
+ * carries the moment. The pet only reacts; the recap card does the words.
  */
-export function GalingCelebration({ pet }: { pet: Pet }) {
+export function GalingCelebration({
+  pet,
+  className,
+}: {
+  pet: Pet;
+  className?: string;
+}) {
   const avatar = useRef<PetAvatarHandle>(null);
   const state = usePetState({ pet });
 
@@ -23,11 +31,14 @@ export function GalingCelebration({ pet }: { pet: Pet }) {
   }, []);
 
   return (
-    <PetAvatar
-      ref={avatar}
-      {...state}
-      aria-label={avatarLabel(pet.name, state)}
-      className="mx-auto max-w-xs"
-    />
+    <>
+      <Confetti />
+      <PetAvatar
+        ref={avatar}
+        {...state}
+        aria-label={avatarLabel(pet.name, state)}
+        className={className}
+      />
+    </>
   );
 }

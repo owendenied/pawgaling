@@ -4,6 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { ChoicePills } from "@/components/ui/choice-pills";
+import { FIELD, FIELD_HINT, FIELD_LABEL } from "@/components/ui/field";
 import {
   RECORD_NAME_SUGGESTIONS,
   recordFormProblems,
@@ -11,9 +12,6 @@ import {
 } from "@/lib/records/form";
 import type { Species } from "@/lib/types/common";
 import type { RecordKind } from "@/lib/types/records";
-
-const INPUT =
-  "h-12 rounded-xl border-2 border-input bg-card px-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 const KIND_OPTIONS = [
   { value: "vaccine", label: "Vaccine" },
@@ -51,7 +49,7 @@ export function FieldProblem({
   children: ReactNode;
 }) {
   return (
-    <p id={id} role="alert" className="flex gap-2">
+    <p id={id} role="alert" className="flex gap-2 font-semibold text-ink">
       <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
       {children}
     </p>
@@ -94,68 +92,86 @@ export function RecordFields({
 
       {form.kind && (
         <>
-          <label className="flex flex-col gap-2 font-extrabold">
-            {labels.name}
+          <div>
+            <label htmlFor={`${id}-name`} className={FIELD_LABEL}>
+              {labels.name}
+            </label>
             <input
+              id={`${id}-name`}
               value={form.name}
               onChange={(event) => onChange({ name: event.target.value })}
               list={`${id}-names`}
               maxLength={80}
               autoComplete="off"
               required
-              className={INPUT}
+              className={FIELD}
             />
             <datalist id={`${id}-names`}>
               {RECORD_NAME_SUGGESTIONS[species][form.kind].map((name) => (
                 <option key={name} value={name} />
               ))}
             </datalist>
-          </label>
-
-          <div className="flex flex-col gap-2">
-            <label className="flex flex-col gap-2 font-extrabold">
-              {labels.givenOn}
-              <input
-                type="date"
-                value={form.givenOn}
-                max={today}
-                onChange={(event) => onChange({ givenOn: event.target.value })}
-                required
-                aria-describedby={problems.givenOn ? givenOnProblem : undefined}
-                className={INPUT}
-              />
-            </label>
-            {problems.givenOn && (
-              <FieldProblem id={givenOnProblem}>
-                {problems.givenOn}
-              </FieldProblem>
-            )}
           </div>
 
-          <div className="flex flex-col gap-2">
-            <label className="flex flex-col gap-2 font-extrabold">
-              {labels.nextDueOn} (optional)
-              <input
-                type="date"
-                value={form.nextDueOn}
-                min={form.givenOn || undefined}
-                onChange={(event) =>
-                  onChange({ nextDueOn: event.target.value })
-                }
-                aria-describedby={
-                  problems.nextDueOn ? `${hint} ${nextDueProblem}` : hint
-                }
-                className={INPUT}
-              />
-            </label>
-            <p id={hint} className="text-muted">
-              Copy it from the card, or ask your vet.
-            </p>
-            {problems.nextDueOn && (
-              <FieldProblem id={nextDueProblem}>
-                {problems.nextDueOn}
-              </FieldProblem>
-            )}
+          {/* The two dates sit side by side once there's room. */}
+          <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
+            <div className="flex flex-col gap-2">
+              <div>
+                <label htmlFor={`${id}-given`} className={FIELD_LABEL}>
+                  {labels.givenOn}
+                </label>
+                <input
+                  id={`${id}-given`}
+                  type="date"
+                  value={form.givenOn}
+                  max={today}
+                  onChange={(event) =>
+                    onChange({ givenOn: event.target.value })
+                  }
+                  required
+                  aria-invalid={problems.givenOn ? true : undefined}
+                  aria-describedby={
+                    problems.givenOn ? givenOnProblem : undefined
+                  }
+                  className={FIELD}
+                />
+              </div>
+              {problems.givenOn && (
+                <FieldProblem id={givenOnProblem}>
+                  {problems.givenOn}
+                </FieldProblem>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div>
+                <label htmlFor={`${id}-next`} className={FIELD_LABEL}>
+                  {labels.nextDueOn} (optional)
+                </label>
+                <input
+                  id={`${id}-next`}
+                  type="date"
+                  value={form.nextDueOn}
+                  min={form.givenOn || undefined}
+                  onChange={(event) =>
+                    onChange({ nextDueOn: event.target.value })
+                  }
+                  aria-invalid={problems.nextDueOn ? true : undefined}
+                  aria-describedby={
+                    problems.nextDueOn ? `${hint} ${nextDueProblem}` : hint
+                  }
+                  className={FIELD}
+                />
+                <span id={hint} className={FIELD_HINT}>
+                  Copy it from the card, or ask your vet.
+                </span>
+              </div>
+              {problems.nextDueOn && (
+                <FieldProblem id={nextDueProblem}>
+                  {problems.nextDueOn}
+                </FieldProblem>
+              )}
+            </div>
           </div>
         </>
       )}

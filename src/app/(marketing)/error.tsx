@@ -21,11 +21,10 @@ export default function MarketingError({ retry }: { retry: () => void }) {
       >
         <Wordmark className="text-[30px]" />
       </Link>
-      <main className="mx-auto mt-16 max-w-md text-center">
-        <h1 className="text-[28px] md:text-[36px]">
-          This page didn&apos;t load
-        </h1>
-        <p className="mt-3 text-[15px] text-ink-soft md:text-[17px]">
+      {/* Calm and still: a bordered card, no pet, no motion. */}
+      <main className="mx-auto mt-16 max-w-md rounded-card border-2 border-line bg-snow px-6 py-8 text-center">
+        <h1 className="type-title">This page didn&apos;t load</h1>
+        <p className="mt-3 type-body">
           Check your connection, then try again. If it keeps happening, wait a
           few minutes.
         </p>

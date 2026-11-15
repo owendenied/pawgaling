@@ -38,12 +38,15 @@ test("an owner's onboarding pet is saved and shown at home", async ({
   await signIn(page, owner);
   await expect(page).toHaveURL("/onboarding");
 
+  // One agreement per screen, each under the text it refers to.
   await page.getByLabel(/supports, but does not replace/).check();
-  await page.getByLabel(/processed by Google's Gemini API/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel(/^I.m 18 or older/).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
   await page.getByLabel("Your pet's name").fill("Kape");
-  await page.getByText("Dog", { exact: true }).click();
+  await page.getByLabel("Dog", { exact: true }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.locator("#photo").setInputFiles({
     name: "kape.png",
     mimeType: "image/png",
@@ -104,7 +107,7 @@ test("an owner's onboarding pet is saved and shown at home", async ({
     ).toBeVisible();
   }
   await expect(page.getByRole("img", { name: /^Kape/ })).toBeVisible();
-  await expect(page.getByText("Nothing due soon.")).toBeVisible();
+  await expect(page.getByText(/^No reminders for Kape yet./)).toBeVisible();
   await page.getByRole("link", { name: "See all records" }).click();
   await expect(page).toHaveURL(`/records?pet=${pet.id}`);
   await expect(page.getByText("No records yet.")).toBeVisible();

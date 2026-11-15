@@ -1,11 +1,14 @@
 import { motion } from "motion/react";
+import type { ReactNode } from "react";
 
 import type { BodyRegion } from "@/lib/types/body-regions";
 import type { Species } from "@/lib/types/common";
+import { DEFAULT_AVATAR_SKIN, type AvatarTraits } from "@/lib/types/pet";
 import { cn } from "@/lib/utils";
 
 import { AVATAR_MOODS } from "../types";
 
+import type { earShape, muzzleShape, tailShape } from "./anatomy";
 import type { CoatTone } from "./coat";
 
 /*
@@ -22,157 +25,127 @@ export function variantOf<T>(options: readonly T[], value: number): T {
   return options[value] ?? options[0];
 }
 
-const TAILS: Record<Species, readonly string[]> = {
-  // 0 straight, 1 curled (common in Aspins)
-  dog: [
-    "M176 122 Q200 108 206 82",
-    "M176 120 C200 114 214 94 202 80 C192 70 180 82 190 92",
-  ],
-  // 0 long and upright, its tip inside the tail's hit area; 1 short
-  cat: ["M180 114 C204 112 212 90 204 70", "M178 122 Q194 116 198 104"],
-};
-
 export function Tail({
+  shape,
   species,
-  variant,
   color,
+  tip,
   wagging,
+  children,
 }: {
+  shape: ReturnType<typeof tailShape>;
   species: Species;
-  variant: number;
   color: string;
+  tip?: string;
   wagging: boolean;
+  children?: ReactNode;
 }) {
-  const speed = species === "dog" ? 0.35 : 1.6;
   return (
-    <motion.path
-      d={variantOf(TAILS[species], variant)}
-      stroke={color}
-      strokeWidth={species === "dog" ? 14 : 10}
-      strokeLinecap="round"
-      fill="none"
+    <motion.g
+      data-tail={shape.name}
       style={{ originX: 0, originY: 1 }}
       animate={wagging ? { rotate: [-8, 8] } : { rotate: 0 }}
       transition={
         wagging
           ? {
-              duration: speed,
+              duration: species === "dog" ? 0.35 : 1.6,
               repeat: Infinity,
               repeatType: "reverse",
               ease: "easeInOut",
             }
           : undefined
       }
-    />
+    >
+      <path
+        d={shape.path}
+        stroke={color}
+        strokeWidth={shape.width}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        fill={shape.filled ? color : "none"}
+      />
+      {tip && (
+        <path
+          d={shape.path}
+          pathLength={100}
+          stroke={tip}
+          strokeWidth={shape.width}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          strokeDasharray="0 78 22 100"
+          fill="none"
+        />
+      )}
+      {children}
+    </motion.g>
   );
 }
 
-/** Dog ears 0 are floppy and hang in front of the head; the rest stand up behind it. */
-export function earsHangInFront(species: Species, variant: number): boolean {
-  return species === "dog" && variantOf([0, 1], variant) === 0;
-}
-
 export function Ears({
-  species,
-  variant,
+  shape,
   color,
   tone,
 }: {
-  species: Species;
-  variant: number;
+  shape: ReturnType<typeof earShape>;
   color: string;
   tone: CoatTone;
 }) {
-  if (earsHangInFront(species, variant)) {
-    // A slight tilt, so the tips stay inside the ears' upright hit areas.
-    const near = {
-      cx: 34,
-      cy: 86,
-      rx: 12,
-      ry: 26,
-      transform: "rotate(8 34 86)",
-    };
-    const far = {
-      cx: 110,
-      cy: 86,
-      rx: 12,
-      ry: 26,
-      transform: "rotate(-8 110 86)",
-    };
-    return (
-      <g>
-        <g fill={color}>
-          <ellipse {...near} />
-          <ellipse {...far} />
-        </g>
-        {/* The ear on the far side is in the shade. */}
-        <ellipse {...far} className="fill-ink" opacity="0.12" />
-        <ellipse
-          cx="31"
-          cy="72"
-          rx="4"
-          ry="9"
-          transform="rotate(8 31 72)"
-          className="fill-white"
-          opacity={tone === "dark" ? 0.16 : 0.3}
-        />
-      </g>
-    );
-  }
-  if (species === "cat" && variantOf([0, 1], variant) === 1) {
-    // Folded ears.
-    const far = {
-      cx: 96,
-      cy: 52,
-      rx: 16,
-      ry: 10,
-      transform: "rotate(25 96 52)",
-    };
-    return (
-      <g>
-        <g fill={color}>
-          <ellipse
-            cx="48"
-            cy="52"
-            rx="16"
-            ry="10"
-            transform="rotate(-25 48 52)"
-          />
-          <ellipse {...far} />
-        </g>
-        <ellipse {...far} className="fill-ink" opacity="0.1" />
-      </g>
-    );
-  }
-  // Pointy ears: dog ears 1 and cat ears 0. A stroke in the same color
-  // rounds the tips; the far ear is in the shade, and so is the inside of
-  // both. Each group's opacity applies once, so strokes don't double up.
-  const tall = species === "cat";
-  const near = tall ? "M42 64 L48 21 L70 50 Z" : "M40 64 L46 24 L70 52 Z";
-  const far = tall ? "M74 50 L96 21 L102 64 Z" : "M74 52 L98 24 L104 64 Z";
   return (
-    <g strokeWidth="4" strokeLinejoin="round">
-      <g fill={color} stroke={color}>
-        <path d={near} />
-        <path d={far} />
+    <g data-ears={shape.name}>
+      <path d={shape.near} fill={color} />
+      <g transform="translate(144 0) scale(-1 1)">
+        <path d={shape.far} fill={color} />
+        <path d={shape.far} className="fill-ink" opacity="0.12" />
       </g>
-      <path d={far} className="fill-ink stroke-ink" opacity="0.08" />
-      <g className="fill-ink stroke-ink" strokeWidth="2" opacity="0.12">
-        <path d={tall ? "M48 57 L51 33 L63 50 Z" : "M47 58 L50 36 L63 52 Z"} />
-        <path d={tall ? "M81 50 L93 33 L96 57 Z" : "M81 52 L94 36 L97 58 Z"} />
-      </g>
+      {shape.front ? (
+        <ellipse
+          cx="37"
+          cy={shape.name === "floppy" || shape.name === "hound" ? 77 : 56}
+          rx="4"
+          ry="7"
+          className="fill-white"
+          opacity={tone === "dark" ? 0.16 : 0.28}
+        />
+      ) : (
+        <path
+          d={
+            shape.name === "rounded"
+              ? "M39 55 Q35 42 46 40 Q55 43 57 57 Z"
+              : "M46 54 L50 35 L62 52 Z"
+          }
+          className="fill-ink"
+          opacity="0.18"
+        />
+      )}
     </g>
   );
 }
 
-/**
- * The ube collar with its mango tag. Drawn just before the head, so the
- * head covers its top and only the band under the chin shows; it moves
- * with the head.
- */
-export function Collar() {
+export function Collar({
+  skin,
+  accent,
+}: {
+  skin: AvatarTraits["customSkin"];
+  accent: string;
+}) {
+  const charm = skin?.charm ?? DEFAULT_AVATAR_SKIN.charm;
   return (
     <g>
+      {skin?.bandana && (
+        <g data-accessory="bandana">
+          <path
+            d="M50 122 Q71 136 96 122 Q87 147 72 157 Q59 146 50 122 Z"
+            fill={accent}
+          />
+          <path
+            d="M56 133 Q70 148 87 137"
+            fill="none"
+            className="stroke-white"
+            strokeWidth="2"
+            opacity="0.6"
+          />
+        </g>
+      )}
       <path
         d="M50 122 Q72 147 94 122"
         fill="none"
@@ -180,60 +153,38 @@ export function Collar() {
         strokeWidth="8"
         strokeLinecap="round"
       />
-      <circle cx="72" cy="143" r="6" className="fill-mango" />
-      <circle
-        cx="70.2"
-        cy="141.2"
-        r="1.8"
-        className="fill-white"
-        opacity="0.8"
-      />
+      {charm !== "none" && (
+        <g data-charm={charm} className="fill-mango">
+          {charm === "tag" && <circle cx="72" cy="143" r="6" />}
+          {charm === "heart" && (
+            <path d="M72 150 C69 148 63 145 65 140 Q68 136 72 140 Q76 136 79 140 C81 145 75 148 72 150 Z" />
+          )}
+          {charm === "star" && (
+            <path d="M72 135 L74.5 140 L80 141 L76 145 L77 151 L72 148 L67 151 L68 145 L64 141 L69.5 140 Z" />
+          )}
+          <circle
+            cx="70"
+            cy="141"
+            r="1.3"
+            className="fill-white"
+            opacity="0.8"
+          />
+        </g>
+      )}
     </g>
   );
 }
 
-/** Coat markings, drawn inside the clip path of the body or the head. */
-export function Markings({
-  part,
-  pattern,
-  color,
-}: {
-  part: "body" | "head";
-  pattern: number;
-  color: string;
-}) {
-  // 0 solid, 1 patches, 2 tabby; unknown patterns fall back to solid.
-  const kind = variantOf(["solid", "patches", "tabby"] as const, pattern);
-  if (kind === "patches") {
-    return part === "body" ? (
-      <g fill={color}>
-        <circle cx="156" cy="122" r="15" />
-        <circle cx="116" cy="130" r="10" />
-      </g>
-    ) : (
-      <circle cx="96" cy="70" r="14" fill={color} />
-    );
-  }
-  if (kind === "tabby") {
-    return (
-      <g stroke={color} strokeWidth="6" strokeLinecap="round" fill="none">
-        {part === "body" ? (
-          <>
-            <path d="M112 106 q6 14 2 26" />
-            <path d="M134 104 q6 16 2 28" />
-            <path d="M156 106 q6 14 2 26" />
-          </>
-        ) : (
-          <>
-            <path d="M62 48 l2 12" />
-            <path d="M72 44 l0 14" />
-            <path d="M82 48 l-2 12" />
-          </>
-        )}
-      </g>
-    );
-  }
-  return null;
+export function RecoveryCone() {
+  return (
+    <g data-accessory="recovery-cone">
+      <path
+        d="M45 125 L12 75 Q5 65 22 60 Q72 50 122 60 Q139 65 132 75 L99 125 Q72 151 45 125 Z"
+        className="fill-sky-tint stroke-sky-ink"
+        strokeWidth="2"
+      />
+    </g>
+  );
 }
 
 /**
@@ -250,6 +201,7 @@ function Eye({
   outer,
   clipId,
   lidClass,
+  iris,
 }: {
   cx: number;
   cy: number;
@@ -259,6 +211,7 @@ function Eye({
   outer: -1 | 1;
   clipId: string;
   lidClass: string;
+  iris: string | null | undefined;
 }) {
   return (
     <g>
@@ -280,6 +233,19 @@ function Eye({
           />
         )}
         <ellipse cx={cx} cy={cy} rx="7.5" ry="9" className="fill-ink" />
+        {iris && (
+          <>
+            <ellipse
+              data-iris={iris}
+              cx={cx}
+              cy={cy}
+              rx="6.25"
+              ry="7.75"
+              fill={iris}
+            />
+            <ellipse cx={cx} cy={cy} rx="3.2" ry="4.6" className="fill-ink" />
+          </>
+        )}
         <circle cx={cx - 2.6} cy={cy - 3.4} r="2.9" className="fill-white" />
         <circle
           cx={cx + 2.8}
@@ -311,6 +277,11 @@ const MOUTHS = [
 
 export function Face({
   species,
+  muzzle,
+  eyeColors,
+  markings,
+  accent,
+  muzzleColor,
   mood,
   blinking,
   tone,
@@ -318,6 +289,14 @@ export function Face({
   clipId,
 }: {
   species: Species;
+  muzzle: ReturnType<typeof muzzleShape>;
+  eyeColors: readonly [
+    AvatarTraits["eyeColorLeft"],
+    AvatarTraits["eyeColorRight"],
+  ];
+  markings: NonNullable<AvatarTraits["markings"]>;
+  accent?: string | null;
+  muzzleColor?: string;
   mood: number;
   blinking: boolean;
   /** How the head's coat reads; see `coatTone`. */
@@ -332,31 +311,62 @@ export function Face({
   // Brows, lids and whiskers are drawn on the fur, so they turn light on a
   // dark coat. The mouth and nose sit on the muzzle and stay ink.
   const onFur = tone === "dark" ? "stroke-muzzle" : "stroke-ink";
-  // Big enough that every mouth lands on it, and inside the mouth's hit area.
-  const muzzle =
-    species === "dog"
-      ? { cx: 72, cy: 104, rx: 22, ry: 15 }
-      : { cx: 72, cy: 105, rx: 17, ry: 13 };
+  const { name, cx, cy, rx, ry, box, beard, mouthX, mouthY } = muzzle;
+  const outline = box ? (
+    <rect x={cx - rx} y={cy - ry} width={rx * 2} height={ry * 2} rx="9" />
+  ) : (
+    <ellipse cx={cx} cy={cy} rx={rx} ry={ry} />
+  );
   const eyes = [
-    { cx: 54, cy: 80, outer: -1 },
-    { cx: 90, cy: 80, outer: 1 },
+    { cx: 54, cy: 80, outer: -1, iris: eyeColors[1] },
+    { cx: 90, cy: 80, outer: 1, iris: eyeColors[0] },
   ] as const;
   return (
-    <g>
-      <clipPath id={`${clipId}-muzzle`}>
-        <ellipse {...muzzle} />
-      </clipPath>
-      {/* The white muzzle, shaded underneath like the rest of the toy. On
-          a light coat it's pure white, so it still stands out. */}
+    <g data-muzzle={name}>
+      {markings.includes("blaze") && (
+        <path
+          data-marking="blaze"
+          d="M70 49 L74 61 L81 67 L76 74 L77 89 L67 91 L68 74 L63 67 L68 61 Z"
+          fill={accent ?? "var(--color-muzzle)"}
+        />
+      )}
+      {markings.includes("eyebrows") && (
+        <g data-marking="eyebrows" fill={accent ?? "var(--color-mango)"}>
+          <ellipse
+            cx="54"
+            cy="63"
+            rx="6"
+            ry="3.5"
+            transform="rotate(-14 54 63)"
+          />
+          <ellipse
+            cx="90"
+            cy="63"
+            rx="6"
+            ry="3.5"
+            transform="rotate(14 90 63)"
+          />
+        </g>
+      )}
+      <clipPath id={`${clipId}-muzzle`}>{outline}</clipPath>
+      <g
+        data-marking={
+          markings.includes("muzzleMask") ? "muzzleMask" : undefined
+        }
+        fill={
+          muzzleColor ?? (tone === "light" ? "white" : "var(--color-muzzle)")
+        }
+      >
+        {beard && (
+          <path d="M46 100 Q50 92 64 94 H81 Q96 94 98 105 Q98 116 89 124 L84 119 L80 129 L72 123 L64 129 L59 119 L54 124 Q46 117 46 100 Z" />
+        )}
+        {outline}
+      </g>
       <ellipse
-        {...muzzle}
-        className={tone === "light" ? "fill-white" : "fill-muzzle"}
-      />
-      <ellipse
-        cx="74"
-        cy={muzzle.cy + muzzle.ry}
-        rx={muzzle.rx + 4}
-        ry={muzzle.ry * 0.55}
+        cx={cx + 2}
+        cy={cy + ry}
+        rx={rx + 4}
+        ry={ry * 0.55}
         clipPath={`url(#${clipId}-muzzle)`}
         className="fill-ink"
         opacity="0.07"
@@ -416,63 +426,67 @@ export function Face({
         <path d="M108 58 q5 8 0 12 q-5 -4 0 -12 Z" className="fill-sky-ink" />
       )}
 
-      {/* A glossy nose. */}
-      {species === "dog" ? (
-        <>
-          <ellipse cx="72" cy="96" rx="7.5" ry="5.5" className="fill-ink" />
-          <ellipse
-            cx="69.6"
-            cy="94.2"
-            rx="2.4"
-            ry="1.4"
-            className="fill-white"
-            opacity="0.7"
-          />
-        </>
-      ) : (
-        <>
-          <path
-            d="M67 96 L77 96 L72 102 Z"
-            className="fill-ink stroke-ink"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <ellipse
-            cx="70"
-            cy="97"
-            rx="1.8"
-            ry="1"
-            className="fill-white"
-            opacity="0.7"
-          />
-        </>
-      )}
-      {happy && species === "dog" && (
-        // A happy dog's tongue, under the smile.
-        <path d="M67 114 Q72 124 77 114 Z" className="fill-tongue" />
-      )}
-      <path
-        d={variantOf(MOUTHS, mood)}
-        className="stroke-ink"
-        strokeWidth="3"
-        strokeLinecap="round"
-        fill="none"
-      />
-      {species === "cat" && (
-        <g
-          className={cn(
-            tone === "dark" ? "stroke-muzzle" : "stroke-ink",
-            "opacity-40",
-          )}
-          strokeWidth="2"
+      <g
+        transform={
+          mouthX || mouthY
+            ? `translate(${mouthX ?? 0} ${mouthY ?? 0})`
+            : undefined
+        }
+      >
+        {species === "dog" ? (
+          <>
+            <ellipse cx="72" cy="96" rx="7.5" ry="5.5" className="fill-ink" />
+            <ellipse
+              cx="69.6"
+              cy="94.2"
+              rx="2.4"
+              ry="1.4"
+              className="fill-white"
+              opacity="0.7"
+            />
+          </>
+        ) : (
+          <>
+            <path
+              d="M67 96 L77 96 L72 102 Z"
+              className="fill-ink stroke-ink"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <ellipse
+              cx="70"
+              cy="97"
+              rx="1.8"
+              ry="1"
+              className="fill-white"
+              opacity="0.7"
+            />
+          </>
+        )}
+        {happy && species === "dog" && (
+          // A happy dog's tongue, under the smile.
+          <path d="M67 114 Q72 124 77 114 Z" className="fill-tongue" />
+        )}
+        <path
+          d={variantOf(MOUTHS, mood)}
+          className="stroke-ink"
+          strokeWidth="3"
           strokeLinecap="round"
-        >
-          <path d="M56 103 H36" />
-          <path d="M56 107 L38 112" />
-          <path d="M88 103 H108" />
-          <path d="M88 107 L106 112" />
-        </g>
-      )}
+          fill="none"
+        />
+        {species === "cat" && (
+          <g
+            className={cn(onFur, "opacity-40")}
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="M56 103 H36" />
+            <path d="M56 107 L38 112" />
+            <path d="M88 103 H108" />
+            <path d="M88 107 L106 112" />
+          </g>
+        )}
+      </g>
     </g>
   );
 }
@@ -521,14 +535,12 @@ export const HEAD_REGIONS: readonly BodyRegion[] = [
  */
 export function Bandage({
   region,
-  floppyEars,
+  spot = BANDAGE_SPOTS[region],
 }: {
   region: BodyRegion;
-  floppyEars: boolean;
+  spot?: readonly [number, number, number];
 }) {
-  // Floppy ears hang at the sides, so their bandage sits lower.
-  const [x, y, rotation] =
-    region === "ears" && floppyEars ? [110, 94, 80] : BANDAGE_SPOTS[region];
+  const [x, y, rotation] = spot;
   if (LEG_REGIONS.includes(region)) {
     return (
       <g data-bandage={region} transform={`translate(${x} ${y})`}>

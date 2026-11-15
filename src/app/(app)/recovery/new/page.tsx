@@ -29,7 +29,7 @@ export default async function NewPlanPage({
   if (!check.result || plan) {
     return (
       <Page mood="results" title="Start a recovery plan">
-        <p className="text-lg">
+        <p className="type-body">
           {plan
             ? `${pet.name} already has a recovery plan: ${plan.title}. Finish or stop it before starting another.`
             : "This check doesn't have a result yet, so there's nothing to plan from."}
@@ -38,7 +38,7 @@ export default async function NewPlanPage({
           href={plan ? `/recovery?pet=${pet.id}` : `/check/${check.id}`}
           className={buttonVariants({ size: "lg", className: "mt-6" })}
         >
-          {plan ? "Open the recovery plan" : "Back to the check"}
+          {plan ? "See the plan" : "Back to the check"}
         </Link>
       </Page>
     );
@@ -48,20 +48,14 @@ export default async function NewPlanPage({
     check.result.ai?.watchFor ??
     check.result.redFlagMatches.map((match) => match.message);
   return (
-    <Page
-      mood="results"
-      title={`Pagaling ka, ${pet.name}!`}
-      description="A recovery plan checks in on how it's going, with a reminder each time."
-    >
-      <StartPlanForm
-        checkId={check.id}
-        petName={pet.name}
-        defaultTitle={
-          check.bodyRegion ? BODY_REGION_LABELS[check.bodyRegion] : ""
-        }
-        watchFor={watchFor.length > 0 ? watchFor : [FALLBACK_WATCH_FOR]}
-        followUpHours={check.result.ai?.followUp.checkInAfterHours ?? 24}
-      />
-    </Page>
+    <StartPlanForm
+      checkId={check.id}
+      petName={pet.name}
+      defaultTitle={
+        check.bodyRegion ? BODY_REGION_LABELS[check.bodyRegion] : ""
+      }
+      watchFor={watchFor.length > 0 ? watchFor : [FALLBACK_WATCH_FOR]}
+      followUpHours={check.result.ai?.followUp.checkInAfterHours ?? 24}
+    />
   );
 }

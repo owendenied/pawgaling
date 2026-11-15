@@ -1,7 +1,7 @@
 "use client";
 
 import { Info, Plus, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,39 +23,49 @@ export interface ScannedLine {
 }
 
 /**
- * The confirm step of a card scan: every line the AI read, each fully
+ * The records the lines make, once every line is complete; null while
+ * any line still needs something. The flow's Save button reads this.
+ */
+export function completeRecords(
+  lines: readonly ScannedLine[],
+  today: string,
+): RecordFieldValues[] | null {
+  const records = lines.map((line) => recordFromForm(line.form, today));
+  const complete = records.filter((record) => record !== null);
+  return lines.length > 0 && complete.length === lines.length ? complete : null;
+}
+
+/**
+ * The review step of a card scan: every line the AI read, each fully
  * editable, plus a way to remove lines or add one it missed. Nothing is
- * saved until every line is complete and the owner taps Save.
+ * saved until every line is complete and the owner taps Save, which
+ * lives in the flow's bottom bar and submits this form by its `id`.
  */
 export function ScannedLines({
-  initial,
+  id,
+  lines,
+  onLinesChange,
   partlyUnreadable,
   species,
   today,
-  saving,
   problem,
   onSave,
-  onStartOver,
 }: {
-  initial: readonly ScannedLine[];
+  /** The form's id, for the Save button outside it. */
+  id: string;
+  lines: readonly ScannedLine[];
+  onLinesChange: (lines: ScannedLine[]) => void;
   partlyUnreadable: boolean;
   species: Species;
   today: string;
-  /** True while the save is under way. */
-  saving: boolean;
   problem: string | null;
   onSave: (records: RecordFieldValues[]) => void;
-  onStartOver: () => void;
 }) {
-  const [lines, setLines] = useState<ScannedLine[]>(() => [...initial]);
-  const [nextKey, setNextKey] = useState(initial.length);
-  const records = lines.map((line) => recordFromForm(line.form, today));
-  const complete = records.filter((record) => record !== null);
-  const ready = lines.length > 0 && complete.length === lines.length;
+  const nextKey = Math.max(-1, ...lines.map((line) => line.key)) + 1;
 
   function change(key: number, changes: Partial<RecordForm>) {
-    setLines((current) =>
-      current.map((line) =>
+    onLinesChange(
+      lines.map((line) =>
         line.key === key
           ? { ...line, form: { ...line.form, ...changes } }
           : line,
@@ -65,14 +75,15 @@ export function ScannedLines({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (ready) onSave(complete);
+    const records = completeRecords(lines, today);
+    if (records) onSave(records);
   }
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={submit}>
-      <div className="flex gap-3 rounded-2xl bg-secondary p-4">
-        <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
-        <div className="flex flex-col gap-2">
+    <form id={id} className="flex flex-col gap-6" onSubmit={submit}>
+      <div className="flex gap-3 rounded-2xl bg-sky-tint p-4 text-ink">
+        <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-sky-ink" />
+        <div className="flex flex-col gap-2 font-semibold">
           <p>
             <span className="font-extrabold">Read by AI from your photo.</span>{" "}
             Handwriting is easy to misread, so check each line against the card
@@ -88,7 +99,7 @@ export function ScannedLines({
       </div>
 
       {lines.length === 0 && (
-        <p className="text-muted">
+        <p className="type-body">
           No lines left. Add one, or use another photo.
         </p>
       )}
@@ -98,19 +109,20 @@ export function ScannedLines({
             <div
               role="group"
               aria-labelledby={`line-${line.key}`}
-              className="flex flex-col gap-5 rounded-3xl border-2 border-border bg-card p-4"
+              className="flex flex-col gap-5 rounded-card border-2 border-line bg-snow p-4 md:p-5"
             >
               <div className="flex items-center justify-between gap-3">
-                <h3 id={`line-${line.key}`} className="text-lg font-extrabold">
+                <h2 id={`line-${line.key}`} className="type-section text-ink">
                   Line {index + 1}
-                </h3>
+                </h2>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="-mr-2 text-muted"
                   onClick={() =>
-                    setLines((current) =>
-                      current.filter((other) => other.key !== line.key),
+                    onLinesChange(
+                      lines.filter((other) => other.key !== line.key),
                     )
                   }
                 >
@@ -120,7 +132,7 @@ export function ScannedLines({
                 </Button>
               </div>
               {line.dateUnread && line.form.givenOn === "" && (
-                <p className="flex gap-2">
+                <p className="flex gap-2 font-semibold text-ink">
                   <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
                   We couldn&apos;t read the date. Type it from the card.
                 </p>
@@ -140,42 +152,18 @@ export function ScannedLines({
         type="button"
         variant="secondary"
         className="self-start"
-        onClick={() => {
-          setLines((current) => [
-            ...current,
+        onClick={() =>
+          onLinesChange([
+            ...lines,
             { key: nextKey, form: emptyRecordForm(), dateUnread: false },
-          ]);
-          setNextKey(nextKey + 1);
-        }}
+          ])
+        }
       >
         <Plus aria-hidden />
         Add a line
       </Button>
 
       {problem && <FieldProblem>{problem}</FieldProblem>}
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button
-          type="button"
-          variant="secondary"
-          size="lg"
-          onClick={onStartOver}
-        >
-          Use another photo
-        </Button>
-        <Button
-          type="submit"
-          size="lg"
-          className="sm:flex-1"
-          disabled={!ready || saving}
-        >
-          {saving
-            ? "Saving…"
-            : lines.length === 1
-              ? "Save 1 record"
-              : `Save ${lines.length} records`}
-        </Button>
-      </div>
     </form>
   );
 }

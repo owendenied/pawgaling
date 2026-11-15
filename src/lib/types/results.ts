@@ -5,7 +5,7 @@ import { DISCLAIMER_EN, DISCLAIMER_FIL } from "@/lib/safety/disclaimers";
 import { idSchema } from "./common";
 import { urgencySchema, type Urgency } from "./urgency";
 
-/** A vet-reviewed red-flag rule that matched the owner's input or the AI output. */
+/** A red-flag rule that matched the owner's input or the AI output. */
 export const redFlagMatchSchema = z.object({
   ruleId: idSchema,
   /** The rule's own message, shown on the emergency screen. */

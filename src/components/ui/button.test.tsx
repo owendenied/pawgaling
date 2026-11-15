@@ -18,6 +18,32 @@ describe("buttonVariants", () => {
     expect(secondary).not.toContain("border-transparent");
   });
 
+  it("stands every pressable variant on an edge", () => {
+    for (const variant of [
+      "default",
+      "secondary",
+      "success",
+      "destructive",
+      "emergency",
+    ] as const) {
+      expect(classes(buttonVariants({ variant }))).toContain("edge");
+    }
+    expect(classes(buttonVariants({ variant: "ghost" }))).not.toContain("edge");
+  });
+
+  it("sets ink, never white, on the calamansi success button", () => {
+    const success = classes(buttonVariants({ variant: "success" }));
+    expect(success).toContain("text-ink");
+    expect(success).not.toContain("text-white");
+  });
+
+  it("lies flat when disabled instead of fading", () => {
+    const primary = classes(buttonVariants());
+    expect(primary).toContain("disabled:bg-line");
+    expect(primary).toContain("disabled:[--edge:transparent]");
+    expect(primary.some((name) => name.includes("opacity-50"))).toBe(false);
+  });
+
   it("lets extra classes win", () => {
     expect(classes(buttonVariants({ className: "h-14" }))).not.toContain(
       "h-12",

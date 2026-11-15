@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { saveRecord } from "@/app/(app)/records/actions";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { PawLoader } from "@/components/design/paw-loader";
+import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
+import { Button } from "@/components/ui/button";
 import { manilaDay } from "@/lib/format/dates";
 import {
   recordFromForm,
@@ -14,10 +15,15 @@ import type { Species } from "@/lib/types/common";
 
 import { FieldProblem, RecordFields } from "./record-fields";
 
+const FORM_ID = "record-form";
+
 /**
- * Adds or edits one vaccine, deworming or vet visit record. Names are
- * typed exactly as on the card, with common ones suggested. In the demo
- * the form works but saving only explains that nothing is saved.
+ * Adds or edits one vaccine, deworming or vet visit record, as a single
+ * flow screen: the close button leaves for Records (asking first once
+ * something has changed), the fields sit in the centred column and Save
+ * is in the bottom bar. Names are typed exactly as on the card, with
+ * common ones suggested. In the demo the form works but saving only
+ * explains that nothing is saved.
  */
 export function RecordForm({
   petId,
@@ -25,6 +31,9 @@ export function RecordForm({
   recordId,
   initial,
   saving,
+  title,
+  description,
+  after,
 }: {
   petId: string;
   species: Species;
@@ -33,8 +42,13 @@ export function RecordForm({
   initial: RecordFormValues;
   /** True for a signed-in owner; false in the demo. */
   saving: boolean;
+  title: string;
+  description?: string;
+  /** Anything under the form, such as the delete section. */
+  after?: ReactNode;
 }) {
   const [form, setForm] = useState(initial);
+  const [touched, setTouched] = useState(false);
   // Fixed when the form opens, so the date fields' limits stay put.
   const [today] = useState(() => manilaDay(new Date()));
   const [problem, setProblem] = useState<string | null>(null);
@@ -43,6 +57,7 @@ export function RecordForm({
 
   function change(changes: Partial<RecordFormValues>) {
     setForm((current) => ({ ...current, ...changes }));
+    setTouched(true);
     setProblem(null);
   }
 
@@ -63,32 +78,41 @@ export function RecordForm({
   }
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={submit}>
-      <RecordFields
-        form={form}
-        onChange={change}
-        species={species}
-        today={today}
-      />
-
-      {problem && <FieldProblem>{problem}</FieldProblem>}
-
-      <div className="flex gap-3">
-        <Link
-          href={`/records?pet=${petId}`}
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
-        >
-          Cancel
-        </Link>
+    <FlowShell
+      closeHref={`/records?pet=${petId}`}
+      closeLabel="Close the record"
+      confirmClose={
+        touched
+          ? {
+              title: "Leave without saving?",
+              description: "What you've typed here won't be kept.",
+            }
+          : undefined
+      }
+      footer={
         <Button
           type="submit"
+          form={FORM_ID}
           size="lg"
-          className="flex-1"
           disabled={!fields || pending}
+          aria-label={pending ? "Saving" : undefined}
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? <PawLoader tone="white" label="Saving" /> : "Save"}
         </Button>
-      </div>
-    </form>
+      }
+    >
+      <FlowQuestion stepKey="record" title={title} description={description}>
+        <form id={FORM_ID} className="flex flex-col gap-6" onSubmit={submit}>
+          <RecordFields
+            form={form}
+            onChange={change}
+            species={species}
+            today={today}
+          />
+          {problem && <FieldProblem>{problem}</FieldProblem>}
+        </form>
+        {after}
+      </FlowQuestion>
+    </FlowShell>
   );
 }

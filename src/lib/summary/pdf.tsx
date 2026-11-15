@@ -32,18 +32,18 @@ import { URGENCY_LABELS, type Urgency } from "@/lib/types/urgency";
 /*
  * The vet summary as a PDF, with the same parts and words as the page.
  * PDFs can't read our CSS, so the brand tokens are written out (ink,
- * muted, ube-press, line and the urgency colors), and urgency always comes with
+ * muted, ube-ink, line and the urgency colors), and urgency always comes with
  * its label. It uses Helvetica, which PDF readers have built in.
  */
 
 const INK = "#2B2840";
 const MUTED = "#615C76";
-const UBE_PRESS = "#4F36A8";
-const LINE = "#E2D4C2";
+const UBE_INK = "#4C2BB0";
+const LINE = "#E5E1EE";
 const URGENCY_COLORS: Record<Urgency, string> = {
   go_now: "#E5484D",
-  see_vet_soon: "#FF8A5B",
-  monitor: "#FFC23D",
+  see_vet_soon: "#FF8A3D",
+  monitor: "#FFC21A",
 };
 
 const styles = StyleSheet.create({
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   heading: {
     fontFamily: "Helvetica-Bold",
     fontSize: 13,
-    color: UBE_PRESS,
+    color: UBE_INK,
     marginBottom: 6,
   },
   subheading: { fontFamily: "Helvetica-Bold", fontSize: 11 },

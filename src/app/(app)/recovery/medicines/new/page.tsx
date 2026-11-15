@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { MedicineForm } from "@/components/recovery/medicine-form";
-import { Page } from "@/components/shell/page";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
@@ -22,12 +21,11 @@ export default async function NewMedicinePage({
   if (viewer.kind === "demo" || !plan) redirect(`/recovery?pet=${pet.id}`);
 
   return (
-    <Page
-      mood="results"
-      title="Add a medicine"
+    <MedicineForm
+      planId={plan.id}
+      today={manilaDay(new Date())}
       description={`For ${pet.name}'s recovery: ${plan.title}`}
-    >
-      <MedicineForm planId={plan.id} today={manilaDay(new Date())} />
-    </Page>
+      closeHref={`/recovery?pet=${pet.id}`}
+    />
   );
 }

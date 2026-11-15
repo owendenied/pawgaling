@@ -1,18 +1,21 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { previewRedFlags, saveCheck } from "@/app/(app)/check/actions";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
+import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
+import { Button } from "@/components/ui/button";
 import { mediaDuration } from "@/lib/media/duration";
 import { uploadCheckMedia } from "@/lib/media/upload-media";
 import type { BodyRegion } from "@/lib/types/body-regions";
 import type { CheckAnswers, NewCheck } from "@/lib/types/check";
 
 import { CaptureStep, type CheckMedia } from "./capture-step";
-import { DescribeStep, type Description } from "./describe-step";
+import { DescribeStep, describeReady, type Description } from "./describe-step";
 import { TriageProblem } from "./triage-problem";
 import {
   UrgentStep,
@@ -34,16 +37,22 @@ const TITLES: Record<Step, string> = {
   waiting: "Checking…",
 };
 
+// Step 1's form, so the footer's Continue can submit it from outside.
+const URGENT_FORM = "urgent-signs";
+
 /** Where the check goes once it's saved (or, in the demo, checked). */
 type Outcome =
   { href: string; urgent: boolean; checkId: string | null } | { error: string };
 
 /**
- * The symptom check: urgent signs first, then capture, describe or voice,
- * tap-to-point, and the waiting state. Any red-flag match goes straight
- * to emergency mode. A signed-in owner's media is uploaded, the check
- * saved, then triaged while the waiting screen follows each step; the
- * demo saves nothing and ends on the pet's recorded check.
+ * The symptom check, as a guided flow that takes over the screen: urgent
+ * signs first, then capture, describe or voice, tap-to-point, and the
+ * waiting state. Any red-flag match goes straight to emergency mode,
+ * which is its own route and never renders inside the flow shell, so the
+ * app's navigation comes back there. A signed-in owner's media is
+ * uploaded, the check saved, then triaged while the waiting screen
+ * follows each step; the demo saves nothing and ends on the pet's
+ * recorded check.
  */
 export function CheckFlow({
   petState,
@@ -51,6 +60,7 @@ export function CheckFlow({
   saving,
   demoResultId,
   busyToday = false,
+  earlierChecks = false,
 }: {
   petState: PetStateInput;
   /** The red-flag questions for this pet's species. */
@@ -61,10 +71,14 @@ export function CheckFlow({
   demoResultId: string | null;
   /** True when today's triage quota is nearly used up. */
   busyToday?: boolean;
+  /** The pet has checks to look back on, in the Journal. */
+  earlierChecks?: boolean;
 }) {
   const router = useRouter();
   const { pet } = petState;
   const [step, setStep] = useState<Step>("urgent");
+  // Focus moves to each new step's heading, but not on first load.
+  const [moved, setMoved] = useState(false);
   const [urgent, setUrgent] = useState<UrgentAnswer>(null);
   const [media, setMedia] = useState<CheckMedia | null>(null);
   const [description, setDescription] = useState<Description>({
@@ -83,14 +97,11 @@ export function CheckFlow({
   const emergencyFallback = useRef<string | null>(null);
   // The waiting step may report done more than once; leave only once.
   const leaving = useRef(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const firstStep = useRef(true);
 
-  // Move focus to each new step's heading, but not on first load.
-  useEffect(() => {
-    if (firstStep.current) firstStep.current = false;
-    else heading.current?.focus();
-  }, [step]);
+  function go(next: Step) {
+    setMoved(true);
+    setStep(next);
+  }
 
   const answers: CheckAnswers = Object.fromEntries(
     questions.map(({ code }) => [
@@ -186,7 +197,7 @@ export function CheckFlow({
     submittedFrom.current = from;
     emergencyFallback.current = ticked.length > 0 ? urgentHref(ticked) : null;
     setProblem(null);
-    setStep("waiting");
+    go("waiting");
     const pending = saving ? save() : preview();
     outcome.current = pending;
     void pending.then((result) => {
@@ -209,94 +220,180 @@ export function CheckFlow({
       ? "Listening to your voice note"
       : "Reading your description";
 
-  return (
-    <section aria-labelledby="check-step" className="flex flex-col gap-4">
-      <p className="text-sm font-extrabold text-muted">
-        Step {STEPS.indexOf(step) + 1} of {STEPS.length}
-      </p>
-      <h2
-        id="check-step"
-        ref={heading}
-        tabIndex={-1}
-        className="text-2xl font-extrabold outline-hidden"
+  // Once anything is entered, closing asks first.
+  const entered =
+    urgent !== null ||
+    media !== null ||
+    description.text.trim() !== "" ||
+    description.voiceNote !== null ||
+    description.personBitten !== null ||
+    region !== null;
+
+  const back = (to: Step) => (
+    <Button size="lg" variant="secondary" onClick={() => go(to)}>
+      Back
+    </Button>
+  );
+
+  const footer =
+    step === "urgent" ? (
+      <Button
+        type="submit"
+        form={URGENT_FORM}
+        size="lg"
+        disabled={urgent === null}
       >
-        {step === "waiting" ? `Checking ${pet.name}…` : TITLES[step]}
-      </h2>
-      {problem && (
-        <p role="alert" className="flex gap-2">
-          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-          {problem}
-        </p>
-      )}
-      {busyToday && step === "urgent" && (
-        <p className="text-muted">
-          Symptom checks are busy today. If yours can&apos;t finish right away,
-          it stays saved so you can try again.
-        </p>
-      )}
-      {step === "urgent" && (
-        <UrgentStep
-          name={pet.name}
-          questions={questions}
-          value={urgent}
-          onChange={setUrgent}
-          onContinue={() =>
-            ticked.length > 0 ? submit("urgent") : setStep("capture")
-          }
-        />
-      )}
-      {step === "capture" && (
-        <CaptureStep
-          media={media}
-          onMedia={setMedia}
-          onContinue={() => setStep("describe")}
-        />
-      )}
-      {step === "describe" && (
-        <DescribeStep
-          value={description}
-          onChange={(changes) =>
-            setDescription((current) => ({ ...current, ...changes }))
-          }
-          onBack={() => setStep("capture")}
-          onContinue={() => setStep("where")}
-        />
-      )}
-      {step === "where" && (
-        <WhereStep
-          petState={petState}
-          region={region}
-          onRegion={setRegion}
-          onBack={() => setStep("describe")}
-          onContinue={() => submit("where")}
-        />
-      )}
-      {step === "waiting" &&
-        (savedId && triage.problem ? (
-          <TriageProblem
-            problem={triage.problem}
-            name={pet.name}
-            petId={pet.id}
-            onRetry={() => void analyze(savedId)}
+        Continue
+      </Button>
+    ) : step === "capture" ? (
+      // Skip and Continue only: a third button would crowd the phone, and
+      // going back to the urgent signs is rarely wanted from here.
+      <>
+        <Button size="lg" variant="ghost" onClick={() => go("describe")}>
+          Skip
+        </Button>
+        <Button size="lg" disabled={!media} onClick={() => go("describe")}>
+          Continue
+        </Button>
+      </>
+    ) : step === "describe" ? (
+      <>
+        {back("capture")}
+        <Button
+          size="lg"
+          disabled={!describeReady(description)}
+          onClick={() => go("where")}
+        >
+          Continue
+        </Button>
+      </>
+    ) : step === "where" ? (
+      <>
+        {back("describe")}
+        <Button size="lg" onClick={() => submit("where")}>
+          Check {pet.name}
+        </Button>
+      </>
+    ) : undefined;
+
+  return (
+    <FlowShell
+      closeHref={`/home?pet=${pet.id}`}
+      closeLabel="Close the check"
+      confirmClose={
+        !entered
+          ? undefined
+          : step === "waiting"
+            ? {
+                title: "Leave the check?",
+                description:
+                  "If it's already saved, you can finish it later from Earlier checks.",
+              }
+            : {
+                title: "Leave the check?",
+                description: "What you've entered so far won't be kept.",
+              }
+      }
+      progress={{
+        value: STEPS.indexOf(step),
+        max: STEPS.length,
+        label: "Symptom check",
+      }}
+      aside={
+        <span className="block max-w-28 truncate font-heading text-[17px] font-semibold text-ink md:max-w-48">
+          {pet.name}
+        </span>
+      }
+      footer={footer}
+    >
+      <FlowQuestion
+        stepKey={step}
+        focusOnMount={moved}
+        title={step === "waiting" ? `Checking ${pet.name}…` : TITLES[step]}
+      >
+        {problem && (
+          <p
+            role="alert"
+            className="flex gap-2 rounded-2xl border-2 border-ink bg-snow p-4 font-semibold text-ink"
+          >
+            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            {problem}
+          </p>
+        )}
+        {busyToday && step === "urgent" && (
+          <p className="rounded-2xl bg-sky-tint p-4 font-semibold text-sky-ink">
+            Symptom checks are busy today. If yours can&apos;t finish right
+            away, it stays saved so you can try again.
+          </p>
+        )}
+        {step === "urgent" && (
+          <>
+            <UrgentStep
+              formId={URGENT_FORM}
+              name={pet.name}
+              questions={questions}
+              value={urgent}
+              onChange={setUrgent}
+              onContinue={() =>
+                ticked.length > 0 ? submit("urgent") : go("capture")
+              }
+            />
+            {earlierChecks && (
+              <Link
+                href={`/journal?pet=${pet.id}&show=checks`}
+                className="self-center rounded-lg px-2 py-1 font-bold text-ube underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+              >
+                Earlier checks
+              </Link>
+            )}
+          </>
+        )}
+        {step === "capture" && (
+          <CaptureStep
+            media={media}
+            onMedia={setMedia}
+            onContinue={() => go("describe")}
+            actions={false}
           />
-        ) : saving ? (
-          <WaitingStep
-            petState={petState}
-            steps={["Saving your check", ...triageStepLabels(look)]}
-            current={savedId ? 1 + triageStepIndex(triage.step) : 0}
+        )}
+        {step === "describe" && (
+          <DescribeStep
+            value={description}
+            onChange={(changes) =>
+              setDescription((current) => ({ ...current, ...changes }))
+            }
           />
-        ) : (
-          <WaitingStep
-            petState={petState}
-            steps={[
-              "Checking for urgent signs",
-              look,
-              "Reading what you told us",
-              "Writing up what we found",
-            ]}
-            onDone={leave}
-          />
-        ))}
-    </section>
+        )}
+        {step === "where" && (
+          <WhereStep petState={petState} region={region} onRegion={setRegion} />
+        )}
+        {step === "waiting" &&
+          (savedId && triage.problem ? (
+            <TriageProblem
+              problem={triage.problem}
+              name={pet.name}
+              petId={pet.id}
+              onRetry={() => void analyze(savedId)}
+            />
+          ) : saving ? (
+            <WaitingStep
+              petState={petState}
+              steps={["Saving your check", ...triageStepLabels(look)]}
+              current={savedId ? 1 + triageStepIndex(triage.step) : 0}
+            />
+          ) : (
+            <WaitingStep
+              petState={petState}
+              steps={[
+                "Checking for urgent signs",
+                look,
+                "Reading what you told us",
+                "Writing up what we found",
+              ]}
+              onDone={leave}
+            />
+          ))}
+      </FlowQuestion>
+    </FlowShell>
   );
 }

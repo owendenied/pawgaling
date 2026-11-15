@@ -1,13 +1,31 @@
+import { readFileSync } from "node:fs";
+
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MotionConfig } from "motion/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ScreenMood } from "@/components/design/screen-mood";
+import {
+  avatarPresetNames,
+  defaultAvatarTraits,
+  getAvatarPreset,
+} from "@/lib/pets/avatar-presets";
 import { BODY_REGIONS, bodyRegionNumber } from "@/lib/types/body-regions";
+import {
+  AVATAR_COAT_TYPES,
+  AVATAR_EARS,
+  AVATAR_FIGURES,
+  AVATAR_MUZZLES,
+  AVATAR_PATTERNS,
+  AVATAR_TAILS,
+  type AvatarTraits,
+} from "@/lib/types/pet";
 
+import { SEATED_CONTOURS } from "./artwork/seated-contours";
 import { PetAvatar } from "./pet-avatar";
-import type { PetAvatarProps } from "./types";
+import { TraitEditor } from "./trait-editor";
+import { AVATAR_MOODS, type PetAvatarProps } from "./types";
 
 const props: PetAvatarProps = {
   "aria-label": "Bantay, looking happy",
@@ -43,9 +61,9 @@ describe("PetAvatar", () => {
       <PetAvatar
         {...props}
         species="cat"
-        pattern={9}
-        ears={7}
-        tail={5}
+        pattern={99}
+        ears={99}
+        tail={99}
         build={4}
         mood={12}
       />,
@@ -73,16 +91,19 @@ describe("PetAvatar", () => {
     expect(container.querySelector("[data-examined]")).not.toBeNull();
   });
 
-  it("reports taps on every body region of the picture", () => {
-    const onRegionTap = vi.fn();
-    const { container } = renderStill(
-      <PetAvatar {...props} onRegionTap={onRegionTap} />,
-    );
-    for (const region of BODY_REGIONS) {
-      fireEvent.click(container.querySelector(`[data-region="${region}"]`)!);
-      expect(onRegionTap).toHaveBeenLastCalledWith(region);
-    }
-  });
+  it.each([AVATAR_FIGURES.side, AVATAR_FIGURES.seated])(
+    "reports taps on every body region in figure %d",
+    (figure) => {
+      const onRegionTap = vi.fn();
+      const { container } = renderStill(
+        <PetAvatar {...props} figure={figure} onRegionTap={onRegionTap} />,
+      );
+      for (const region of BODY_REGIONS) {
+        fireEvent.click(container.querySelector(`[data-region="${region}"]`)!);
+        expect(onRegionTap).toHaveBeenLastCalledWith(region);
+      }
+    },
+  );
 
   it("leaves the accessible region list to the screen", () => {
     renderStill(<PetAvatar {...props} onRegionTap={vi.fn()} />);
@@ -96,5 +117,169 @@ describe("PetAvatar", () => {
       </ScreenMood>,
     );
     expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it.each(Object.values(AVATAR_MOODS))(
+    "renders an unusual mix with independent eyes and accessories in mood %d",
+    (mood) => {
+      const { container } = renderStill(
+        <ScreenMood mood="results">
+          <PetAvatar
+            {...props}
+            species="cat"
+            figure={AVATAR_FIGURES.stocky}
+            pattern={AVATAR_PATTERNS.custom}
+            ears={AVATAR_EARS.cat.earTipped}
+            tail={AVATAR_TAILS.cat.kinked}
+            coatType={AVATAR_COAT_TYPES.curly}
+            muzzle={AVATAR_MUZZLES.long}
+            eyeColorLeft="#65ABC1"
+            eyeColorRight="#B98436"
+            coatTertiary="#856ACB"
+            markings={["eyebrows", "blaze", "socks", "muzzleMask"]}
+            customSkin={{ bandana: true, charm: "star", recoveryCone: true }}
+            mood={mood}
+            bandage={bodyRegionNumber("tail")}
+            selectedRegion="mouth"
+            onRegionTap={vi.fn()}
+          />
+        </ScreenMood>,
+      );
+      for (const selector of [
+        '[data-ears="earTipped"]',
+        '[data-tail="kinked"] [data-bandage="tail"]',
+        '[data-coat="curly"]',
+        '[data-muzzle="long"]',
+        '[data-pattern="11"]',
+        '[data-iris="#65ABC1"]',
+        '[data-iris="#B98436"]',
+        '[fill="#856ACB"]',
+        '[data-marking="blaze"]',
+        '[data-marking="eyebrows"]',
+        '[data-marking="socks"]',
+        '[data-marking="muzzleMask"]',
+        '[data-accessory="bandana"]',
+        '[data-accessory="recovery-cone"]',
+        '[data-charm="star"]',
+        '[data-region="mouth"][data-selected="true"]',
+      ]) {
+        expect(container.querySelector(selector), selector).not.toBeNull();
+      }
+    },
+  );
+
+  it("renders a pointed breed preset with the matching head and tail", () => {
+    const preset = getAvatarPreset("cat", "Himalayan")!;
+    const { container } = renderStill(
+      <PetAvatar {...props} {...preset} species="cat" />,
+    );
+    expect(container.querySelector('[data-muzzle="snub"]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-tail="plume"] path')?.getAttribute("fill"),
+    ).toBe(preset.coatSecondary);
+    expect(container.querySelector('[data-pattern="6"] path')).not.toBeNull();
+  });
+
+  it.each([
+    ["dog", "Aspin"],
+    ["cat", "Puspin"],
+  ] as const)(
+    "uses the approved %s contours in the %s preset",
+    (species, breed) => {
+      const name = breed.toLowerCase();
+      const artwork = new DOMParser().parseFromString(
+        readFileSync(`src/components/avatar/artwork/${name}-rest.svg`, "utf8"),
+        "image/svg+xml",
+      );
+      const drawing = SEATED_CONTOURS[species];
+      const { container } = renderStill(
+        <PetAvatar
+          {...props}
+          {...getAvatarPreset(species, breed)!}
+          species={species}
+        />,
+      );
+      const portrait = container.querySelector(`[data-character="${name}"]`)!;
+      const rendered = [...portrait.querySelectorAll("path")].map((path) =>
+        path.getAttribute("d"),
+      );
+      for (const [layer, expected] of [
+        [`${name}-face-silhouette`, drawing.head],
+        ["full-body-under-head", drawing.body],
+        ["left-paw-silhouette", drawing.paws[0][0]],
+        [
+          species === "cat"
+            ? "hooked-tail-silhouette"
+            : "curled-tail-silhouette",
+          drawing.tail[0],
+        ],
+      ]) {
+        expect(artwork.getElementById(layer)?.getAttribute("d")).toBe(expected);
+        expect(rendered).toContain(expected);
+      }
+      expect(
+        portrait.querySelector("[data-accessory], [data-charm]"),
+      ).toBeNull();
+    },
+  );
+
+  it.each(["dog", "cat"] as const)(
+    "renders the complete %s preset catalog with independent SVG clip IDs",
+    (species) => {
+      const breeds = avatarPresetNames(species);
+      const { container } = renderStill(
+        <>
+          {breeds.map((breed) => (
+            <PetAvatar
+              key={breed}
+              {...props}
+              {...getAvatarPreset(species, breed)!}
+              species={species}
+              aria-label={breed}
+            />
+          ))}
+        </>,
+      );
+      expect(container.querySelectorAll("[data-figure]")).toHaveLength(
+        breeds.length,
+      );
+      const clips = [...container.querySelectorAll("clipPath")].map(
+        (clip) => clip.id,
+      );
+      expect(new Set(clips).size).toBe(clips.length);
+    },
+  );
+
+  it("can apply a breed preset and mix individual traits without resetting it", () => {
+    const onChange = vi.fn();
+    function Editor() {
+      const [traits, setTraits] = useState<AvatarTraits>(
+        defaultAvatarTraits("dog"),
+      );
+      return (
+        <TraitEditor
+          species="dog"
+          traits={traits}
+          onChange={(next) => {
+            setTraits(next);
+            onChange(next);
+          }}
+        />
+      );
+    }
+    render(<Editor />);
+    fireEvent.change(screen.getByLabelText("Breed preset"), {
+      target: { value: "Poodle" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Ear-tipped" }));
+    fireEvent.click(screen.getByLabelText("Bandana"));
+    fireEvent.click(screen.getByLabelText("Recovery cone"));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        ears: AVATAR_EARS.dog.earTipped,
+        coatType: AVATAR_COAT_TYPES.curly,
+        customSkin: { bandana: true, charm: "none", recoveryCone: true },
+      }),
+    );
   });
 });
