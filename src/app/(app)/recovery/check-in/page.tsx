@@ -9,6 +9,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { fixtures } from "@/lib/ai/fixtures";
 import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
 import { requireViewer } from "@/lib/auth/viewer";
+import { getLanguage } from "@/lib/copy/language";
+import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { getRedFlagRules } from "@/lib/data/red-flags";
@@ -48,7 +50,10 @@ export default async function CheckInPage({
   // Owners answer the next open check-in, early or late.
   if (viewer.kind === "owner" && !nextCheckIn) {
     return (
-      <Page mood="results" title={`Pagaling ka, ${pet.name}!`}>
+      <Page
+        mood="results"
+        title={touches.getWell(await getLanguage(), pet.name)}
+      >
         <p className="type-body">
           Every check-in in this plan is done. If {pet.name} seems worse, or
           you&apos;re worried, see a vet or run a new symptom check.

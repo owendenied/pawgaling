@@ -39,6 +39,21 @@ describe("greeting", () => {
   it("adds the owner's first name when there is one", () => {
     expect(greeting(manila("16:00"), "Kier")).toBe("Magandang hapon, Kier");
   });
+
+  it.each([
+    ["05:00", "Good morning"],
+    ["12:00", "Good afternoon"],
+    ["18:00", "Good evening"],
+    ["04:59", "Good evening"],
+  ] as const)("at %s says %s with Filipino touches off", (time, words) => {
+    expect(greeting(manila(time), null, "english")).toBe(words);
+  });
+
+  it("keeps the name in plain English too", () => {
+    expect(greeting(manila("16:00"), "Kier", "english")).toBe(
+      "Good afternoon, Kier",
+    );
+  });
 });
 
 describe("manilaDayAndTime", () => {

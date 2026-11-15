@@ -1,6 +1,6 @@
 import { RouteLoading } from "@/components/design/route-loading";
 
-/** Recovery's loading state: the plan's path of nodes, in outline. */
+/** Recovery's loading state: the plan's timeline, in outline. */
 export default function Loading() {
-  return <RouteLoading shape="path" label="Loading the recovery plan" />;
+  return <RouteLoading shape="timeline" label="Loading the recovery plan" />;
 }

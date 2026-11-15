@@ -3,6 +3,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
+import { useLanguage } from "@/lib/copy/language-provider";
+import { touches, type Language } from "@/lib/copy/touches";
 import { cn } from "@/lib/utils";
 
 /*
@@ -10,14 +12,14 @@ import { cn } from "@/lib/utils";
  * never about care: health information stays on the result screens, in
  * the app's neutral voice.
  */
-export const PRODUCT_TIPS = [
+export const productTips = (language: Language): readonly string[] => [
   "You can describe what's wrong in English, Filipino or Taglish.",
   "A short, steady clip from the side shows a limp best.",
   "Your vet summary collects every check, record and dose in one page.",
   "Reminders arrive by email, so they work on any phone.",
   "Tap where it hurts on your pet, or pick the place from the list.",
-  "Mark each dose as given and your streak of araw grows.",
-] as const;
+  touches.streakTip(language),
+];
 
 const TIP_MS = 4000;
 
@@ -26,12 +28,15 @@ const TIP_MS = 4000;
  * reduced motion they swap without fading.
  */
 export function LoadingTips({
-  tips = PRODUCT_TIPS,
+  tips: custom,
   className,
 }: {
+  /** Tips for one task, in place of the product tips. */
   tips?: readonly string[];
   className?: string;
 }) {
+  const language = useLanguage();
+  const tips = custom ?? productTips(language);
   const [index, setIndex] = useState(0);
 
   useEffect(() => {

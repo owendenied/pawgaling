@@ -15,20 +15,25 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
   ).toBeVisible();
   await expect(page.getByText(/never changes a dose/)).toBeVisible();
 
-  // The streak badge grows from one araw to two, and "Given!" rises.
+  // Today's circle in the week grid marks the dose: the streak badge
+  // grows from one araw to two, and "Given!" rises.
   await expect(page.getByText("1 araw")).toBeVisible();
-  await page.getByRole("button", { name: "Mark as given" }).click();
+  await page
+    .getByRole("button", { name: /^Mark as given: / })
+    .first()
+    .click();
   await expect(page.getByText("Given!")).toBeVisible();
   await expect(page.getByText("2 araw")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+  // The same circle undoes it.
+  await expect(
+    page.getByRole("button", { name: /^Given: .* Undo$/ }),
+  ).toBeVisible();
 
-  // The current node on the path starts the check-in. It floats on a
-  // loop, which never settles for Playwright's stability check; with
-  // reduced motion it holds still, as it does for owners who ask for that.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page
-    .getByRole("link", { name: /check-in, due .*\. Check in$/ })
-    .click();
+  // The Next up card holds the screen's one main action.
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Next up" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Check in", exact: true }).click();
   // Urgent signs come first, as in a symptom check; one question a screen.
   const next = () => page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("None of these", { exact: true }).check();
@@ -87,7 +92,7 @@ test("a finished recovery ends with the Galing! celebration", async ({
   page,
 }) => {
   await page.goto("/recovery");
-  // The trophy at the end of the path.
+  // The flag at the end of the timeline.
   await page
     .getByRole("button", { name: "All better: mark the recovery as done" })
     .click();
@@ -114,19 +119,38 @@ test("a finished recovery ends with the Galing! celebration", async ({
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the plan is a path, and the watch-for list stays in view", async ({
+  test("the plan is a timeline, and the watch-for list stays in view", async ({
     page,
   }) => {
     await page.goto("/recovery");
-    const path = page.getByRole("list", { name: "Recovery path" });
-    await expect(path.getByRole("listitem")).toHaveCount(4);
+    // The start, two check-ins and the flag.
+    const timeline = page.getByRole("list", { name: "Recovery timeline" });
+    await expect(timeline.getByRole("listitem")).toHaveCount(4);
     await expect(
-      path.getByRole("link", { name: "Day 2 check-in, done, better" }),
+      timeline.getByRole("link", { name: "Day 2 check-in, done, better" }),
     ).toBeVisible();
     await expect(
-      path.getByRole("button", {
+      timeline.getByRole("link", {
+        name: /^Day 4 check-in, due Tomorrow, .*\. Check in$/,
+      }),
+    ).toBeVisible();
+    await expect(
+      timeline.getByRole("button", {
         name: "All better: mark the recovery as done",
       }),
+    ).toBeVisible();
+    await expect(page.getByText("Day 3 of 4", { exact: true })).toBeVisible();
+
+    // The track and the week grid fit the phone: nothing scrolls sideways.
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    await expect(
+      page.getByRole("table", { name: /Doses marked as given this week/ }),
     ).toBeVisible();
 
     // Safety content is never folded away.

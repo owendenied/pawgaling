@@ -15,10 +15,20 @@ const COLORS = [
 const PIECES = 40;
 const LIFETIME_MS = 1600;
 
-/** A small seeded random, so the server and the browser draw the same burst. */
+/**
+ * A small seeded random (mulberry32), so the server and the browser draw
+ * the same burst. Whole-number maths only: Math.sin gives slightly
+ * different results in Node and in a browser, which made the two bursts
+ * differ and React report a mismatch.
+ *
+ * @param seed - A whole number.
+ * @returns A number from 0 up to, but not including, 1.
+ */
 function random(seed: number) {
-  const value = Math.sin(seed * 9301 + 49297) * 233280;
-  return value - Math.floor(value);
+  let t = (seed + 0x6d2b79f5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
 /**

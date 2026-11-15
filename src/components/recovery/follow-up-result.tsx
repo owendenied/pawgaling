@@ -21,9 +21,12 @@ export function FollowUpResult({
   petId,
   result,
   before,
+  checkInId,
 }: {
   name: string;
   petId: string;
+  /** The saved check-in this result belongs to; none in the demo. */
+  checkInId?: string;
   result: CheckInResult;
   /** The plan's urgency before this check-in. */
   before: Urgency;
@@ -83,7 +86,8 @@ export function FollowUpResult({
       <ResultDisclaimer disclaimer={result.disclaimer} />
 
       <Link
-        href={`/recovery?pet=${petId}`}
+        // Names the check-in, so its stop on the timeline can pop in.
+        href={`/recovery?pet=${petId}${checkInId ? `&done=${checkInId}` : ""}`}
         className={buttonVariants({ size: "lg", className: "md:self-start" })}
       >
         Back to the recovery plan

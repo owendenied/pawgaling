@@ -14,7 +14,9 @@ import {
   CHIP_INTERACTIVE,
   CHIP_PICKED,
 } from "@/components/ui/chip";
+import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
+import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { getChecks } from "@/lib/data/checks";
 import { getPetRecovery } from "@/lib/data/recovery";
 import { formatDay } from "@/lib/format/dates";
@@ -64,24 +66,34 @@ function Polaroid({
           TAPE[index % TAPE.length],
         )}
       />
-      {/* A small photo pinned on the page; the words beside it. */}
-      <div
-        aria-hidden
-        className={cn(
-          "w-[88px] shrink-0 self-start border-2 border-line bg-snow p-1 pb-3 md:w-24",
-          index % 2 ? "rotate-3" : "-rotate-3",
+      {/* A small picture pinned on the page, only for an entry that has
+          a clip or a photo; the rest are slips of words, so a page of
+          entries never shows the same drawing over and over. */}
+      <div className="flex items-center gap-4">
+        {item.hasMedia && (
+          <div
+            aria-hidden
+            className={cn(
+              "w-[72px] shrink-0 border-2 border-line bg-snow p-1 pb-2.5",
+              index % 2 ? "rotate-3" : "-rotate-3",
+            )}
+          >
+            <EntryArt kind={item.kind} coat={coat} />
+          </div>
         )}
-      >
-        <EntryArt kind={item.kind} coat={coat} />
+        <div className="min-w-0 flex-1">
+          <p className="type-caption text-muted tabular-nums">
+            <time dateTime={item.at}>{formatDay(item.at, now)}</time>
+          </p>
+          <h2 className="mt-0.5 type-section text-ink">{item.title}</h2>
+        </div>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="type-caption text-muted">
-          <time dateTime={item.at}>{formatDay(item.at, now)}</time>
-        </p>
-        <h2 className="mt-0.5 type-section text-ink">{item.title}</h2>
+      {/* The badge and the words take the slip's full width, so a long
+          urgency label stays on one line. */}
+      <div>
         {item.urgency && (
           // Urgency the only allowed way: icon, exact label and colour.
-          <div className="mt-2">
+          <div className="mt-3">
             <UrgencyBadge urgency={item.urgency} />
           </div>
         )}
@@ -99,7 +111,7 @@ function Polaroid({
     </>
   );
   const frame = cn(
-    "relative flex h-full gap-4 bg-snow p-4 pt-5 shadow-polaroid",
+    "relative flex h-full flex-col bg-snow p-4 pt-5 shadow-polaroid",
     TILT[index % TILT.length],
   );
   // A check opens its result, or the check itself to finish it; the
@@ -137,11 +149,14 @@ export default async function JournalPage({
   const pet = choosePet(pets, params.pet);
   if (!pet) notFound();
   const filter = journalFilter(params.show);
-  const [checks, recovery, { healthRecords }] = await Promise.all([
-    getChecks(pet.id),
-    getPetRecovery(pet.id),
-    getPetRecords(pet.id),
-  ]);
+  const [checks, recovery, { healthRecords }, photoUrls, language] =
+    await Promise.all([
+      getChecks(pet.id),
+      getPetRecovery(pet.id),
+      getPetRecords(pet.id),
+      getPetPhotoUrls(pets),
+      getLanguage(),
+    ]);
   const entries = journalEntries(
     {
       checks,
@@ -150,6 +165,7 @@ export default async function JournalPage({
       healthRecords,
     },
     pet.id,
+    language,
   );
   const items = journalItems(
     entries,
@@ -168,7 +184,12 @@ export default async function JournalPage({
       <div className="mx-auto w-full max-w-4xl px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:py-10">
         <h1 className="type-title text-ink">Health Journal</h1>
         <div className="mt-4 flex flex-col gap-3">
-          <PetSwitcher pets={pets} currentId={pet.id} path="/journal" />
+          <PetSwitcher
+            pets={pets}
+            currentId={pet.id}
+            path="/journal"
+            photoUrls={photoUrls}
+          />
           <nav
             aria-label="Show"
             className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-1 pb-2 md:mx-0 md:px-0"
@@ -216,7 +237,10 @@ export default async function JournalPage({
                     page's headings, and the month labels their list. */}
                 <div className="flex items-center gap-3">
                   <span aria-hidden className="h-0.5 flex-1 bg-ube-ink/15" />
-                  <p id={id} className="type-eyebrow text-ube-ink">
+                  <p
+                    id={id}
+                    className="font-heading text-[17px] font-semibold text-ube-ink tabular-nums"
+                  >
                     {month}
                   </p>
                   <span aria-hidden className="h-0.5 flex-1 bg-ube-ink/15" />

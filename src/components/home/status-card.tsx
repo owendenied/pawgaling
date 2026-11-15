@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { touches, type Language } from "@/lib/copy/touches";
 import { formatDayAndTime } from "@/lib/format/dates";
 import {
   checkedOn,
@@ -22,12 +23,17 @@ const AFTER_CHECK: Record<Urgency, (name: string) => string> = {
  * Home's words are the app's own. The AI's summary of a check only shows
  * on the result, where its disclaimer is; Home points there instead.
  */
-function copyFor(status: HomeStatus, name: string, now: Date) {
+function copyFor(
+  status: HomeStatus,
+  name: string,
+  now: Date,
+  language: Language,
+) {
   switch (status.kind) {
     case "recovering": {
       const next = status.nextCheckIn;
       return {
-        eyebrow: `Pagaling ka, ${name}!`,
+        eyebrow: touches.getWell(language, name),
         headline: `Recovering: ${status.plan.title}`,
         // A missed check-in gets a gentle nudge, never a scolding.
         detail: next
@@ -66,13 +72,16 @@ export function StatusCard({
   action,
   name,
   now,
+  language,
 }: {
   status: HomeStatus;
   action: HomeAction;
   name: string;
   now: Date;
+  /** With Filipino touches, or plain English. */
+  language: Language;
 }) {
-  const { eyebrow, headline, detail } = copyFor(status, name, now);
+  const { eyebrow, headline, detail } = copyFor(status, name, now, language);
   const urgency = statusUrgency(status);
 
   return (
@@ -80,8 +89,8 @@ export function StatusCard({
       aria-labelledby="home-status"
       className="md:rounded-card md:border-2 md:border-line md:bg-snow md:p-6"
     >
-      <p className="type-eyebrow text-muted">{eyebrow}</p>
-      <h2 id="home-status" className="mt-1 type-section text-ink">
+      <p className="type-caption font-bold text-muted">{eyebrow}</p>
+      <h2 id="home-status" className="mt-0.5 type-section text-ink">
         {headline}
       </h2>
       {urgency && (

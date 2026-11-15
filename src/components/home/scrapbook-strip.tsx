@@ -15,8 +15,8 @@ const BACKDROP: Record<JournalEntry["kind"], string> = {
   record: "fill-sky-morning-3",
 };
 
-// A slight, fixed tilt for each of the three polaroids.
-const TILT = ["-rotate-2", "rotate-2", "-rotate-1"];
+// A slight, fixed tilt for each of the three slips.
+const TILT = ["-rotate-1", "rotate-1", "-rotate-[0.5deg]"];
 
 /**
  * A polaroid's little picture for a journal entry: the pet, in its coat
@@ -68,67 +68,69 @@ export function EntryArt({
 }
 
 /**
- * The three newest journal entries as polaroids, on desktop, each opening
- * the scrapbook.
+ * The three newest journal entries as paper slips, from 768px, each
+ * opening the scrapbook: what happened, when, and its first line. Slips
+ * carry words, not a drawn stand-in for a photo, so three entries never
+ * look like the same picture three times.
  */
 export function ScrapbookStrip({
   entries,
-  coat,
   petId,
+  petName,
   now,
+  className,
 }: {
   /** Newest first. */
   entries: readonly JournalEntry[];
-  coat: string;
   petId: string;
+  petName: string;
   now: Date;
+  className?: string;
 }) {
   const journal = `/journal?pet=${petId}`;
   return (
     <section
       aria-labelledby="home-scrapbook"
-      className="hidden rounded-card border-2 border-line bg-snow px-6 pt-4 pb-5 md:block"
+      className={cn("hidden md:block", className)}
     >
-      <div className="mb-3.5 flex items-baseline justify-between gap-3">
-        <h2 id="home-scrapbook" className="type-eyebrow text-muted">
-          From the scrapbook
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="home-scrapbook" className="type-section text-ink">
+          From the journal
         </h2>
         <Link
           href={journal}
-          className="rounded-md text-sm font-extrabold text-ube underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+          className="shrink-0 rounded-md text-sm font-extrabold text-ube underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
         >
           Open the journal
         </Link>
       </div>
       {entries.length === 0 ? (
-        <p className="type-body">
-          Nothing in the scrapbook yet. Checks, recoveries and records show up
-          here.
+        <p className="mt-2 type-body">
+          {petName}&apos;s journal is empty. Checks, recoveries and records show
+          up here.
         </p>
       ) : (
-        <ul className="flex gap-3.5">
+        <ul className="mt-3.5 grid grid-cols-3 gap-4">
           {entries.slice(0, 3).map((entry, index) => (
-            <li key={entry.id} className="max-w-[120px] min-w-0 flex-1">
+            <li key={entry.id} className="min-w-0">
               <Link
                 href={journal}
-                className="block rounded-sm outline-hidden transition-transform duration-80 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none"
+                className={cn(
+                  "flex h-full flex-col border-2 border-line bg-snow px-3.5 pt-3 pb-3.5 shadow-polaroid outline-hidden transition-transform duration-90 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
+                  TILT[index],
+                )}
               >
-                <figure
-                  className={cn(
-                    "m-0 border-2 border-line bg-snow p-1.5 pb-2 shadow-polaroid",
-                    TILT[index],
-                  )}
-                >
-                  <EntryArt kind={entry.kind} coat={coat} />
-                  <figcaption className="mt-1 text-center">
-                    <span className="block truncate font-heading text-[13px] text-ink-soft">
-                      {entry.title}
-                    </span>
-                    <span className="block text-xs font-semibold text-muted">
-                      {formatDay(entry.at, now)}
-                    </span>
-                  </figcaption>
-                </figure>
+                <span className="type-caption text-muted tabular-nums">
+                  {formatDay(entry.at, now)}
+                </span>
+                <span className="mt-0.5 font-heading text-[17px] leading-snug font-semibold text-ink">
+                  {entry.title}
+                </span>
+                {entry.text && (
+                  <span className="mt-1 line-clamp-2 type-caption text-ink-soft">
+                    {entry.text}
+                  </span>
+                )}
               </Link>
             </li>
           ))}

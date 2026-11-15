@@ -35,6 +35,22 @@ import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
 import { SpeechBubble } from "@/components/design/speech-bubble";
 import { StreakBadge } from "@/components/design/streak-badge";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
+import {
+  CalendarIcon,
+  CheckPlaceIcon,
+  HomePlaceIcon,
+  JournalPlaceIcon,
+  MeIcon,
+  PlusIcon,
+  RecordsPlaceIcon,
+  SettingsPlaceIcon,
+} from "@/components/icons/place-icons";
+import { PetPhoto } from "@/components/pets/pet-photo";
+import { DoseMarksProvider } from "@/components/recovery/dose-marks";
+import { DoseWeek } from "@/components/recovery/dose-week";
+import { HealingTimeline } from "@/components/recovery/healing-timeline";
+import { NextUpCard } from "@/components/recovery/next-up-card";
+import type { Timeline } from "@/components/recovery/timeline-model";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -61,6 +77,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/components/ui/stat-tile";
 import { SwitchTrack } from "@/components/ui/switch";
 import { SCREEN_MOODS, type ScreenMood as Mood } from "@/lib/design/moods";
+import { useLanguage } from "@/lib/copy/language-provider";
+import { touches, type Language } from "@/lib/copy/touches";
 import { enter, staggerDelay, type SpringName } from "@/lib/design/motion";
 import { updatePreferences, usePreferences } from "@/lib/design/preferences";
 import {
@@ -69,6 +87,7 @@ import {
   bodyRegionNumber,
   type BodyRegion,
 } from "@/lib/types/body-regions";
+import type { Medication } from "@/lib/types/recovery";
 import { cn } from "@/lib/utils";
 
 const REGION_OPTIONS = BODY_REGIONS.map((region) => ({
@@ -165,7 +184,7 @@ const TYPE_SCALE = [
     className: "type-celebrate text-ink",
     name: "type-celebrate",
     spec: "Fredoka 700 · 36 → 48",
-    sample: "Galing!",
+    sample: (language: Language) => touches.allBetter(language),
   },
   {
     className: "type-question text-ink",
@@ -265,15 +284,34 @@ const AVATAR_MOOD_NAMES: Record<number, string> = {
   [AVATAR_MOODS.unwell]: "Unwell",
 };
 
+const PLACE_ICONS = [
+  ["Home", HomePlaceIcon],
+  ["Check", CheckPlaceIcon],
+  ["Journal", JournalPlaceIcon],
+  ["Records", RecordsPlaceIcon],
+  ["Settings", SettingsPlaceIcon],
+] as const;
+
+// The samples save nothing: "All better" only opens its dialog.
+const SAMPLE_PLAN = {
+  planId: "sample-plan",
+  petId: "sample-pet",
+  petName: "Bantay",
+  saving: false,
+};
+
 const SECTIONS = [
   "Settings",
   "Logo",
+  "Icons",
   "Colors",
   "Type",
   "Shape",
   "Buttons",
   "Controls",
   "Surfaces",
+  "Pets",
+  "Recovery",
   "Rewards",
   "States",
   "Moods",
@@ -571,6 +609,7 @@ function ProgressSample() {
 }
 
 function RewardSamples() {
+  const language = useLanguage();
   const [days, setDays] = useState(3);
   const [stats, setStats] = useState(0);
   const [confetti, setConfetti] = useState(0);
@@ -662,7 +701,7 @@ function RewardSamples() {
         <Confetti fire={confetti} />
         <ConfirmBanner
           message={banner}
-          detail="Sige! It's in Bantay's records."
+          detail={`${touches.confirm(language)} It's in Bantay's records.`}
         />
       </Sub>
     </>
@@ -686,6 +725,7 @@ const ENTRANCES = [
 }[];
 
 function EntranceDemo({ name, spring, use }: (typeof ENTRANCES)[number]) {
+  const language = useLanguage();
   const [plays, setPlays] = useState(0);
   const transition = useMoodTransition(spring);
   const shape =
@@ -716,7 +756,7 @@ function EntranceDemo({ name, spring, use }: (typeof ENTRANCES)[number]) {
               <Tick className="size-5" /> Saved!
             </>
           )}
-          {name === "drop" && "Magandang hapon!"}
+          {name === "drop" && `${touches.greeting(language, "afternoon")}!`}
           {name === "pop" && <Tick className="size-6" />}
         </motion.div>
       </div>
@@ -835,11 +875,23 @@ function MotionCatalogue() {
             render={() => <Button>Press me</Button>}
           />
           <CssDemo
-            name="Current node float"
-            use="3px on a 2.4s loop: the only loop outside the pet"
+            name="Timeline fill"
+            use="500ms, once: the track fills from the start to today"
             render={() => (
-              <span className="flex size-16 animate-float items-center justify-center rounded-full bg-ube text-white shadow-[0_6px_0_var(--color-ube-edge)] reduce-motion:animate-none">
-                <Plus className="size-7" aria-hidden />
+              <span className="block h-2 w-40 overflow-hidden rounded-full bg-line">
+                <span
+                  className="block size-full animate-track-fill rounded-full bg-calamansi reduce-motion:animate-none"
+                  style={{ translate: "-35% 0" }}
+                />
+              </span>
+            )}
+          />
+          <CssDemo
+            name="Next stop pulse"
+            use="Once, after the track has filled; never a loop"
+            render={() => (
+              <span className="flex size-7 animate-pulse-once items-center justify-center rounded-full bg-ube shadow-[0_0_0_4px_var(--color-ube-tint)] reduce-motion:animate-none">
+                <span className="size-2.5 rounded-full bg-white" />
               </span>
             )}
           />
@@ -857,13 +909,6 @@ function MotionCatalogue() {
               <span className="flex size-10 items-center justify-center rounded-lg bg-ube text-white">
                 <Tick className="size-6 animate-pop-in reduce-motion:animate-fade-in" />
               </span>
-            )}
-          />
-          <CssDemo
-            name="Sheet rise"
-            use="Home's sheet, before React is ready"
-            render={() => (
-              <span className="h-12 w-40 animate-sheet-rise rounded-card border-2 border-line bg-snow reduce-motion:animate-fade-in" />
             )}
           />
           <CssDemo
@@ -1113,12 +1158,23 @@ export function DesignPreview({
   dog,
   cat,
   view,
+  timelines,
+  doses,
 }: {
   dog: PetAvatarTraits;
   cat: PetAvatarTraits;
   view: string;
+  /** Sample plans for the healing timeline, built on the server. */
+  timelines: readonly { name: string; note: string; timeline: Timeline }[];
+  /** Sample medicines and marks for the week grid. */
+  doses: {
+    medications: readonly Medication[];
+    logs: readonly { medicationId: string; scheduledFor: string }[];
+    nowIso: string;
+  };
 }) {
   const { reduceMotion, soundOn } = usePreferences();
+  const language = useLanguage();
 
   return (
     <div className="flex flex-col gap-12">
@@ -1168,6 +1224,51 @@ export function DesignPreview({
             <PawMark className="h-14 w-[3.85rem]" />
           </span>
         </div>
+      </Section>
+
+      <Section title="Icons">
+        <Sub
+          title="Places"
+          note="One family, one colour at a time. A line for places you aren't in; filled, in a tinted tile, for the one you are."
+        >
+          <div className="flex flex-wrap items-end gap-x-10 gap-y-6">
+            <div className="flex items-center gap-5 text-muted">
+              {PLACE_ICONS.map(([name, Icon]) => (
+                <Icon key={name} className="size-7" />
+              ))}
+            </div>
+            <div className="flex items-center gap-2 text-ube-ink">
+              {PLACE_ICONS.map(([name, Icon]) => (
+                <span
+                  key={name}
+                  className="flex h-9 w-12 items-center justify-center rounded-xl border-2 border-ube bg-ube-tint"
+                >
+                  <Icon filled className="size-[26px]" />
+                </span>
+              ))}
+            </div>
+            <span className="flex size-[58px] items-center justify-center rounded-full bg-ube text-white">
+              <CheckPlaceIcon className="size-7" strokeWidth={2.4} />
+            </span>
+          </div>
+          <p className="mt-3 type-caption text-muted">
+            Home, Check, Journal, Records, Settings; then the raised Check on
+            phones.
+          </p>
+        </Sub>
+        <Sub
+          title="Utility"
+          note="24px, a 2px stroke, round caps and joins, in the current text colour."
+        >
+          <div className="flex items-center gap-5 text-ink">
+            <CalendarIcon />
+            <PlusIcon />
+            <MeIcon />
+            <Bell aria-hidden />
+            <Pill aria-hidden />
+            <Syringe aria-hidden />
+          </div>
+        </Sub>
       </Section>
 
       <Section title="Colors">
@@ -1262,7 +1363,11 @@ export function DesignPreview({
                   {row.spec}
                 </span>
               </span>
-              <p className={cn("min-w-0", row.className)}>{row.sample}</p>
+              <p className={cn("min-w-0", row.className)}>
+                {typeof row.sample === "function"
+                  ? row.sample(language)
+                  : row.sample}
+              </p>
             </li>
           ))}
         </ul>
@@ -1551,7 +1656,7 @@ export function DesignPreview({
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Pagaling ka, Bantay!</CardTitle>
+                <CardTitle>{touches.getWell(language, "Bantay")}</CardTitle>
                 <CardDescription>
                   Next check-in: tomorrow morning.
                 </CardDescription>
@@ -1613,12 +1718,57 @@ export function DesignPreview({
           note="Greetings, prompts and product tips only. Never health information."
         >
           <div className="flex flex-wrap items-start gap-6">
-            <SpeechBubble tail="left">Magandang hapon!</SpeechBubble>
+            <SpeechBubble tail="left">
+              {touches.greeting(language, "afternoon")}!
+            </SpeechBubble>
             <SpeechBubble tail="bottom">
               What&apos;s your pet&apos;s name?
             </SpeechBubble>
             <SpeechBubble tail="right">Ready when you are.</SpeechBubble>
           </div>
+        </Sub>
+      </Section>
+
+      <Section title="Pets">
+        <Sub
+          title="Pet photo"
+          note="A round photo wherever a pet is named. Without one, or if it fails to load, a faceless silhouette of the species in the pet's coat."
+        >
+          <div className="flex flex-wrap items-end gap-4">
+            {([28, 36, 44, 64] as const).map((size) => (
+              <PetPhoto key={size} species="dog" coat="#C68642" size={size} />
+            ))}
+            {([28, 36, 44, 64] as const).map((size) => (
+              <PetPhoto key={size} species="cat" coat="#8A8D91" size={size} />
+            ))}
+            <PetPhoto species="dog" coat="#FFFFFF" size={64} />
+            <PetPhoto species="cat" coat="#1F1D24" size={64} />
+            <PetPhoto species="cat" coat="#F3E3C7" size={64} />
+            <PetPhoto species="dog" coat="#2A2320" size={64} />
+          </div>
+        </Sub>
+      </Section>
+
+      <Section title="Recovery">
+        {timelines.map(({ name, note, timeline }) => (
+          <Sub key={name} title={name} note={note}>
+            <div className="flex max-w-3xl flex-col gap-6">
+              <NextUpCard nextUp={timeline.nextUp} plan={SAMPLE_PLAN} />
+              <HealingTimeline
+                timeline={timeline}
+                pet={{ species: "dog", coat: dog.coatPrimary }}
+                plan={SAMPLE_PLAN}
+              />
+            </div>
+          </Sub>
+        ))}
+        <Sub
+          title="This week"
+          note="A row per dose time. Given is a ticked calamansi dot, today's is an ube ring to tap, one nobody marked is dashed, one to come is a faint dot."
+        >
+          <DoseMarksProvider>
+            <DoseWeek {...doses} saving={false} className="max-w-3xl" />
+          </DoseMarksProvider>
         </Sub>
       </Section>
 

@@ -73,7 +73,9 @@ test("an owner starts a recovery plan from a check's result", async ({
   await expect(
     page.getByText("Not putting any weight on the leg at all"),
   ).toBeVisible();
-  await expect(page.getByText(/^Next check-in:/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Next up" }),
+  ).toBeVisible();
 
   const admin = adminClient();
   const { data: plan } = await admin
@@ -258,7 +260,8 @@ test("an owner adds a medicine and marks its doses", async ({
   await page.getByRole("button", { name: "Add the medicine" }).click();
 
   await expect(page).toHaveURL(`/recovery?pet=${petId}`, { timeout: 20_000 });
-  await expect(page.getByText("Prescribed medicine")).toBeVisible();
+  // Its name heads the week grid's rows and the medicine itself.
+  await expect(page.getByText("Prescribed medicine").first()).toBeVisible();
   const { data: medicine } = await admin
     .from("medications")
     .select("id, dose_times, end_on")
@@ -276,13 +279,18 @@ test("an owner adds a medicine and marks its doses", async ({
   expect(reminders!.length).toBeGreaterThanOrEqual(26);
   expect(reminders!.length).toBeLessThanOrEqual(28);
 
-  await page.getByRole("button", { name: "Mark as given" }).first().click();
-  await expect(page.getByText("Given", { exact: true })).toBeVisible();
+  // Today's first circle in the week grid marks the dose, and undoes it.
+  await page
+    .getByRole("button", { name: /^Mark as given: / })
+    .first()
+    .click();
+  const given = page.getByRole("button", { name: /^Given: .* Undo$/ });
+  await expect(given).toBeVisible();
   const logs = () =>
     admin.from("dose_logs").select("id").eq("medication_id", medicine!.id);
   expect((await logs()).data).toHaveLength(1);
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByText("Given", { exact: true })).toBeHidden();
+  await given.click();
+  await expect(given).toBeHidden();
   expect((await logs()).data).toHaveLength(0);
 });
 

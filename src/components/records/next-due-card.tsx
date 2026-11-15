@@ -38,11 +38,11 @@ export function NextDueCard({
         <p className="py-2 type-stat text-ink">{date.getUTCDate()}</p>
       </div>
       <div className="min-w-0 flex-1">
-        <h2 id="next-due" className="type-eyebrow text-sky-ink">
+        <h2 id="next-due" className="type-caption font-extrabold text-sky-ink">
           Next due
         </h2>
         <p className="mt-1 type-option text-ink">{reminder.title}</p>
-        <p className="mt-0.5 type-caption text-sky-ink">
+        <p className="mt-0.5 type-caption text-sky-ink tabular-nums">
           {formatDayAndTime(reminder.dueAt, now)} ·{" "}
           {formatDueIn(reminder.dueAt, now)}
         </p>

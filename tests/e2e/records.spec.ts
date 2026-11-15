@@ -113,7 +113,7 @@ test.describe("an owner's records", () => {
 
     await expect(page).toHaveURL(`/records?pet=${petId}`);
     // No next due date any more, so no reminders.
-    await expect(page.getByText("Nothing due soon.")).toBeVisible();
+    await expect(page.getByText("Nothing is due for Kape yet.")).toBeVisible();
     await page.getByRole("link", { name: "History", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Deworming" }),

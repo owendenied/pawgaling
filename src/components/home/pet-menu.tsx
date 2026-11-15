@@ -5,19 +5,31 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 
 import { PlusIcon } from "@/components/icons/place-icons";
+import { PetPhoto } from "@/components/pets/pet-photo";
+import { Tick } from "@/components/ui/option-card";
+import type { Species } from "@/lib/types/common";
 import { cn } from "@/lib/utils";
 
-// The pet's own coat color, shaded like the sidebar's.
-const COAT =
-  "shrink-0 rounded-full shadow-[inset_-5px_-5px_0_color-mix(in_srgb,var(--color-ink)_8%,transparent),inset_0_0_0_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]";
+/** What the chip and its menu show for each pet. */
+export interface PetMenuPet {
+  id: string;
+  name: string;
+  /** e.g. "Aspin · 3 years". */
+  subtitle: string;
+  species: Species;
+  /** The main coat colour, for the silhouette when there's no photo. */
+  coat: string;
+  /** A signed link to the pet's photo, when it has one. */
+  photoUrl?: string;
+}
 
 const ITEM =
   "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[15px] outline-hidden data-highlighted:bg-ube-tint";
 
 /**
  * The pet chip at the top of the room on phones and tablets, as
- * Duolingo's top bar holds the course: the pet's coat and name, opening a
- * menu to switch to another pet or add one. Settings is in the nav. On
+ * Duolingo's top bar holds the course: the pet's photo and name, opening
+ * a menu to switch to another pet or add one. The pet on screen is ticked. Settings is in the nav. On
  * desktop the sidebar lists the pets, so it's hidden there. It opens
  * from the button itself, scaling up from 97% in 200ms, and closes a
  * little faster, in 150ms, both inside the 150–250ms the app's UI moves
@@ -26,10 +38,13 @@ const ITEM =
 export function PetMenu({
   pets,
   currentId,
+  path = "/home",
   className,
 }: {
-  pets: readonly { id: string; name: string; subtitle: string; coat: string }[];
+  pets: readonly PetMenuPet[];
   currentId: string;
+  /** The screen to stay on when switching pets. */
+  path?: string;
   className?: string;
 }) {
   const current = pets.find((pet) => pet.id === currentId);
@@ -39,15 +54,18 @@ export function PetMenu({
         // The visible name starts the label, so voice control finds it.
         aria-label={`${current?.name ?? "Pet"}, switch pet`}
         className={cn(
-          "flex h-11 max-w-full min-w-0 shrink edge items-center gap-2 rounded-full border-2 border-line bg-snow pr-2.5 pl-1 text-ink outline-hidden [--edge:var(--color-line-edge)] depth-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+          "flex h-11 max-w-full min-w-0 shrink edge items-center gap-2 rounded-full border-2 border-line bg-snow pr-2.5 pl-0.5 text-ink outline-hidden [--edge:var(--color-line-edge)] depth-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
           className,
         )}
       >
-        <span
-          aria-hidden
-          style={{ backgroundColor: current?.coat }}
-          className={cn(COAT, "size-8")}
-        />
+        {current && (
+          <PetPhoto
+            species={current.species}
+            photoUrl={current.photoUrl}
+            coat={current.coat}
+            size={36}
+          />
+        )}
         <span className="truncate font-heading text-[17px] font-semibold">
           {current?.name}
         </span>
@@ -61,30 +79,36 @@ export function PetMenu({
         <Menu.Positioner sideOffset={8} align="start" className="z-50">
           <Menu.Popup className="min-w-60 origin-(--transform-origin) rounded-2xl border-2 border-line bg-snow p-1.5 text-ink outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
             <Menu.Group>
-              <Menu.GroupLabel className="px-3 pt-2 pb-1 type-eyebrow text-muted">
+              <Menu.GroupLabel className="px-3 pt-2 pb-1 text-[15px] font-extrabold text-muted">
                 Your pets
               </Menu.GroupLabel>
               {pets.map((pet) => (
                 <Menu.LinkItem
                   key={pet.id}
-                  render={<Link href={`/home?pet=${pet.id}`} />}
+                  render={<Link href={`${path}?pet=${pet.id}`} />}
                   aria-current={pet.id === currentId ? "true" : undefined}
                   className={cn(
                     ITEM,
                     "aria-[current=true]:bg-ube-tint aria-[current=true]:text-ube-ink",
                   )}
                 >
-                  <span
-                    aria-hidden
-                    style={{ backgroundColor: pet.coat }}
-                    className={cn(COAT, "size-8")}
+                  <PetPhoto
+                    species={pet.species}
+                    photoUrl={pet.photoUrl}
+                    coat={pet.coat}
+                    size={36}
                   />
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block font-extrabold">{pet.name}</span>
                     <span className="block text-[13px] text-muted">
                       {pet.subtitle}
                     </span>
                   </span>
+                  {pet.id === currentId && (
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-ube text-white">
+                      <Tick className="size-3" />
+                    </span>
+                  )}
                 </Menu.LinkItem>
               ))}
               <Menu.LinkItem

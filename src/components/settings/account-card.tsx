@@ -19,7 +19,6 @@ export function AccountCard({ viewer }: { viewer: Viewer }) {
       <RowGroup>
         <Row
           icon={<MeIcon />}
-          tone="ube"
           label="Signed in"
           caption={
             viewer.email && <span className="break-all">{viewer.email}</span>
@@ -42,7 +41,6 @@ export function AccountCard({ viewer }: { viewer: Viewer }) {
     <RowGroup>
       <Row
         icon={<MeIcon />}
-        tone="mango"
         label="Sample pets"
         caption="You're trying Pawgaling with sample pets. Nothing you do here is saved."
       />

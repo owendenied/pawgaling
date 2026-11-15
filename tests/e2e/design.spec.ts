@@ -53,12 +53,15 @@ test("keyboard focus shows the ube ring", async ({ page }) => {
 test("every section of the living spec is there", async ({ page }) => {
   await page.goto("/design");
   for (const section of [
+    "Icons",
     "Colors",
     "Type",
     "Shape",
     "Buttons",
     "Controls",
     "Surfaces",
+    "Pets",
+    "Recovery",
     "Rewards",
     "States",
     "Moods",

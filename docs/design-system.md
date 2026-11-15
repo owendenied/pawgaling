@@ -2,7 +2,7 @@
 
 How Pawgaling looks, reads and moves: principles, tokens, type, shape and depth, the four moods, motion, components, the shells, states, accessibility and the guardrails. Everything here is built: the tokens and utilities live in [`src/app/globals.css`](../src/app/globals.css), the components in [`src/components/ui/`](../src/components/ui/), [`src/components/design/`](../src/components/design/) and [`src/components/shell/`](../src/components/shell/). The living spec at `/design` renders every token and component in every state, the four moods and the motion catalogue from the real components, so it can't drift from the app. Checked November 2026.
 
-The benchmark for craft is Duolingo's signed-in product: a guided lesson shell, chunky 3D controls, a winding path, a mascot that reacts and real celebrations. Pawgaling keeps its own identity on top of that: ube as the brand, sentence-case labels, Filipino touches, and no hearts, leagues, gems or guilt.
+The benchmark for craft is Duolingo's signed-in product: a guided lesson shell, chunky 3D controls, a mascot that reacts and real celebrations. Pawgaling keeps its own identity on top of that: ube as the brand, sentence-case labels, Filipino touches, a recovery shown as time passing rather than a game map, and no hearts, leagues, gems or guilt.
 
 ## Principles
 
@@ -24,7 +24,7 @@ Every page and card is white. Saturated colour appears only where it means somet
 | Token       | Hex       | Use                                                                                |
 | ----------- | --------- | ---------------------------------------------------------------------------------- |
 | `snow`      | `#FFFFFF` | Every page and card                                                                |
-| `cloud`     | `#F7F5FB` | Quiet fills: input backgrounds, skeletons, upcoming path nodes, hovered rows       |
+| `cloud`     | `#F7F5FB` | Quiet fills: input backgrounds, skeletons, the watch-for block, hovered rows       |
 | `line`      | `#E5E1EE` | 2px borders on cards, options, chips; dividers; the progress track                 |
 | `line-edge` | `#D2CCE0` | The solid edge under neutral pressable things                                      |
 | `input`     | `#8A879A` | Outlines that must be seen to use a control: form fields, checkbox and radio boxes |
@@ -54,29 +54,33 @@ Each job colour is a family of four, the way Duolingo pairs every colour with a 
 
 WCAG 2.2 AA needs 4.5:1 for normal text and 3:1 for large text (24px, or 18.66px bold) and for graphics. Every pair below was calculated with the WCAG formula.
 
-| Text or graphic | On                  | Contrast    | OK for                              |
-| --------------- | ------------------- | ----------- | ----------------------------------- |
-| `ink`           | `snow` / `cloud`    | 14.2 / 13.1 | All text                            |
-| `ink-soft`      | `snow`              | 9.1         | All text                            |
-| `muted`         | `snow` / `cloud`    | 6.4 / 5.9   | All text                            |
-| `muted`         | `ube-tint` / `wall` | 5.4 / 5.0   | All text                            |
-| `white`         | `ube`               | 5.0         | All text (button labels)            |
-| `ube`           | `snow` / `cloud`    | 5.0 / 4.6   | All text (links)                    |
-| `ube`           | `ube-tint` / `wall` | 4.2 / 3.9   | **Not for text.** Use `ube-ink`     |
-| `ube-ink`       | `ube-tint` / `wall` | 7.8 / 7.3   | All text (picked options, the nav)  |
-| `ink`           | `mango` / `papaya`  | 8.8 / 6.1   | All text (urgency badges)           |
-| `ink`           | `calamansi` / `sky` | 6.2 / 5.7   | All text                            |
-| `white`         | `calamansi` / `sky` | 2.3 / 2.5   | **Never**                           |
-| `white`         | `mango` / `papaya`  | 1.6 / 2.4   | **Never**                           |
-| `mango-ink`     | `mango-tint`        | 6.2         | All text                            |
-| `papaya-ink`    | `papaya-tint`       | 5.7         | All text                            |
-| `calamansi-ink` | `calamansi-tint`    | 5.8         | All text                            |
-| `sky-ink`       | `sky-tint`          | 5.2         | All text                            |
-| `ink`           | `gumamela-tint`     | 12.2        | All text                            |
-| `white`         | `gumamela`          | 3.9         | **Large text only (24px+)**         |
-| `gumamela`      | `gumamela-tint`     | 3.4         | The emergency note's border only    |
-| `input`         | `snow` / `cloud`    | 3.5 / 3.2   | Form field and checkbox outlines    |
-| `line`          | `snow`              | 1.3         | Decoration only (see Accessibility) |
+| Text or graphic | On                  | Contrast    | OK for                                                                                      |
+| --------------- | ------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `ink`           | `snow` / `cloud`    | 14.2 / 13.1 | All text                                                                                    |
+| `ink-soft`      | `snow`              | 9.1         | All text                                                                                    |
+| `muted`         | `snow` / `cloud`    | 6.4 / 5.9   | All text                                                                                    |
+| `muted`         | `ube-tint` / `wall` | 5.4 / 5.0   | All text                                                                                    |
+| `white`         | `ube`               | 5.0         | All text (button labels)                                                                    |
+| `ube`           | `snow` / `cloud`    | 5.0 / 4.6   | All text (links)                                                                            |
+| `ube`           | `ube-tint` / `wall` | 4.2 / 3.9   | **Not for text.** Use `ube-ink`                                                             |
+| `ube-ink`       | `ube-tint` / `wall` | 7.8 / 7.3   | All text (picked options, the nav)                                                          |
+| `ube-ink`       | `snow`              | 9.2         | All text (the timeline's "Next")                                                            |
+| `ink-soft`      | `ube-tint`          | 7.7         | All text (the Next up card)                                                                 |
+| `ink`           | `mango` / `papaya`  | 8.8 / 6.1   | All text (urgency badges)                                                                   |
+| `ink`           | `calamansi` / `sky` | 6.2 / 5.7   | All text                                                                                    |
+| `white`         | `calamansi` / `sky` | 2.3 / 2.5   | **Never**                                                                                   |
+| `white`         | `mango` / `papaya`  | 1.6 / 2.4   | **Never**                                                                                   |
+| `mango-ink`     | `mango-tint`        | 6.2         | All text                                                                                    |
+| `papaya-ink`    | `papaya-tint`       | 5.7         | All text                                                                                    |
+| `calamansi-ink` | `calamansi-tint`    | 5.8         | All text                                                                                    |
+| `calamansi-ink` | `snow`              | 6.5         | All text (the timeline's "Better")                                                          |
+| `sky-ink`       | `sky-tint`          | 5.2         | All text                                                                                    |
+| `ink`           | `gumamela-tint`     | 12.2        | All text                                                                                    |
+| `white`         | `gumamela`          | 3.9         | **Large text only (24px+)**                                                                 |
+| `gumamela`      | `gumamela-tint`     | 3.4         | The emergency note's border only                                                            |
+| `input`         | `snow` / `cloud`    | 3.5 / 3.2   | Form field and checkbox outlines                                                            |
+| `line`          | `snow`              | 1.3         | Decoration only (see Accessibility)                                                         |
+| `line-edge`     | `snow`              | 1.6         | Decoration only: the timeline's dotted track and upcoming rings, which a label always names |
 
 The rules that follow from it:
 
@@ -134,19 +138,19 @@ Sizes are `type-*` utilities in `globals.css`. They are named `type-*`, not `tex
 | `type-eyebrow`   | Nunito 800      | 13, 0.08em, upper | Eyebrows and table heads: the only uppercase text        |
 | `type-stat`      | Fredoka 700     | 32 / 40           | Stat numbers, with `tabular-nums` so counts don't jitter |
 
-Button labels are Fredoka 600 at 17px (15 on small buttons, 18 on large), set by the button sizes. The desktop sidebar's place labels are 15px Nunito 800, uppercase with 0.06em tracking. For a one-off size, write an arbitrary value (`text-[17px]`), never a new theme name.
+Button labels are Fredoka 600 at 17px (15 on small buttons, 18 on large), set by the button sizes. The desktop sidebar's place labels are 15px Nunito 800 in sentence case; the phone's tab labels are 13px. For a one-off size, write an arbitrary value (`text-[17px]`), never a new theme name.
 
 ## Shape
 
-| Thing                               | Radius | Class               |
-| ----------------------------------- | ------ | ------------------- |
-| Checkbox boxes, small tiles         | 8px    | `rounded-lg`        |
-| Icon tiles, small buttons           | 12px   | `rounded-xl`        |
-| Buttons, options, inputs, rows      | 16px   | `rounded-2xl`       |
-| Large buttons                       | 18px   | `rounded-button-lg` |
-| Cards                               | 20px   | `rounded-card`      |
-| Stages (the room), marketing panels | 28px   | `rounded-stage`     |
-| Chips, progress bars, path nodes    | Round  | `rounded-full`      |
+| Thing                                | Radius | Class               |
+| ------------------------------------ | ------ | ------------------- |
+| Checkbox boxes, small tiles          | 8px    | `rounded-lg`        |
+| Icon tiles, small buttons            | 12px   | `rounded-xl`        |
+| Buttons, options, inputs, rows       | 16px   | `rounded-2xl`       |
+| Large buttons                        | 18px   | `rounded-button-lg` |
+| Cards                                | 20px   | `rounded-card`      |
+| Stages (the room), marketing panels  | 28px   | `rounded-stage`     |
+| Chips, progress bars, timeline stops | Round  | `rounded-full`      |
 
 Borders are 2px everywhere: `line` on cards, options and chips, `input` on fields and boxes. Give an element **one** radius class: `cn` doesn't know the custom names, so it can't resolve `rounded-2xl rounded-card`.
 
@@ -173,7 +177,7 @@ Every pressable thing uses one utility, so the press feels identical everywhere:
 - **The face travels the whole depth,** so the bottom of the control stays where it was and nothing around it shifts. Only `transform` is transitioned; the edge snaps, which at 90ms can't be seen.
 - **Hover lifts 1px on mouse pointers only,** so phones never get a stuck hover. Colour never changes on hover, so contrast can't drop.
 - **Set the edge colour** with `[--edge:var(--color-ube-edge)]`; it defaults to `line-edge`.
-- **Set the depth** with `depth-1` (2px: chips, small buttons, rows that open something), `depth-2` (4px, the default: buttons, option cards, pressable cards) or `depth-3` (6px: path nodes, the landing hero button). Button sizes set 3px (`sm`) and 5px (`lg`) directly.
+- **Set the depth** with `depth-1` (2px: chips, small buttons, rows that open something), `depth-2` (4px, the default: buttons, option cards, pressable cards) or `depth-3` (6px: the landing hero button). Button sizes set 3px (`sm`) and 5px (`lg`) directly.
 - **Disabled lies flat:** a `line` face, a `muted` label and no edge (`--edge: transparent`). The press and hover skip `:disabled`, `[aria-disabled="true"]` and `[data-disabled]`. Nothing fades to 50%.
 - In an emergency, the global rule in `globals.css` stops the transition too.
 
@@ -226,7 +230,7 @@ Presets live in [`src/lib/design/motion.ts`](../src/lib/design/motion.ts). Compo
 | Spring      | Visual duration | Bounce | Use                                                     |
 | ----------- | --------------- | ------ | ------------------------------------------------------- |
 | `snappy`    | 0.2s            | 0.15   | Option picked, chips, the switch knob, the confirmation |
-| `bouncy`    | 0.4s            | 0.4    | Things that pop in: a completed node, a badge, a bubble |
+| `bouncy`    | 0.4s            | 0.4    | Things that pop in: a badge, a tile, a bubble           |
 | `gentle`    | 0.35s           | 0      | Content moving between steps; everything on results     |
 | `celebrate` | 0.6s            | 0.55   | The reveal, the trophy, a streak growing                |
 
@@ -250,38 +254,37 @@ Use with `initial="hidden" animate="shown"` (and `exit="gone"` where a preset ha
 
 For things that move before React is ready, or that loop. Each has a `reduce-motion:` fallback where it's used.
 
-| Utility              | What                                                   | Reduced motion            |
-| -------------------- | ------------------------------------------------------ | ------------------------- |
-| `animate-fade-in`    | Opacity, 240ms                                         | Kept (it is the fallback) |
-| `animate-fade-up`    | 12px rise and fade, 240ms                              | `animate-fade-in`         |
-| `animate-pop-in`     | From 90% scale, 260ms with overshoot                   | `animate-fade-in`         |
-| `animate-sheet-rise` | 24px rise, 240ms: Home's sheet                         | `animate-fade-in`         |
-| `animate-float`      | 3px up and down, 2.4s loop: the current path node only | None                      |
-| `animate-bean`       | The paw loader's beans, in turn                        | None (beans hold still)   |
-| `animate-shimmer`    | A skeleton's highlight sliding across                  | Highlight hidden          |
-| `animate-pulse-once` | The araw pulsing once when a streak grows              | None                      |
+| Utility              | What                                                               | Reduced motion            |
+| -------------------- | ------------------------------------------------------------------ | ------------------------- |
+| `animate-fade-in`    | Opacity, 240ms                                                     | Kept (it is the fallback) |
+| `animate-fade-up`    | 12px rise and fade, 240ms                                          | `animate-fade-in`         |
+| `animate-pop-in`     | From 90% scale, 260ms with overshoot                               | `animate-fade-in`         |
+| `animate-track-fill` | The healing timeline's fill sliding in from its start, 500ms, once | None (it is simply there) |
+| `animate-bean`       | The paw loader's beans, in turn                                    | None (beans hold still)   |
+| `animate-shimmer`    | A skeleton's highlight sliding across                              | Highlight hidden          |
+| `animate-pulse-once` | The araw when a streak grows; the timeline's next stop on load     | None                      |
 
 ### The catalogue
 
 Every moving thing in the app, so nothing gets invented in a component. `/design` plays each one with a replay button.
 
-| Moment                | What moves                                                              | Moods             |
-| --------------------- | ----------------------------------------------------------------------- | ----------------- |
-| Press                 | The face sinks into its edge                                            | All but emergency |
-| Option picked         | The tick pops in                                                        | flow, petWorld    |
-| Progress bar          | The fill slides with `translateX` inside a clipped track, never `width` | flow              |
-| Next step             | The old question leaves one side as the new one arrives from the other  | flow              |
-| Footer confirmation   | A calamansi-tint bar rises with a tick and two words                    | flow, petWorld    |
-| Dose marked           | The button becomes a tick, the araw pulses once                         | petWorld          |
-| Node completed        | The node bounces and turns calamansi                                    | petWorld          |
-| Current node          | Floats 3px on a 2.4s loop: the only loop outside the pet                | petWorld          |
-| Avatar reveal         | The polaroid pops, the avatar scales in, confetti, `celebrate()`        | petWorld          |
-| Galing!               | Confetti, the headline, three stat tiles counting up 150ms apart        | petWorld          |
-| Loading               | Three paw beans bounce in turn; a tip cross-fades every four seconds    | flow              |
-| Skeleton              | A light band slides across cloud blocks                                 | All but emergency |
-| Popover, menu, dialog | Scales from 97% at the trigger; 200ms in, 150ms out                     | All but emergency |
-| Switch                | The knob slides                                                         | All but emergency |
-| Changing nav sections | Nothing                                                                 | n/a               |
+| Moment                | What moves                                                               | Moods             |
+| --------------------- | ------------------------------------------------------------------------ | ----------------- |
+| Press                 | The face sinks into its edge                                             | All but emergency |
+| Option picked         | The tick pops in                                                         | flow, petWorld    |
+| Progress bar          | The fill slides with `translateX` inside a clipped track, never `width`  | flow              |
+| Next step             | The old question leaves one side as the new one arrives from the other   | flow              |
+| Footer confirmation   | A calamansi-tint bar rises with a tick and two words                     | flow, petWorld    |
+| Dose marked           | Today's circle fills with a tick that pops in, the araw pulses once      | petWorld          |
+| Timeline on load      | The solid part slides from the start to today; the next stop pulses once | petWorld          |
+| Check-in just done    | Its stop pops in, for ten minutes after it was finished                  | petWorld          |
+| Avatar reveal         | The polaroid pops, the avatar scales in, confetti, `celebrate()`         | petWorld          |
+| Galing!               | Confetti, the headline, three stat tiles counting up 150ms apart         | petWorld          |
+| Loading               | Three paw beans bounce in turn; a tip cross-fades every four seconds     | flow              |
+| Skeleton              | A light band slides across cloud blocks                                  | All but emergency |
+| Popover, menu, dialog | Scales from 97% at the trigger; 200ms in, 150ms out                      | All but emergency |
+| Switch                | The knob slides                                                          | All but emergency |
+| Changing nav sections | Nothing                                                                  | n/a               |
 
 ### Reduced motion
 
@@ -342,21 +345,37 @@ With reduced motion: fades only. No loops, no confetti, no step slides; the prog
 - **Row** ([`row.tsx`](../src/components/ui/row.tsx), `Row`, `RowGroup`, `IconTile`, `Chevron`): 64px, a 40px icon tile in a job tint (`Tone`: ube, mango, papaya, calamansi, sky, cloud), a label, a caption and an optional trailing control. With `href` the whole row is a link with a chevron. Rows that belong together share one bordered card (`RowGroup`) with hairlines. Use rows for settings, reminders, medicines and history.
 - **Stat tile** ([`stat-tile.tsx`](../src/components/ui/stat-tile.tsx)): a coloured 2px frame with a band on top carrying an eyebrow, and a white body with an icon and a number that counts up once on screen (in `petWorld`, without reduced motion). Screen readers hear only the final number. For Galing! and other summaries of effort, three at most.
 - **Speech bubble** ([`speech-bubble.tsx`](../src/components/design/speech-bubble.tsx)): `snow`, 2px `line`, 16px radius, a tail toward the pet (`left`, `bottom`, `right`), Nunito 700 17. It drops in. The pet only ever says greetings, prompts and product tips here.
-- **Polaroid:** the scrapbook's white frame with a slight tilt and a Fredoka caption on `shadow-polaroid`. The Journal is the one place with handmade touches.
+- **Pet photo** ([`pet-photo.tsx`](../src/components/pets/pet-photo.tsx)): a round photo of the pet with a 2px `line` ring, at 28, 36, 44 or 64px, wherever a pet is named: the sidebar, Home's pet chip and its menu, the pet chips. Photos live in the private bucket, so the server signs a link for each (`getPetPhotoUrls`, one hour) and nothing keeps it in the browser. It is decorative (`alt=""`); the name beside it carries the meaning. Without a photo, or when it fails to load, it shows a faceless silhouette of the species in the pet's coat on `cloud`: a round head with soft hanging ears for a dog, two pointed ears for a cat, no eyes, nose or mouth. A light coat gets a 2px `line-edge` outline so white and cream still show on `cloud`; the ears take a second tone, darker than the coat or lighter on a very dark one. The sample pets have no photos, so the demo shows the silhouettes.
+- **Polaroid and slip:** the scrapbook's white frame with a slight tilt on `shadow-polaroid`. An entry with a clip or a photo carries a small pinned picture; the rest are slips of words (the date, a Fredoka title, a line). Home shows the three newest as slips under the room. The Journal is the one place with handmade touches.
 
 ### Rewards
 
-- **Streak badge** ([`streak-badge.tsx`](../src/components/design/streak-badge.tsx)): the araw and "3 araw" in a `mango-tint` pill with a `mango` border; screen readers hear what the streak counts. The sun pulses once when the number grows. Never shown at zero, and a broken streak is never mentioned.
-- **Araw and trophy** ([`reward-art.tsx`](../src/components/design/reward-art.tsx)): flat inline SVG from the tokens. The araw ("sun" and "day") stands for a streak; the trophy ends a recovery path. Decorative: the text beside them carries the meaning.
+- **Streak badge** ([`streak-badge.tsx`](../src/components/design/streak-badge.tsx)): the araw and "3 araw" ("3-day streak" with Filipino touches off) in a `mango-tint` pill with a `mango` border; screen readers hear what the streak counts ("3 days of doses given"). The sun pulses once when the number grows. Never shown at zero, and a broken streak is never mentioned.
+- **Araw and trophy** ([`reward-art.tsx`](../src/components/design/reward-art.tsx)): flat inline SVG from the tokens. The araw ("sun" and "day") stands for a streak; the trophy belongs to the Galing! celebration. Decorative: the text beside them carries the meaning.
 - **Confetti** ([`confetti.tsx`](../src/components/design/confetti.tsx)): forty flat pieces in the five job colours, falling for about 1.2s with the Web Animations API (`transform` and `opacity` only), `aria-hidden`, drawn once and removed. Bump `fire` to play it again. It only plays in `petWorld` without reduced motion; the headline carries the moment otherwise.
 - **Confirm banner** ([`confirm-banner.tsx`](../src/components/ui/confirm-banner.tsx)): the footer confirmation, a `calamansi-tint` bar rising from the bottom with a tick and two words ("Saved!", "Given!"), announced politely. It only says something went through; it never judges.
+
+### Recovery
+
+A recovery is time passing: check-ins on fixed days, doses every day and a hoped-for end. The screen shows that as a calendar of healing, not a path of lessons.
+
+- **Next up** ([`next-up-card.tsx`](../src/components/recovery/next-up-card.tsx)): the screen's one primary button on an `ube-tint` card with no border. It names the open check-in and when it's due, with **Check in** (early is fine; a late one "was due", never "missed"). When every check-in is answered it offers **All better** (`success`), which opens "Mark the recovery as done?".
+- **Healing timeline** ([`healing-timeline.tsx`](../src/components/recovery/healing-timeline.tsx), [`timeline-model.ts`](../src/components/recovery/timeline-model.ts)): one 8px track across the whole column, from the day the plan started to its last check-in, with the **All better** flag after it. Its scale is days, so check-ins on days 2, 5 and 11 sit at true distances; only neighbours too close for their labels are nudged apart.
+  - The part behind today is solid `calamansi`; the part ahead is a dotted `line-edge`.
+  - **Stops** are 28px. Done: `calamansi` with the trend's arrow (better up, about the same right, worse down, never red) or a tick. Next: `ube` with an `ube-tint` ring, the one stop that pulses once. Upcoming: white with a `line-edge` ring. Skipped: a dashed ring, labelled "Skipped". The day sits under each in Fredoka with tabular numbers, then a caption.
+  - **Today** is a pin carrying the pet's photo or silhouette: the pet stands at today.
+  - **Long plans.** A phone draws at most three check-ins full size and a wide track seven; past that only the start, the newest answer, the next check-in and the last are full size and the rest are small dots (6px on a phone, 10px where there's room), so the track never scrolls sideways. The track's own width picks the layout (a container query at 36rem).
+  - A full-size stop with somewhere to go is a link (done to its result, next to the check-in) that presses to 96%; dots aren't links, since every check-in is in the Journal too. The flag is a 44px pressable chip on a 2px `mango-edge`.
+  - **One moment a load.** The solid part fills once and the next stop pulses once. Coming back from a check-in's result, that check-in's stop pops in instead, and nothing pulses.
+- **This week** ([`dose-week.tsx`](../src/components/recovery/dose-week.tsx), [`dose-week-model.ts`](../src/components/recovery/dose-week-model.ts)): a table with a row per dose time and a column per day, Monday to Sunday, today's letter on an `ube-tint` disc. Given: a `calamansi` dot with a tick. Today's: an `ube` ring on a 2px edge, the one cell that can be tapped; tapping marks it as given and tapping again undoes it. An earlier one nobody marked: a dashed `input` ring ("Not marked", never "missed"). Still to come: a faint dot. A key under the table names the three shapes. Each button's name carries the medicine, the day and the time, since two medicines can share a time. "Given!" rises once, whichever place marked the dose, and the streak's araw pulses.
+- **The rail** (from 1024px): the watch-for list on a `cloud` block, always in full; **Medicines from your vet**, exactly as entered, with today's doses as rows; **For the vet**; and a quiet "Stop the plan". On phones the order is Next up, the timeline, the watch-for list, this week, medicines, the vet summary. A dose can be marked on today's circle in the grid or by its labelled **Mark as given** button under the medicine.
 
 ### Loading and empty
 
 - **Paw loader** ([`paw-loader.tsx`](../src/components/design/paw-loader.tsx)): three toe beans bouncing in turn, with a `role="status"` label for screen readers (`showLabel` shows it too; `tone="white"` for an ube button). Never a bare spinner.
 - **Loading tips** ([`loading-tips.tsx`](../src/components/design/loading-tips.tsx)): one product tip at a time, cross-fading every four seconds. Tips are about using the app, never about care.
 - **Skeleton** ([`skeleton.tsx`](../src/components/ui/skeleton.tsx)): chunky `cloud` blocks in the shape of the screen to come, with a sliding highlight. Hidden from screen readers.
-- **Route loading** ([`route-loading.tsx`](../src/components/design/route-loading.tsx)): the paw loader over skeletons, in one of four shapes (`room`, `path`, `flow`, `list`).
+- **Route loading** ([`route-loading.tsx`](../src/components/design/route-loading.tsx)): the paw loader over skeletons, in one of four shapes (`room`, `timeline`, `flow`, `list`).
 - **Empty state** ([`empty-state.tsx`](../src/components/design/empty-state.tsx)): the pet at about 120px through `<PetAvatar>`'s own props, one short line and one button, in a dashed card. The line is a prompt, never health information.
 
 ## Shells and navigation
@@ -374,17 +393,17 @@ There are two shells. The **app shell** frames every signed-in screen; the **flo
 | Desktop, 1024 up | A 256px white sidebar with a 2px right border: wordmark, places, your pets      | [`app-sidebar.tsx`](../src/components/shell/app-sidebar.tsx) |
 
 - **The places** live in [`nav-items.ts`](../src/components/shell/nav-items.ts): Home, Check, Journal, Records and Settings on desktop and tablet; Home, Journal, the raised Check, Records and Settings on phones. Each has the same name everywhere, and each landmark is named "Main" (only one shows at a time). Recovery counts as Home and the vet summary as Records (`also`), so a place is always lit.
-- **Labels only.** There are no place captions; the room story lives in the screens themselves. On the sidebar the labels are 15px Nunito 800, uppercase with 0.06em tracking.
-- **The current place** has an `ube-tint` fill, a 2px `ube` border and `ube-ink` text, the way Duolingo marks its current tab, and is never filled solid. On phones the current tab's icon sits in a tinted, bordered rounded square and its label turns `ube-ink`, so it doesn't rely on colour.
+- **Labels only.** There are no place captions; the room story lives in the screens themselves. On the sidebar the labels are 15px Nunito 800 in sentence case: nothing in the navigation is uppercase.
+- **The current place** has an `ube-tint` fill, a 2px `ube` border, `ube-ink` text and the filled weight of its icon, and is never filled solid. On phones the current tab's filled icon sits in a tinted, bordered rounded square and its label turns `ube-ink`, so it doesn't rely on colour.
 - **The raised Check** on phones is a 58px ube disc on a 5px `ube-edge`: the product's "something is wrong" button, the most tactile thing on the phone.
-- **Switching places never animates;** a tap only presses.
+- **Switching places never animates;** a tap only presses (the link sinks to 98% for 90ms), and the icon swaps weight at once.
 - **On an emergency screen the navigation steps back** (the `emergency:` variant): the raised Check lies flat like the other tabs and the current place turns `cloud` with a `line` border. It stays on screen as the way out, while "Go to a vet now" is the one clear action.
-- **Your pets** ([`sidebar-pets.tsx`](../src/components/shell/sidebar-pets.tsx)) on desktop lists the pets with their coat colour, breed and age, then "Add a pet". Switching keeps the section, through the `pet` search parameter, as the pet chips ([`pet-switcher.tsx`](../src/components/shell/pet-switcher.tsx)) do on smaller screens.
+- **Your pets** ([`sidebar-pets.tsx`](../src/components/shell/sidebar-pets.tsx)) on desktop lists the pets with their photo, breed and age, then "Add a pet". The pet on screen is picked quietly, with a `line` border on `cloud` and an ube tick, so the current place stays the sidebar's one ube marker. The pet chips tick the picked pet too. Switching keeps the section, through the `pet` search parameter, as the pet chips ([`pet-switcher.tsx`](../src/components/shell/pet-switcher.tsx)) do on smaller screens.
 - **The demo banner** ([`demo-banner.tsx`](../src/components/shell/demo-banner.tsx)) is a slim `mango-tint` strip: "Sample pets: nothing is saved." with "Create an account".
 
 ### The page
 
-[`page.tsx`](../src/components/shell/page.tsx): `<Page mood title description? action? wide?>`. A `type-title` heading with the screen's one main action on the same line, an optional description only when it says something the title doesn't, and a 672px column (`wide`: 1024px, for screens with a rail). The bottom padding clears the phone's bottom bar.
+[`page.tsx`](../src/components/shell/page.tsx): `<Page mood title description? action? heading? wide?>`. A `type-title` heading with the screen's one main action on the same line, an optional description only when it says something the title doesn't, and a 672px column. `wide` is 1024px, for screens with a rail; `wide="full"` fills the space beside the sidebar up to 1200px, so the main column and its rail leave no empty margins at 1440. `heading` replaces the title row on a screen whose title shares its line with badges (Recovery); it renders the `<h1>` itself. The bottom padding clears the phone's bottom bar.
 
 ### The flow shell
 
@@ -402,30 +421,30 @@ Flows: onboarding, `/check`, `/recovery/check-in`, `/recovery/new`, `/recovery/m
 ## Icons and illustration
 
 - **Utility icons:** Lucide and the app's own line icons in [`place-icons.tsx`](../src/components/icons/place-icons.tsx): 24px, a 2px stroke, round caps and joins, in the current text colour, decorative (whatever holds them carries the name).
-- **Place icons:** the five places have filled two-tone icons in their own colours on the same grid: Home in ube, Check in papaya, Journal in mango, Records in sky, Settings in ink. The colour is identity, not state; the current place is still marked by its border and tint. The raised Check uses the white line stethoscope.
+- **Place icons:** the five places are one family on the same grid, drawn in the current text colour: a house with a paw-print door (Home; three toe beans, since four merge at 24px), a stethoscope (Check), a book with a ribbon (Journal), a folder with a tab (Records) and a gear (Settings). Each has two weights. The line weight is for places you aren't in, in `muted`. The `filled` weight is the same silhouette solid with its details knocked out, for the current place, in `ube-ink` (`ink` on an emergency screen). Colour comes from state, never from the icon, so the navigation shows one hue at a time. The raised Check keeps the white line stethoscope on ube.
 - **Illustration:** flat fills, at most three tones per object, flat colour bands for skies, one light direction (top-left), no outlines in the room art, drawn as inline SVG from the tokens. Local details drawn simply: a capiz window, a banig weave, a mango tree, sari-sari rooftops.
 - **Reward art:** the araw, the trophy and confetti (see Rewards).
 - No emoji anywhere.
 
 ## System states
 
-| State         | Pattern                                                                                                                                                                                                                                              |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route loading | Each section under `(app)` has a `loading.tsx` rendering `RouteLoading`: `room` for Home, `path` for Recovery, `flow` for the check, `list` for the Journal, Records, Settings and the vet summary, each with a label such as "Loading your records" |
-| Waiting on AI | The loading screen: the avatar, a checklist that ticks with the paw loader in a polite live region, and a product tip that changes every four seconds                                                                                                |
-| Empty         | The empty state: the pet, one line and one button ("No records yet" with **Add a record**)                                                                                                                                                           |
-| Error         | A calm message in a bordered card with **Try again**. No pet, no motion: something went wrong                                                                                                                                                        |
-| Saving        | The button keeps its width and shows the paw loader; it can't be pressed twice                                                                                                                                                                       |
-| Saved         | The footer confirmation in a flow, or a small banner outside one                                                                                                                                                                                     |
-| Not found     | The wordmark, "This page isn't here" and **Go home**                                                                                                                                                                                                 |
+| State         | Pattern                                                                                                                                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route loading | Each section under `(app)` has a `loading.tsx` rendering `RouteLoading`: `room` for Home, `timeline` for Recovery, `flow` for the check, `list` for the Journal, Records, Settings and the vet summary, each with a label such as "Loading your records" |
+| Waiting on AI | The loading screen: the avatar, a checklist that ticks with the paw loader in a polite live region, and a product tip that changes every four seconds                                                                                                    |
+| Empty         | The empty state: the pet, one line and one button ("No records yet" with **Add a record**)                                                                                                                                                               |
+| Error         | A calm message in a bordered card with **Try again**. No pet, no motion: something went wrong                                                                                                                                                            |
+| Saving        | The button keeps its width and shows the paw loader; it can't be pressed twice                                                                                                                                                                           |
+| Saved         | The footer confirmation in a flow, or a small banner outside one                                                                                                                                                                                         |
+| Not found     | The wordmark, "This page isn't here" and **Go home**                                                                                                                                                                                                     |
 
 ## Accessibility
 
 Every text pair in the contrast table passes WCAG 2.2 AA.
 
-- **Borders.** `line` on white is 1.3:1. That's fine for cards and for buttons whose label already says what they are, and not where the outline is the only sign of a control: fields, checkbox boxes and radio dots use `input` (3.5:1), and every option card contains such a box. Under `prefers-contrast: more`, `line` becomes `input`, so every 2px border outlines.
-- **State without colour.** A picked option has a filled, ticked box; the current place has a border; a switch's knob carries a tick; a done path node has a tick and a skipped one is dashed and labelled; urgency keeps its icon and exact label.
-- **Keyboard and screen readers.** Option cards, chips, pills and switches stay on native inputs. Each flow step moves focus to its heading. The progress bar has `role="progressbar"` and a text value. Loading steps keep their polite live region. Confetti, the paw loader's beans and the path's trail are `aria-hidden`. Tap-to-point on the avatar always comes with its own list of regions.
+- **Borders.** `line` on white is 1.3:1. That's fine for cards and for buttons whose label already says what they are, and not where the outline is the only sign of a control: fields, checkbox boxes and radio dots use `input` (3.5:1), and every option card contains such a box. Under `prefers-contrast: more`, `line` and `line-edge` become `input`, so every 2px border outlines and the timeline's rings and dots reach 3.5:1.
+- **State without colour.** A picked option has a filled, ticked box; the current place has a border; a switch's knob carries a tick; a done timeline stop carries its trend's arrow or a tick, and a skipped one is dashed and labelled; a given dose is ticked; urgency keeps its icon and exact label.
+- **Keyboard and screen readers.** Option cards, chips, pills and switches stay on native inputs. Each flow step moves focus to its heading. The progress bar has `role="progressbar"` and a text value. Loading steps keep their polite live region. Confetti, the paw loader's beans, and the timeline's track and today pin are `aria-hidden`; the timeline is an ordered list whose stops name their state, with "Day 3 of 4" as real text. Tap-to-point on the avatar always comes with its own list of regions.
 - **Targets.** Every control is 44px or taller; the default button is 48px.
 - **Hover** effects sit behind `(hover: hover) and (pointer: fine)`, so phones never get a stuck hover.
 - **Motion** has a `reduce-motion:` form everywhere, and no animation carries information that isn't also in text.
@@ -437,6 +456,41 @@ Every text pair in the contrast table passes WCAG 2.2 AA.
 - Health information is written in the app's neutral voice. The pet never speaks medical results.
 - No guilt: a missed dose or check-in gets a gentle nudge, never a lost streak or a sad pet. No "Oops!", no pileups of exclamation marks, no filler.
 
+### Language
+
+Pawgaling's voice is English with Filipino touches, and that is the default. Owners who want plain English turn the touches off in Settings (**Filipino touches**, on by default).
+
+- **Every switchable string lives once**, in [`touches.ts`](../src/lib/copy/touches.ts), as a pair. No component writes a Filipino touch itself.
+
+| Touch                    | With Filipino touches           | Plain English                       |
+| ------------------------ | ------------------------------- | ----------------------------------- |
+| Home's greeting          | Magandang umaga / hapon / gabi  | Good morning / afternoon / evening  |
+| A streak, on its badge   | 3 araw                          | 3-day streak                        |
+| The wish over a recovery | Pagaling ka, Bantay!            | Get well soon, Bantay!              |
+| A finished recovery      | Galing! · Bantay is all better. | All better! · Bantay is well again. |
+| Praise by name           | Galing, Bantay!                 | Well done, Bantay!                  |
+| The Journal's entry      | Galing! All better              | All better!                         |
+| A quick confirmation     | Sige!                           | Done!                               |
+
+- **The English is written, not translated:** as warm and as short as the touch it stands in for.
+- **What the setting never changes:** the safety disclaimers, which are always shown in both languages exactly as in `src/lib/safety/disclaimers.ts`; breed names (Aspin and Puspin are names, and keep their English explanation); the languages a voice note accepts; and reminder emails and notifications, which are English.
+- **How it travels.** The setting is saved in the browser with the other preferences and mirrored to a cookie, `pawgaling-language` (one word, a year, `SameSite=Lax`, readable by scripts, nothing personal). Server pages read it with `getLanguage()` ([`language.ts`](../src/lib/copy/language.ts)); client components read the same value with `useLanguage()` from the `LanguageProvider` in the signed-in app's layout ([`language-provider.tsx`](../src/lib/copy/language-provider.tsx)), so the first render already matches and nothing flashes. Changing it writes the cookie and refreshes the route. The landing page stays static: it starts in the default voice and follows the cookie once it's running.
+
+## What we avoid
+
+The habits that make a screen look assembled rather than designed. Each is a rule, and a screen that breaks one gets fixed.
+
+1. **One eyebrow a screen, and none in the navigation.** `type-eyebrow` is for a table's column heads and the one label that truly needs it. Section and card titles are `type-section` in sentence case; a line above a heading is a `type-caption` in sentence case. The sidebar's "Your pets" and the pet menu's label are 15px Nunito 800, not uppercase.
+2. **A card only for a unit you can act on.** Related rows sit under a plain heading with hairline dividers; whitespace and type size carry the hierarchy, not more borders. Neighbouring blocks shouldn't look alike without a reason. Home's panel is one status card, then today and what's coming up as one plain list; Recovery is a tinted card, a track, a table and a quiet block.
+3. **One row of badges in a header,** on the title's line where there's room. On a phone a long urgency label takes its own row, and nothing else stacks under it.
+4. **Colour for meaning, never decoration.** Icons in the navigation are one colour at a time. An icon tile's tint says what the row is: sky for reminders and records, papaya for a medicine, calamansi for done, mango for a reward. Settings' tiles are `cloud`, since a switch has no job colour.
+5. **No dead space on desktop.** At 1440 a screen with a rail fills the space beside the sidebar (`wide="full"`, Recovery), or its column and rail sit centred at 1024px (`wide`: Records, Settings, a check's result). No narrow column floating in white.
+6. **Say the specific thing.** Use the pet's name and the real date: "No reminders for Bantay yet. Add a record to get one.", not "Nothing due soon." Labels are short and verb-first.
+7. **Motion answers an action, marks progress or celebrates a real moment.** Nothing plays just because a screen opened: Home's sheet doesn't rise, a finished quest's tick doesn't pop on every visit, and a dose's tick pops only when it has just been marked.
+8. **Type has rhythm.** Use the whole `type-*` scale. Numbers that matter (dates, days, doses, times) are Fredoka or carry `tabular-nums`. Captions are `muted`, body copy `ink-soft`, labels `ink`.
+
+And one about pictures: **no stand-in art where a photo would be.** A journal entry shows a little picture only when it has a clip or a photo; the rest are slips of words. A pet without a photo gets a silhouette that says "a dog" or "a cat", not a fake portrait.
+
 ## Guardrails
 
 These hold on every screen. A change that breaks one is a bug, however good it looks.
@@ -445,7 +499,7 @@ These hold on every screen. A change that breaks one is a bug, however good it l
 - Urgency is shown through `<UrgencyBadge>` only, with `URGENCY_LABELS`.
 - `MOOD_RULES.emergency` and the `[data-mood="emergency"]` rules in `globals.css` stay exactly as they are; emergency screens never render inside a flow shell.
 - Disclaimers are visible wherever an AI result is, with their text untouched, the demo included.
-- The watch-for list on a recovery plan ("See a vet if", "Go to a vet now if") is always visible, never folded away.
+- The watch-for list on a recovery plan ("See a vet if", "Go to a vet now if") is always visible, never folded away. A medicine's name, instructions and the line "Entered exactly as your vet prescribed. Pawgaling only reminds you; it never changes a dose." stay exactly as they are.
 - Results screens stay in the `results` mood: no bounce, no confetti.
 - The avatar is drawn only through its existing props and `celebrate()`, `wave()`, `eat()`. It never carries medical content; speech bubbles hold greetings, prompts and product tips only.
 - `BRAND_COLORS` equals `globals.css`, and `ink`, `white` and `wall` keep their values.

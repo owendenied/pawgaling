@@ -17,12 +17,13 @@ import {
 } from "@/components/home/room-art";
 import { ScrapbookStrip } from "@/components/home/scrapbook-strip";
 import { StatusCard } from "@/components/home/status-card";
-import { TodayCard } from "@/components/home/today-card";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { getViewer } from "@/lib/auth/viewer";
+import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
+import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import { formatAge } from "@/lib/format/dates";
@@ -46,9 +47,10 @@ export const viewport: Viewport = { themeColor: BRAND_COLORS.wall };
  * streak, as Duolingo's top bar holds the course and the flame. On phones
  * the room fills the top and a white sheet rises over the floor with how
  * the pet is doing, today's quests and one main action. From 768px the
- * room is a framed stage with the panel below it, and from 1024px beside
- * it: the status card with its one button, Today, the next two things
- * coming up and the newest scrapbook pages. The pet waves once on arrival.
+ * room is a framed stage with the newest journal entries under it and
+ * the panel below, and from 1024px beside it: the status card with its
+ * one button, the panel's only card, then today and what's coming up as
+ * one plain list. The pet waves once on arrival.
  */
 export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const now = new Date();
@@ -56,13 +58,21 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const pet = choosePet(pets, (await searchParams).pet);
   // A new owner meets their own pet first.
   if (!pet) redirect("/onboarding");
-  const [viewer, recovery, { reminders, healthRecords }, checks] =
-    await Promise.all([
-      getViewer(),
-      getPetRecovery(pet.id),
-      getPetRecords(pet.id),
-      getChecks(pet.id),
-    ]);
+  const [
+    viewer,
+    recovery,
+    { reminders, healthRecords },
+    checks,
+    photoUrls,
+    language,
+  ] = await Promise.all([
+    getViewer(),
+    getPetRecovery(pet.id),
+    getPetRecords(pet.id),
+    getChecks(pet.id),
+    getPetPhotoUrls(pets),
+    getLanguage(),
+  ]);
 
   const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
     activeRecovery(recovery);
@@ -89,6 +99,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
       healthRecords,
     },
     pet.id,
+    language,
   );
   const firstName = viewer?.kind === "owner" ? viewer.firstName : null;
   const coat = pet.traits.coatPrimary;
@@ -110,140 +121,147 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
          * 390 × 406 scene (--scene-w wide): the screen's width, but
          * narrower on a shorter phone, so the room stays about the top half
          * and the sheet keeps room for its news. From 768px it's a framed
-         * stage whose furniture is sized by the stage's own width (cqw), and
-         * from 1024px it stays pinned beside a longer panel, so the pet
-         * stays in view.
+         * stage whose furniture is sized by the stage's own width (cqw),
+         * with the newest journal entries under it.
          */}
-        <section
-          aria-labelledby="room-title"
-          className={cn(
-            "@container relative [--scene-w:min(100vw,480px,max(260px,calc((100svh-540px)*0.9606)))] md:min-w-0 lg:sticky lg:top-8 lg:flex-[3_1_380px]",
-            // The Rive backyard is its own framed scene on the white page;
-            // the drawn room is a framed wall-coloured stage.
-            !backyardPreview &&
-              "overflow-hidden bg-wall md:aspect-[81/80] md:rounded-stage",
-          )}
-        >
-          {/* The pet chip and the streak, then whose room this is. From
-              1024px the sidebar holds the pets, so the title moves up
-              beside the streak. */}
-          <header
+        <div className="flex flex-col md:min-w-0 md:gap-7 lg:flex-[3_1_380px]">
+          <section
+            aria-labelledby="room-title"
             className={cn(
-              "relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-3.5",
-              backyardPreview
-                ? "md:px-1 md:pt-0 md:pb-4"
-                : "md:absolute md:inset-x-[4.6cqw] md:top-[4cqw] md:p-0",
+              "@container relative [--scene-w:min(100vw,480px,max(260px,calc((100svh-540px)*0.9606)))]",
+              // The Rive backyard is its own framed scene on the white page;
+              // the drawn room is a framed wall-coloured stage.
+              !backyardPreview &&
+                "overflow-hidden bg-wall md:aspect-[81/80] md:rounded-stage",
             )}
           >
-            <PetMenu
-              pets={pets.map((item) => ({
-                id: item.id,
-                name: item.name,
-                subtitle: `${item.breed} · ${formatAge(item.birthDate, now)}`,
-                coat: item.traits.coatPrimary,
-              }))}
-              currentId={pet.id}
-              className="col-start-1 row-start-1 justify-self-start lg:hidden"
-            />
-            <StreakBadge
-              days={streak}
-              label="days in a row with every dose given"
-              className="col-start-2 row-start-1"
-            />
-            <div className="col-span-2 col-start-1 row-start-2 mt-3 min-w-0 px-1 md:px-0 lg:col-span-1 lg:row-start-1 lg:mt-0">
-              <p className="type-caption text-muted">
-                {greeting(now, firstName)}
-              </p>
-              <h1
-                id="room-title"
-                className="type-title text-ink md:text-[clamp(26px,5.6cqw,40px)]"
-              >
-                {pet.name}&apos;s room
-              </h1>
-            </div>
-          </header>
+            {/* The pet chip and the streak, then whose room this is. From
+              1024px the sidebar holds the pets, so the title moves up
+              beside the streak. */}
+            <header
+              className={cn(
+                "relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 pt-3.5",
+                backyardPreview
+                  ? "md:px-1 md:pt-0 md:pb-4"
+                  : "md:absolute md:inset-x-[4.6cqw] md:top-[4cqw] md:p-0",
+              )}
+            >
+              <PetMenu
+                pets={pets.map((item) => ({
+                  id: item.id,
+                  name: item.name,
+                  subtitle: `${item.breed} · ${formatAge(item.birthDate, now)}`,
+                  species: item.species,
+                  coat: item.traits.coatPrimary,
+                  photoUrl: photoUrls[item.id],
+                }))}
+                currentId={pet.id}
+                className="col-start-1 row-start-1 justify-self-start lg:hidden"
+              />
+              <StreakBadge
+                days={streak}
+                label="in a row with every dose given"
+                className="col-start-2 row-start-1"
+              />
+              <div className="col-span-2 col-start-1 row-start-2 mt-3 min-w-0 px-1 md:px-0 lg:col-span-1 lg:row-start-1 lg:mt-0">
+                <p className="type-caption text-muted">
+                  {greeting(now, firstName, language)}
+                </p>
+                <h1
+                  id="room-title"
+                  className="type-title text-ink md:text-[clamp(26px,5.6cqw,40px)]"
+                >
+                  {pet.name}&apos;s room
+                </h1>
+              </div>
+            </header>
 
-          {backyardPreview ? (
-            <HomePet
-              key={pet.id}
-              {...petInput}
-              sky={sky}
-              className="mx-auto mt-4 mb-6 aspect-[39/44] w-[min(var(--scene-w),calc(100%-2rem))] overflow-hidden rounded-stage md:m-0 md:aspect-[20/13] md:w-full"
-            />
-          ) : (
-            <>
-              {/* The floor spans the whole width, wider than the scene on a
+            {backyardPreview ? (
+              <HomePet
+                key={pet.id}
+                {...petInput}
+                sky={sky}
+                className="mx-auto mt-4 mb-6 aspect-[39/44] w-[min(var(--scene-w),calc(100%-2rem))] overflow-hidden rounded-stage md:m-0 md:aspect-[20/13] md:w-full"
+              />
+            ) : (
+              <>
+                {/* The floor spans the whole width, wider than the scene on a
               large or short phone, at the scene's floor height. */}
-              <Floor className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-w)*0.3591)] w-full md:h-[32.4cqw]" />
-              <div className="relative mx-auto aspect-[390/406] w-(--scene-w) md:absolute md:inset-0 md:aspect-auto md:w-auto">
-                {/* The wall: on phones its parts are placed in the scene; from
+                <Floor className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-w)*0.3591)] w-full md:h-[32.4cqw]" />
+                <div className="relative mx-auto aspect-[390/406] w-(--scene-w) md:absolute md:inset-0 md:aspect-auto md:w-auto">
+                  {/* The wall: on phones its parts are placed in the scene; from
                 768px they stand on the floor, in a box as tall as the wall
                 of an 81:80 stage. */}
-                <div className="contents md:absolute md:inset-x-0 md:bottom-[32.4cqw] md:block md:h-[66.37cqw]">
-                  <CapizWindow
-                    sky={sky}
-                    className="absolute top-[2.5%] left-[7.7%] w-[50.3%] md:top-[19.4cqw] md:left-[7cqw] md:w-[41.7cqw]"
-                  />
-                  <div className="absolute top-[6.9%] left-[64.6%] flex w-[24.6%] gap-[2.2cqw] md:top-[20.4cqw] md:right-[9cqw] md:left-auto md:w-auto">
-                    <WallPolaroid
-                      coat={coat}
-                      caption="Day one"
-                      className="w-full rotate-[4deg] md:w-[16cqw] md:-rotate-[5deg]"
+                  <div className="contents md:absolute md:inset-x-0 md:bottom-[32.4cqw] md:block md:h-[66.37cqw]">
+                    <CapizWindow
+                      sky={sky}
+                      className="absolute top-[2.5%] left-[7.7%] w-[50.3%] md:top-[19.4cqw] md:left-[7cqw] md:w-[41.7cqw]"
                     />
-                    <WallPolaroid
-                      coat={coat}
-                      caption={pet.name}
-                      scene="sky"
-                      className="hidden w-[16cqw] translate-y-[3.7cqw] rotate-[4deg] md:block"
-                    />
+                    <div className="absolute top-[6.9%] left-[64.6%] flex w-[24.6%] gap-[2.2cqw] md:top-[20.4cqw] md:right-[9cqw] md:left-auto md:w-auto">
+                      <WallPolaroid
+                        coat={coat}
+                        caption="Day one"
+                        className="w-full rotate-[4deg] md:w-[16cqw] md:-rotate-[5deg]"
+                      />
+                      <WallPolaroid
+                        coat={coat}
+                        caption={pet.name}
+                        scene="sky"
+                        className="hidden w-[16cqw] translate-y-[3.7cqw] rotate-[4deg] md:block"
+                      />
+                    </div>
                   </div>
+                  <Plant className="absolute top-[43.3%] left-[76.9%] w-[15.9%] md:hidden" />
+                  <BanigMat className="absolute top-[78.3%] left-[5.9%] w-[84.6%] md:top-auto md:bottom-[5.2cqw] md:left-1/2 md:w-[77.2cqw] md:-translate-x-1/2" />
+                  <HomePet
+                    key={pet.id}
+                    {...petInput}
+                    className="absolute top-[39.4%] left-[16.9%] w-[60.5%] md:top-auto md:bottom-[9.3cqw] md:left-1/2 md:w-[53.7cqw] md:-translate-x-[56%]"
+                  />
                 </div>
-                <Plant className="absolute top-[43.3%] left-[76.9%] w-[15.9%] md:hidden" />
-                <BanigMat className="absolute top-[78.3%] left-[5.9%] w-[84.6%] md:top-auto md:bottom-[5.2cqw] md:left-1/2 md:w-[77.2cqw] md:-translate-x-1/2" />
-                <HomePet
-                  key={pet.id}
-                  {...petInput}
-                  className="absolute top-[39.4%] left-[16.9%] w-[60.5%] md:top-auto md:bottom-[9.3cqw] md:left-1/2 md:w-[53.7cqw] md:-translate-x-[56%]"
-                />
-              </div>
-            </>
-          )}
-        </section>
+              </>
+            )}
+          </section>
+          <ScrapbookStrip
+            entries={entries}
+            petId={pet.id}
+            petName={pet.name}
+            now={now}
+          />
+        </div>
 
         {/*
-         * On phones, the white sheet rising over the floor, set off by a
-         * 2px line rather than a shadow; from 768px, the panel of bordered
-         * cards below the stage, and from 1024px beside it.
+         * On phones, the white sheet over the floor, set off by a 2px line
+         * rather than a shadow; from 768px, the panel below the stage, and
+         * from 1024px beside it. It doesn't animate in: Home is opened all
+         * day, and switching places never moves.
          */}
-        <div className="relative z-10 -mt-7 flex animate-sheet-rise flex-col gap-6 rounded-t-stage border-t-2 border-line bg-snow px-5 pt-6 md:mt-0 md:animate-none md:gap-5 md:rounded-none md:border-0 md:bg-transparent md:p-0 lg:max-w-[440px] lg:min-w-0 lg:flex-[2_1_320px] reduce-motion:animate-fade-in">
+        <div className="relative z-10 -mt-7 flex flex-col gap-3 rounded-t-stage border-t-2 border-line bg-snow px-5 pt-6 md:mt-0 md:gap-7 md:rounded-none md:border-0 md:bg-transparent md:p-0 lg:max-w-[440px] lg:min-w-0 lg:flex-[2_1_320px]">
           <StatusCard
             status={status}
             action={action}
             name={pet.name}
             now={now}
+            language={language}
           />
-          <TodayCard quests={quests} />
           <ComingUp
+            quests={quests}
             reminders={upcoming}
             petId={pet.id}
+            petName={pet.name}
             // A phone's sheet stays short above its button: on a calm day
             // the next reminder; otherwise the news and today's quests.
             phoneRows={status.kind === "calm" ? 1 : 0}
-            now={now}
-          />
-          <ScrapbookStrip
-            entries={entries}
-            coat={coat}
-            petId={pet.id}
             now={now}
           />
           {/*
            * The phone's one main action. It floats above the bottom bar if
            * the sheet runs past the screen, except on a phone under 760px
            * tall, where it follows the sheet instead, so it never covers
-           * the news; Check is always in the nav.
+           * the news; Check is always in the nav. It sits 20px clear of
+           * the raised Check, so two ube buttons never touch.
            */}
-          <div className="sticky bottom-0 -mx-5 -mt-2 bg-snow px-5 pt-2 pb-[calc(7rem+env(safe-area-inset-bottom))] md:hidden [@media(max-height:759px)]:static">
+          <div className="sticky bottom-0 -mx-5 -mt-2 bg-snow px-5 pt-2 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:hidden [@media(max-height:759px)]:static">
             {status.kind === "calm" && (
               <p className="mb-2 text-center type-body">Something seems off?</p>
             )}

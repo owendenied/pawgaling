@@ -12,9 +12,10 @@ import { SidebarPets, type SidebarPet } from "./sidebar-pets";
 
 /**
  * The desktop sidebar, from 1024px up: the wordmark, the owner's pets,
- * and the five places, each with its own two-tone icon and a crisp label.
- * The current place is tinted ube with a 2px ube border and ube-ink text,
- * not filled solid. Switching places never animates; a tap only presses.
+ * and the five places, each with an icon in its own text colour and a
+ * crisp label. The current place is tinted ube with a 2px ube border,
+ * ube-ink text and the filled weight of its icon, not filled solid.
+ * Switching places never animates; a tap only presses.
  * It comes first in the page, so keyboard users reach it before the
  * content. It hides during a guided flow, and on an emergency screen the
  * current place steps back to plain cloud so "Go to a vet now" stays the
@@ -46,13 +47,16 @@ export function AppSidebar({ pets }: { pets: readonly SidebarPet[] }) {
                   href={href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "flex h-[52px] items-center gap-3.5 rounded-2xl border-2 px-3.5 text-[15px] font-extrabold tracking-[0.06em] uppercase outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+                    "flex h-[52px] items-center gap-3.5 rounded-2xl border-2 px-3.5 text-[15px] font-extrabold outline-hidden transition-transform duration-90 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.98] reduce-motion:transition-none",
                     current
                       ? "border-ube bg-ube-tint text-ube-ink emergency:border-line emergency:bg-cloud emergency:text-ink"
                       : "border-transparent text-ink-soft hover:bg-cloud",
                   )}
                 >
-                  <Icon className="size-7 shrink-0" />
+                  <Icon
+                    filled={current}
+                    className={cn("size-7 shrink-0", !current && "text-muted")}
+                  />
                   {label}
                 </Link>
               </li>

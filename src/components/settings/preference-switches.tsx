@@ -1,10 +1,13 @@
 "use client";
 
-import { Turtle, Volume2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { Languages, Turtle, Volume2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useOptimistic, useTransition, type ReactNode } from "react";
 
 import { IconTile, type Tone } from "@/components/ui/row";
 import { SwitchTrack } from "@/components/ui/switch";
+import { useLanguage } from "@/lib/copy/language-provider";
+import type { Language } from "@/lib/copy/touches";
 import { updatePreferences, usePreferences } from "@/lib/design/preferences";
 
 /**
@@ -55,14 +58,50 @@ export function SwitchRow({
   );
 }
 
-/** The sound and reduced-motion settings, saved in this browser for now. */
+/**
+ * Filipino touches: on by default, the product's own voice. Off shows
+ * the same greetings and cheers in plain English. The setting is saved
+ * in this browser and mirrored to a cookie; the route then refreshes so
+ * text rendered on the server follows, and the switch holds its new
+ * place while that happens. Safety disclaimers are always shown in both
+ * languages, whatever this says.
+ */
+function LanguageSwitch() {
+  const language = useLanguage();
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [shown, setShown] = useOptimistic(language);
+
+  function change(on: boolean) {
+    const next: Language = on ? "taglish" : "english";
+    startTransition(() => {
+      setShown(next);
+      updatePreferences({ language: next });
+      router.refresh();
+    });
+  }
+
+  return (
+    <SwitchRow
+      icon={<Languages />}
+      label="Filipino touches"
+      description="Greetings and cheers like Magandang umaga and Galing! Off shows plain English."
+      checked={shown === "taglish"}
+      onChange={change}
+    />
+  );
+}
+
+/**
+ * The sound, reduced-motion and language settings, saved in this browser
+ * for now.
+ */
 export function PreferenceSwitches() {
   const { soundOn, reduceMotion } = usePreferences();
   return (
     <>
       <SwitchRow
         icon={<Volume2 />}
-        tone="mango"
         label="Sound effects"
         description="Small sounds for taps and celebrations. Never on results or emergencies."
         checked={soundOn}
@@ -70,12 +109,12 @@ export function PreferenceSwitches() {
       />
       <SwitchRow
         icon={<Turtle />}
-        tone="calamansi"
         label="Reduce motion"
         description="Turns animations down. Your phone's own setting is always followed too."
         checked={reduceMotion}
         onChange={(on) => updatePreferences({ reduceMotion: on })}
       />
+      <LanguageSwitch />
     </>
   );
 }

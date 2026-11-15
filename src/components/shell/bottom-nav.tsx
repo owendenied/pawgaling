@@ -5,19 +5,15 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-import {
-  isCurrentSection,
-  PHONE_NAV,
-  RAISED_CHECK_ICON,
-  type NavItem,
-} from "./nav-items";
+import { isCurrentSection, PHONE_NAV, type NavItem } from "./nav-items";
 
 // Taps only press, with no motion between sections: people switch
-// between them all day. The current tab's icon sits in a tinted, bordered
+// between them all day. Every icon is drawn in the tab's own text colour.
+// The current tab's icon is the filled weight in a tinted, bordered
 // rounded square and its label turns ube-ink, so it doesn't rely on
 // colour alone.
 const TAB =
-  "group flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-bold text-muted outline-hidden focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ube aria-[current=page]:font-extrabold aria-[current=page]:text-ube-ink emergency:aria-[current=page]:text-ink";
+  "group flex h-full w-full flex-col items-center justify-center gap-1 text-[13px] font-bold text-muted outline-hidden focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ube aria-[current=page]:font-extrabold aria-[current=page]:text-ube-ink emergency:aria-[current=page]:text-ink";
 
 function Tab({ item, current }: { item: NavItem; current: boolean }) {
   const Icon = item.icon;
@@ -36,7 +32,7 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
               : "border-transparent",
           )}
         >
-          <Icon className="size-[26px]" />
+          <Icon filled={current} className="size-[26px]" />
         </span>
         {item.label}
       </Link>
@@ -56,7 +52,7 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
 export function BottomNav() {
   const pathname = usePathname();
   const { start, raised, end } = PHONE_NAV;
-  const Raised = RAISED_CHECK_ICON;
+  const Raised = raised.icon;
   const raisedCurrent = isCurrentSection(pathname, raised);
 
   return (
@@ -77,7 +73,7 @@ export function BottomNav() {
             href={raised.href}
             aria-current={raisedCurrent ? "page" : undefined}
             // The ring goes around the disc, not the whole column.
-            className="group -mt-6 flex flex-col items-center gap-1 text-xs font-extrabold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:font-bold emergency:text-muted"
+            className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-extrabold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:font-bold emergency:text-muted emergency:aria-[current=page]:text-ink"
           >
             <span
               className={cn(

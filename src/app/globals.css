@@ -183,25 +183,18 @@
    * CSS animations, for things that move before React is ready or that
    * loop. Each one has a reduce-motion: fallback where it's used.
    */
-  --animate-sheet-rise: sheet-rise 240ms var(--ease-out-strong) both;
   --animate-fade-in: fade-in 240ms var(--ease-out-strong) both;
   --animate-fade-up: fade-up 240ms var(--ease-out-strong) both;
   --animate-pop-in: pop-in 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  /* The current path node floats 3px up and down. */
-  --animate-float: float 2.4s ease-in-out infinite;
   /* The paw loader's beans, one after another. */
   --animate-bean: bean 1.05s var(--ease-out-strong) infinite;
   /* A skeleton's highlight sliding across. */
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
   /* The araw pulsing once when a streak grows or a dose is given. */
   --animate-pulse-once: pulse-once 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* The healing timeline's fill sliding from the start to today, once. */
+  --animate-track-fill: track-fill 500ms var(--ease-out-strong) both;
 
-  @keyframes sheet-rise {
-    from {
-      opacity: 0;
-      transform: translateY(24px);
-    }
-  }
   @keyframes fade-in {
     from {
       opacity: 0;
@@ -217,11 +210,6 @@
     from {
       opacity: 0;
       transform: scale(0.9);
-    }
-  }
-  @keyframes float {
-    50% {
-      transform: translateY(-3px);
     }
   }
   @keyframes bean {
@@ -245,6 +233,12 @@
   @keyframes pulse-once {
     40% {
       transform: scale(1.18);
+    }
+  }
+  /* Ends at the element's own translate, set from today's place. */
+  @keyframes track-fill {
+    from {
+      translate: -100% 0;
     }
   }
 }
@@ -485,11 +479,13 @@
   }
   /*
    * Asked for more contrast: every 2px border becomes the input colour,
-   * so cards and options read as outlined, not just tinted.
+   * so cards and options read as outlined, not just tinted. The same for
+   * the solid edges, which also draw the timeline's rings and dots.
    */
   @media (prefers-contrast: more) {
     :root {
       --color-line: var(--color-input);
+      --color-line-edge: var(--color-input);
     }
   }
   /*

@@ -13,7 +13,7 @@ export function RouteLoading({
 }: {
   /** Read to screen readers, such as "Loading your records". */
   label: string;
-  shape?: "list" | "room" | "path" | "flow";
+  shape?: "list" | "room" | "timeline" | "flow";
 }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 pt-6 pb-32 md:px-8 md:pt-10">
@@ -24,17 +24,18 @@ export function RouteLoading({
           <Skeleton className="h-28 w-full rounded-card" />
         </>
       )}
-      {shape === "path" && (
+      {shape === "timeline" && (
         <>
           <Skeleton className="h-9 w-2/3" />
-          <div className="flex flex-col items-center gap-6 py-4">
-            {/* The path's zigzag, so the shape matches what loads. */}
-            {[0, 44, 70, 44, 0].map((offset, index) => (
-              <div key={index} style={{ transform: `translateX(${offset}px)` }}>
-                <Skeleton className="size-16 rounded-full" />
-              </div>
+          <Skeleton className="h-28 w-full rounded-card" />
+          {/* The healing timeline: stops along one track. */}
+          <div className="relative my-6 flex items-center justify-between">
+            <Skeleton className="absolute inset-x-3 h-2 rounded-full" />
+            {[0, 1, 2, 3].map((index) => (
+              <Skeleton key={index} className="relative size-7 rounded-full" />
             ))}
           </div>
+          <Skeleton className="h-24 w-full rounded-card" />
         </>
       )}
       {shape === "flow" && (

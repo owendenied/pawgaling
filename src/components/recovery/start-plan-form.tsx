@@ -10,6 +10,8 @@ import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { FIELD, FIELD_LABEL } from "@/components/ui/field";
+import { useLanguage } from "@/lib/copy/language-provider";
+import { touches } from "@/lib/copy/touches";
 import { formatDayAndTime } from "@/lib/format/dates";
 import {
   CHECK_IN_DAYS,
@@ -53,6 +55,7 @@ export function StartPlanForm({
   followUpHours: number;
 }) {
   const router = useRouter();
+  const language = useLanguage();
   const [title, setTitle] = useState(defaultTitle);
   const [schedule, setSchedule] = useState<CheckInSchedule>({
     frequency: "daily",
@@ -100,7 +103,7 @@ export function StartPlanForm({
     >
       <FlowQuestion
         stepKey="plan"
-        title={`Pagaling ka, ${petName}!`}
+        title={touches.getWell(language, petName)}
         description="A recovery plan checks in on how it's going, with a reminder each time."
       >
         <form

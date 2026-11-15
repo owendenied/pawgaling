@@ -11,7 +11,7 @@ import { DemoButton } from "@/components/landing/demo-button";
 import {
   CheckScreen,
   MeetScreen,
-  PathScreen,
+  TimelineScreen,
 } from "@/components/landing/feature-screens";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { LandingRoom } from "@/components/landing/landing-room";
@@ -164,11 +164,11 @@ export default function LandingPage() {
                 Get <Band className="bg-calamansi">better</Band> together.
               </>
             }
-            copy="A daily check-in on a simple path, reminders for what's due, and a summary to bring to your vet."
+            copy="Check-ins laid out on a timeline of the recovery, reminders for what's due, and a summary to bring to your vet."
             panel="bg-calamansi-tint"
           >
-            <PhoneFrame label="A phone showing day 3 of a recovery path, a three-day streak and a deworming reminder">
-              <PathScreen />
+            <PhoneFrame label="A phone showing day 3 of a recovery on a timeline, this week's doses, a three-day streak and a deworming reminder">
+              <TimelineScreen />
             </PhoneFrame>
           </Feature>
         </div>
@@ -224,7 +224,7 @@ export default function LandingPage() {
                   mood={AVATAR_MOODS.happy}
                   bandage={0}
                   examined={false}
-                  aria-label="Bantay, a sample Aspin, standing on a banig mat"
+                  aria-label="Bantay, a sample Aspin, standing on a woven mat"
                   className="absolute bottom-3 left-1/2 w-[220px] -translate-x-1/2"
                 />
               </div>

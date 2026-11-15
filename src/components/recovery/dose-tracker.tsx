@@ -1,13 +1,9 @@
 "use client";
 
 import { CircleAlert, Clock } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
 
-import { logDose, undoDose } from "@/app/(app)/recovery/medicine-actions";
 import { Araw } from "@/components/design/reward-art";
 import { Button } from "@/components/ui/button";
-import { ConfirmBanner } from "@/components/ui/confirm-banner";
 import { Tick } from "@/components/ui/option-card";
 import { IconTile } from "@/components/ui/row";
 import {
@@ -19,18 +15,17 @@ import {
 import type { Medication } from "@/lib/types/recovery";
 import { cn } from "@/lib/utils";
 
-import { doseKey, useDoseMarks } from "./dose-marks";
+import { doseKey, useDoseMarking, useDoseMarks } from "./dose-marks";
 import { RemoveMedicineButton } from "./remove-medicine-button";
 
-// How long "Given!" stays up before it slides away.
-const BANNER_MS = 2000;
-
 /**
- * Today's doses of one prescribed medicine, one row each. "Mark as given"
- * turns into a tick with Undo beside it, the row's araw pulses once and
- * "Given!" rises from the bottom. A dose not marked yet gets a nudge,
- * never a sad pet. Owners' marks are saved (and can be undone); the
- * demo keeps them on this screen only, shared with the streak badge.
+ * One prescribed medicine, exactly as the owner entered it, with today's
+ * doses one row each. "Mark as given" turns into a tick with Undo beside
+ * it, the row's araw pulses once and "Given!" rises from the bottom. A
+ * dose not marked yet gets a nudge, never a sad pet. Owners' marks are
+ * saved (and can be undone); the demo keeps them on this screen only,
+ * shared with the week grid and the streak badge: a dose can be marked
+ * here, by its labelled button, or on today's circle in the grid.
  */
 export function DoseTracker({
   medication,
@@ -46,12 +41,9 @@ export function DoseTracker({
   /** True for a signed-in owner; false in the demo. */
   saving: boolean;
 }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const { marked, setMarked } = useDoseMarks();
-  const [problem, setProblem] = useState<string | null>(null);
-  // The dose just marked: its araw pulses and "Given!" shows.
-  const [justGiven, setJustGiven] = useState<string | null>(null);
+  // The dose just marked: its araw pulses while "Given!" shows.
+  const { marked, justGiven } = useDoseMarks();
+  const { pending, problem, change } = useDoseMarking(saving);
   const now = new Date(nowIso);
   const today = manilaDay(now);
   const slots = [...medication.doseTimes]
@@ -68,33 +60,6 @@ export function DoseTracker({
     ? slots.filter((slot) => Date.parse(slot) < now.getTime() && !given(slot))
     : [];
 
-  useEffect(() => {
-    if (!justGiven) return;
-    const timer = window.setTimeout(() => setJustGiven(null), BANNER_MS);
-    return () => window.clearTimeout(timer);
-  }, [justGiven]);
-
-  function change(slot: string, give: boolean) {
-    setProblem(null);
-    if (!saving) {
-      setMarked(doseKey(medication.id, slot), give);
-      setJustGiven(give ? slot : null);
-      return;
-    }
-    startTransition(async () => {
-      const dose = { medicationId: medication.id, scheduledFor: slot };
-      const result = await (give ? logDose(dose) : undoDose(dose)).catch(
-        () => ({ error: "Check your connection and try again." }),
-      );
-      if (result) {
-        setProblem(result.error);
-        return;
-      }
-      setJustGiven(give ? slot : null);
-      router.refresh();
-    });
-  }
-
   return (
     <div className="flex flex-col gap-3">
       <div>
@@ -109,6 +74,7 @@ export function DoseTracker({
         <ul className="divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line">
           {slots.map((slot) => {
             const done = given(slot);
+            const fresh = justGiven === doseKey(medication.id, slot);
             return (
               <li
                 key={slot}
@@ -117,10 +83,10 @@ export function DoseTracker({
                 <IconTile tone={done ? "mango" : "cloud"}>
                   {done ? (
                     <Araw
-                      key={justGiven === slot ? "pulse" : "still"}
+                      key={fresh ? "pulse" : "still"}
                       className={cn(
                         "size-7!",
-                        justGiven === slot &&
+                        fresh &&
                           "animate-pulse-once reduce-motion:animate-none",
                       )}
                     />
@@ -139,14 +105,20 @@ export function DoseTracker({
                 {done ? (
                   <span className="flex items-center gap-1">
                     <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-calamansi-tint px-3 text-[15px] font-extrabold text-calamansi-ink">
-                      <Tick className="size-5 animate-pop-in reduce-motion:animate-fade-in" />
+                      <Tick
+                        className={cn(
+                          "size-5",
+                          fresh &&
+                            "animate-pop-in reduce-motion:animate-fade-in",
+                        )}
+                      />
                       Given
                     </span>
                     <Button
                       size="sm"
                       variant="ghost"
                       disabled={pending}
-                      onClick={() => change(slot, false)}
+                      onClick={() => change(medication.id, slot, false)}
                     >
                       Undo
                     </Button>
@@ -156,7 +128,7 @@ export function DoseTracker({
                     size="sm"
                     variant="success"
                     disabled={pending}
-                    onClick={() => change(slot, true)}
+                    onClick={() => change(medication.id, slot, true)}
                   >
                     Mark as given
                   </Button>
@@ -195,7 +167,6 @@ export function DoseTracker({
           />
         </div>
       )}
-      <ConfirmBanner message={justGiven ? "Given!" : null} />
     </div>
   );
 }
