@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type Ref } from "react";
 
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { avatarPresetNames, getAvatarPreset } from "@/lib/pets/avatar-presets";
@@ -23,7 +23,7 @@ import {
 } from "./trait-options";
 
 const INPUT =
-  "min-h-11 w-full rounded-xl border-2 border-input bg-card px-3 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube";
+  "min-h-11 w-full rounded-xl border-2 border-input bg-card px-3 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 const MARKING_LABELS = {
   eyebrows: "Eyebrow pips",
   muzzleMask: "Muzzle mask",
@@ -50,7 +50,7 @@ function ColorField({
           type="color"
           value={value ?? fallback}
           onChange={(event) => onChange(event.target.value)}
-          className="h-11 w-20 cursor-pointer rounded-xl border-2 border-input bg-card p-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
+          className="h-11 w-20 cursor-pointer rounded-xl border-2 border-input bg-card p-1 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
         />
       </label>
       {fallback && (
@@ -70,14 +70,23 @@ function ColorField({
   );
 }
 
+/**
+ * Lets the owner set or fix every part of the look. Changes show live on
+ * the avatar. `headingRef` lets the onboarding reveal move focus here when
+ * it opens the editor.
+ */
 export function TraitEditor({
   species,
   traits,
   onChange,
+  id,
+  headingRef,
 }: {
   species: Species;
   traits: AvatarTraits;
   onChange: (traits: AvatarTraits) => void;
+  id?: string;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const heading = useId();
   const appearance = avatarTraitsSchema.parse(traits);
@@ -94,8 +103,13 @@ export function TraitEditor({
   const skin = appearance.customSkin;
 
   return (
-    <section aria-labelledby={heading} className="flex flex-col gap-5">
-      <h2 id={heading} className="text-xl font-extrabold">
+    <section id={id} aria-labelledby={heading} className="flex flex-col gap-5">
+      <h2
+        ref={headingRef}
+        id={heading}
+        tabIndex={-1}
+        className="type-section text-ink outline-hidden"
+      >
         Adjust the look
       </h2>
       <label className="flex flex-col gap-2 font-extrabold">

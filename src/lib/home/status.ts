@@ -75,50 +75,32 @@ export interface HomeAction {
 }
 
 /**
- * The one main action Home offers for a pet, and a second one for the
- * desktop panel. The main action follows the status: the check-in when
- * it's time, the recovery plan, a check's result, or a new check on a
- * calm day. A new check is always one tap away on the nav's Check.
+ * The one main action Home offers for a pet, following the status: the
+ * check-in when it's time, the recovery plan, a check's result, or a new
+ * check on a calm day. A new check is always one tap away on the nav's
+ * Check, so Home never needs a second button.
  *
  * @param status - From `homeStatus`.
  * @param petId - The pet on screen.
  * @param now - The current time.
- * @returns The main and second actions.
+ * @returns The main action.
  */
-export function homeActions(
+export function homeAction(
   status: HomeStatus,
   petId: string,
   now: Date,
-): { primary: HomeAction; secondary: HomeAction } {
-  const startCheck = { href: `/check?pet=${petId}`, label: "Start a check" };
-  const plan = {
-    href: `/recovery?pet=${petId}`,
-    label: "Open the recovery plan",
-  };
+): HomeAction {
   switch (status.kind) {
     case "recovering": {
       const next = status.nextCheckIn;
-      const due = next !== null && new Date(next.dueAt) <= now;
-      return due
-        ? {
-            primary: {
-              href: `/recovery/check-in?pet=${petId}`,
-              label: "Do the check-in",
-            },
-            secondary: plan,
-          }
-        : { primary: plan, secondary: startCheck };
+      return next !== null && new Date(next.dueAt) <= now
+        ? { href: `/recovery/check-in?pet=${petId}`, label: "Check in" }
+        : { href: `/recovery?pet=${petId}`, label: "See the plan" };
     }
     case "check":
-      return {
-        primary: { href: `/check/${status.check.id}`, label: "See the result" },
-        secondary: startCheck,
-      };
+      return { href: `/check/${status.check.id}`, label: "See the result" };
     case "calm":
-      return {
-        primary: startCheck,
-        secondary: { href: `/records/new?pet=${petId}`, label: "Add a record" },
-      };
+      return { href: `/check?pet=${petId}`, label: "Start a check" };
   }
 }
 

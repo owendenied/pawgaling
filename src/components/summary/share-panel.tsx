@@ -100,7 +100,10 @@ export function SharePanel({
     return (
       <p className="text-muted">
         In the demo, summaries can&apos;t be shared.{" "}
-        <Link href="/sign-up" className="font-extrabold text-ube underline">
+        <Link
+          href="/sign-up"
+          className="font-extrabold text-ube underline underline-offset-4"
+        >
           Create an account
         </Link>{" "}
         to send one to your vet.
@@ -141,7 +144,12 @@ export function SharePanel({
         value={days}
         onChange={setDays}
       />
-      <Button className="self-start" disabled={pending} onClick={share}>
+      <Button
+        variant="secondary"
+        className="self-start"
+        disabled={pending}
+        onClick={share}
+      >
         <Link2 aria-hidden />
         {pending ? "Making the link…" : "Make a share link"}
       </Button>

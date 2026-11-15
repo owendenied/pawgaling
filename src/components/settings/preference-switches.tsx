@@ -1,26 +1,49 @@
 "use client";
 
+import { Languages, Turtle, Volume2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useOptimistic, useTransition, type ReactNode } from "react";
+
+import { IconTile, type Tone } from "@/components/ui/row";
+import { SwitchTrack } from "@/components/ui/switch";
+import { useLanguage } from "@/lib/copy/language-provider";
+import type { Language } from "@/lib/copy/touches";
 import { updatePreferences, usePreferences } from "@/lib/design/preferences";
 
-/** One on/off setting: a label, what it does, and a switch. */
+/**
+ * One on/off setting as a settings row: an icon tile, a label, what it
+ * does, and the sliding switch. The whole row is the label of a native
+ * `role="switch"` checkbox, so tapping anywhere on it toggles, and Space
+ * and screen readers work as usual. A disabled row stays readable (its
+ * caption says why); only the switch goes flat.
+ */
 export function SwitchRow({
+  icon,
+  tone = "cloud",
   label,
   description,
   checked,
   onChange,
   disabled = false,
 }: {
+  icon?: ReactNode;
+  tone?: Tone;
   label: string;
-  description: string;
+  description: ReactNode;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 py-3 has-disabled:cursor-not-allowed has-disabled:opacity-60">
-      <span>
-        <span className="block font-extrabold">{label}</span>
-        <span className="block text-muted">{description}</span>
+    <label className="flex min-h-16 cursor-pointer items-center gap-3.5 px-4 py-3 hover:bg-cloud has-disabled:cursor-not-allowed has-disabled:hover:bg-transparent">
+      {icon && <IconTile tone={tone}>{icon}</IconTile>}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] leading-snug font-bold text-ink">
+          {label}
+        </span>
+        <span className="mt-0.5 block text-sm font-semibold text-muted">
+          {description}
+        </span>
       </span>
       <input
         type="checkbox"
@@ -30,34 +53,68 @@ export function SwitchRow({
         disabled={disabled}
         className="peer sr-only"
       />
-      {/* The knob jumps rather than slides, so there's no motion to reduce.
-          It's muted when off and white when on, so the state shows in more
-          than the track color. */}
-      <span
-        aria-hidden
-        className="relative h-8 w-14 shrink-0 rounded-full border-2 border-input bg-divider peer-checked:border-ube peer-checked:bg-ube peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube after:absolute after:top-0.5 after:left-0.5 after:size-6 after:rounded-full after:bg-muted peer-checked:after:translate-x-6 peer-checked:after:bg-white"
-      />
+      <SwitchTrack />
     </label>
   );
 }
 
-/** The sound and reduced-motion settings, saved in this browser for now. */
+/**
+ * Filipino touches: on by default, the product's own voice. Off shows
+ * the same greetings and cheers in plain English. The setting is saved
+ * in this browser and mirrored to a cookie; the route then refreshes so
+ * text rendered on the server follows, and the switch holds its new
+ * place while that happens. Safety disclaimers are always shown in both
+ * languages, whatever this says.
+ */
+function LanguageSwitch() {
+  const language = useLanguage();
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [shown, setShown] = useOptimistic(language);
+
+  function change(on: boolean) {
+    const next: Language = on ? "taglish" : "english";
+    startTransition(() => {
+      setShown(next);
+      updatePreferences({ language: next });
+      router.refresh();
+    });
+  }
+
+  return (
+    <SwitchRow
+      icon={<Languages />}
+      label="Filipino touches"
+      description="Greetings and cheers like Magandang umaga and Galing! Off shows plain English."
+      checked={shown === "taglish"}
+      onChange={change}
+    />
+  );
+}
+
+/**
+ * The sound, reduced-motion and language settings, saved in this browser
+ * for now.
+ */
 export function PreferenceSwitches() {
   const { soundOn, reduceMotion } = usePreferences();
   return (
-    <div className="divide-y-2">
+    <>
       <SwitchRow
+        icon={<Volume2 />}
         label="Sound effects"
         description="Small sounds for taps and celebrations. Never on results or emergencies."
         checked={soundOn}
         onChange={(on) => updatePreferences({ soundOn: on })}
       />
       <SwitchRow
+        icon={<Turtle />}
         label="Reduce motion"
         description="Turns animations down. Your phone's own setting is always followed too."
         checked={reduceMotion}
         onChange={(on) => updatePreferences({ reduceMotion: on })}
       />
-    </div>
+      <LanguageSwitch />
+    </>
   );
 }

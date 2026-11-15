@@ -73,7 +73,9 @@ test("an owner starts a recovery plan from a check's result", async ({
   await expect(
     page.getByText("Not putting any weight on the leg at all"),
   ).toBeVisible();
-  await expect(page.getByText(/^Next check-in:/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Next up" }),
+  ).toBeVisible();
 
   const admin = adminClient();
   const { data: plan } = await admin
@@ -112,14 +114,19 @@ test("an owner starts a recovery plan from a check's result", async ({
 
   // The first check-in, answered early: its reminder is no longer needed.
   await page.goto(`/recovery/check-in?pet=${petId}`);
-  await page.getByLabel("None of these").check();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByText("Better", { exact: true }).click();
-  await page.getByText("Normal", { exact: true }).first().click();
-  await page.getByText("Normal", { exact: true }).last().click();
-  await page.getByText("No", { exact: true }).click();
+  // One question a screen, each answered with an option card.
+  const next = () => page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("None of these", { exact: true }).check();
+  await next();
+  await page.getByLabel("Better", { exact: true }).check();
+  await next();
+  await page.getByLabel("Normal", { exact: true }).check();
+  await next();
+  await page.getByLabel("Normal", { exact: true }).check();
+  await next();
+  await page.getByLabel("No", { exact: true }).check();
   await page.getByLabel(/Anything else/).fill("Mas magaan na ang lakad niya.");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await next();
   await page.getByRole("button", { name: "Skip the clip" }).click();
 
   // The comparison runs (mock mode: the sample limp getting better), is
@@ -244,9 +251,7 @@ test("an owner adds a medicine and marks its doses", async ({
 
   await page.goto(`/recovery?pet=${petId}`);
   await signIn(page, owner);
-  await page
-    .getByRole("link", { name: "Add a medicine from your vet" })
-    .click();
+  await page.getByRole("link", { name: "Add a medicine" }).click();
   await page.getByLabel("Medicine name").fill("Prescribed medicine");
   await page
     .getByLabel(/Instructions, as written/)
@@ -255,7 +260,8 @@ test("an owner adds a medicine and marks its doses", async ({
   await page.getByRole("button", { name: "Add the medicine" }).click();
 
   await expect(page).toHaveURL(`/recovery?pet=${petId}`, { timeout: 20_000 });
-  await expect(page.getByText("Prescribed medicine")).toBeVisible();
+  // Its name heads the week grid's rows and the medicine itself.
+  await expect(page.getByText("Prescribed medicine").first()).toBeVisible();
   const { data: medicine } = await admin
     .from("medications")
     .select("id, dose_times, end_on")
@@ -273,13 +279,18 @@ test("an owner adds a medicine and marks its doses", async ({
   expect(reminders!.length).toBeGreaterThanOrEqual(26);
   expect(reminders!.length).toBeLessThanOrEqual(28);
 
-  await page.getByRole("button", { name: "Mark as given" }).first().click();
-  await expect(page.getByText("Given", { exact: true })).toBeVisible();
+  // Today's first circle in the week grid marks the dose, and undoes it.
+  await page
+    .getByRole("button", { name: /^Mark as given: / })
+    .first()
+    .click();
+  const given = page.getByRole("button", { name: /^Given: .* Undo$/ });
+  await expect(given).toBeVisible();
   const logs = () =>
     admin.from("dose_logs").select("id").eq("medication_id", medicine!.id);
   expect((await logs()).data).toHaveLength(1);
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByText("Given", { exact: true })).toBeHidden();
+  await given.click();
+  await expect(given).toBeHidden();
   expect((await logs()).data).toHaveLength(0);
 });
 
@@ -305,7 +316,9 @@ test("an owner finishes a plan and celebrates", async ({ page, owner }) => {
 
   await page.goto(`/recovery?pet=${petId}`);
   await signIn(page, owner);
-  await page.getByRole("button", { name: "Kape is all better" }).click();
+  await page
+    .getByRole("button", { name: "All better: mark the recovery as done" })
+    .click();
   await page.getByRole("button", { name: "Yes, all better" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Galing!" }),

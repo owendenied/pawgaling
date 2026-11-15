@@ -20,9 +20,11 @@ import {
   triageStepLabels,
   useTriage,
 } from "@/components/check/use-triage";
-import { WaitingStep } from "@/components/check/waiting-step";
+import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
+import { Page } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
-import { ChoicePills } from "@/components/ui/choice-pills";
+import { FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
+import { OptionCard, OptionList } from "@/components/ui/option-card";
 import { mediaDuration } from "@/lib/media/duration";
 import { uploadCheckMedia } from "@/lib/media/upload-media";
 import type {
@@ -31,6 +33,7 @@ import type {
   RecoveryPlan,
 } from "@/lib/types/recovery";
 
+import { CheckInWaiting } from "./check-in-waiting";
 import { FollowUpResult } from "./follow-up-result";
 
 type Answers = { [K in keyof CheckInAnswers]: CheckInAnswers[K] | null };
@@ -55,17 +58,23 @@ const YES_NO = [
   { value: "yes", label: "Yes" },
 ] as const;
 
+// The question steps, in order; the progress bar counts these.
+const STEPS = ["urgent", "trend", "eating", "energy", "watch", "clip"] as const;
+type Step = (typeof STEPS)[number] | "waiting" | "result";
+
 /**
- * A recovery check-in: urgent signs first, then how it's going, the
- * plan's signs to watch for, and an optional new clip or photo.
+ * A recovery check-in in the flow shell, one question per screen: urgent
+ * signs first, then how it's going, eating, energy, the plan's signs to
+ * watch for, and an optional new clip or photo; then the loading screen.
  *
  * - Any urgent sign is saved as an urgent symptom check and opens
- *   emergency mode at once; the scheduled check-in stays open.
+ *   emergency mode at once, outside the flow; the scheduled check-in
+ *   stays open.
  * - A signed-in owner's answers and file are saved to the open check-in,
- *   then the follow-up comparison runs while the waiting screen follows
+ *   then the follow-up comparison runs while the loading screen follows
  *   it, and the check-in's page shows the result.
  * - The demo saves nothing and shows the recorded "better" or "worse"
- *   comparison, picked from the answers.
+ *   comparison, picked from the answers, as a results screen.
  */
 export function CheckInFlow({
   petState,
@@ -85,9 +94,7 @@ export function CheckInFlow({
 }) {
   const router = useRouter();
   const { pet } = petState;
-  const [step, setStep] = useState<
-    "urgent" | "questions" | "clip" | "waiting" | "result"
-  >("urgent");
+  const [step, setStep] = useState<Step>("urgent");
   const [urgent, setUrgent] = useState<UrgentAnswer>(null);
   const [answers, setAnswers] = useState<Answers>({
     trend: null,
@@ -112,6 +119,7 @@ export function CheckInFlow({
     answers.trend === "worse" ||
     answers.watchSeen === true ||
     answers.eating === "not_eating";
+  const recoveryHref = `/recovery?pet=${pet.id}`;
 
   // Urgent signs don't wait for the rest of the check-in.
   async function reportUrgent(ticked: string[]) {
@@ -163,7 +171,7 @@ export function CheckInFlow({
       });
       if ("error" in result) {
         setProblem(result.error);
-        setStep("questions");
+        setStep("watch");
       } else if (result.flags.length > 0) {
         router.push(emergency(result.flags));
       } else {
@@ -174,46 +182,100 @@ export function CheckInFlow({
       setProblem(
         "We couldn't save the check-in. Check your connection and try again.",
       );
-      setStep("questions");
+      setStep("watch");
     }
   }
 
+  // The demo's result is a results screen, outside the flow.
   if (step === "result") {
     return (
-      <FollowUpResult
-        name={pet.name}
-        petId={pet.id}
-        result={worse ? results.worse : results.better}
-        before={plan.urgency}
-      />
+      <Page mood="results" title={`${pet.name}'s check-in`}>
+        <FollowUpResult
+          name={pet.name}
+          petId={pet.id}
+          result={worse ? results.worse : results.better}
+          before={plan.urgency}
+        />
+      </Page>
     );
   }
+
+  const index = STEPS.indexOf(step as (typeof STEPS)[number]);
+  const position = index === -1 ? STEPS.length : index;
+  const back = () => setStep(STEPS[Math.max(position - 1, 0)]);
+  const next = () => setStep(STEPS[position + 1]);
+  const touched =
+    urgent !== null || Object.values(answers).some((item) => item !== null);
+
+  const footer = (ready: boolean, form?: string) => (
+    <>
+      {position > 0 ? (
+        <Button variant="secondary" size="lg" onClick={back}>
+          Back
+        </Button>
+      ) : (
+        <span className="hidden md:block" />
+      )}
+      <Button
+        size="lg"
+        type={form ? "submit" : "button"}
+        form={form}
+        disabled={!ready}
+        onClick={form ? undefined : next}
+      >
+        Continue
+      </Button>
+    </>
+  );
+
+  // One pick-one question as option cards.
+  const choose = <K extends "trend" | "eating" | "energy">(
+    key: K,
+    title: string,
+    options: readonly { value: NonNullable<Answers[K]>; label: string }[],
+  ) => (
+    <FlowQuestion stepKey={key} title={title}>
+      <OptionList legend={title} hideLegend>
+        {options.map((option) => (
+          <OptionCard
+            key={option.value}
+            type="radio"
+            name={key}
+            value={option.value}
+            checked={answers[key] === option.value}
+            onChange={() => set(key)(option.value)}
+            label={option.label}
+          />
+        ))}
+      </OptionList>
+    </FlowQuestion>
+  );
+
+  let body;
+  let bar = null;
   if (step === "waiting" && checkInId) {
-    return saved && followUp.problem ? (
-      <TriageProblem
-        problem={followUp.problem}
-        name={pet.name}
-        petId={pet.id}
-        onRetry={() => void compare(checkInId)}
-        back={{
-          href: `/recovery?pet=${pet.id}`,
-          label: "Back to the recovery plan",
-        }}
-      />
-    ) : (
-      <WaitingStep
-        petState={petState}
-        steps={[
-          "Saving your check-in",
-          ...triageStepLabels("Comparing with the first clip"),
-        ]}
-        current={saved ? 1 + triageStepIndex(followUp.step) : 0}
-      />
-    );
-  }
-  if (step === "waiting") {
-    return (
-      <WaitingStep
+    body =
+      saved && followUp.problem ? (
+        <TriageProblem
+          problem={followUp.problem}
+          name={pet.name}
+          petId={pet.id}
+          onRetry={() => void compare(checkInId)}
+          back={{ href: recoveryHref, label: "Back to the recovery plan" }}
+        />
+      ) : (
+        <CheckInWaiting
+          petState={petState}
+          steps={[
+            "Saving your check-in",
+            ...triageStepLabels("Comparing with the first clip"),
+          ]}
+          current={saved ? 1 + triageStepIndex(followUp.step) : 0}
+        />
+      );
+  } else if (step === "waiting") {
+    body = (
+      <CheckInWaiting
         petState={petState}
         steps={[
           "Comparing with the earlier clips",
@@ -223,102 +285,125 @@ export function CheckInFlow({
         onDone={done}
       />
     );
-  }
-  if (step === "urgent") {
-    return (
-      <UrgentStep
-        name={pet.name}
-        questions={questions}
-        value={urgent}
-        onChange={setUrgent}
-        onContinue={() =>
-          Array.isArray(urgent)
-            ? void reportUrgent(urgent)
-            : setStep("questions")
-        }
-      />
-    );
-  }
-  if (step === "clip") {
-    return (
-      <section aria-labelledby="clip-heading" className="flex flex-col gap-4">
-        <h2 id="clip-heading" className="text-2xl font-extrabold">
-          A new short clip or photo
-        </h2>
-        <CaptureStep
-          media={media}
-          onMedia={setMedia}
-          onContinue={() => void submit()}
-          skipLabel="Skip the clip"
+  } else if (step === "urgent") {
+    body = (
+      <FlowQuestion stepKey="urgent" title="Any urgent signs?">
+        <UrgentStep
+          name={pet.name}
+          questions={questions}
+          value={urgent}
+          onChange={setUrgent}
+          formId="urgent-signs"
+          onContinue={() =>
+            Array.isArray(urgent) ? void reportUrgent(urgent) : next()
+          }
         />
-      </section>
+      </FlowQuestion>
     );
-  }
-  return (
-    <div className="flex flex-col gap-6">
-      {problem && (
-        <p role="alert" className="flex gap-2">
-          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-          {problem}
-        </p>
-      )}
-      <ChoicePills
-        legend={`Compared with the last check-in, is ${pet.name}…`}
-        name="trend"
-        options={TREND}
-        value={answers.trend}
-        onChange={set("trend")}
-      />
-      <ChoicePills
-        legend={`How is ${pet.name} eating?`}
-        name="eating"
-        options={EATING}
-        value={answers.eating}
-        onChange={set("eating")}
-      />
-      <ChoicePills
-        legend={`And ${pet.name}'s energy?`}
-        name="energy"
-        options={ENERGY}
-        value={answers.energy}
-        onChange={set("energy")}
-      />
-      <div className="flex flex-col gap-2">
-        <p className="font-extrabold">
-          Since the last check-in, have you noticed any of these?
-        </p>
-        <ul className="flex list-disc flex-col gap-1 pl-5">
+    bar = footer(urgent !== null, "urgent-signs");
+  } else if (step === "trend") {
+    body = choose(
+      "trend",
+      `Compared with the last check-in, is ${pet.name}…`,
+      TREND,
+    );
+    bar = footer(answers.trend !== null);
+  } else if (step === "eating") {
+    body = choose("eating", `How is ${pet.name} eating?`, EATING);
+    bar = footer(answers.eating !== null);
+  } else if (step === "energy") {
+    body = choose("energy", `And ${pet.name}'s energy?`, ENERGY);
+    bar = footer(answers.energy !== null);
+  } else if (step === "watch") {
+    body = (
+      <FlowQuestion
+        stepKey="watch"
+        title="Since the last check-in, have you noticed any of these?"
+      >
+        {problem && (
+          <p role="alert" className="flex gap-2 type-body">
+            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            {problem}
+          </p>
+        )}
+        <ul className="flex list-disc flex-col gap-1.5 rounded-card border-2 border-line bg-snow py-4 pr-5 pl-10 type-body marker:text-muted">
           {plan.watchFor.map((sign) => (
             <li key={sign}>{sign}</li>
           ))}
         </ul>
-        <ChoicePills
-          legend="Any of these signs?"
-          name="watch"
-          options={YES_NO}
-          value={
-            answers.watchSeen === null ? null : answers.watchSeen ? "yes" : "no"
-          }
-          onChange={(value) => set("watchSeen")(value === "yes")}
+        <OptionList legend="Any of these signs?" hideLegend>
+          {YES_NO.map((option) => (
+            <OptionCard
+              key={option.value}
+              type="radio"
+              name="watch"
+              value={option.value}
+              checked={
+                answers.watchSeen !== null &&
+                answers.watchSeen === (option.value === "yes")
+              }
+              onChange={() => set("watchSeen")(option.value === "yes")}
+              label={option.label}
+            />
+          ))}
+        </OptionList>
+        <label className="block">
+          <span className={FIELD_LABEL}>Anything else? (optional)</span>
+          <textarea
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            rows={3}
+            maxLength={1000}
+            className={TEXTAREA}
+          />
+        </label>
+      </FlowQuestion>
+    );
+    bar = footer(answers.watchSeen !== null);
+  } else {
+    body = (
+      <FlowQuestion stepKey="clip" title="A new short clip or photo">
+        <CaptureStep
+          media={media}
+          onMedia={setMedia}
+          onContinue={() => void submit()}
+          actions={false}
         />
-      </div>
-      <label className="flex flex-col gap-2 font-extrabold">
-        Anything else? (optional)
-        <textarea
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          rows={3}
-          maxLength={1000}
-          className="rounded-2xl border-2 border-input bg-card p-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
-        />
-      </label>
-      <Button
-        size="lg"
-        disabled={Object.values(answers).some((answer) => answer === null)}
-        onClick={() => setStep("clip")}
-      >
-        Continue
-      </Button>
-    </div>
+      </FlowQuestion>
+    );
+    // Skipping is fine, so it's a quiet button beside the main one.
+    bar = (
+      <>
+        <Button variant="secondary" size="lg" onClick={() => void submit()}>
+          Skip the clip
+        </Button>
+        <Button size="lg" disabled={!media} onClick={() => void submit()}>
+          Continue
+        </Button>
+      </>
+    );
+  }
+
+  return (
+    <FlowShell
+      closeHref={recoveryHref}
+      closeLabel="Close the check-in"
+      confirmClose={
+        touched && step !== "waiting"
+          ? {
+              title: "Leave the check-in?",
+              description: "Your answers so far won't be saved.",
+            }
+          : undefined
+      }
+      progress={{
+        value: position,
+        max: STEPS.length,
+        label: "Check-in progress",
+      }}
+      footer={bar}
+    >
+      {body}
+    </FlowShell>
   );
 }

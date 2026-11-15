@@ -24,7 +24,6 @@ export default async function SignInPage({
   return (
     <AuthScreen
       title="Sign in"
-      description="Welcome back. Your pets are waiting."
       next={next}
       notice={error ? NOTICES[error] : undefined}
       switchTo={{

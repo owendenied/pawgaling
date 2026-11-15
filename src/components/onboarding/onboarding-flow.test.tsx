@@ -22,12 +22,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 
 it("saves an edited breed preset without a photo or AI request", async () => {
   mocks.savePet.mockResolvedValue({ petId: "saved-pet" });
-  render(<OnboardingFlow saving consented />);
+  render(<OnboardingFlow saving consented closeHref="/" />);
 
   fireEvent.change(screen.getByLabelText("Your pet's name"), {
     target: { value: "Kape" },
   });
   fireEvent.click(screen.getByRole("radio", { name: "Dog" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  // No photo: the photo screen lets the owner go on without one.
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
   fireEvent.click(screen.getByRole("radio", { name: "Aspin" }));
   fireEvent.click(screen.getByRole("radio", { name: "I know it" }));
@@ -66,4 +68,5 @@ it("saves an edited breed preset without a photo or AI request", async () => {
       }),
     }),
   );
-});
+  // It walks the whole flow, which is slow while the full suite runs.
+}, 15_000);

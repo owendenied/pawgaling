@@ -1,3 +1,10 @@
+import {
+  DEFAULT_LANGUAGE,
+  touches,
+  type Language,
+  type PartOfDay,
+} from "@/lib/copy/touches";
+
 // The room follows the time in Manila, whatever the device says.
 const TIME_ZONE = "Asia/Manila";
 
@@ -44,21 +51,28 @@ export function skyAt(now: Date): Sky {
 }
 
 /**
- * The greeting for the time of day in Manila: "Magandang umaga" from
- * 5 AM, "Magandang hapon" from noon and "Magandang gabi" from 6 PM.
+ * The greeting for the time of day in Manila: morning from 5 AM
+ * ("Magandang umaga"), afternoon from noon ("Magandang hapon") and
+ * evening from 6 PM ("Magandang gabi"), or the same in plain English.
  *
  * @param now - The current time.
  * @param firstName - The owner's first name, when the account has one.
+ * @param language - With Filipino touches, or plain English.
  * @returns e.g. "Magandang hapon, Kier", or the greeting alone.
  */
-export function greeting(now: Date, firstName: string | null): string {
+export function greeting(
+  now: Date,
+  firstName: string | null,
+  language: Language = DEFAULT_LANGUAGE,
+): string {
   const hour = Math.floor(manilaMinutes(now) / 60);
-  const words =
+  const part: PartOfDay =
     hour >= 5 && hour < 12
-      ? "Magandang umaga"
+      ? "morning"
       : hour >= 12 && hour < 18
-        ? "Magandang hapon"
-        : "Magandang gabi";
+        ? "afternoon"
+        : "evening";
+  const words = touches.greeting(language, part);
   return firstName ? `${words}, ${firstName}` : words;
 }
 

@@ -151,5 +151,5 @@ export async function saveScannedRecords(input: {
     };
   }
   await syncPetReminders(viewer.userId, petId);
-  redirect(`/records?pet=${petId}`);
+  redirect(`/records?pet=${petId}&done=saved`);
 }

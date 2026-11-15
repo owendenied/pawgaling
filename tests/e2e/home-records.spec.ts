@@ -43,6 +43,7 @@ test("home shows each pet's world", async ({ page, isMobile }) => {
 
 test("records show what's due, a calendar and the history", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/records");
   await page
@@ -51,12 +52,19 @@ test("records show what's due, a calendar and the history", async ({
     .click();
 
   await expect(page.getByText(/Due in 7 days/).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Vaccines" })).toBeVisible();
 
+  // Phones show one view at a time; desktop has the calendar beside the
+  // list already.
+  if (isMobile) {
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  }
   const month = page.getByText(/^[A-Z][a-z]+ \d{4}$/);
   const shown = await month.textContent();
   await page.getByRole("button", { name: "Next month" }).click();
   await expect(month).not.toHaveText(shown ?? "");
+
+  await page.getByRole("link", { name: "History", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Vaccines" })).toBeVisible();
 });
 
 test("settings remember reduced motion after a reload", async ({ page }) => {

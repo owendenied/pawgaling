@@ -1,14 +1,17 @@
 "use client";
 
-import { Camera, LoaderCircle, ShieldCheck } from "lucide-react";
+import { Camera, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 
 import {
   readCard,
   saveScannedRecords,
   type CardReading,
 } from "@/app/(app)/records/scan/actions";
+import { LoadingTips } from "@/components/design/loading-tips";
+import { PawLoader } from "@/components/design/paw-loader";
+import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { manilaDay } from "@/lib/format/dates";
 import {
@@ -24,7 +27,20 @@ import type { RecordFields } from "@/lib/types/records";
 import { cn } from "@/lib/utils";
 
 import { FieldProblem } from "./record-fields";
-import { ScannedLines, type ScannedLine } from "./scanned-lines";
+import {
+  completeRecords,
+  ScannedLines,
+  type ScannedLine,
+} from "./scanned-lines";
+
+const LINES_FORM = "scanned-lines";
+
+// Tips that fit while a card is read: about records and reminders.
+const SCAN_TIPS = [
+  "Your vet summary collects every check, record and dose in one page.",
+  "Reminders arrive by email, so they work on any phone.",
+  "Every line stays editable: fix anything the photo got wrong.",
+] as const;
 
 // Cards have small handwriting, so they keep more pixels than pet photos.
 const CARD_MAX_SIDE = 1600;
@@ -93,7 +109,9 @@ type Step =
  * deworming card, the AI reads its lines, and the owner checks, fixes,
  * removes or adds lines before saving them. The photo is cleaned in the
  * browser and uploaded straight to private storage first. In the demo
- * nothing is uploaded or saved, and the recorded card is read.
+ * nothing is uploaded or saved, and the recorded card is read. Each step
+ * is a flow screen (FlowQuestion moves focus to its heading), and the
+ * bar shows photo, reading, review.
  */
 export function CardScanFlow({
   petId,
@@ -120,12 +138,6 @@ export function CardScanFlow({
   const photoUrl = useObjectUrl(photo);
   // The uploaded photo's path, kept so a retry doesn't upload it again.
   const uploaded = useRef<{ photo: Blob; path: string } | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  // Each new step puts keyboard and screen reader focus on its heading.
-  useEffect(() => {
-    if (step.name !== "photo") heading.current?.focus();
-  }, [step.name]);
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -212,169 +224,219 @@ export function CardScanFlow({
     });
   }
 
-  const typeInstead = (
+  const typeInstead = (primary: boolean) => (
     <Link
       href={`/records/new?pet=${petId}`}
       onClick={() => {
         if (uploaded.current) void discardCard(uploaded.current.path);
       }}
-      className={buttonVariants({ variant: "secondary", size: "lg" })}
+      className={buttonVariants({
+        variant: primary ? "default" : "secondary",
+        size: "lg",
+      })}
     >
       Type them in yourself
     </Link>
   );
 
-  if (step.name === "reading") {
-    return (
-      <div className="flex flex-col items-center gap-4 py-10 text-center">
-        <LoaderCircle
-          aria-hidden
-          className="size-10 text-ube motion-safe:animate-spin"
-        />
-        <h2
-          ref={heading}
-          tabIndex={-1}
-          className="text-2xl font-extrabold outline-hidden"
-        >
-          Reading {petName}&apos;s card…
-        </h2>
-        <p className="text-muted">This takes a few seconds.</p>
-      </div>
-    );
-  }
+  let body: ReactNode;
+  let footer: ReactNode = null;
+  let stepIndex = 0;
 
-  if (step.name === "problem") {
-    const { title, body, retry } = PROBLEMS[step.problem];
-    return (
-      <div className="flex flex-col gap-4">
-        <h2
-          ref={heading}
-          tabIndex={-1}
-          className="text-2xl font-extrabold outline-hidden"
-        >
-          {title}
-        </h2>
-        <p className="text-lg text-muted">{body}</p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {retry && (
-            <Button size="lg" onClick={() => void read()}>
-              Try again
-            </Button>
-          )}
+  if (step.name === "reading") {
+    stepIndex = 1;
+    body = (
+      <FlowQuestion
+        stepKey="reading"
+        title={`Reading ${petName}'s card…`}
+        description="This takes a few seconds."
+      >
+        <div className="flex flex-col items-center gap-8 py-6">
+          <PawLoader
+            label={`Reading ${petName}'s card`}
+            className="scale-150"
+          />
+          <LoadingTips tips={SCAN_TIPS} />
+        </div>
+      </FlowQuestion>
+    );
+  } else if (step.name === "problem") {
+    stepIndex = 1;
+    const { title, body: words, retry } = PROBLEMS[step.problem];
+    body = (
+      <FlowQuestion
+        stepKey={`problem-${step.problem}`}
+        title={title}
+        description={words}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row [&>*]:flex-1">
           <Button variant="secondary" size="lg" onClick={startOver}>
             Use another photo
           </Button>
-          {typeInstead}
+          {retry && typeInstead(false)}
         </div>
-      </div>
+      </FlowQuestion>
     );
-  }
-
-  if (step.name === "confirm") {
-    return (
-      <div className="flex flex-col gap-4">
-        <h2
-          ref={heading}
-          tabIndex={-1}
-          className="text-2xl font-extrabold outline-hidden"
-        >
-          Check what we read
-        </h2>
+    footer = retry ? (
+      <Button size="lg" onClick={() => void read()}>
+        Try again
+      </Button>
+    ) : (
+      typeInstead(true)
+    );
+  } else if (step.name === "confirm") {
+    stepIndex = 2;
+    const ready = completeRecords(step.lines, today) !== null;
+    const count = step.lines.length;
+    body = (
+      <FlowQuestion stepKey="confirm" title="Check what we read">
         <ScannedLines
-          initial={step.lines}
+          id={LINES_FORM}
+          lines={step.lines}
+          onLinesChange={(lines) => setStep({ ...step, lines })}
           partlyUnreadable={step.partlyUnreadable}
           species={species}
           today={today}
-          saving={pending}
           problem={saveProblem}
           onSave={save}
-          onStartOver={startOver}
         />
-      </div>
+      </FlowQuestion>
+    );
+    footer = (
+      <>
+        <Button type="button" variant="secondary" size="lg" onClick={startOver}>
+          Use another photo
+        </Button>
+        <Button
+          type="submit"
+          form={LINES_FORM}
+          size="lg"
+          disabled={!ready || pending}
+          aria-label={pending ? "Saving" : undefined}
+        >
+          {pending ? (
+            <PawLoader tone="white" label="Saving" />
+          ) : count === 1 ? (
+            "Save 1 record"
+          ) : (
+            `Save ${count} records`
+          )}
+        </Button>
+      </>
+    );
+  } else {
+    body = (
+      <FlowQuestion
+        stepKey="photo"
+        title="Scan a card"
+        description={`Read the vaccine and deworming lines from ${petName}'s card. You check every line before it's saved.`}
+      >
+        {/* The privacy note leads the step, before any photo is taken. */}
+        <div className="flex gap-3 rounded-2xl bg-ube-tint p-4 font-semibold text-ube-ink">
+          <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
+          <p>
+            <span className="font-extrabold">Before you take the photo,</span>{" "}
+            cover or crop out names, addresses and phone numbers. Card photos
+            are read by Google&apos;s Gemini free tier, and people at Google may
+            see them.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <p id="card-hint" className="type-body">
+            The vaccine or deworming page, flat, in good light, with every line
+            in view.
+          </p>
+          {readingBusy && (
+            <p className="type-body">
+              Card reading is busy today. If it can&apos;t read yours, you can
+              type the records in yourself.
+            </p>
+          )}
+          {photoUrl && (
+            // A local preview of the cleaned photo; there's nothing for the
+            // image optimizer to do with a blob URL.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photoUrl}
+              alt={`Photo of ${petName}'s card`}
+              className="max-h-96 w-full rounded-card border-2 border-line bg-cloud object-contain"
+            />
+          )}
+          <input
+            id="card-photo"
+            type="file"
+            accept="image/*"
+            aria-describedby="card-hint"
+            className="peer sr-only"
+            onChange={(event) => {
+              void pick(event.target.files?.[0]);
+              // Lets the owner pick the same file again after an error.
+              event.target.value = "";
+            }}
+          />
+          {photoUrl ? (
+            <label
+              htmlFor="card-photo"
+              className={cn(
+                buttonVariants({ variant: "secondary" }),
+                "cursor-pointer self-start peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
+              )}
+            >
+              <Camera aria-hidden />
+              {preparing ? "Preparing…" : "Choose another photo"}
+            </label>
+          ) : (
+            // The whole dashed area is the picker's label, so it's one big
+            // target on a phone.
+            <label
+              htmlFor="card-photo"
+              className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-input bg-cloud px-6 py-8 text-center peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid"
+            >
+              <span className="mb-1 flex size-14 items-center justify-center rounded-2xl bg-sky-tint text-sky-ink">
+                <Camera aria-hidden className="size-7" />
+              </span>
+              <span className="type-option text-ink">
+                {preparing ? "Preparing…" : "Add a photo"}
+              </span>
+              <span className="type-caption text-muted">
+                Take one now, or choose one you have.
+              </span>
+            </label>
+          )}
+          {photoProblem && (
+            <FieldProblem>{PHOTO_PROBLEMS[photoProblem]}</FieldProblem>
+          )}
+        </div>
+      </FlowQuestion>
+    );
+    footer = (
+      <Button
+        size="lg"
+        disabled={!photo || preparing}
+        onClick={() => void read()}
+      >
+        Read the card
+      </Button>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex gap-3 rounded-2xl bg-secondary p-4">
-        <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
-        <p>
-          <span className="font-extrabold">Before you take the photo,</span>{" "}
-          cover or crop out names, addresses and phone numbers. Card photos are
-          read by Google&apos;s Gemini free tier, and people at Google may see
-          them.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <p className="font-extrabold">A photo of the card</p>
-        <p id="card-hint" className="-mt-2 text-muted">
-          The vaccine or deworming page, flat, in good light, with every line in
-          view.
-        </p>
-        {readingBusy && (
-          <p className="text-muted">
-            Card reading is busy today. If it can&apos;t read yours, you can
-            type the records in yourself.
-          </p>
-        )}
-        {photoUrl && (
-          // A local preview of the cleaned photo; there's nothing for the
-          // image optimizer to do with a blob URL.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photoUrl}
-            alt={`Photo of ${petName}'s card`}
-            className="max-h-96 w-full rounded-3xl border-2 border-border object-contain"
-          />
-        )}
-        <input
-          id="card-photo"
-          type="file"
-          accept="image/*"
-          aria-describedby="card-hint"
-          className="peer sr-only"
-          onChange={(event) => {
-            void pick(event.target.files?.[0]);
-            // Lets the owner pick the same file again after an error.
-            event.target.value = "";
-          }}
-        />
-        <label
-          htmlFor="card-photo"
-          className={cn(
-            buttonVariants({ variant: "secondary" }),
-            "cursor-pointer self-start peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube",
-          )}
-        >
-          <Camera aria-hidden />
-          {preparing
-            ? "Preparing…"
-            : photo
-              ? "Choose another photo"
-              : "Take or choose a photo"}
-        </label>
-        {photoProblem && (
-          <FieldProblem>{PHOTO_PROBLEMS[photoProblem]}</FieldProblem>
-        )}
-      </div>
-
-      <div className="flex gap-3">
-        <Link
-          href={`/records?pet=${petId}`}
-          className={buttonVariants({ variant: "secondary", size: "lg" })}
-        >
-          Cancel
-        </Link>
-        <Button
-          size="lg"
-          className="flex-1"
-          disabled={!photo || preparing}
-          onClick={() => void read()}
-        >
-          Read the card
-        </Button>
-      </div>
-    </div>
+    <FlowShell
+      closeHref={`/records?pet=${petId}`}
+      closeLabel="Close the scan"
+      confirmClose={
+        photo
+          ? {
+              title: "Leave the scan?",
+              description: "Nothing from this card is saved yet.",
+            }
+          : undefined
+      }
+      progress={{ value: stepIndex, max: 3, label: "Scanning a card" }}
+      footer={footer}
+    >
+      {body}
+    </FlowShell>
   );
 }

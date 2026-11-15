@@ -4,7 +4,8 @@ import { CircleAlert, Mic, Square } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ChoicePills } from "@/components/ui/choice-pills";
+import { FIELD_HINT, FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
+import { OptionCard } from "@/components/ui/option-card";
 import { useObjectUrl } from "@/lib/media/use-object-url";
 
 export interface Description {
@@ -19,25 +20,29 @@ const BITE_OPTIONS = [
   { value: "yes", label: "Yes" },
 ] as const;
 
-/** The owner's own words, typed or as a voice note, and whether anyone was bitten. */
+/** Words or a voice note, and an answer to the bite question. */
+export function describeReady(value: Description): boolean {
+  return (
+    (value.text.trim() !== "" || value.voiceNote !== null) &&
+    value.personBitten !== null
+  );
+}
+
+/**
+ * The owner's own words, typed or as a voice note, and whether anyone was
+ * bitten. The flow footer holds Back and Continue (see `describeReady`).
+ */
 export function DescribeStep({
   value,
   onChange,
-  onBack,
-  onContinue,
 }: {
   value: Description;
   onChange: (changes: Partial<Description>) => void;
-  onBack: () => void;
-  onContinue: () => void;
 }) {
   const recorder = useRef<MediaRecorder | null>(null);
   const [recording, setRecording] = useState(false);
   const [micProblem, setMicProblem] = useState(false);
   const voiceUrl = useObjectUrl(value.voiceNote);
-  const ready =
-    (value.text.trim() !== "" || value.voiceNote !== null) &&
-    value.personBitten !== null;
 
   async function startRecording() {
     setMicProblem(false);
@@ -63,48 +68,73 @@ export function DescribeStep({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <label className="flex flex-col gap-2 font-extrabold">
-        Describe it in your own words
-        <span className="font-normal text-muted">
-          English, Filipino or Taglish are all fine.
-        </span>
+    <div className="flex flex-col gap-7">
+      <div>
+        <label htmlFor="check-description" className={FIELD_LABEL}>
+          Describe it in your own words
+        </label>
         <textarea
+          id="check-description"
+          aria-describedby="check-description-hint"
           value={value.text}
           onChange={(event) => onChange({ text: event.target.value })}
           rows={4}
           maxLength={2000}
           placeholder="Hal. Paika-ika siya since kahapon, after maglaro sa labas."
-          className="rounded-2xl border-2 border-input bg-card p-4 font-normal outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+          className={TEXTAREA}
         />
-      </label>
+        <span id="check-description-hint" className={FIELD_HINT}>
+          English, Filipino or Taglish are all fine.
+        </span>
+      </div>
 
       <div className="flex flex-col gap-3">
-        <p className="font-extrabold">Or record a voice note</p>
+        <p className="text-[15px] font-extrabold text-ink">
+          Or record a voice note
+        </p>
         {recording ? (
-          <Button variant="secondary" onClick={() => recorder.current?.stop()}>
-            <Square aria-hidden /> Stop recording
-          </Button>
+          // The voice-note button becomes a recording bar while it listens.
+          <div className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-ube bg-ube-tint py-2 pr-2 pl-4 text-ube-ink">
+            <span
+              aria-hidden
+              className="size-3 shrink-0 animate-pulse rounded-full bg-ube reduce-motion:animate-none"
+            />
+            <span className="flex-1 font-bold">Recording… up to a minute.</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => recorder.current?.stop()}
+            >
+              <Square aria-hidden /> Stop recording
+            </Button>
+          </div>
         ) : (
-          <Button variant="secondary" onClick={() => void startRecording()}>
+          <Button
+            variant="secondary"
+            className="self-start"
+            onClick={() => void startRecording()}
+          >
             <Mic aria-hidden />
             {value.voiceNote ? "Record again" : "Record a voice note"}
           </Button>
         )}
-        <p aria-live="polite" className="text-muted">
-          {recording
-            ? "Recording… up to a minute."
-            : "You can always type instead."}
+        <p aria-live="polite" className="sr-only">
+          {recording ? "Recording started." : "You can always type instead."}
         </p>
         {micProblem && (
-          <p role="alert" className="flex gap-2">
+          <p role="alert" className="flex gap-2 font-semibold text-ink">
             <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
             Recording isn&apos;t available here. Please type instead.
           </p>
         )}
         {voiceUrl && !recording && (
           <div className="flex flex-wrap items-center gap-3">
-            <audio src={voiceUrl} controls aria-label="Your voice note" />
+            <audio
+              src={voiceUrl}
+              controls
+              aria-label="Your voice note"
+              className="max-w-full"
+            />
             <Button
               variant="ghost"
               size="sm"
@@ -116,29 +146,29 @@ export function DescribeStep({
         )}
       </div>
 
-      <ChoicePills
-        legend="Did your pet bite someone?"
-        name="bitten"
-        options={BITE_OPTIONS}
-        value={
-          value.personBitten === null ? null : value.personBitten ? "yes" : "no"
-        }
-        onChange={(answer) => onChange({ personBitten: answer === "yes" })}
-      />
-
-      <div className="flex gap-3">
-        <Button size="lg" variant="secondary" onClick={onBack}>
-          Back
-        </Button>
-        <Button
-          size="lg"
-          className="flex-1"
-          disabled={!ready}
-          onClick={onContinue}
-        >
-          Continue
-        </Button>
-      </div>
+      <fieldset>
+        <legend className="mb-3 text-[15px] font-extrabold text-ink">
+          Did your pet bite someone?
+        </legend>
+        <div className="grid grid-cols-2 gap-3">
+          {BITE_OPTIONS.map((option) => (
+            <OptionCard
+              key={option.value}
+              type="radio"
+              name="bitten"
+              value={option.value}
+              checked={
+                value.personBitten !== null &&
+                value.personBitten === (option.value === "yes")
+              }
+              onChange={() =>
+                onChange({ personBitten: option.value === "yes" })
+              }
+              label={option.label}
+            />
+          ))}
+        </div>
+      </fieldset>
     </div>
   );
 }

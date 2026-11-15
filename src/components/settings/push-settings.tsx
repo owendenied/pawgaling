@@ -1,9 +1,10 @@
 "use client";
 
-import { Share } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BellRing, Share, Smartphone } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/row";
 import {
   needsHomeScreen,
   vapidKeyBytes,
@@ -139,74 +140,81 @@ export function PushSettings({ saving }: { saving: boolean }) {
     );
   }
 
-  if (state === "checking") {
-    return <p className="text-muted">Checking this browser…</p>;
-  }
+  const icon = <Smartphone />;
+  // Every state is a row in the Reminders group, so the group keeps its
+  // shape whatever this browser can do.
+  const note = (caption: ReactNode) => (
+    <Row icon={icon} tone="sky" label="Push notifications" caption={caption} />
+  );
+
+  if (state === "checking") return note("Checking this browser…");
   if (state === "home-screen") {
-    return (
-      <p className="flex gap-3 rounded-2xl bg-secondary p-4">
-        <Share aria-hidden className="mt-1 size-5 shrink-0" />
+    return note(
+      <span className="flex gap-2">
+        <Share aria-hidden className="mt-0.5 size-4 shrink-0" />
         <span>
           <span className="font-extrabold">On iPhone,</span> add Pawgaling to
           your Home Screen first: tap Share, then Add to Home Screen. Open it
           from there to turn on push notifications.
         </span>
-      </p>
+      </span>,
     );
   }
   if (state === "unavailable") {
     // This copy of the app has no VAPID key, so no browser can subscribe.
-    return (
-      <p className="text-muted">
-        Push notifications aren&apos;t set up in this copy of Pawgaling yet.
-        Email still works.
-      </p>
+    return note(
+      "Push notifications aren't set up in this copy of Pawgaling yet. Email still works.",
     );
   }
   if (state === "unsupported") {
-    return (
-      <p className="text-muted">
-        Push notifications aren&apos;t available in this browser. Email still
-        works.
-      </p>
+    return note(
+      "Push notifications aren't available in this browser. Email still works.",
     );
   }
   if (state === "blocked") {
-    return (
-      <p className="text-muted">
-        Notifications are blocked for Pawgaling. Allow them in this
-        browser&apos;s site settings, then come back to turn push on.
-      </p>
+    return note(
+      "Notifications are blocked for Pawgaling. Allow them in this browser's site settings, then come back to turn push on.",
     );
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <>
       <SwitchRow
+        icon={icon}
+        tone="sky"
         label="Push notifications"
         description={
-          saving
-            ? "Reminders on this device too, as well as email."
-            : "Create an account to get reminders."
+          // What just happened replaces the usual line, and is announced.
+          <span aria-live="polite">
+            {message ??
+              (saving
+                ? "Reminders on this device too, as well as email."
+                : "Create an account to get reminders.")}
+          </span>
         }
         checked={state === "on"}
         onChange={(on) => void change(on)}
         disabled={!saving || busy}
       />
       {state === "on" && (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="self-start"
-          disabled={busy}
-          onClick={() => void test()}
-        >
-          Send a test notification
-        </Button>
+        <Row
+          icon={<BellRing />}
+          tone="cloud"
+          label="Test it"
+          caption="Check a reminder reaches this device."
+          trailing={
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              aria-label="Send a test notification"
+              onClick={() => void test()}
+            >
+              Send a test
+            </Button>
+          }
+        />
       )}
-      <p aria-live="polite" className="min-h-6 text-muted">
-        {message}
-      </p>
-    </div>
+    </>
   );
 }

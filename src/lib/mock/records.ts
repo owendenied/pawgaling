@@ -94,7 +94,7 @@ export function createMockRecords(now: Date): {
         petId: bantay,
         healthRecordId: null,
         kind: "check_in",
-        title: "Pagaling ka, Bantay! Time for a quick check-in.",
+        title: "Time for Bantay's check-in",
         dueAt: manilaDateTime(now, 1, "09:00"),
         channels: ["email", "push"],
         sentAt: null,

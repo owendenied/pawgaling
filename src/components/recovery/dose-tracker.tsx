@@ -1,33 +1,31 @@
 "use client";
 
-import { CircleAlert, CircleCheck } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { CircleAlert, Clock } from "lucide-react";
 
-import { logDose, undoDose } from "@/app/(app)/recovery/medicine-actions";
+import { Araw } from "@/components/design/reward-art";
 import { Button } from "@/components/ui/button";
+import { Tick } from "@/components/ui/option-card";
+import { IconTile } from "@/components/ui/row";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  doseStreak,
+  formatDay,
   formatDayAndTime,
   formatFullDate,
   manilaDay,
 } from "@/lib/format/dates";
 import type { Medication } from "@/lib/types/recovery";
+import { cn } from "@/lib/utils";
 
+import { doseKey, useDoseMarking, useDoseMarks } from "./dose-marks";
 import { RemoveMedicineButton } from "./remove-medicine-button";
 
 /**
- * Today's doses of one prescribed medicine, with a gentle streak. A dose
- * not marked yet gets a nudge, never a sad pet. Owners' marks are saved
- * (and can be undone); the demo keeps them on this screen only.
+ * One prescribed medicine, exactly as the owner entered it, with today's
+ * doses one row each. "Mark as given" turns into a tick with Undo beside
+ * it, the row's araw pulses once and "Given!" rises from the bottom. A
+ * dose not marked yet gets a nudge, never a sad pet. Owners' marks are
+ * saved (and can be undone); the demo keeps them on this screen only,
+ * shared with the week grid and the streak badge: a dose can be marked
+ * here, by its labelled button, or on today's circle in the grid.
  */
 export function DoseTracker({
   medication,
@@ -43,10 +41,9 @@ export function DoseTracker({
   /** True for a signed-in owner; false in the demo. */
   saving: boolean;
 }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [marked, setMarked] = useState<string[]>([]);
-  const [problem, setProblem] = useState<string | null>(null);
+  // The dose just marked: its araw pulses while "Given!" shows.
+  const { marked, justGiven } = useDoseMarks();
+  const { pending, problem, change } = useDoseMarking(saving);
   const now = new Date(nowIso);
   const today = manilaDay(now);
   const slots = [...medication.doseTimes]
@@ -54,12 +51,8 @@ export function DoseTracker({
     .map((time) => `${today}T${time}:00+08:00`);
   const logged = new Set(logs.map((time) => Date.parse(time)));
   const given = (slot: string) =>
-    logged.has(Date.parse(slot)) || marked.includes(slot);
-  const streak = doseStreak(
-    [...logs, ...marked.filter((slot) => !logged.has(Date.parse(slot)))],
-    medication.doseTimes.length,
-    now,
-  );
+    logged.has(Date.parse(slot)) ||
+    marked.includes(doseKey(medication.id, slot));
   const active =
     medication.startOn <= today &&
     (medication.endOn === null || medication.endOn >= today);
@@ -67,55 +60,65 @@ export function DoseTracker({
     ? slots.filter((slot) => Date.parse(slot) < now.getTime() && !given(slot))
     : [];
 
-  function change(slot: string, give: boolean) {
-    setProblem(null);
-    if (!saving) {
-      setMarked((current) =>
-        give ? [...current, slot] : current.filter((item) => item !== slot),
-      );
-      return;
-    }
-    startTransition(async () => {
-      const dose = { medicationId: medication.id, scheduledFor: slot };
-      const result = await (give ? logDose(dose) : undoDose(dose)).catch(
-        () => ({ error: "Check your connection and try again." }),
-      );
-      if (result) setProblem(result.error);
-      else router.refresh();
-    });
-  }
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{medication.name}</CardTitle>
-        <CardDescription>{medication.instructions}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-sm text-muted">
+    <div className="flex flex-col gap-3">
+      <div>
+        <p className="type-option text-ink">{medication.name}</p>
+        <p className="mt-0.5 type-body">{medication.instructions}</p>
+        <p className="mt-2 type-caption text-muted">
           Entered exactly as your vet prescribed. Pawgaling only reminds you; it
           never changes a dose.
         </p>
-        {active ? (
-          <ul className="flex flex-col gap-3">
-            {slots.map((slot) => (
+      </div>
+      {active ? (
+        <ul className="divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line">
+          {slots.map((slot) => {
+            const done = given(slot);
+            const fresh = justGiven === doseKey(medication.id, slot);
+            return (
               <li
                 key={slot}
-                className="flex items-center justify-between gap-3"
+                className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5"
               >
-                <span className="font-extrabold">
-                  {formatDayAndTime(slot, now)}
+                <IconTile tone={done ? "mango" : "cloud"}>
+                  {done ? (
+                    <Araw
+                      key={fresh ? "pulse" : "still"}
+                      className={cn(
+                        "size-7!",
+                        fresh &&
+                          "animate-pulse-once reduce-motion:animate-none",
+                      )}
+                    />
+                  ) : (
+                    <Clock className="text-muted" />
+                  )}
+                </IconTile>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-bold whitespace-nowrap text-ink">
+                    {formatDayAndTime(slot, now).split(", ").at(-1)}
+                  </span>
+                  <span className="block type-caption text-muted">
+                    {formatDay(slot, now)}
+                  </span>
                 </span>
-                {given(slot) ? (
-                  <span className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-xl bg-calamansi px-3 py-1 font-extrabold text-ink">
-                      <CircleCheck aria-hidden className="size-4" /> Given
+                {done ? (
+                  <span className="flex items-center gap-1">
+                    <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-calamansi-tint px-3 text-[15px] font-extrabold text-calamansi-ink">
+                      <Tick
+                        className={cn(
+                          "size-5",
+                          fresh &&
+                            "animate-pop-in reduce-motion:animate-fade-in",
+                        )}
+                      />
+                      Given
                     </span>
                     <Button
                       size="sm"
                       variant="ghost"
                       disabled={pending}
-                      onClick={() => change(slot, false)}
+                      onClick={() => change(medication.id, slot, false)}
                     >
                       Undo
                     </Button>
@@ -123,49 +126,47 @@ export function DoseTracker({
                 ) : (
                   <Button
                     size="sm"
+                    variant="success"
                     disabled={pending}
-                    onClick={() => change(slot, true)}
+                    onClick={() => change(medication.id, slot, true)}
                   >
                     Mark as given
                   </Button>
                 )}
               </li>
-            ))}
-          </ul>
-        ) : (
-          <p>
-            {medication.startOn > today
-              ? `Starts ${formatFullDate(medication.startOn)}.`
-              : `Finished ${formatFullDate(medication.endOn ?? today)}.`}
-          </p>
-        )}
-        {notYet.length > 0 && (
-          <p>
-            {notYet.length === 1
-              ? "One dose today isn't marked yet."
-              : `${notYet.length} doses today aren't marked yet.`}{" "}
-            If you gave it, mark it here. If you missed it, ask your vet what to
-            do; Pawgaling can&apos;t tell you.
-          </p>
-        )}
-        {problem && (
-          <p role="alert" className="flex gap-2">
-            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-            {problem}
-          </p>
-        )}
-        <p aria-live="polite" className="text-lg font-extrabold">
-          {streak === 0 ? "Start your streak today." : `${streak}-day streak`}
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="type-body">
+          {medication.startOn > today
+            ? `Starts ${formatFullDate(medication.startOn)}.`
+            : `Finished ${formatFullDate(medication.endOn ?? today)}.`}
         </p>
-      </CardContent>
+      )}
+      {notYet.length > 0 && (
+        <p className="type-body">
+          {notYet.length === 1
+            ? "One dose today isn't marked yet."
+            : `${notYet.length} doses today aren't marked yet.`}{" "}
+          If you gave it, mark it here. If you missed it, ask your vet what to
+          do; Pawgaling can&apos;t tell you.
+        </p>
+      )}
+      {problem && (
+        <p role="alert" className="flex gap-2 type-body">
+          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+          {problem}
+        </p>
+      )}
       {saving && (
-        <CardFooter>
+        <div>
           <RemoveMedicineButton
             medicationId={medication.id}
             name={medication.name}
           />
-        </CardFooter>
+        </div>
       )}
-    </Card>
+    </div>
   );
 }

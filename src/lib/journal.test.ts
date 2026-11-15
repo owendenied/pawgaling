@@ -40,4 +40,21 @@ describe("journalEntries", () => {
       text: "Limping, back left leg",
     });
   });
+
+  it("titles a finished recovery in plain English when touches are off", () => {
+    const plans = data.plans.map((plan) => ({
+      ...plan,
+      status: "recovered" as const,
+      endedOn: "2026-10-04",
+    }));
+    const entries = journalEntries(
+      { ...data, plans },
+      MOCK_IDS.pets.bantay,
+      "english",
+    );
+    expect(entries[0]).toMatchObject({
+      kind: "recovered",
+      title: "All better!",
+    });
+  });
 });

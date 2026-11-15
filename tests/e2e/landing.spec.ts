@@ -43,3 +43,33 @@ test("the Android button explains it's coming and points to the web app", async 
   await note.getByRole("button", { name: "Close" }).click();
   await expect(note).toBeHidden();
 });
+
+test("the header offers the app once the hero has scrolled away", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
+  // Hidden while the hero's own buttons are on screen.
+  await expect(
+    header.getByRole("link", { name: "Open Pawgaling" }),
+  ).toHaveCount(0);
+
+  await page
+    .getByRole("heading", { name: "Every path leads to a vet" })
+    .scrollIntoViewIfNeeded();
+  await expect(
+    header.getByRole("link", { name: "Open Pawgaling" }),
+  ).toBeVisible();
+});
+
+test("an unknown address says so and leads home", async ({ page }) => {
+  await page.goto("/no-such-page");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "This page isn't here" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go home" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+});

@@ -76,7 +76,7 @@ export function FinishCheck({
   }
   return (
     <div className="flex flex-col items-start gap-4">
-      <p className="text-lg">{message}</p>
+      <p className="type-body">{message}</p>
       <Button size="lg" onClick={() => void finish()}>
         {action}
       </Button>

@@ -1,9 +1,9 @@
 "use client";
 
 import { Camera, CircleAlert, Video } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { preparePhoto } from "@/lib/media/prepare-photo";
 import { MAX_CLIP_SECONDS } from "@/lib/media/video-limits";
 import { useObjectUrl } from "@/lib/media/use-object-url";
@@ -38,27 +38,40 @@ function problemOf(error: unknown): string {
 const time = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-const pickerClass = cn(
-  buttonVariants({ variant: "secondary" }),
-  "cursor-pointer peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube",
-);
+// A big pressable card wrapped around a hidden file input. The input
+// stays focusable, so the card draws the ring through `peer-focus-visible`.
+const pickerCard = (picked: boolean) =>
+  cn(
+    "relative flex min-h-36 edge cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-2 px-4 py-6 text-center depth-2",
+    "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
+    picked
+      ? "border-ube bg-ube-tint text-ube-ink [--edge:var(--color-ube)]"
+      : "border-line bg-snow text-ink [--edge:var(--color-line-edge)]",
+  );
 
 /**
- * A short clip (or a photo) of what's wrong. Clips over 15 seconds get a
- * slider to choose which part to keep. Everything is cleaned in the
- * browser before it's kept, so no location data leaves the phone.
+ * A short clip (or a photo) of what's wrong, picked from two large cards.
+ * Clips over 15 seconds get a slider to choose which part to keep.
+ * Everything is cleaned in the browser before it's kept, so no location
+ * data leaves the phone.
+ *
+ * The symptom check puts Continue and Skip in its flow footer and passes
+ * `actions={false}`; the recovery check-in keeps the buttons here.
  */
 export function CaptureStep({
   media,
   onMedia,
   onContinue,
   skipLabel = "Skip, I'll describe it",
+  actions = true,
 }: {
   media: CheckMedia | null;
   onMedia: (media: CheckMedia | null) => void;
   onContinue: () => void;
   /** The button for going on without a clip or photo. */
   skipLabel?: string;
+  /** Draw Continue and Skip below the cards. */
+  actions?: boolean;
 }) {
   const [longClip, setLongClip] = useState<{
     file: File;
@@ -107,52 +120,67 @@ export function CaptureStep({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-muted">
+    <div className="flex flex-col gap-5">
+      <p className="type-body">
         A short video helps most: up to {MAX_CLIP_SECONDS} seconds of your pet
         walking, breathing or moving. Keep people&apos;s faces out.
       </p>
 
-      <div className="flex flex-wrap gap-3">
-        <input
-          id="clip"
-          type="file"
-          accept="video/*"
-          className="peer sr-only"
-          onChange={(event) => {
-            void pick(event.target.files?.[0], "video");
-            event.target.value = "";
-          }}
-        />
-        <label htmlFor="clip" className={pickerClass}>
-          <Video aria-hidden /> Record or choose a video
-        </label>
-      </div>
-      <div className="flex flex-wrap gap-3">
-        <input
-          id="still"
-          type="file"
-          accept="image/*"
-          className="peer sr-only"
-          onChange={(event) => {
-            void pick(event.target.files?.[0], "photo");
-            event.target.value = "";
-          }}
-        />
-        <label htmlFor="still" className={pickerClass}>
-          <Camera aria-hidden /> Use a photo instead
-        </label>
+      <div className="grid grid-cols-2 gap-3 md:gap-4">
+        <div>
+          <input
+            id="clip"
+            type="file"
+            accept="video/*"
+            className="peer sr-only"
+            onChange={(event) => {
+              void pick(event.target.files?.[0], "video");
+              event.target.value = "";
+            }}
+          />
+          <label htmlFor="clip" className={pickerCard(media?.kind === "video")}>
+            <PickerIcon picked={media?.kind === "video"}>
+              <Video aria-hidden className="size-7" />
+            </PickerIcon>
+            <span className="type-option">Record a clip</span>
+            <span className="type-caption text-muted">
+              Up to {MAX_CLIP_SECONDS} seconds
+            </span>
+          </label>
+        </div>
+        <div>
+          <input
+            id="still"
+            type="file"
+            accept="image/*"
+            className="peer sr-only"
+            onChange={(event) => {
+              void pick(event.target.files?.[0], "photo");
+              event.target.value = "";
+            }}
+          />
+          <label
+            htmlFor="still"
+            className={pickerCard(media?.kind === "photo")}
+          >
+            <PickerIcon picked={media?.kind === "photo"}>
+              <Camera aria-hidden className="size-7" />
+            </PickerIcon>
+            <span className="type-option">Take a photo</span>
+            <span className="type-caption text-muted">One clear photo</span>
+          </label>
+        </div>
       </div>
 
       {longClip && longClipPreview && (
-        <div className="flex flex-col gap-3 rounded-3xl border-2 border-border bg-card p-4">
+        <div className="flex flex-col gap-3 rounded-card border-2 border-line bg-snow p-4">
           <video
             src={`${longClipPreview}#t=${start}`}
             muted
             playsInline
             className="aspect-video w-full rounded-2xl bg-ink object-contain"
           />
-          <label className="flex flex-col gap-2 font-extrabold">
+          <label className="flex flex-col gap-2 font-extrabold text-ink">
             Keep {time(start)} to{" "}
             {time(Math.min(start + MAX_CLIP_SECONDS, longClip.duration))}
             <input
@@ -166,6 +194,7 @@ export function CaptureStep({
             />
           </label>
           <Button
+            variant="secondary"
             onClick={() => void prepareClip(longClip.file, start)}
             disabled={progress !== null}
           >
@@ -174,12 +203,12 @@ export function CaptureStep({
         </div>
       )}
 
-      <p aria-live="polite" className="text-muted">
+      <p aria-live="polite" className="type-caption text-muted empty:hidden">
         {progress !== null &&
           `Preparing the clip… ${Math.round(progress * 100)}%`}
       </p>
       {problem && (
-        <p role="alert" className="flex gap-2">
+        <p role="alert" className="flex gap-2 font-semibold text-ink">
           <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
           {PROBLEMS[problem] ?? PROBLEMS.unreadable}
         </p>
@@ -191,7 +220,7 @@ export function CaptureStep({
           controls
           playsInline
           aria-label="Your clip"
-          className="aspect-video w-full rounded-3xl border-2 border-border bg-ink"
+          className="aspect-video w-full rounded-card border-2 border-line bg-ink"
         />
       )}
       {preview && media?.kind === "photo" && (
@@ -200,23 +229,46 @@ export function CaptureStep({
         <img
           src={preview}
           alt="Your photo"
-          className="aspect-square w-full max-w-xs rounded-3xl border-2 border-border object-cover"
+          className="mx-auto aspect-square w-full max-w-xs rounded-card border-2 border-line object-cover"
         />
       )}
 
-      <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-        <Button
-          size="lg"
-          className="flex-1"
-          disabled={!media}
-          onClick={onContinue}
-        >
-          Continue
-        </Button>
-        <Button size="lg" variant="ghost" onClick={onContinue}>
-          {skipLabel}
-        </Button>
-      </div>
+      {actions && (
+        <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+          <Button
+            size="lg"
+            className="flex-1"
+            disabled={!media}
+            onClick={onContinue}
+          >
+            Continue
+          </Button>
+          <Button size="lg" variant="ghost" onClick={onContinue}>
+            {skipLabel}
+          </Button>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** The round tile behind a picker card's icon. */
+function PickerIcon({
+  picked,
+  children,
+}: {
+  picked: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-14 items-center justify-center rounded-full",
+        picked ? "bg-ube text-white" : "bg-papaya-tint text-papaya-ink",
+      )}
+    >
+      {children}
+    </span>
   );
 }

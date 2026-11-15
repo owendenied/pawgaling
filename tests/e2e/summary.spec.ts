@@ -16,7 +16,7 @@ test("records open the pet's vet summary", async ({ page }) => {
   });
 
   await page.goto("/records");
-  await page.getByRole("link", { name: "Vet summary for Bantay" }).click();
+  await page.getByRole("link", { name: "Vet summary", exact: true }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Vet summary: Bantay" }),
   ).toBeVisible();
@@ -122,7 +122,7 @@ test.describe("an owner's vet summary", () => {
     await page.goto("/summary/29796ee1-c4ff-44dd-901a-e78f7420ad09");
     await signIn(page, owner);
     await expect(
-      page.getByRole("heading", { name: "This page could not be found." }),
+      page.getByRole("heading", { name: "This page isn't here" }),
     ).toBeVisible();
   });
 

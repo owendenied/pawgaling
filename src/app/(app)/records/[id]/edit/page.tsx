@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 
 import { DeleteRecordButton } from "@/components/records/delete-record-button";
 import { RecordForm } from "@/components/records/record-form";
-import { Page } from "@/components/shell/page";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets, getRecord } from "@/lib/data";
 import { formatFullDate } from "@/lib/format/dates";
@@ -25,28 +24,37 @@ export default async function EditRecordPage({
   const owner = viewer.kind === "owner";
 
   return (
-    <Page mood="results" title="Edit record" description={`For ${pet.name}.`}>
-      <RecordForm
-        petId={pet.id}
-        species={pet.species}
-        recordId={record.id}
-        initial={recordFormFrom(record)}
-        saving={owner}
-      />
-      {owner && (
-        <section aria-labelledby="delete" className="mt-10">
-          <h2 id="delete" className="text-lg font-extrabold">
-            Don&apos;t need it?
-          </h2>
-          <p className="mt-1 mb-3 text-muted">
-            Delete a record that was added by mistake.
-          </p>
-          <DeleteRecordButton
-            recordId={record.id}
-            description={`${record.name}, given ${formatFullDate(record.givenOn)}, leaves ${pet.name}'s records.`}
-          />
-        </section>
-      )}
-    </Page>
+    <RecordForm
+      petId={pet.id}
+      species={pet.species}
+      recordId={record.id}
+      initial={recordFormFrom(record)}
+      saving={owner}
+      title="Edit record"
+      description={`For ${pet.name}.`}
+      after={
+        owner && (
+          // Away from Save, at the end of the form, so it's never the
+          // thing tapped by mistake; the dialog asks again.
+          <section
+            aria-labelledby="delete"
+            className="mt-4 flex flex-col items-start gap-3 border-t-2 border-line pt-6"
+          >
+            <div>
+              <h2 id="delete" className="type-option text-ink">
+                Don&apos;t need it?
+              </h2>
+              <p className="mt-0.5 type-caption text-muted">
+                Delete a record that was added by mistake.
+              </p>
+            </div>
+            <DeleteRecordButton
+              recordId={record.id}
+              description={`${record.name}, given ${formatFullDate(record.givenOn)}, leaves ${pet.name}'s records.`}
+            />
+          </section>
+        )
+      }
+    />
   );
 }
