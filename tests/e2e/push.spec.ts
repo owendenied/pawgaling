@@ -56,8 +56,12 @@ test.describe("without push set up", () => {
     await expect(
       page.getByRole("switch", { name: /Push notifications/ }),
     ).toHaveCount(0);
+    // The email row says it's still being set up until EMAIL_FROM is set
+    // (as in CI), and how reminders reach the owner after that.
     await expect(
-      page.getByText(/is how reminders always reach you/),
+      page.getByText(
+        /is how reminders always reach you|email reminders reach the Pawgaling team/,
+      ),
     ).toBeVisible();
   });
 });
