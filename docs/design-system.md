@@ -513,15 +513,7 @@ Blurred shadows · gradients, glass or glow · cards with a coloured left border
 
 ## Avatar
 
-`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). **Rive** draws it from `public/rive/pawgaling-pet.riv`. The SVG pet (below, animated with Motion) stays as the fallback:
-
-- while the Rive runtime and file load
-- if they fail to load
-- for a species whose artboard isn't finished yet
-
-`RIVE_SPECIES` ([`rive-file.ts`](../src/components/avatar/rive-file.ts)) enables both species for a development preview when `NEXT_PUBLIC_RIVE_PREVIEW=1` and Supabase is unconfigured. Place a signed test export at `public/rive/pawgaling-pet.riv` for that session and keep watermarked exports out of Git. Other sessions use SVG so each owner's avatar reflects their saved traits.
-
-The Rive runtime (`@rive-app/react-canvas`) loads only in the browser, and only on pages that draw a Rive avatar. Its WASM (about 2 MB) is served by the app itself, never a CDN: [`scripts/copy-rive-wasm.mjs`](../scripts/copy-rive-wasm.mjs) copies `rive.wasm` and `rive_fallback.wasm` from the installed package into `public/rive/` before `pnpm dev` and `pnpm build`, so they always match the package version. The copies are gitignored.
+`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). The SVG pet (below, animated with Motion) draws it: the seated figure or the side view, chosen by the `figure` trait. A 3D model made in Blender will draw it later, with the SVG pet kept as its fallback; the props below stay the same.
 
 ### The contract
 
@@ -542,45 +534,6 @@ Everything outside `src/components/avatar/` builds against these props only ([`t
 | `onRegionTap(region)`            | Tap-to-point: taps on the picture report the region. Pointer only (see Behavior) |
 | `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"            |
 
-### Rive file
-
-State machine inputs are deprecated in Rive, so everything goes through one view model.
-
-- **File:** `public/rive/pawgaling-pet.riv`, with artboards `Dog` and `Cat` and the state machine `PetStateMachine`.
-- **View model:** `Pet`, with the named `White cat` instance for the cat portrait.
-
-The development preview uses `DogHome`, `CatHome`, `DogHomePhone` and
-`CatHomePhone` for the backyard. They use `HomeStateMachine` and a separate
-`pet` and `scene` instance per avatar. Home sets `scene/timeOfDay` from
-the Manila schedule.
-
-The trait-enabled Rive candidate uses the two saved coat colors for fur and
-accent shapes, with optional patches or tabby stripes. Build changes the
-proportions around the paws' ground anchor. Ear and tail variants carry their
-own hit targets and bandage positions. The default trait values keep the
-golden dog and white cat reference artwork. Use a signed export from the
-trait-enabled candidate to review these variants in the app.
-
-| Property                       | Type    | Values                                                                                                                                                         |
-| ------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coatPrimary`, `coatSecondary` | Color   | From the hex props                                                                                                                                             |
-| `pattern`                      | Enum    | `solid`, `patches`, `tabby`                                                                                                                                    |
-| `build`                        | Enum    | `small`, `medium`, `large`                                                                                                                                     |
-| `ears`, `tail`                 | Number  | Variant index, starting at 0                                                                                                                                   |
-| `health`, `energy`             | Number  | 0–100                                                                                                                                                          |
-| `mood`                         | Enum    | `happy`, `neutral`, `worried`, `unwell`                                                                                                                        |
-| `bandageArea`                  | Enum    | `none`, then the 12 regions: `head`, `eyes`, `ears`, `mouth`, `chest`, `belly`, `back`, `frontLeftLeg`, `frontRightLeg`, `backLeftLeg`, `backRightLeg`, `tail` |
-| `examined`                     | Boolean | `true` while the AI works                                                                                                                                      |
-| `celebrate`, `eat`, `wave`     | Trigger | One-off actions                                                                                                                                                |
-| `tappedArea`                   | Enum    | Same values as `bandageArea`, set by Rive listeners on each region's hit area                                                                                  |
-
-- Enum values are listed in the order of the prop numbers they replace, so `mood` 2 is `worried`. A unit test keeps the two in step.
-- Unknown or missing values fall back to the first option without breaking: a newer variant draws variant 0, and an unknown body area draws `none`. Health and energy are clamped to 0–100.
-- A property the file doesn't have yet is skipped, so a file still being drawn never breaks the app.
-- The app resets `tappedArea` to `none` right after reading it, so tapping the same spot twice is reported twice. Don't drive the art from it.
-
-[`toPetViewModel`](../src/components/avatar/use-pet-state.ts) does the whole mapping, and `regionFromTappedArea` turns a tap back into a body region.
-
 ### The SVG pet
 
 [`svg-pet-avatar.tsx`](../src/components/avatar/svg-pet-avatar.tsx) and [`parts/shapes.tsx`](../src/components/avatar/parts/shapes.tsx) draw the pet as a vinyl toy, in a 240 × 200 box with the body facing left:
@@ -597,16 +550,16 @@ trait-enabled candidate to review these variants in the app.
 
 ### Behavior
 
-- **Idles** in the pet's world. The SVG avatar breathes (slower when energy is low), blinks, and wags when happy or neutral with enough energy. On results screens it keeps only breathing and blinking. The Rive avatar idles in the pet's world and holds still on results screens.
+- **Idles** in the pet's world. The SVG avatar breathes (slower when energy is low), blinks, and wags when happy or neutral with enough energy. On results screens it keeps only breathing and blinking.
 - **Reduced motion** (the device setting or the in-app one) stops all idling.
-- **Holding still** uses the `reducedMotion` and `calm` fields. The `examined` field locks selection and holds the examination pose. On the region-picking step, `regionSelection` keeps the avatar still and accepts body-region taps. The check flow owns the selected region and mirrors it to the portrait. Choosing Back or Not sure clears the visible highlight. Only a direct tap reports `tappedArea`.
-- **Tap-to-point** is pointer only: neither the SVG hit areas nor the Rive canvas can be focused. **Any screen that passes `onRegionTap` must also provide its own accessible list of regions**, wired to the same handler, like the symptom check's "Where does it hurt?" pills (which also show the selection and offer "Not sure").
+- **Holding still** uses the `reducedMotion` and `calm` fields. The `examined` field locks selection and holds the examination pose. On the region-picking step, `regionSelection` keeps the avatar still and accepts body-region taps. The check flow owns the selected region and mirrors it to the portrait. Choosing Back or Not sure clears the visible highlight.
+- **Tap-to-point** is pointer only: the SVG hit areas can't be focused. **Any screen that passes `onRegionTap` must also provide its own accessible list of regions**, wired to the same handler, like the symptom check's "Where does it hurt?" pills (which also show the selection and offer "Not sure").
 - **Steps aside** on emergency screens: it renders nothing inside `<ScreenMood mood="emergency">`.
 - **Never delivers medical results.** It only reacts; results are written in the app's neutral voice.
 
 ### From app data to props
 
-[`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) is the only place that decides how the avatar looks (`derivePetState`, or the `usePetState` hook), and the only place that maps it to the Rive view model (`toPetViewModel`):
+[`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) is the only place that decides how the avatar looks (`derivePetState`, or the `usePetState` hook):
 
 | Situation                 | Health, energy, mood                                                                                     | Bandage         |
 | ------------------------- | -------------------------------------------------------------------------------------------------------- | --------------- |
