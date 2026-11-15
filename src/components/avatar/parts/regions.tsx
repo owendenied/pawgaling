@@ -26,9 +26,9 @@ const BODY_REGIONS: [BodyRegion, string][] = [
 ];
 
 /**
- * Makes every body region tappable, for tap-to-point. Pointer only, like
- * the Rive canvas: each screen using tap-to-point gives keyboard and
- * screen reader users its own list of regions.
+ * Makes every body region tappable, for tap-to-point. Pointer only: each
+ * screen using tap-to-point gives keyboard and screen reader users its own
+ * list of regions.
  */
 export function TapRegions({
   ears,
