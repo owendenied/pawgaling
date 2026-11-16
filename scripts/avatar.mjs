@@ -1,0 +1,139 @@
+/**
+ * Builds, exports and reviews the 3D pets with Blender, on any OS.
+ *
+ *   pnpm avatar:build [dog]   build the base .blend (refuses to overwrite)
+ *   pnpm avatar:export [dog]  export, compress and check public/avatar/dog.glb
+ *   pnpm avatar:sheet [dog]   render review sheets into art/renders/dog/
+ *
+ * Blender is found from the BLENDER environment variable, the usual
+ * install folder for each OS, or the PATH.
+ */
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const [command, species = "dog", ...rest] = process.argv.slice(2);
+const SPECIES = ["dog", "cat"];
+if (
+  !["build", "export", "sheet"].includes(command) ||
+  !SPECIES.includes(species)
+) {
+  console.error(
+    "Usage: node scripts/avatar.mjs build|export|sheet [dog|cat] [--force]",
+  );
+  process.exit(1);
+}
+
+function findBlender() {
+  if (process.env.BLENDER) return process.env.BLENDER;
+  const candidates =
+    {
+      win32: [
+        "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe",
+      ],
+      darwin: ["/Applications/Blender.app/Contents/MacOS/Blender"],
+    }[process.platform] ?? [];
+  return candidates.find((path) => existsSync(path)) ?? "blender";
+}
+
+function blender(args) {
+  const result = spawnSync(findBlender(), ["--background", ...args], {
+    stdio: "inherit",
+  });
+  if (result.error) {
+    console.error(
+      `Couldn't start Blender (${result.error.message}). Set BLENDER to its path.`,
+    );
+    process.exit(1);
+  }
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}
+
+const blend = resolve("art", "blender", `${species}.blend`);
+
+if (command === "build") {
+  blender([
+    "--factory-startup",
+    "--python",
+    "scripts/blender/build_base.py",
+    "--",
+    species,
+    blend,
+    ...rest,
+  ]);
+}
+
+if (command === "sheet") {
+  const out = resolve("art", "renders", species);
+  mkdirSync(out, { recursive: true });
+  blender([blend, "--python", "scripts/blender/render_sheet.py", "--", out]);
+  console.log(`Review sheets in ${out}`);
+}
+
+if (command === "export") {
+  if (!existsSync(blend)) {
+    console.error(
+      `${blend} doesn't exist yet: run pnpm avatar:build ${species} first.`,
+    );
+    process.exit(1);
+  }
+  const raw = join(tmpdir(), `pawgaling-${species}-${process.pid}.glb`);
+  blender([blend, "--python", "scripts/blender/export.py", "--", raw]);
+
+  // Meshopt compresses the shape keys and animation too (Draco can't),
+  // and three.js bundles its decoder, so nothing loads from a CDN.
+  const { NodeIO } = await import("@gltf-transform/core");
+  const { ALL_EXTENSIONS } = await import("@gltf-transform/extensions");
+  const { meshopt, dedup, sparse } = await import("@gltf-transform/functions");
+  const { PropertyType } = await import("@gltf-transform/core");
+  const { MeshoptEncoder, MeshoptDecoder } = await import("meshoptimizer");
+  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+  const io = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({
+      "meshopt.encoder": MeshoptEncoder,
+      "meshopt.decoder": MeshoptDecoder,
+    });
+  const document = await io.readBinary(new Uint8Array(readFileSync(raw)));
+  // Materials stay separate even when they look alike (the eye whites and
+  // a bandage are both white), because the app recolours them by name.
+  await document.transform(
+    dedup({
+      propertyTypes: [
+        PropertyType.ACCESSOR,
+        PropertyType.MESH,
+        PropertyType.SKIN,
+      ],
+    }),
+    // Pattern values only need 8 bits: the shader thresholds them.
+    meshopt({ encoder: MeshoptEncoder, level: "medium", quantizeGeneric: 8 }),
+    // Most shape keys move only part of a mesh (the face keys move only the
+    // eyes and mouth), so their unmoved vertices are left out. After
+    // meshopt, whose quantizing step would write them out in full again.
+    sparse({ ratio: 1 / 3 }),
+  );
+  const target = resolve("public", "avatar", `${species}.glb`);
+  mkdirSync(resolve("public", "avatar"), { recursive: true });
+  writeFileSync(target, await io.writeBinary(document));
+  const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
+  console.log(
+    `${target}: ${kb(statSync(raw).size)} raw, ${kb(statSync(target).size)} compressed`,
+  );
+
+  const check = spawnSync(
+    "pnpm",
+    ["exec", "vitest", "run", "src/lib/avatar/check-model.test.ts"],
+    {
+      stdio: "inherit",
+      shell: process.platform === "win32",
+    },
+  );
+  process.exit(check.status ?? 1);
+}
