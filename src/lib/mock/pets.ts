@@ -40,8 +40,8 @@ export function createMockPets(now: Date): Pet[] {
       weightKg: 4.2,
       photoPath: null,
       traits: {
-        coatPrimary: "#8A8D91",
-        coatSecondary: "#4A4C50",
+        coatPrimary: "#E8964F",
+        coatSecondary: "#B85E24",
         pattern: 2,
         ears: 0,
         tail: 0,
