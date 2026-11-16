@@ -1,4 +1,9 @@
-import { getBounds, type Document, type Node } from "@gltf-transform/core";
+import {
+  getBounds,
+  type Document,
+  type mat4,
+  type Node,
+} from "@gltf-transform/core";
 
 import type { Species } from "@/lib/types/common";
 
@@ -7,8 +12,7 @@ import {
   ALL_CLIPS,
   BANDAGES,
   BODY_MESH,
-  HIT_MESHES,
-  MASK_TEXTURES,
+  COAT_ATTRIBUTES,
   MATERIALS,
   MODEL_BUDGET,
   requiredNodes,
@@ -31,6 +35,63 @@ function triangles(node: Node | undefined): number {
 function shapeKeys(node: Node): string[] {
   const names = node.getMesh()?.getExtras().targetNames;
   return Array.isArray(names) ? names.map(String) : [];
+}
+
+// Column-major 4×4 matrices, as glTF stores them.
+function multiply(a: mat4, b: mat4): number[] {
+  const out = new Array<number>(16);
+  for (let col = 0; col < 4; col++) {
+    for (let row = 0; row < 4; row++) {
+      let sum = 0;
+      for (let k = 0; k < 4; k++) sum += a[k * 4 + row] * b[col * 4 + k];
+      out[col * 4 + row] = sum;
+    }
+  }
+  return out;
+}
+
+/**
+ * The body's height in its rest pose. A compressed skinned mesh stores
+ * its positions scaled into -1…1 and moves the real scale into the skin's
+ * inverse bind matrices, so each vertex is placed through its main bone.
+ */
+function restHeight(node: Node): number {
+  const skin = node.getSkin();
+  if (!skin) {
+    const bounds = getBounds(node);
+    return bounds.max[1] - bounds.min[1];
+  }
+  const joints = skin.listJoints();
+  const inverse = skin.getInverseBindMatrices();
+  const toWorld = joints.map((joint, i) =>
+    multiply(
+      joint.getWorldMatrix(),
+      (inverse?.getElement(i, []) as mat4 | undefined) ??
+        ([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] as mat4),
+    ),
+  );
+  let low = Infinity;
+  let high = -Infinity;
+  const p: number[] = [];
+  const j: number[] = [];
+  const w: number[] = [];
+  for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
+    const position = primitive.getAttribute("POSITION");
+    const jointIds = primitive.getAttribute("JOINTS_0");
+    const weights = primitive.getAttribute("WEIGHTS_0");
+    if (!position || !jointIds || !weights) continue;
+    for (let v = 0; v < position.getCount(); v++) {
+      position.getElement(v, p);
+      jointIds.getElement(v, j);
+      weights.getElement(v, w);
+      const main = j[w.indexOf(Math.max(...w))];
+      const m = toWorld[main];
+      const y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+  }
+  return high - low;
 }
 
 /**
@@ -86,12 +147,27 @@ export function checkModel(
     if (!materials.has(name)) problems.push(`Missing material "${name}"`);
   }
 
-  const textures = root.listTextures();
-  const textureNames = new Set(textures.map((texture) => texture.getName()));
-  for (const name of MASK_TEXTURES) {
-    if (!textureNames.has(name)) problems.push(`Missing texture "${name}"`);
+  // The coat's pattern and marking values travel on every vertex the coat
+  // material draws, on the body and on every ear and tail variant.
+  for (const name of [BODY_MESH, ...variantMeshes(species)]) {
+    const primitives = nodes.get(name)?.getMesh()?.listPrimitives() ?? [];
+    const coat = primitives.filter(
+      (p) => p.getMaterial()?.getName() === "Coat",
+    );
+    if (primitives.length && !coat.length) {
+      problems.push(`"${name}" has no part drawn with the "Coat" material`);
+    }
+    const missing = COAT_ATTRIBUTES.filter((attribute) =>
+      coat.some((primitive) => !primitive.getAttribute(attribute)),
+    );
+    if (missing.length) {
+      problems.push(
+        `"${name}" is missing coat attributes: ${missing.join(", ")}`,
+      );
+    }
   }
-  for (const texture of textures) {
+
+  for (const texture of root.listTextures()) {
     const size = texture.getSize();
     if (size && Math.max(...size) > MODEL_BUDGET.textureSize) {
       problems.push(
@@ -138,23 +214,14 @@ export function checkModel(
     );
   }
 
-  const scene = root.getDefaultScene() ?? root.listScenes()[0];
-  if (scene) {
-    const hits = new Set<string>(HIT_MESHES);
-    const visibleScene = scene
-      .listChildren()
-      .filter((node) => !hits.has(node.getName()));
-    if (visibleScene.length) {
-      const heights = visibleScene.map((node) => getBounds(node));
-      const height =
-        Math.max(...heights.map((b) => b.max[1])) -
-        Math.min(...heights.map((b) => b.min[1]));
-      const { min, max } = MODEL_BUDGET.height;
-      if (height < min || height > max) {
-        problems.push(
-          `The pet is ${height.toFixed(2)} m tall; the contract expects ${min}–${max} m`,
-        );
-      }
+  const body = nodes.get(BODY_MESH);
+  if (body) {
+    const { min, max } = MODEL_BUDGET.height;
+    const height = restHeight(body);
+    if (height < min || height > max) {
+      problems.push(
+        `The pet is ${height.toFixed(2)} m tall; the contract expects ${min}–${max} m`,
+      );
     }
   }
 

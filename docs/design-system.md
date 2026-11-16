@@ -546,7 +546,7 @@ The 3D pet is a GLB file per species, made in Blender: `public/avatar/dog.glb` a
 | Shape           | Shape keys `build_small`, `build_large`, `figure_*`, `muzzle_*`, `coat_*`                            | `build`, `figure`, `muzzle`, `coatType` |
 | Face            | Shape keys `face_happy`, `face_worried`, `face_unwell`, `blink`                                      | `mood`, blinking                        |
 | Ears, tail      | One mesh per variant: `Ears_0`…`Ears_7`, `Tail_0`…`Tail_5`; one of each shows                        | `ears`, `tail`                          |
-| Coat            | Material `Coat` with textures `pattern_masks_0`–`2` and `marking_masks`                              | coat colours, `pattern`, `markings`     |
+| Coat            | Material `Coat`; per-vertex attributes `_PATTERNS0`–`2` and `_MARKINGS`                              | coat colours, `pattern`, `markings`     |
 | Eyes            | Materials `Eye`, `Iris_L`, `Iris_R`                                                                  | `eyeColorLeft`, `eyeColorRight`         |
 | Accessories     | `Collar` (always), `Bandana`, `RecoveryCone`, `Charm_tag`, `Charm_heart`, `Charm_star`               | `customSkin`                            |
 | Bandages        | `Bandage_<region>` for each of the 12 body regions, parented to the region's bone                    | `bandage`                               |
@@ -558,7 +558,7 @@ The 3D pet is a GLB file per species, made in Blender: `public/avatar/dog.glb` a
 | Reactions       | Clips `pat_head`, `glance_left`, `glance_right`                                                      | touch and idle variety                  |
 
 - **Shape keys come from the trait lists.** The first value of each trait is the base shape; every other value is a shape key named after it (`muzzle_bearded`). `seated` is a pose, not a shape. Ears and tails carry every shape key the body has, so they deform with it.
-- **Pattern masks:** each non-solid pattern is one channel, in trait order: channel n of `pattern_masks_k` is pattern 4k + n + 1. The value picks the colour: under 0.25 the coat, 0.25–0.75 the second colour, over 0.75 the accent. `marking_masks` holds the four markings in order: eyebrows, muzzle mask, blaze, socks.
+- **Coat patterns are per-vertex values**, not textures, so they need no UV layout and look the same on every ear and tail variant (edited in Blender's Vertex Paint). Each non-solid pattern is one channel, in trait order: channel n of `_PATTERNSk` is pattern 4k + n + 1. The value picks the colour: under 0.25 the coat, 0.25–0.75 the second colour, over 0.75 the accent; the shader thresholds the blended values, so edges stay crisp. `_MARKINGS` holds the four markings in order: eyebrows, muzzle mask, blaze, socks. Non-coat vertices (eyes, nose, mouth) hold 0.
 - **Layered clips:** poses and movement drive the whole body; moods, reactions and one-off actions animate only the head, ears, tail and chest, so they play on top of any pose.
 - **New trait values** show up as missing names in the check until the model has them, so the model can't fall behind the trait editor unnoticed.
 
