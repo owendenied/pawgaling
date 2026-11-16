@@ -618,7 +618,8 @@ How the base is built, so hand edits can follow the same ideas:
 - **The open mouth** is the cartoon trick for a mouth on one fused surface: a dark oval and the tongue sit just under the skin below the smile, and the `mouth` and `tongue` bones slide them out (and scale the oval for a yawn).
 - **Shape keys:** body and fur keys are functions of position on the skin, ears, tails and tap areas; riding meshes follow the skin. The fur stays short around the eyes and nose. Movements under 0.3 mm are zeroed, so the export can store each key sparsely.
 - **Rig:** 27 bones. The head and neck bend down with +X; the tail swings side to side with Z.
-- **Tail styles** are weighted along their length across `tail1`–`tail4`; ears go fully to `ear.L` or `ear.R`.
+- **Ears** grow from a root on the skin (up and to the side of the head): flattened spheres along a path, fused into one soft shape like the tails, one ear at a time and then mirrored. Upright ears face forward (wide from side to side); floppy and hound ears drape over the side of the head to its widest point, then hang free beside the cheeks. Each ear's root then sinks into the skull, so there's no gap where it meets the head, and the rest is kept just clear of the skin. Ears ride the skin under them for every shape key, plus their own fur, and go fully to `ear.L` or `ear.R`, whose heads sit at the roots.
+- **Tail styles** are weighted along their length across `tail1`–`tail4`.
 
 ### The SVG pet
 
