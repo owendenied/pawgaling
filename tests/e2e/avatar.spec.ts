@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
+// A 1 × 1 PNG, for the check's photo step.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 test("the avatar draws in SVG and reports taps", async ({ page }) => {
   await page.goto("/design", { waitUntil: "networkidle" });
   const avatar = page.getByRole("img", { name: /Avatar playground/ });
@@ -68,6 +74,47 @@ test.describe("the 3D pet", () => {
     } else {
       await expect(pet).toHaveAttribute("data-renderer", "svg");
     }
+  });
+
+  test("lets the owner tap a region on the 3D pet and turn it", async ({
+    page,
+  }) => {
+    await page.goto("/check");
+    await page.getByLabel("None of these").check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.locator("#still").setInputFiles({
+      name: "pet.png",
+      mimeType: "image/png",
+      buffer: PNG,
+    });
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel(/Describe it in your own words/).fill("Limping.");
+    await page.getByLabel("No", { exact: true }).check();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    const pet = page.getByRole("img", { name: /^Bantay, / });
+    if (!(await canDraw3d(page))) {
+      await expect(pet).toHaveAttribute("data-renderer", "svg");
+      return;
+    }
+    await expect(pet).toHaveAttribute("data-renderer", "three", {
+      timeout: 20_000,
+    });
+    await page.getByRole("button", { name: "Turn left" }).click();
+    await page.getByRole("button", { name: "Turn right" }).click();
+
+    // The middle of the picture is the pet's chest or belly: a tap picks
+    // a region, the same as its pill.
+    const box = (await pet.locator("canvas").boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.6);
+    await expect(
+      page.getByRole("radio", { name: "Not sure" }),
+    ).not.toBeChecked();
+    await expect(
+      page
+        .getByRole("radio", { name: /^(Chest|Belly)$/ })
+        .and(page.locator(":checked")),
+    ).toHaveCount(1);
   });
 
   test("keeps the SVG pet when the model can't load", async ({ page }) => {
