@@ -1,6 +1,18 @@
 "use client";
 
+import { useReducedMotionConfig } from "motion/react";
+import {
+  lazy,
+  Suspense,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+
 import { useScreenMood } from "@/components/design/screen-mood";
+import { MODEL_SPECIES } from "@/lib/avatar/model-contract";
 import { MOOD_RULES } from "@/lib/design/moods";
 import type { BodyRegion } from "@/lib/types/body-regions";
 import { cn } from "@/lib/utils";
@@ -8,29 +20,82 @@ import { cn } from "@/lib/utils";
 import { seatedBody } from "./parts/seated-anatomy";
 import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
-import type { PetAvatarProps } from "./types";
+import type { PetAvatarHandle, PetAvatarProps } from "./types";
+import { canDraw3d } from "./webgl";
+
+// three.js is a large download, so only pages that draw a 3D pet load it.
+const ThreePetAvatar = lazy(() => import("./three-pet-avatar"));
+
+type AvatarProps = PetAvatarProps & { selectedRegion?: BodyRegion | null };
+
+const noSubscribe = () => () => {};
 
 /**
  * The pet's avatar. Mirrors the pet's health through the contract props
  * in ./types.ts, and steps aside on emergency screens. It never shows
  * medical text.
  *
- * The SVG avatar draws it: the seated figure or the side view, chosen by
- * the `figure` trait.
+ * A page's main pet (`stage`) is drawn in 3D when the browser can (see
+ * `canDraw3d`) and its species has a model; the SVG pet shows until the
+ * 3D pet's first frame is on screen, and stays if the model fails. Every
+ * other avatar is the SVG pet: the seated figure or the side view, chosen
+ * by the `figure` trait.
  *
  * With `onRegionTap`, taps on the picture report a body region. The
  * picture can't be focused, so a screen using it must also offer its own
  * accessible list of regions.
  */
-export function PetAvatar({
+export function PetAvatar(props: AvatarProps) {
+  // A new species is a new model: start over from the SVG pet.
+  return <AvatarBox key={props.species} {...props} />;
+}
+
+function AvatarBox({
   "aria-label": label,
   onRegionTap,
   selectedRegion,
   ref,
   className,
-  ...avatar
-}: PetAvatarProps & { selectedRegion?: BodyRegion | null }) {
+  stage = false,
+  ...props
+}: AvatarProps) {
   const rules = MOOD_RULES[useScreenMood()];
+  const reduceMotion = useReducedMotionConfig() ?? false;
+  const still = reduceMotion || rules.motion !== "full";
+  const inBrowser = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
+  const svg = useRef<PetAvatarHandle>(null);
+  const three = useRef<PetAvatarHandle>(null);
+  // Props arrive as a new object every render; the 3D pet only needs to
+  // change when a value does.
+  const key = JSON.stringify(props);
+  const avatar = useMemo(() => props, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Tap-to-point stays on the SVG pet until the 3D exam lands.
+  const draw3d =
+    stage &&
+    inBrowser &&
+    !onRegionTap &&
+    status !== "failed" &&
+    MODEL_SPECIES.includes(avatar.species) &&
+    canDraw3d();
+  const ready = draw3d && status === "ready";
+
+  useImperativeHandle(ref, () => {
+    const current = () => (ready ? three : svg).current;
+    return {
+      celebrate: () => current()?.celebrate(),
+      eat: () => current()?.eat(),
+      wave: () => current()?.wave(),
+    };
+  }, [ready]);
+
   if (!rules.avatar) return null;
 
   const VectorAvatar = seatedBody(avatar.figure)
@@ -42,17 +107,34 @@ export function PetAvatar({
     <div
       role="img"
       aria-label={label}
-      data-renderer="svg"
+      data-renderer={ready ? "three" : "svg"}
       // Its content is absolutely placed, so the box needs its own width.
       className={cn("relative aspect-[6/5] w-full", className)}
     >
-      <VectorAvatar
-        {...avatar}
-        ref={ref}
-        onRegionTap={onRegionTap}
-        selectedRegion={selectedRegion}
-        className="absolute inset-0 size-full"
-      />
+      {!ready && (
+        <VectorAvatar
+          {...avatar}
+          ref={svg}
+          onRegionTap={onRegionTap}
+          selectedRegion={selectedRegion}
+          className="absolute inset-0 size-full"
+        />
+      )}
+      {draw3d && (
+        <Suspense>
+          <ThreePetAvatar
+            avatar={avatar}
+            still={still}
+            onReady={() => setStatus("ready")}
+            onError={() => setStatus("failed")}
+            ref={three}
+            className={cn(
+              "absolute inset-0 transition-opacity duration-200 reduce-motion:transition-none",
+              ready ? "opacity-100" : "opacity-0",
+            )}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

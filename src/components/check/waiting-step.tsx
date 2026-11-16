@@ -49,6 +49,7 @@ export function WaitingStep({
   return (
     <div className="flex flex-col items-center gap-6">
       <LivePetAvatar
+        stage
         {...petState}
         examining
         className="mx-auto w-full max-w-60 md:max-w-72"
