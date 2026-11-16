@@ -14,3 +14,7 @@
 *.webm binary
 *.woff binary
 *.woff2 binary
+
+# Blender sources and the 3D pets
+*.blend binary
+*.glb binary

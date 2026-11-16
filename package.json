@@ -19,7 +19,10 @@
     "format:check": "node scripts/format.mjs --check",
     "db:push": "supabase db push --linked",
     "db:types": "node scripts/db-types.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "avatar:build": "node scripts/avatar.mjs build",
+    "avatar:export": "node scripts/avatar.mjs export",
+    "avatar:sheet": "node scripts/avatar.mjs sheet"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.139",
@@ -48,6 +51,7 @@
     "@commitlint/config-conventional": "^21.2.4",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.2",
