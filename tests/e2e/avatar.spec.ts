@@ -31,11 +31,11 @@ function canDraw3d(page: Page) {
 
 test.describe("the 3D pet", () => {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    test(`draws Home's pet in 3D where the browser can (${reducedMotion} motion)`, async ({
+    test(`draws the landing page's pet in 3D where the browser can (${reducedMotion} motion)`, async ({
       page,
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion });
-      await page.goto("/home", { waitUntil: "networkidle" });
+      await page.goto("/", { waitUntil: "networkidle" });
       const pet = page.locator("[data-renderer]").first();
       const threeD = await canDraw3d(page);
       testInfo.annotations.push({
@@ -126,6 +126,41 @@ test.describe("the 3D pet", () => {
     await zoomOut.click();
     await zoomOut.click();
     await expect(zoomOut).toBeDisabled();
+  });
+
+  test("draws Home's living room in 3D, with the pet in it", async ({
+    page,
+  }) => {
+    await page.goto("/home", { waitUntil: "networkidle" });
+    if (!(await canDraw3d(page))) {
+      // The drawn room stays, with its pet.
+      await expect(page.locator("[data-room]")).toHaveCount(0);
+      await expect(page.locator("[data-renderer]").first()).toBeVisible();
+      return;
+    }
+    const room = page.locator("[data-room]");
+    await expect(room).toHaveAttribute("data-room", "three", {
+      timeout: 30_000,
+    });
+    await expect(room.locator("canvas")).toHaveCount(1);
+    // The room carries the pet's label; the drawn room steps aside, and
+    // its pet never starts a 3D canvas of its own.
+    await expect(room).toHaveAttribute("aria-label", /Bantay/);
+    await expect(page.locator("[data-renderer]").first()).toBeHidden();
+    await expect(page.locator("[data-renderer] canvas")).toHaveCount(0);
+  });
+
+  test("keeps the drawn room when the room can't load", async ({ page }) => {
+    await page.route("**/rooms/living-room.glb", (route) =>
+      route.fulfill({ status: 404 }),
+    );
+    await page.goto("/home", { waitUntil: "networkidle" });
+    await expect(page.locator("[data-room]")).toHaveCount(0, {
+      timeout: 20_000,
+    });
+    const pet = page.locator("[data-renderer]").first();
+    await expect(pet).toBeVisible();
+    await expect(pet).toHaveAttribute("aria-label", /Bantay/);
   });
 
   test("keeps the SVG pet when the model can't load", async ({ page }) => {
