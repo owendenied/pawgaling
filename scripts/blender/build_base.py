@@ -1446,7 +1446,7 @@ def skin_region(co, normal):
     if head and (co.z > 0.5 or co.y < -0.36):
         for s in (1, -1):
             e = EYES[s][0]
-            if math.hypot((co.x - e.x) / (EYE_RX * 1.3), (co.z - e.z) / (EYE_RZ * 1.3)) < 1 and co.y < HEAD.y:
+            if math.hypot((co.x - e.x) / (EYE_RX * 1.02), (co.z - e.z) / (EYE_RZ * 1.02)) < 1 and co.y < HEAD.y:
                 return "eyes"
         if (co - (MUZZLE + V((0, -0.03, -0.01)))).length < 0.15 and co.y < -0.44 and co.z < EYE_Z - EYE_RZ:
             return "mouth"
