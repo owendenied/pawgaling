@@ -12,6 +12,7 @@ import { BODY_REGION_LABELS } from "@/lib/types/body-regions";
 import type { RecordKind } from "@/lib/types/records";
 import type { SummaryRecovery, VetSummary } from "@/lib/types/summary";
 
+import { RegionDiagram } from "./region-diagram";
 import {
   checkInWords,
   RECOVERY_STATUS,
@@ -187,6 +188,9 @@ export function SummaryDocument({
                     <li>Watch for: {check.watchFor.join("; ")}</li>
                   )}
                 </ul>
+                {check.bodyRegion && (
+                  <RegionDiagram region={check.bodyRegion} className="ml-5" />
+                )}
               </li>
             ))}
           </ol>
