@@ -4,6 +4,7 @@ import { useReducedMotionConfig } from "motion/react";
 import {
   lazy,
   Suspense,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -87,13 +88,26 @@ function AvatarBox({
     canDraw3d();
   const ready = draw3d && status === "ready";
 
+  // An action asked for while the 3D pet loads waits for it, rather than
+  // playing on the SVG pet that's about to be replaced.
+  const waiting = useRef<keyof PetAvatarHandle | null>(null);
   useImperativeHandle(ref, () => {
-    const current = () => (ready ? three : svg).current;
-    return {
-      celebrate: () => current()?.celebrate(),
-      eat: () => current()?.eat(),
-      wave: () => current()?.wave(),
+    const play = (action: keyof PetAvatarHandle) => {
+      if (draw3d && !ready) waiting.current = action;
+      else (ready ? three : svg).current?.[action]();
     };
+    return {
+      celebrate: () => play("celebrate"),
+      eat: () => play("eat"),
+      wave: () => play("wave"),
+    };
+  }, [draw3d, ready]);
+
+  useEffect(() => {
+    const action = waiting.current;
+    if (!ready || !action) return;
+    waiting.current = null;
+    three.current?.[action]();
   }, [ready]);
 
   if (!rules.avatar) return null;
