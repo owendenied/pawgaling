@@ -1,7 +1,7 @@
 /*
  * The small things that make the 3D pet feel alive in the pet's world:
  * blinking, the head following the pointer, soft changes of expression
- * and the occasional glance around. Kept free of three.js and of real
+ * and, now and then, an idle (a glance around, a head tilt, panting…). Kept free of three.js and of real
  * time, so each is tested with a fixed random source and fixed steps.
  * None of them run on calm or emergency screens, or with reduced motion.
  */
@@ -94,32 +94,97 @@ export function gazeAt(
   };
 }
 
-export const GLANCES = ["glance_left", "glance_right"] as const;
+export type Idle =
+  | "glance_left"
+  | "glance_right"
+  | "pant"
+  | "head_tilt"
+  | "sniff"
+  | "yawn"
+  | "ear_flick";
 
-/** Now and then, a glance around while the pet idles calmly. */
-export class IdleGlances {
+/**
+ * Which idles fit each mood loop, and how often (relative weights). A
+ * worried or unwell pet doesn't idle, and only a happy one pants, so
+ * nothing the pet does could be read as a symptom or as making light of
+ * one.
+ */
+export const IDLES: Partial<Record<string, readonly [Idle, number][]>> = {
+  idle_happy: [
+    ["pant", 3],
+    ["head_tilt", 3],
+    ["ear_flick", 2],
+    ["glance_left", 2],
+    ["glance_right", 2],
+    ["sniff", 1],
+  ],
+  idle_neutral: [
+    ["head_tilt", 2],
+    ["sniff", 2],
+    ["ear_flick", 2],
+    ["glance_left", 2],
+    ["glance_right", 2],
+    ["yawn", 1],
+  ],
+  // A tired or recovering pet: quiet things only.
+  low_energy: [
+    ["glance_left", 2],
+    ["glance_right", 2],
+    ["ear_flick", 2],
+    ["yawn", 1],
+  ],
+};
+
+/** Now and then, an idle that fits the pet's mood; never one twice running. */
+export class IdleLife {
   private wait: number;
+  private last: Idle | null = null;
 
   constructor(private readonly random: Random = Math.random) {
     this.wait = this.gap();
   }
 
   private gap() {
-    return 7 + this.random() * 8;
+    return 6 + this.random() * 7;
   }
 
   /**
    * Moves time on.
    *
    * @param dt - Seconds since the last call.
-   * @param calm - Whether a glance fits now (idling, nothing else playing).
-   * @returns The glance clip to play now, if any.
+   * @param mood - The mood loop playing.
+   * @param calm - Whether an idle fits now (nothing else playing, nobody
+   *   moving the pointer).
+   * @returns The idle clip to play now, if any.
    */
-  update(dt: number, calm: boolean): (typeof GLANCES)[number] | null {
-    if (!calm) return null;
+  update(dt: number, mood: string, calm: boolean): Idle | null {
+    const choices = IDLES[mood]?.filter(([name]) => name !== this.last);
+    if (!calm || !choices?.length) return null;
     this.wait -= dt;
     if (this.wait > 0) return null;
     this.wait = this.gap();
-    return GLANCES[this.random() < 0.5 ? 0 : 1];
+    const total = choices.reduce((sum, [, weight]) => sum + weight, 0);
+    let pick = this.random() * total;
+    for (const [name, weight] of choices) {
+      pick -= weight;
+      if (pick < 0) return (this.last = name);
+    }
+    return (this.last = choices[choices.length - 1][0]);
   }
+}
+
+/**
+ * How shut the eyes are during an idle, 0–1: a yawn closes them, easing
+ * shut and open again around the big middle of it.
+ *
+ * @param clip - The idle playing.
+ * @param progress - How far through it, 0–1.
+ */
+export function idleEyes(clip: string, progress: number): number {
+  if (clip !== "yawn") return 0;
+  const t = Math.min(1, Math.max(0, progress));
+  const ease = (x: number) => x * x * (3 - 2 * x);
+  if (t < 0.3) return 0.9 * ease(t / 0.3);
+  if (t > 0.7) return 0.9 * ease((1 - t) / 0.3);
+  return 0.9;
 }

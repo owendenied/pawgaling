@@ -197,7 +197,7 @@ def coat_colour(nt):
 
 
 toon("Coat", coat_colour)
-for name, hexcode in (("Eye", "FFFFFF"), ("Iris_L", "6B4A2E"), ("Iris_R", "6B4A2E"), ("Ink", "2B2840"),
+for name, hexcode in (("Eye", "FFFFFF"), ("Iris_L", "6B4A2E"), ("Iris_R", "6B4A2E"), ("Ink", "2B2840"), ("Tongue", "F07C7C"),
                       ("Collar", "6B4FCB"), ("Charm", "FFC23D"), ("Bandana", "FF8A5B"), ("Cone", "F4F1FB"), ("Bandage", "FFFFFF")):
     toon(name, flat(hexcode))
 
@@ -248,7 +248,7 @@ def show(ears=0, tail=0, extras=("Collar", "Charm_tag"), bandages=()):
             continue
         name = obj.name
         visible = (
-            name == "Body"
+            name in ("Body", "Tongue")
             or name == f"Ears_{ears}"
             or name == f"Tail_{tail}"
             or name in extras
@@ -276,6 +276,7 @@ def pose(action=None, t=0.0):
         for pb in rig.pose.bones:
             pb.rotation_euler = (0, 0, 0)
             pb.location = (0, 0, 0)
+            pb.scale = (1, 1, 1)
         scene.frame_set(1)
 
 
@@ -384,3 +385,50 @@ for i, (extras, marks, bandages) in enumerate((
     frames.append(shot(tmp(f"extra{i}"), azimuth=-0.8 if i != 6 else -2.3))
 set_markings(())
 sheet("8-accessories", frames, 4)
+
+# 9. Body regions: each region in its own colour, to check the map the
+# exam's highlight uses.
+REGION_COLOURS = ["E5484D", "FFFFFF", "FFC23D", "2B2840", "FF8A5B", "5FB33F", "6B4FCB", "3A8DDE", "8FD3FF", "1F6F3F", "9BE07A", "C04CC0"]
+regions = bpy.data.materials.new("Regions")
+nt = regions.node_tree if regions.node_tree else (setattr(regions, "use_nodes", True) or regions.node_tree)
+
+
+def region_colour(nt):
+    colour = None
+    for k in range(3):
+        attr = nt.nodes.new("ShaderNodeAttribute")
+        attr.attribute_type = "GEOMETRY"
+        attr.attribute_name = f"_REGIONS{k}"
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(attr.outputs["Color"], sep.inputs[0])
+        for ch, src in enumerate([sep.outputs[0], sep.outputs[1], sep.outputs[2], attr.outputs["Alpha"]]):
+            rgb = nt.nodes.new("ShaderNodeRGB")
+            rgb.outputs[0].default_value = srgb(REGION_COLOURS[k * 4 + ch])
+            gt = nt.nodes.new("ShaderNodeMath")
+            gt.operation = "GREATER_THAN"
+            gt.inputs[1].default_value = 0.5
+            nt.links.new(src, gt.inputs[0])
+            if colour is None:
+                colour = rgb.outputs[0]
+                continue
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            nt.links.new(gt.outputs[0], mix.inputs["Factor"])
+            nt.links.new(colour, mix.inputs[6])
+            nt.links.new(rgb.outputs[0], mix.inputs[7])
+            colour = mix.outputs[2]
+    return colour
+
+
+toon("Regions", region_colour)
+for obj in MESHES:
+    if obj.name == "Body" or obj.name.startswith(("Ears_", "Tail_")):
+        for i, slot in enumerate(obj.material_slots):
+            if slot.material and slot.material.name != "Ink outline":
+                obj.material_slots[i].material = regions
+show(extras=())
+frames = [shot(tmp(f"region{i}"), azimuth=a) for i, a in enumerate((0, -0.9, -math.pi / 2, -2.4, math.pi))]
+pose("pose_sit")
+frames.append(shot(tmp("region_under"), azimuth=-0.5, elevation=-0.5))
+pose()
+sheet("9-regions", frames, 3)

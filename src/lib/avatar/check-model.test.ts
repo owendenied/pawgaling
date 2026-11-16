@@ -16,6 +16,7 @@ import {
   MATERIALS,
   MODEL_FILES,
   MODEL_SPECIES,
+  REGION_ATTRIBUTES,
   requiredNodes,
   RIG,
   SHAPE_KEYS,
@@ -50,7 +51,7 @@ function contractModel(species: Species) {
       const mesh = document.createMesh(name).addPrimitive(primitive);
       if (SHAPED.has(name)) {
         primitive.setMaterial(coat);
-        for (const attribute of COAT_ATTRIBUTES) {
+        for (const attribute of [...COAT_ATTRIBUTES, ...REGION_ATTRIBUTES]) {
           primitive.setAttribute(
             attribute,
             document
@@ -135,6 +136,18 @@ describe("checkModel", () => {
       .setAttribute("_MARKINGS", null);
     expect(checkModel(document, "dog", 300_000)).toContain(
       '"Tail_3" is missing coat attributes: _MARKINGS',
+    );
+  });
+
+  it("needs the body regions on every part of the body", () => {
+    const { nodes, document } = contractModel("dog");
+    nodes
+      .get("Ears_2")!
+      .getMesh()!
+      .listPrimitives()[0]
+      .setAttribute("_REGIONS1", null);
+    expect(checkModel(document, "dog", 300_000)).toContain(
+      '"Ears_2" is missing region attributes: _REGIONS1',
     );
   });
 

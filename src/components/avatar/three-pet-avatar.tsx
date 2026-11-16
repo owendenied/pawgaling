@@ -19,7 +19,7 @@ import * as THREE from "three";
 import { MODEL_FILES } from "@/lib/avatar/model-contract";
 
 import { modelLook, type ModelLook } from "./model-look";
-import { approach, Blinker, gazeAt, IdleGlances } from "./pet-life";
+import { approach, Blinker, gazeAt, idleEyes, IdleLife } from "./pet-life";
 import {
   apply,
   build,
@@ -39,13 +39,13 @@ const FADE_S = 0.35;
 type Avatar = PetAvatarTraits & PetAvatarState;
 
 const FACE_KEYS = ["face_happy", "face_worried", "face_unwell"] as const;
-// Calm loops where a glance around fits; never while worried or unwell.
-const GLANCE_MOODS = new Set<string>(["idle_happy", "idle_neutral"]);
 const PAT_REGIONS = ["Hit_head", "Hit_ears"];
 
 interface Life {
   blinker: Blinker;
-  glances: IdleGlances;
+  idles: IdleLife;
+  /** The one-off playing (an action, reaction or idle), if any. */
+  oneOff: THREE.AnimationAction | null;
   face: Record<string, number>;
   gaze: { yaw: number; pitch: number };
   pointer: { x: number; y: number } | null;
@@ -59,8 +59,8 @@ const turn = new THREE.Quaternion();
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
 /**
- * One frame of the pet's life in the pet's world: the clips move on, a
- * glance now and then, the head turns toward the pointer, the face eases
+ * One frame of the pet's life in the pet's world: the clips move on, an
+ * idle now and then, the head turns toward the pointer, the face eases
  * toward its expression, and the eyes blink.
  */
 function liveFrame(
@@ -79,13 +79,10 @@ function liveFrame(
   }
   mixer.update(dt);
 
-  // Glances only while calm, and not while someone is moving the pointer.
+  // Idles only while calm, and not while someone is moving the pointer.
   now.stillFor += dt;
-  const glance = now.glances.update(
-    dt,
-    GLANCE_MOODS.has(look.mood) && !now.busy && now.stillFor > 3,
-  );
-  if (glance) once(glance);
+  const idle = now.idles.update(dt, look.mood, !now.busy && now.stillFor > 3);
+  if (idle) once(idle);
 
   // The head turns toward the pointer on top of the clips: most of it in
   // the head, a little in the neck. A worried or unwell pet looks less.
@@ -110,7 +107,17 @@ function liveFrame(
   for (const key of FACE_KEYS) {
     now.face[key] = approach(now.face[key], look.influences[key] ?? 0, dt, 6);
   }
-  const blink = now.blinker.update(dt);
+  // A yawn shuts the eyes; blinks come on top.
+  const playing = now.busy ? now.oneOff : null;
+  const blink = Math.max(
+    now.blinker.update(dt),
+    playing
+      ? idleEyes(
+          playing.getClip().name,
+          playing.time / playing.getClip().duration,
+        )
+      : 0,
+  );
   for (const mesh of built.morphing) {
     const dictionary = mesh.morphTargetDictionary;
     const influences = mesh.morphTargetInfluences;
@@ -260,7 +267,8 @@ function Pet({
   // looks, the pointer, and whether a one-off action is playing.
   const life = useRef<Life>({
     blinker: new Blinker(),
-    glances: new IdleGlances(),
+    idles: new IdleLife(),
+    oneOff: null,
     face: Object.fromEntries(FACE_KEYS.map((key) => [key, 0])),
     gaze: { yaw: 0, pitch: 0 },
     pointer: null,
@@ -337,6 +345,7 @@ function Pet({
       action.reset().setLoop(THREE.LoopOnce, 1).fadeIn(0.15).play();
       action.clampWhenFinished = true;
       life.current.busy = true;
+      life.current.oneOff = action;
     },
     [built, mixer, still],
   );

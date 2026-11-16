@@ -11,6 +11,13 @@ check-model.test.ts checks after every export.
 
 Units are metres. In Blender the pet faces -Y with Z up; the glTF export
 turns that into facing +Z with Y up. Its left side is +X (".L").
+
+How the parts stay on the pet: the body is one fused surface, and
+everything that sits on it (eyes, nose, mouth, collar, bandana, charms,
+bandages) is fitted to that surface by casting rays at it, then rides
+it. A riding vertex takes its bone weights and its shape-key movement
+from the nearest point of the body's skin, so it bends, grows and
+fluffs up exactly as the skin under it does and can never sink in.
 """
 
 import math
@@ -20,6 +27,8 @@ import sys
 import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 SPECIES, OUT = ARGS[0], os.path.abspath(ARGS[1])
@@ -39,10 +48,50 @@ scene.unit_settings.system = "METRIC"
 # (src/lib/types/pet.ts). The contract test catches any drift.
 EARS = ["floppy", "pointy", "button", "folded", "hound", "rounded", "tufted", "earTipped"]
 TAILS = ["straight", "curled", "plume", "bobtail", "kinked", "whip"]
+# BODY_REGIONS order (src/lib/types/body-regions.ts): the region values
+# are one-hot, channel n of _REGIONSk is region 4k + n.
 REGIONS = [
     "head", "eyes", "ears", "mouth", "chest", "belly", "back",
     "front_left_leg", "front_right_leg", "back_left_leg", "back_right_leg", "tail",
 ]
+
+# --- Anatomy -------------------------------------------------------------------
+# Cute proportions (the rules for every species are in
+# docs/design-system.md#building-the-pets): a big round head, the eyes
+# large, wide apart and at about the head's middle, a short snout, round
+# cheeks, a small round body and short, chubby legs with big paws.
+V = Vector
+HEAD = V((0, -0.25, 0.7))
+HEAD_R = V((0.32, 0.29, 0.28))
+CHEEKS = V((0, -0.4, 0.61))
+CHEEKS_R = V((0.235, 0.15, 0.13))
+MUZZLE = V((0, -0.5, 0.59))
+MUZZLE_R = V((0.135, 0.125, 0.1))
+NECK_BLOB = V((0, -0.19, 0.47))
+CHEST = V((0, -0.11, 0.37))
+TORSO = V((0, 0.05, 0.33))
+TORSO_R = V((0.215, 0.25, 0.185))
+LEG_TOP = 0.24
+LEGS = {
+    "front_left_leg": (0.115, -0.12),
+    "front_right_leg": (-0.115, -0.12),
+    "back_left_leg": (0.125, 0.21),
+    "back_right_leg": (-0.125, 0.21),
+}
+TAIL_ROOT = V((0, 0.285, 0.41))
+# The face, measured on the front of the head (x across, z up).
+EYE_X, EYE_Z = 0.137, 0.76
+EYE_RX, EYE_RZ = 0.074, 0.088
+NOSE_Z = 0.652
+MOUTH_Z = 0.598
+# The ears were drawn around this head; they move and grow with the new one.
+EAR_HEAD = V((0, -0.32, 0.74))
+EAR_SCALE = 1.3
+
+
+def ear_space(p):
+    return HEAD + (V(p) - EAR_HEAD) * EAR_SCALE
+
 
 # --- Materials ---------------------------------------------------------------
 
@@ -73,6 +122,7 @@ MAT = {
     "Iris_L": material("Iris_L", "6B4A2E"),
     "Iris_R": material("Iris_R", "6B4A2E"),
     "Ink": material("Ink", "2B2840"),
+    "Tongue": material("Tongue", "F07C7C"),
     "Collar": material("Collar", "6B4FCB"),
     "Charm": material("Charm", "FFC23D"),
     "Bandana": material("Bandana", "FF8A5B"),
@@ -102,7 +152,7 @@ def ellipsoid(bm, center, radii, rot=(0, 0, 0), segments=(24, 12)):
 
 def chain(bm, points, radii, segments=(16, 8)):
     """Spheres along a polyline, close enough to fuse into a tube."""
-    pts = [Vector(p) for p in points]
+    pts = [V(p) for p in points]
     for i in range(len(pts) - 1):
         a, b = pts[i], pts[i + 1]
         steps = max(2, int((b - a).length / 0.012))
@@ -111,34 +161,6 @@ def chain(bm, points, radii, segments=(16, 8)):
             r = radii[i] + (radii[i + 1] - radii[i]) * t
             ellipsoid(bm, a.lerp(b, t), (r, r, r), segments=segments)
     ellipsoid(bm, pts[-1], (radii[-1],) * 3, segments=segments)
-
-
-def tube(bm, points, radius, sides=8, steps=6):
-    """A smooth closed tube through the points (Catmull-Rom), with round ends."""
-    pts = [Vector(p) for p in points]
-    path = []
-    for i in range(len(pts) - 1):
-        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
-        for k in range(steps):
-            t = k / steps
-            path.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
-    path.append(pts[-1])
-    rings = []
-    for i, p in enumerate(path):
-        forward = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
-        side = forward.cross(Vector((0, -1, 0))).normalized()
-        up = side.cross(forward).normalized()
-        rings.append([bm.verts.new(p + (side * math.cos(a) + up * math.sin(a)) * radius) for a in (2 * math.pi * j / sides for j in range(sides))])
-    for a, b in zip(rings, rings[1:]):
-        for j in range(sides):
-            bm.faces.new((a[j], a[(j + 1) % sides], b[(j + 1) % sides], b[j]))
-    caps = []
-    for ring, end in ((rings[0], path[0]), (rings[-1], path[-1])):
-        tip = bm.verts.new(end)
-        for j in range(sides):
-            bm.faces.new((ring[j], ring[(j + 1) % sides], tip) if ring is rings[-1] else (ring[(j + 1) % sides], ring[j], tip))
-        caps.append(tip)
-    return [v for ring in rings for v in ring] + caps
 
 
 def fused(name, build, voxel, target_tris, smooth=4, quads=False):
@@ -184,6 +206,13 @@ def fused(name, build, voxel, target_tris, smooth=4, quads=False):
         obj.modifiers.clear()
         obj.data = mesh
     bpy.data.meshes.remove(raw)
+    # The mirrored halves share their middle vertices; merge them, or the
+    # seam splits open when a shape key pushes along the normals.
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bm.to_mesh(mesh)
+    bm.free()
     mesh.name = name
     for p in mesh.polygons:
         p.use_smooth = True
@@ -191,9 +220,11 @@ def fused(name, build, voxel, target_tris, smooth=4, quads=False):
     return obj
 
 
-def plain(name, build):
+def plain(name, build, closed=True):
     bm = bmesh.new()
     build(bm)
+    if closed:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
@@ -209,38 +240,105 @@ def place(obj, col, mat=None):
     return obj
 
 
+def smooth(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def falloff(co, center, radius):
+    d = (co - V(center)).length
+    return max(0.0, 1 - d / radius) ** 2
+
+
+def grid(bm, rings, segs, r0=0.0, r1=1.0, closed_center=True):
+    """A disc (or ring) of vertices in unit-disc coordinates, joined into
+    faces. Positions are filled in later from each vertex's (u, v).
+
+    Returns the verts and their (u, v)."""
+    verts, uv = [], []
+    rows = []
+    first = 0 if r0 > 0 or not closed_center else 1
+    if first == 1:
+        c = bm.verts.new((0, 0, 0))
+        verts.append(c)
+        uv.append((0.0, 0.0))
+    for k in range(first, rings + 1):
+        r = r0 + (r1 - r0) * k / rings
+        row = []
+        for j in range(segs):
+            a = 2 * math.pi * j / segs
+            v = bm.verts.new((0, 0, 0))
+            row.append(v)
+            verts.append(v)
+            uv.append((r * math.cos(a), r * math.sin(a)))
+        rows.append(row)
+    if first == 1:
+        for j in range(segs):
+            bm.faces.new((c, rows[0][j], rows[0][(j + 1) % segs]))
+    for a, b in zip(rows, rows[1:]):
+        for j in range(segs):
+            bm.faces.new((a[j], b[j], b[(j + 1) % segs], a[(j + 1) % segs]))
+    return verts, uv
+
+
+def ring_tube(bm, rings_pts):
+    """Joins rings of points (each the same length, closed loops) into a
+    tube; the rings themselves close each loop."""
+    rows = [[bm.verts.new(p) for p in ring] for ring in rings_pts]
+    n = len(rows[0])
+    for i in range(len(rows)):
+        a, b = rows[i], rows[(i + 1) % len(rows)]
+        for j in range(n):
+            bm.faces.new((a[j], a[(j + 1) % n], b[(j + 1) % n], b[j]))
+    return [v for row in rows for v in row]
+
+
 # --- Body ----------------------------------------------------------------------
-# Mascot proportions: a big round head, a short rounded body, short legs.
-HEAD = Vector((0, -0.32, 0.74))
-HEAD_R = Vector((0.29, 0.27, 0.26))
-MUZZLE = Vector((0, -0.56, 0.66))
-MUZZLE_R = Vector((0.13, 0.13, 0.095))
-LEGS = {
-    "front_left_leg": (0.1, -0.2),
-    "front_right_leg": (-0.1, -0.2),
-    "back_left_leg": (0.11, 0.23),
-    "back_right_leg": (-0.11, 0.23),
-}
-TAIL_ROOT = Vector((0, 0.31, 0.43))
 
 
 def build_body(bm):
-    ellipsoid(bm, (0, 0.03, 0.36), (0.2, 0.32, 0.19))  # body
-    ellipsoid(bm, (0, -0.17, 0.39), (0.19, 0.17, 0.19))  # chest
-    ellipsoid(bm, (0, -0.26, 0.52), (0.13, 0.13, 0.15))  # neck
+    ellipsoid(bm, TORSO, TORSO_R)
+    ellipsoid(bm, CHEST, (0.2, 0.16, 0.18))
+    ellipsoid(bm, NECK_BLOB, (0.135, 0.12, 0.12))
     ellipsoid(bm, HEAD, HEAD_R)
-    ellipsoid(bm, (0, -0.42, 0.66), (0.2, 0.16, 0.13))  # cheeks
+    ellipsoid(bm, CHEEKS, CHEEKS_R)
     ellipsoid(bm, MUZZLE, MUZZLE_R)
     for name, (x, y) in LEGS.items():
-        r = 0.06 if "front" in name else 0.065
-        chain(bm, [(x, y, 0.3), (x, y - 0.005, 0.07)], [r, r * 0.92])
-        ellipsoid(bm, (x, y - 0.035, 0.04), (0.068, 0.085, 0.045))  # paw
+        r = 0.074 if "front" in name else 0.078
+        chain(bm, [(x, y, LEG_TOP + 0.04), (x, y - 0.005, 0.075)], [r, r * 0.96])
+        ellipsoid(bm, (x * 1.03, y - 0.03, 0.047), (0.082, 0.095, 0.05))  # paw
 
 
-body = fused("Body", build_body, voxel=0.0075, target_tris=7200, smooth=8, quads=True)
+body = fused("Body", build_body, voxel=0.0075, target_tris=6800, smooth=8, quads=True)
 place(body, COL["Pet"])
 body.data.materials.append(MAT["Coat"])
 COAT_VERTS = len(body.data.vertices)
+COAT_CO = [v.co.copy() for v in body.data.vertices]
+COAT_NO = [v.normal.copy() for v in body.data.vertices]
+COAT_POLYS = [list(p.vertices) for p in body.data.polygons]
+SKIN = BVHTree.FromPolygons(COAT_CO, COAT_POLYS)
+
+
+def hit(origin, direction, far=4.0):
+    """Where a ray meets the skin: (point, normal), or (None, None)."""
+    loc, nrm, _, _ = SKIN.ray_cast(V(origin), V(direction).normalized(), far)
+    return loc, nrm
+
+
+def front(x, z):
+    """The skin's front-most point at (x, z), seen from in front."""
+    # Nudged off the exact middle: the mirrored halves meet there, and a
+    # ray down the seam can slip through to the back of the head.
+    return hit((x + 1e-4, -3, z), (0, 1, 0))
+
+
+def anchor(co):
+    """The nearest point of the skin, as weights on the skin's vertices."""
+    loc, _, index, _ = SKIN.find_nearest(V(co))
+    poly = COAT_POLYS[index]
+    weights = poly_3d_calc([COAT_CO[i] for i in poly], loc)
+    return [(i, w) for i, w in zip(poly, weights) if w > 1e-6]
+
 
 # --- Rig -----------------------------------------------------------------------
 arm = bpy.data.armatures.new("Rig")
@@ -260,28 +358,35 @@ def bone(name, head, tail, parent=None, connect=False):
 
 
 bone("root", (0, 0, 0), (0, 0, 0.15))
-bone("hips", (0, 0.22, 0.38), (0, 0.02, 0.39), "root")
-bone("spine", (0, 0.02, 0.39), (0, -0.14, 0.41), "hips", True)
-bone("chest", (0, -0.14, 0.41), (0, -0.24, 0.46), "spine", True)
-bone("neck", (0, -0.24, 0.46), (0, -0.3, 0.64), "chest", True)
-bone("head", (0, -0.3, 0.64), (0, -0.33, 1.0), "neck", True)
-bone("jaw", (0, -0.42, 0.65), (0, -0.66, 0.62), "head")
+bone("hips", (0, 0.22, 0.35), (0, 0.03, 0.36), "root")
+bone("spine", (0, 0.03, 0.36), (0, -0.09, 0.38), "hips", True)
+bone("chest", (0, -0.09, 0.38), (0, -0.17, 0.44), "spine", True)
+bone("neck", (0, -0.17, 0.44), (0, -0.23, 0.58), "chest", True)
+bone("head", (0, -0.23, 0.58), (0, -0.25, 0.98), "neck", True)
+bone("jaw", (0, -0.4, 0.585), (0, -0.6, 0.56), "head")
+MOUTH_AT, MOUTH_N = front(0, MOUTH_Z - 0.012)
+# The mouth bone pushes the dark mouth opening out through the skin; the
+# tongue rides on it. Both point forward, out of the face.
+bone("mouth", MOUTH_AT - MOUTH_N * 0.03, MOUTH_AT + MOUTH_N * 0.03, "head")
+bone("tongue", MOUTH_AT - MOUTH_N * 0.03 + V((0, 0, -0.01)), MOUTH_AT + MOUTH_N * 0.03 + V((0, 0, -0.016)), "mouth")
 for s, side in ((1, "L"), (-1, "R")):
-    bone(f"ear.{side}", (s * 0.19, -0.28, 0.9), (s * 0.27, -0.28, 0.74), "head")
-    bone(f"leg_front_upper.{side}", (s * 0.1, -0.19, 0.36), (s * 0.1, -0.2, 0.2), "chest")
-    bone(f"leg_front_lower.{side}", (s * 0.1, -0.2, 0.2), (s * 0.1, -0.205, 0.06), f"leg_front_upper.{side}", True)
-    bone(f"paw_front.{side}", (s * 0.1, -0.205, 0.06), (s * 0.1, -0.27, 0.03), f"leg_front_lower.{side}", True)
-    bone(f"leg_back_upper.{side}", (s * 0.11, 0.23, 0.36), (s * 0.11, 0.24, 0.2), "hips")
-    bone(f"leg_back_lower.{side}", (s * 0.11, 0.24, 0.2), (s * 0.11, 0.23, 0.06), f"leg_back_upper.{side}", True)
-    bone(f"paw_back.{side}", (s * 0.11, 0.23, 0.06), (s * 0.11, 0.17, 0.03), f"leg_back_lower.{side}", True)
-tail_points = [TAIL_ROOT, Vector((0, 0.36, 0.5)), Vector((0, 0.4, 0.58)), Vector((0, 0.43, 0.66)), Vector((0, 0.45, 0.74))]
+    bone(f"ear.{side}", ear_space((s * 0.19, -0.28, 0.9)), ear_space((s * 0.27, -0.28, 0.74)), "head")
+    x, y = LEGS[f"front_{'left' if s > 0 else 'right'}_leg"]
+    bone(f"leg_front_upper.{side}", (x, y + 0.01, LEG_TOP + 0.06), (x, y, 0.18), "chest")
+    bone(f"leg_front_lower.{side}", (x, y, 0.18), (x, y - 0.005, 0.06), f"leg_front_upper.{side}", True)
+    bone(f"paw_front.{side}", (x, y - 0.005, 0.06), (x, y - 0.07, 0.03), f"leg_front_lower.{side}", True)
+    x, y = LEGS[f"back_{'left' if s > 0 else 'right'}_leg"]
+    bone(f"leg_back_upper.{side}", (x, y, LEG_TOP + 0.07), (x, y + 0.01, 0.18), "hips")
+    bone(f"leg_back_lower.{side}", (x, y + 0.01, 0.18), (x, y, 0.06), f"leg_back_upper.{side}", True)
+    bone(f"paw_back.{side}", (x, y, 0.06), (x, y - 0.06, 0.03), f"leg_back_lower.{side}", True)
+tail_points = [TAIL_ROOT, TAIL_ROOT + V((0, 0.05, 0.07)), TAIL_ROOT + V((0, 0.09, 0.15)), TAIL_ROOT + V((0, 0.12, 0.23)), TAIL_ROOT + V((0, 0.14, 0.31))]
 for i in range(4):
     bone(f"tail{i + 1}", tail_points[i], tail_points[i + 1], "hips" if i == 0 else f"tail{i}", i > 0)
 bpy.ops.object.mode_set(mode="OBJECT")
 
-# Ears and tails are separate meshes, so their bones mustn't pull on the
-# body's surface during automatic weighting.
-NO_BODY = [b.name for b in arm.bones if b.name.startswith(("ear.", "tail"))]
+# Ears, tails and the tongue are separate meshes, so their bones mustn't
+# pull on the body's surface during automatic weighting.
+NO_BODY = [b.name for b in arm.bones if b.name.startswith(("ear.", "tail", "tongue", "mouth"))]
 for name in NO_BODY:
     arm.bones[name].use_deform = False
 bpy.ops.object.select_all(action="DESELECT")
@@ -305,6 +410,19 @@ def limit_weights(obj, most=4):
 
 
 limit_weights(body)
+GROUP_NAMES = {g.index: g.name for g in body.vertex_groups}
+SKIN_WEIGHTS = [{GROUP_NAMES[g.group]: g.weight for g in v.groups} for v in body.data.vertices]
+
+
+def riding_weights(anchors):
+    """A riding vertex's bone weights: the skin's under it, top four."""
+    total = {}
+    for i, w in anchors:
+        for name, g in SKIN_WEIGHTS[i].items():
+            total[name] = total.get(name, 0.0) + g * w
+    best = sorted(total.items(), key=lambda kv: kv[1], reverse=True)[:4]
+    s = sum(w for _, w in best) or 1.0
+    return {name: w / s for name, w in best}
 
 
 def bind(obj, weights_for):
@@ -324,54 +442,269 @@ def one_bone(name):
     return lambda co: {name: 1.0}
 
 
-# --- Face: eyes, nose and mouth join the body, weighted to the head ----------
-FACE = {"eye": [], "iris": [], "mouth": [], "nose": []}
-EYE_CENTERS = {1: Vector((0.112, -0.53, 0.79)), -1: Vector((-0.112, -0.53, 0.79))}
+# Every riding mesh, with its vertices' anchors (filled in as built).
+RIDERS = {}
+
+
+def ride(obj, anchors=None):
+    """Binds a mesh that sits on the skin: weights and (later) shape keys
+    from the skin under each vertex."""
+    anchors = anchors or [anchor(v.co) for v in obj.data.vertices]
+    RIDERS[obj.name] = anchors
+    weights = [riding_weights(a) for a in anchors]
+    bind(obj, lambda co, it=iter(weights): next(it))
+
+
+# --- Face: eyes, nose and mouth, fitted to the skin ------------------------------
+# Each eye is a stack of shallow domes laid on the skin: the white, a thin
+# ink rim, the iris, the pupil and two shines. They're placed in the eye's
+# own disc coordinates (u across, v up; the white is the unit disc), so the
+# expression keys reshape the eye there and lay it on the skin again.
+
+
+def eye_frame(s):
+    p, n = front(s * EYE_X, EYE_Z)
+    x = V((0, 0, 1)).cross(n).normalized()
+    y = n.cross(x).normalized()
+    return p, n, x, y
+
+
+EYES = {s: eye_frame(s) for s in (1, -1)}
+
+
+def white_height(r):
+    # A shallow dome whose rim tucks just under the skin.
+    return -0.004 + 0.017 * math.sqrt(max(0.0, 1 - r * r))
+
+
+IRIS_AT = lambda s: (-s * 0.04, -0.07)  # a touch inward and down: a sweet look
+LAYERS = {
+    # name: (centre fn(s), radii, rings, segments, ring start, material slot fn(s))
+    "white": (lambda s: (0, 0), (1.0, 1.0), 5, 24, 0.0, lambda s: 1),
+    "rim": (lambda s: (0, 0), (1.0, 1.0), 2, 28, 0.9, lambda s: 4),
+    "iris": (IRIS_AT, (0.8, 0.84), 4, 24, 0.0, lambda s: 2 if s > 0 else 3),
+    "pupil": (IRIS_AT, (0.5, 0.55), 3, 18, 0.0, lambda s: 4),
+    # Shines sit up and to the viewer's right on both eyes, toward the key light.
+    "shine": (lambda s: (0.26, 0.3), (0.22, 0.24), 2, 14, 0.0, lambda s: 1),
+    "shine_small": (lambda s: (-0.26, -0.33), (0.09, 0.1), 1, 10, 0.0, lambda s: 1),
+}
+RIM_OUT = 1.06
+
+
+def eye_point(s, layer, u, v, top=0.0, bottom=0.0):
+    """One eye vertex, from its layer's unit-disc (u, v), with the lids
+    closed by `top` and `bottom` (0 open, 1 shut)."""
+    (cu, cv), (ru, rv) = LAYERS[layer][0](s), LAYERS[layer][1]
+    if layer == "rim":
+        # The rim runs from 0.9 to just past the white's edge.
+        r = math.hypot(u, v)
+        scale = (0.9 + (r - 0.9) / 0.1 * (RIM_OUT - 0.9)) / max(r, 1e-6) if r > 0 else 0
+        a, b = u * scale, v * scale
+    else:
+        a, b = cu + ru * u, cv + rv * v
+    r_eye = math.hypot(a, b)
+    height = white_height(min(r_eye, 1.0))
+    if layer == "rim":
+        height = white_height(min(r_eye, 1.0)) + 0.0012
+    elif layer in ("iris", "pupil"):
+        ri = math.hypot(u * ru / 0.8, v * rv / 0.84) if layer == "pupil" else math.hypot(u, v)
+        height += 0.0016 + 0.0015 * math.sqrt(max(0.0, 1 - min(ri, 1.0) ** 2))
+        if layer == "pupil":
+            height += 0.0012
+    elif layer.startswith("shine"):
+        height = white_height(0) + 0.0016 + 0.0015 + 0.0026
+    # Lids: squash the eye toward a line a little below its middle.
+    if layer.startswith("shine"):
+        amount = top if cv > 0 else bottom
+        if top and bottom:
+            amount = max(top, bottom)
+        k = 1 - amount
+        b = squash_v(cv, top, bottom, cu) + rv * v * k
+        a = cu + ru * u * k
+    else:
+        b = squash_v(b, top, bottom, a)
+    p, n, x, y = EYES[s]
+    q = p + x * (EYE_RX * a) + y * (EYE_RZ * b)
+    loc, nrm = hit(q + n * 0.2, -n)
+    if loc is None:
+        loc, nrm = q, n
+    return loc + nrm * height
+
+
+def squash_v(b, top, bottom, a=0.0):
+    if top and bottom:
+        line = -0.2
+        amount = max(top, bottom)
+        return b + (line - b) * amount
+    if b > 0:
+        return b * (1 - top)
+    # The lower lid rises most in the middle: a happy eye curves up into
+    # a smiling crescent.
+    return b * (1 - bottom) - b * bottom * 0.8 * max(0.0, 1 - a * a)
+
+
+# The nose: a soft rounded triangle, half sunk into the snout, with a shine.
+NOSE_AT, NOSE_N = front(0, NOSE_Z)
+NOSE_C = NOSE_AT + NOSE_N * 0.006 + V((0, 0, 0.004))
+
+
+def nose_shape(bm):
+    verts = ellipsoid(bm, NOSE_C, (0.05, 0.033, 0.035), segments=(16, 8))
+    for v in verts:
+        dz = v.co.z - NOSE_C.z
+        if dz < 0:
+            v.co.x = v.co.x * (1 - 0.38 * min(1.0, -dz / 0.035))
+    return verts
+
+
+# The mouth: a short line down from the nose and a soft "w" under it. Its
+# shape eases with the expression: `smile` 1 happy, 0 calm, below 0 sad.
+MOUTH_W = 0.054
+
+
+def mouth_paths(smile=0.0):
+    """The mouth's strokes as (x, z) points on the face; always the same
+    number of points, so every expression has the same vertices."""
+    dip = 0.012 + 0.006 * smile
+    corner = 0.004 + 0.009 * smile
+    paths = []
+    top = NOSE_C.z - 0.03
+    bottom = MOUTH_Z + 0.006
+    paths.append([(0, top + (bottom - top) * k / 4) for k in range(5)])
+    for s in (1, -1):
+        pts = []
+        for i in range(11):
+            t = i / 10
+            x = s * MOUTH_W * t
+            z = MOUTH_Z + 0.004 * (1 - t) - dip * math.sin(math.pi * t) + corner * t * t
+            pts.append((x, z))
+        paths.append(pts)
+    return paths
+
+
+def surface_path(points, lift):
+    out = []
+    for x, z in points:
+        loc, nrm = front(x, z)
+        out.append((loc + nrm * lift, nrm))
+    return out
+
+
+MOUTH_SIDES = 6
+MOUTH_R = 0.0062
+
+
+def mouth_rings(smile=0.0):
+    """Every ring of every mouth stroke, in build order."""
+    rings = []
+    for path in mouth_paths(smile):
+        pts = surface_path(path, MOUTH_R * 0.25)
+        for i, (p, n) in enumerate(pts):
+            ahead = pts[min(i + 1, len(pts) - 1)][0] - pts[max(i - 1, 0)][0]
+            ahead = ahead.normalized() if ahead.length > 1e-9 else V((1, 0, 0))
+            side = ahead.cross(n).normalized()
+            rings.append([p + (side * math.cos(a) + n * math.sin(a)) * MOUTH_R for a in (2 * math.pi * j / MOUTH_SIDES for j in range(MOUTH_SIDES))])
+        rings.append(None)  # end of a stroke
+    return rings
+
+
+FACE = []  # one record per face vertex, in index order
 
 
 def add_face():
     bm = bmesh.new()
     bm.from_mesh(body.data)
-    deform = bm.verts.layers.deform.verify()
-    head_group = body.vertex_groups["head"].index
-    jaw_group = body.vertex_groups["jaw"].index if "jaw" in body.vertex_groups else head_group
-    first_new = len(bm.verts)
+    first = len(bm.verts)
+    new = []
 
-    def tag(kind, mat_index, verts, group=head_group):
-        verts = set(verts)
+    def tag(verts, mat_index, records):
         for f in {f for v in verts for f in v.link_faces}:
             f.material_index = mat_index
             f.smooth = True
-        for v in verts:
-            v[deform].clear()
-            v[deform][group] = 1.0
-        FACE[kind].extend(verts)
-
-    def part(kind, mat_index, center, radii, rot=(0, 0, 0), segs=(20, 10), group=head_group):
-        tag(kind, mat_index, ellipsoid(bm, center, radii, rot, segs), group)
+        new.extend(zip(verts, records))
 
     for s in (1, -1):
-        c = EYE_CENTERS[s]
-        side = "L" if s > 0 else "R"
-        turn = (0, 0, -s * 0.18)
-        part("eye", 1, c, (0.075, 0.026, 0.085), turn, (16, 8))
-        part("iris", 2 if side == "L" else 3, c + Vector((s * -0.004, -0.02, -0.005)), (0.05, 0.011, 0.058), turn, (14, 7))
-        part("iris", 4, c + Vector((s * -0.004, -0.0275, -0.005)), (0.03, 0.006, 0.036), turn, (12, 6))
-        part("eye", 1, c + Vector((s * -0.02, -0.032, 0.02)), (0.014, 0.004, 0.016), turn, (8, 4))
-    part("nose", 4, (0, -0.684, 0.7), (0.046, 0.03, 0.032), segs=(12, 6))
-    mouth = [(-0.052, -0.653, 0.634), (-0.026, -0.674, 0.617), (0, -0.681, 0.63), (0.026, -0.674, 0.617), (0.052, -0.653, 0.634)]
-    tag("mouth", 4, tube(bm, mouth, 0.0085), jaw_group)
+        for layer, (_, _, rings, segs, r0, slot) in LAYERS.items():
+            if layer == "rim":
+                verts, uv = grid(bm, rings, segs, r0=0.9, r1=1.0)
+            else:
+                verts, uv = grid(bm, rings, segs)
+            tag(verts, slot(s), [("eye", s, layer, u, v) for u, v in uv])
+    # The nose and its shine.
+    verts = nose_shape(bm)
+    tag(verts, 4, [("nose", None, None, None, None)] * len(verts))
+    shine = NOSE_C + V((0.018, -0.03, 0.013))
+    verts = ellipsoid(bm, shine, (0.011, 0.005, 0.007), segments=(10, 5))
+    tag(verts, 1, [("nose", None, None, None, None)] * len(verts))
+    # The mouth strokes: tubes with round ends.
+    stroke = []
+    for k, ring in enumerate(mouth_rings() + []):
+        if ring is None:
+            rows = [[bm.verts.new(p) for p in r] for r in stroke]
+            for a, b in zip(rows, rows[1:]):
+                for j in range(MOUTH_SIDES):
+                    bm.faces.new((a[j], a[(j + 1) % MOUTH_SIDES], b[(j + 1) % MOUTH_SIDES], b[j]))
+            bm.faces.new(list(reversed(rows[0])))
+            bm.faces.new(rows[-1])
+            flat = [v for row in rows for v in row]
+            bmesh.ops.recalc_face_normals(bm, faces=list({f for v in flat for f in v.link_faces}))
+            tag(flat, 4, [("mouth", None, None, None, None)] * len(flat))
+            stroke = []
+        else:
+            stroke.append(ring)
+
+    # Positions: eyes laid on the skin now.
+    for v, rec in new:
+        if rec[0] == "eye":
+            v.co = eye_point(rec[1], rec[2], rec[3], rec[4])
     bm.verts.index_update()
-    for kind in FACE:
-        FACE[kind] = sorted({v.index for v in FACE[kind]})
+    deform = bm.verts.layers.deform.verify()
+    groups = {g.name: g.index for g in body.vertex_groups}
+    for v, rec in new:
+        weights = riding_weights(anchor(v.co))
+        v[deform].clear()
+        for name, w in weights.items():
+            v[deform][groups[name]] = w
+    order = sorted(new, key=lambda vr: vr[0].index)
     bm.to_mesh(body.data)
     bm.free()
-    return first_new
+    for _, rec in order:
+        FACE.append(rec)
+    return first
 
 
 for name in ("Eye", "Iris_L", "Iris_R", "Ink"):
     body.data.materials.append(MAT[name])
 FACE_START = add_face()
+assert len(body.data.vertices) == FACE_START + len(FACE)
+FACE_ANCHORS = [anchor(body.data.vertices[FACE_START + i].co) for i in range(len(FACE))]
+
+# The open mouth and tongue: a dark oval and a tongue tucked just under
+# the skin below the smile, out of sight until a clip slides the mouth
+# bone forward (the cartoon way to open a mouth on one fused surface).
+TONGUE_PARTS = {}
+
+
+def tongue_shape(bm):
+    inward = -MOUTH_N
+    cavity = ellipsoid(bm, MOUTH_AT + inward * 0.018, (0.036, 0.01, 0.027), segments=(16, 8))
+    c = MOUTH_AT + inward * 0.052 + V((0, 0, -0.012))
+    tongue_v = ellipsoid(bm, c, (0.026, 0.04, 0.009), segments=(14, 7))
+    for v in tongue_v:
+        # A soft groove down the middle.
+        if v.co.z > c.z:
+            v.co.z -= 0.003 * math.exp(-((v.co.x / 0.007) ** 2))
+    TONGUE_PARTS["cavity"] = {v.index for v in cavity}
+    for f in {f for v in cavity for f in v.link_faces}:
+        f.material_index = 1
+    bm.verts.index_update()
+    TONGUE_PARTS["cavity"] = {v.index for v in cavity}
+
+
+tongue = plain("Tongue", tongue_shape)
+place(tongue, COL["Pet"], MAT["Tongue"])
+tongue.data.materials.append(MAT["Ink"])
+bind(tongue, lambda co, it=iter(range(10**6)): {"mouth" if next(it) in TONGUE_PARTS["cavity"] else "tongue": 1.0})
 
 # --- Ears ----------------------------------------------------------------------
 
@@ -388,9 +721,9 @@ def ear_shape(style):
     def fold(verts, pivot_z, angle, axis="X"):
         for v in verts:
             if v.co.z > pivot_z:
-                rel = v.co - Vector((v.co.x, v.co.y, pivot_z))
+                rel = v.co - V((v.co.x, v.co.y, pivot_z))
                 rel.rotate(Matrix.Rotation(angle, 3, axis))
-                v.co = Vector((v.co.x, v.co.y, pivot_z)) + rel
+                v.co = V((v.co.x, v.co.y, pivot_z)) + rel
 
     up = (0, 0.25, -0.32)
     bm = bmesh.new()
@@ -414,6 +747,14 @@ def ear_shape(style):
         fold(verts, 0.96, 1.7)
     elif style == "rounded":
         ellipsoid(bm, (0.19, -0.26, 0.96), (0.08, 0.035, 0.08), (0, 0.2, 0), (16, 8))
+    if style in ("floppy", "hound"):
+        # Hanging ears lean in to rest against the head.
+        root = V((0.2, -0.27, 0.86))
+        lean = Matrix.Rotation(0.2, 3, "Y")
+        for v in bm.verts:
+            v.co = root + lean @ (v.co - root)
+    for v in bm.verts:
+        v.co = ear_space(v.co)
     return bm
 
 
@@ -445,18 +786,18 @@ for i, style in enumerate(EARS):
 def tail_path(style):
     r = TAIL_ROOT
     if style == "straight":
-        return [r, r + Vector((0, 0.1, 0.1)), r + Vector((0, 0.2, 0.18)), r + Vector((0, 0.29, 0.25))], [0.042, 0.036, 0.028, 0.016]
+        return [r, r + V((0, 0.1, 0.1)), r + V((0, 0.2, 0.18)), r + V((0, 0.29, 0.25))], [0.042, 0.036, 0.028, 0.016]
     if style == "curled":
-        pts = [r + Vector((0, 0.11 * math.sin(a), 0.1 + 0.11 * -math.cos(a) + 0.04 * a)) for a in [i * 0.55 for i in range(10)]]
+        pts = [r + V((0, 0.11 * math.sin(a), 0.1 + 0.11 * -math.cos(a) + 0.04 * a)) for a in [i * 0.55 for i in range(10)]]
         return pts, [0.042 - i * 0.0028 for i in range(10)]
     if style == "plume":
-        return [r, r + Vector((0, 0.06, 0.1)), r + Vector((0, 0.1, 0.2)), r + Vector((0, 0.08, 0.3)), r + Vector((0, 0.02, 0.36))], [0.04, 0.07, 0.08, 0.065, 0.03]
+        return [r, r + V((0, 0.06, 0.1)), r + V((0, 0.1, 0.2)), r + V((0, 0.08, 0.3)), r + V((0, 0.02, 0.36))], [0.04, 0.07, 0.085, 0.07, 0.035]
     if style == "bobtail":
-        return [r, r + Vector((0, 0.04, 0.03))], [0.05, 0.045]
+        return [r, r + V((0, 0.04, 0.03))], [0.05, 0.045]
     if style == "kinked":
-        return [r, r + Vector((0, 0.1, 0.1)), r + Vector((0, 0.17, 0.18)), r + Vector((0, 0.13, 0.27))], [0.04, 0.034, 0.028, 0.018]
+        return [r, r + V((0, 0.1, 0.1)), r + V((0, 0.17, 0.18)), r + V((0, 0.13, 0.27))], [0.04, 0.034, 0.028, 0.018]
     if style == "whip":
-        return [r, r + Vector((0, 0.13, 0.05)), r + Vector((0, 0.26, 0.04)), r + Vector((0, 0.37, -0.02))], [0.032, 0.024, 0.016, 0.008]
+        return [r, r + V((0, 0.13, 0.05)), r + V((0, 0.26, 0.04)), r + V((0, 0.37, -0.02))], [0.032, 0.024, 0.016, 0.008]
     raise ValueError(style)
 
 
@@ -491,60 +832,124 @@ for i, style in enumerate(TAILS):
     bind(obj, tail_weights(points))
     tail_objects.append(obj)
 
+# --- Fitted rings: collar, bandage wraps -------------------------------------------
+
+
+def basis(axis):
+    axis = V(axis).normalized()
+    side = V((1, 0, 0))
+    up = axis.cross(side).normalized()
+    side = up.cross(axis).normalized()
+    return axis, side, up
+
+
+def fit_ring(center, axis, offsets, count, trees=(SKIN,), reach=0.45):
+    """How far the surface is from an axis, around it: for each offset
+    along the axis and each of `count` angles, the distance out to the
+    first surface met going out from the axis (the farthest, over several
+    surfaces). Smoothed around the ring."""
+    axis, side, up = basis(axis)
+    table = []
+    for off in offsets:
+        c = V(center) + axis * off
+        row = []
+        for i in range(count):
+            a = 2 * math.pi * i / count
+            d = side * math.cos(a) + up * math.sin(a)
+            best = 0.0
+            for tree in trees:
+                # From the axis out, so a neighbouring leg or the chin
+                # can't get in the way.
+                loc, _, _, _ = tree.ray_cast(c, d, reach)
+                if loc is not None:
+                    best = max(best, (loc - c).length)
+            row.append(best)
+        smoothed = [(row[i - 1] + 2 * row[i] + row[(i + 1) % count]) / 4 for i in range(count)]
+        table.append(smoothed)
+    return table
+
+
+def band(name, center, axis, width, inner, thickness, count=40, trees=(SKIN,), profile=6, reach=0.45):
+    """A strap fitted around the surface: a flat band whose inside follows
+    the surface `inner` metres out (negative sinks into the fur) and is
+    `thickness` thick, with rounded edges."""
+    axis_n, side, up = basis(axis)
+    edges = [-width / 2, width / 2]
+    fit = fit_ring(center, axis_n, edges, count, trees, reach)
+    # A rounded-rectangle cross-section: (along axis -1..1, out 0..1).
+    section = []
+    for k in range(profile):
+        a = 2 * math.pi * k / profile + math.pi / profile
+        section.append((max(-1, min(1, 1.25 * math.cos(a))), 0.5 + 0.5 * max(-1, min(1, 1.25 * math.sin(a)))))
+    rings = []
+    for i in range(count):
+        a = 2 * math.pi * i / count
+        d = side * math.cos(a) + up * math.sin(a)
+        ring = []
+        for along, out in section:
+            t = (along + 1) / 2
+            r = fit[0][i] * (1 - t) + fit[1][i] * t
+            ring.append(V(center) + axis_n * (along * width / 2) + d * (r + inner + out * thickness))
+        rings.append(ring)
+
+    def build(bm):
+        ring_tube(bm, rings)
+
+    return plain(name, build), fit
+
+
 # --- Accessories -----------------------------------------------------------------
-NECK = Vector((0, -0.27, 0.565))
-# The neck leans forward about 18°; the collar sits a little lower in front.
-NECK_TILT = Euler((math.radians(25), 0, 0))
+# The collar sits where the neck meets the chest, tipped forward with the
+# neck, a little proud of the fur so it reads from the front.
+COLLAR_AT = V((0, -0.2, 0.455))
+COLLAR_AXIS = V((0, -0.5, 1)).normalized()
+collar, COLLAR_FIT = band("Collar", COLLAR_AT, COLLAR_AXIS, 0.058, -0.002, 0.02, count=44)
+place(collar, COL["Accessories"], MAT["Collar"])
+ride(collar)
+_, C_SIDE, C_UP = basis(COLLAR_AXIS)
 
 
-def torus(name, center, major, minor, tilt, segs=(36, 10), scale=(1, 1, 1)):
-    mesh = bpy.data.meshes.new(name)
-    bm = bmesh.new()
-    for i in range(segs[0]):
-        a = 2 * math.pi * i / segs[0]
-        for j in range(segs[1]):
-            b = 2 * math.pi * j / segs[1]
-            x = (major + minor * math.cos(b)) * math.cos(a)
-            y = (major + minor * math.cos(b)) * math.sin(a)
-            z = minor * math.sin(b)
-            bm.verts.new((x * scale[0], y * scale[1], z * scale[2]))
-    bm.verts.ensure_lookup_table()
-    for i in range(segs[0]):
-        for j in range(segs[1]):
-            a = i * segs[1] + j
-            b = ((i + 1) % segs[0]) * segs[1] + j
-            c = ((i + 1) % segs[0]) * segs[1] + (j + 1) % segs[1]
-            d = i * segs[1] + (j + 1) % segs[1]
-            bm.faces.new((bm.verts[a], bm.verts[b], bm.verts[c], bm.verts[d]))
-    bmesh.ops.transform(bm, matrix=Matrix.Translation(center) @ tilt.to_matrix().to_4x4(), verts=bm.verts)
-    bm.to_mesh(mesh)
-    bm.free()
-    for p in mesh.polygons:
-        p.use_smooth = True
-    return bpy.data.objects.new(name, mesh)
+def collar_point(angle, out=0.0, along=0.0):
+    i = round(angle / (2 * math.pi) * 44) % 44
+    d = C_SIDE * math.cos(angle) + C_UP * math.sin(angle)
+    r = (COLLAR_FIT[0][i] + COLLAR_FIT[1][i]) / 2
+    return COLLAR_AT + COLLAR_AXIS * along + d * (r + out)
 
 
-collar = place(torus("Collar", NECK, 0.142, 0.018, NECK_TILT, (32, 8), (1, 1.08, 1)), COL["Accessories"], MAT["Collar"])
-bind(collar, one_bone("neck"))
-
-CHARM_AT = Vector((0, -0.418, 0.468))
+# The front of the collar faces -Y: the angle whose direction is most -Y.
+FRONT_ANGLE = max((2 * math.pi * i / 44 for i in range(44)), key=lambda a: -(C_SIDE * math.cos(a) + C_UP * math.sin(a)).y)
+CHARM_AT = collar_point(FRONT_ANGLE, out=0.02, along=-0.016) + V((0, -0.006, -0.032))
 
 
 def charm(name, build):
     obj = place(plain(name, build), COL["Accessories"], MAT["Charm"])
-    bind(obj, one_bone("neck"))
+    ride(obj)
     return obj
 
 
-charm("Charm_tag", lambda bm: ellipsoid(bm, CHARM_AT, (0.034, 0.008, 0.034), (math.radians(-20), 0, 0), (16, 4)))
+def charm_ring(bm):
+    """The little ring a charm hangs from."""
+    loop, wire = 0.011, 0.0035
+    top = CHARM_AT + V((0, 0, 0.034))
+    rings = []
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        centre = top + V((0, loop * math.cos(a), loop * math.sin(a)))
+        out = V((0, math.cos(a), math.sin(a)))
+        rings.append([centre + (out * math.cos(b) + V((1, 0, 0)) * math.sin(b)) * wire for b in (2 * math.pi * j / 4 for j in range(4))])
+    ring_tube(bm, rings)
+
+
+charm("Charm_tag", lambda bm: (ellipsoid(bm, CHARM_AT, (0.034, 0.008, 0.034), (math.radians(-12), 0, 0), (16, 4)), charm_ring(bm)))
 
 
 def heart(bm):
     for s in (1, -1):
-        ellipsoid(bm, CHARM_AT + Vector((s * 0.016, 0, 0.012)), (0.02, 0.008, 0.02), segments=(12, 4))
+        ellipsoid(bm, CHARM_AT + V((s * 0.016, 0, 0.012)), (0.02, 0.008, 0.02), segments=(12, 4))
     geom = bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=0.03, radius2=0.001, depth=0.04)
-    m = Matrix.Translation(CHARM_AT + Vector((0, 0, -0.008))) @ Euler((math.pi, 0, math.pi / 4)).to_matrix().to_4x4() @ Matrix.Diagonal((1, 0.27, 1, 1))
+    m = Matrix.Translation(CHARM_AT + V((0, 0, -0.008))) @ Euler((math.pi, 0, math.pi / 4)).to_matrix().to_4x4() @ Matrix.Diagonal((1, 0.27, 1, 1))
     bmesh.ops.transform(bm, matrix=m, verts=geom["verts"])
+    charm_ring(bm)
 
 
 def star(bm):
@@ -552,14 +957,15 @@ def star(bm):
     for i in range(10):
         a = math.pi / 2 + i * math.pi / 5
         r = 0.04 if i % 2 == 0 else 0.017
-        pts.append(CHARM_AT + Vector((r * math.cos(a), 0, r * math.sin(a))))
-    front = [bm.verts.new(p + Vector((0, -0.007, 0))) for p in pts]
-    back = [bm.verts.new(p + Vector((0, 0.007, 0))) for p in pts]
-    bm.faces.new(front)
-    bm.faces.new(list(reversed(back)))
+        pts.append(CHARM_AT + V((r * math.cos(a), 0, r * math.sin(a))))
+    front_v = [bm.verts.new(p + V((0, -0.007, 0))) for p in pts]
+    back_v = [bm.verts.new(p + V((0, 0.007, 0))) for p in pts]
+    bm.faces.new(front_v)
+    bm.faces.new(list(reversed(back_v)))
     for i in range(10):
         j = (i + 1) % 10
-        bm.faces.new((front[i], back[i], back[j], front[j]))
+        bm.faces.new((front_v[i], back_v[i], back_v[j], front_v[j]))
+    charm_ring(bm)
 
 
 charm("Charm_heart", heart)
@@ -567,27 +973,60 @@ charm("Charm_star", star)
 
 
 def bandana(bm):
-    """A scarf: a flat three-sided cone hanging point-down under the collar."""
-    geom = bmesh.ops.create_cone(bm, cap_ends=True, segments=3, radius1=0.15, radius2=0.004, depth=0.17)
-    m = Matrix.Translation((0, -0.372, 0.43)) @ Euler((math.radians(-162), 0, math.radians(180))).to_matrix().to_4x4() @ Matrix.Diagonal((1, 0.22, 1, 1))
-    bmesh.ops.transform(bm, matrix=m, verts=geom["verts"])
+    """A scarf laid on the chest under the collar: a triangle of cloth that
+    follows the chest down to a point, with a little thickness."""
+    cols, rows = 13, 7
+    span = math.radians(80)
+    top = COLLAR_AT + COLLAR_AXIS * -0.02
+    grid_pts = []
+    for r in range(rows + 1):
+        t = r / rows
+        row = []
+        for c in range(cols + 1):
+            u = (c / cols) * 2 - 1
+            a = FRONT_ANGLE + u * span * (1 - t) ** 0.8
+            d = C_SIDE * math.cos(a) + C_UP * math.sin(a)
+            o = top - V((0, 0, 0.17 * t)) + V((0, -0.02 * t, 0))
+            loc, nrm, _, _ = SKIN.ray_cast(o, d, 0.45)
+            if loc is None:
+                loc, nrm = o + d * 0.15, d
+            row.append((loc, nrm))
+        grid_pts.append(row)
+    layers = []
+    for lift in (0.007, 0.0115):
+        layers.append([[bm.verts.new(p + n * lift) for p, n in row] for row in grid_pts])
+    under, over = layers
+    for r in range(rows):
+        for c in range(cols):
+            over_face = (over[r][c], over[r + 1][c], over[r + 1][c + 1], over[r][c + 1])
+            bm.faces.new(over_face)
+            bm.faces.new(tuple(reversed((under[r][c], under[r + 1][c], under[r + 1][c + 1], under[r][c + 1]))))
+    border = [(0, c) for c in range(cols + 1)] + [(r, cols) for r in range(1, rows + 1)] + [(rows, c) for c in range(cols - 1, -1, -1)] + [(r, 0) for r in range(rows - 1, 0, -1)]
+    for (r0, c0), (r1, c1) in zip(border, border[1:] + border[:1]):
+        bm.faces.new((under[r0][c0], under[r1][c1], over[r1][c1], over[r0][c0]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0004)
 
 
-band = place(plain("Bandana", bandana), COL["Accessories"], MAT["Bandana"])
-bind(band, lambda co: {"neck": 0.5, "chest": 0.5})
+band_obj = place(plain("Bandana", bandana), COL["Accessories"], MAT["Bandana"])
+ride(band_obj)
 
 
 def cone_collar(bm):
-    """A recovery cone: narrow at the collar, opening forward past the nose."""
-    axis = Vector((0, -math.sin(math.radians(60)), math.cos(math.radians(60))))
-    geom = bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=0.165, radius2=0.37, depth=0.5)
-    m = Matrix.Translation(NECK + axis * 0.25) @ Euler((math.radians(60), 0, 0)).to_matrix().to_4x4()
+    """A recovery cone: snug over the collar, opening forward past the nose."""
+    r0 = max(max(row) for row in COLLAR_FIT) + 0.03
+    axis = V((0, -math.sin(math.radians(58)), math.cos(math.radians(58))))
+    geom = bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=r0, radius2=0.4, depth=0.5)
+    m = Matrix.Translation(COLLAR_AT + axis * 0.25) @ Euler((math.radians(58), 0, 0)).to_matrix().to_4x4()
     bmesh.ops.transform(bm, matrix=m, verts=geom["verts"])
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.006)
 
 
 cone = place(plain("RecoveryCone", cone_collar), COL["Accessories"], MAT["Cone"])
-bind(cone, one_bone("neck"))
+# The cone rides the collar's skin as a whole: every vertex moves with the
+# nearest point of the collar's inside.
+COLLAR_INNER = [anchor(v.co) for v in collar.data.vertices]
+_collar_co = [v.co.copy() for v in collar.data.vertices]
+ride(cone, [COLLAR_INNER[min(range(len(_collar_co)), key=lambda i: (_collar_co[i] - v.co).length)] for v in cone.data.vertices])
 
 # --- Bandages and tap areas, one per body region ----------------------------------
 REGION_BONE = {
@@ -598,43 +1037,87 @@ REGION_BONE = {
 }
 
 
+def patch(name, center_ray, size, lift, rot=0.0):
+    """A padded plaster laid on the skin: a shallow dome with its rim
+    tucked in, rounded-square, centred where `center_ray` meets the skin."""
+    origin, direction = center_ray
+    p, n = hit(origin, direction)
+    x = V((0, 0, 1)).cross(n)
+    if x.length < 1e-6:
+        x = V((1, 0, 0))
+    x.normalize()
+    y = n.cross(x).normalized()
+    x, y = x * math.cos(rot) + y * math.sin(rot), y * math.cos(rot) - x * math.sin(rot)
+
+    def build(bm):
+        verts, uv = grid(bm, 4, 20)
+        for v, (u, w) in zip(verts, uv):
+            # Squircle: square-ish with soft corners.
+            r = math.hypot(u, w)
+            a = math.atan2(w, u)
+            k = (abs(math.cos(a)) ** 4 + abs(math.sin(a)) ** 4) ** -0.25
+            q = p + x * (size[0] * r * k * math.cos(a)) + y * (size[1] * r * k * math.sin(a))
+            loc, nrm = hit(q + n * 0.2, -n)
+            if loc is None:
+                loc, nrm = q, n
+            v.co = loc + nrm * (lift - 0.003 + 0.007 * math.sqrt(max(0.0, 1 - r * r)))
+
+    return plain(name, build, closed=False)
+
+
+def wrap(name, center, axis, width, trees=(SKIN,), reach=0.45):
+    obj, _ = band(name, center, axis, width, 0.001, 0.012, count=32, trees=trees, profile=6, reach=reach)
+    return obj
+
+
+TAIL_TREES = []
+for obj in tail_objects:
+    TAIL_TREES.append(BVHTree.FromPolygons([v.co for v in obj.data.vertices], [list(p.vertices) for p in obj.data.polygons]))
+
+
 def bandage(region):
     if region.endswith("leg"):
         x, y = LEGS[region]
-        return torus(f"Bandage_{region}", Vector((x, y - 0.003, 0.15)), 0.064, 0.016, Euler((0, 0, 0)), (24, 8))
+        return wrap(f"Bandage_{region}", (x * 1.0, y - 0.004, 0.145), (0, 0, 1), 0.05, reach=0.12)
     if region == "tail":
-        return torus("Bandage_tail", TAIL_ROOT + Vector((0, 0.04, 0.04)), 0.046, 0.013, Euler((math.radians(-40), 0, 0)), (20, 6))
+        return wrap("Bandage_tail", TAIL_ROOT + V((0, 0.035, 0.035)), (0, 0.7, 0.7), 0.035, trees=TAIL_TREES, reach=0.1)
     if region == "belly":
-        return torus("Bandage_belly", Vector((0, 0.05, 0.36)), 0.2, 0.025, Euler((math.radians(90), 0, 0)), (32, 6), (1.04, 1, 0.98))
+        return wrap("Bandage_belly", TORSO + V((0, 0.02, 0)), (0, 1, 0), 0.085)
     if region == "head":
-        return torus("Bandage_head", HEAD + Vector((0, 0.02, 0.07)), 0.275, 0.022, Euler((math.radians(-14), 0, 0)), (32, 6), (1.0, 0.93, 1))
-    patches = {
-        "eyes": (EYE_CENTERS[1] + Vector((0, -0.045, 0)), (0.095, 0.014, 0.1), (0, 0, -0.18)),
-        "ears": (Vector((0.2, -0.24, 0.93)), (0.06, 0.05, 0.016), (0.5, 0.55, 0)),
-        "mouth": (Vector((0.075, -0.63, 0.66)), (0.05, 0.014, 0.024), (0, 0, -0.6)),
-        "chest": (Vector((0.07, -0.335, 0.42)), (0.06, 0.016, 0.028), (0.4, 0, 0.2)),
-        "back": (Vector((0.05, 0.05, 0.545)), (0.07, 0.04, 0.012), (0, 0.15, 0.4)),
+        return wrap("Bandage_head", HEAD + V((0, 0.05, 0.13)), (0, 0.4, 1), 0.05)
+    eye = EYES[1][0]
+    rays = {
+        "eyes": ((eye.x, -3, eye.z), (0, 1, 0)),
+        "ears": ((0.21, -0.16, 2), (0, 0, -1)),
+        "mouth": ((0.1, -3, MOUTH_Z + 0.02), (0, 1, 0)),
+        "chest": ((0.07, -3, 0.36), (0, 1, 0)),
+        "back": ((0.05, 0.08, 2), (0, 0, -1)),
     }
-    center, radii, rot = patches[region]
-    return plain(f"Bandage_{region}", lambda bm: ellipsoid(bm, center, radii, rot, (20, 8)))
+    sizes = {"eyes": (0.1, 0.11), "ears": (0.065, 0.05), "mouth": (0.05, 0.03), "chest": (0.065, 0.035), "back": (0.075, 0.045)}
+    lifts = {"eyes": 0.016}
+    rots = {"mouth": -0.5, "chest": 0.35, "ears": 0.6, "back": 0.4}
+    return patch(f"Bandage_{region}", rays[region], sizes[region], lifts.get(region, 0.004), rots.get(region, 0.0))
 
 
 for region in REGIONS:
     obj = place(bandage(region), COL["Bandages"], MAT["Bandage"])
-    bind(obj, one_bone(REGION_BONE[region]))
+    if region == "tail":
+        bind(obj, one_bone("tail1"))
+    else:
+        ride(obj)
 
 HITS = {
-    "head": (HEAD + Vector((0, 0.03, 0.04)), (0.3, 0.27, 0.25)),
-    "eyes": (Vector((0, -0.57, 0.79)), (0.21, 0.06, 0.08)),
-    "ears": (Vector((0, -0.27, 0.86)), (0.36, 0.13, 0.17)),
-    "mouth": (MUZZLE + Vector((0, -0.04, -0.01)), (0.14, 0.12, 0.1)),
-    "chest": (Vector((0, -0.3, 0.42)), (0.17, 0.1, 0.15)),
-    "belly": (Vector((0, 0.04, 0.24)), (0.17, 0.25, 0.08)),
-    "back": (Vector((0, 0.05, 0.46)), (0.2, 0.3, 0.1)),
-    "tail": (TAIL_ROOT + Vector((0, 0.16, 0.12)), (0.12, 0.2, 0.2)),
+    "head": (HEAD + V((0, 0.03, 0.05)), (0.33, 0.29, 0.26)),
+    "eyes": (V((0, -0.56, EYE_Z)), (0.23, 0.06, 0.1)),
+    "ears": (ear_space((0, -0.27, 0.86)), (0.4, 0.14, 0.18)),
+    "mouth": (MUZZLE + V((0, -0.05, -0.01)), (0.15, 0.12, 0.11)),
+    "chest": (V((0, -0.27, 0.4)), (0.18, 0.1, 0.15)),
+    "belly": (V((0, 0.05, 0.22)), (0.17, 0.24, 0.08)),
+    "back": (V((0, 0.06, 0.45)), (0.2, 0.28, 0.1)),
+    "tail": (TAIL_ROOT + V((0, 0.16, 0.12)), (0.12, 0.2, 0.2)),
 }
 for region, (x, y) in LEGS.items():
-    HITS[region] = (Vector((x, y, 0.15)), (0.075, 0.09, 0.16))
+    HITS[region] = (V((x, y, 0.14)), (0.08, 0.095, 0.15))
 for region in REGIONS:
     center, radii = HITS[region]
     obj = place(plain(f"Hit_{region}", lambda bm, c=center, r=radii: ellipsoid(bm, c, r, segments=(12, 6))), COL["Hits"], MAT["Hit"])
@@ -643,30 +1126,21 @@ for region in REGIONS:
     obj.hide_render = True
 
 # --- Shape keys ------------------------------------------------------------------
-# Every key is a function of position, applied to every mesh, so ears,
-# tails, accessories, bandages and tap areas move with the body. Coat keys
-# only touch coat surfaces; face keys only the eyes, nose and mouth.
-
-
-def smooth(a, b, x):
-    t = max(0.0, min(1.0, (x - a) / (b - a)))
-    return t * t * (3 - 2 * t)
-
-
-def falloff(co, center, radius):
-    d = (co - Vector(center)).length
-    return max(0.0, 1 - d / radius) ** 2
+# Body and coat keys are functions of position on the skin, ears, tails
+# and tap areas. Riding meshes (the face, accessories, bandages) take the
+# skin's movement under them, so they can't drift off it or sink in. The
+# face keys reshape the eyes and mouth themselves.
 
 
 def torso(co):
-    """1 for the torso and legs, fading to 0 across the neck."""
-    return smooth(0.6, 0.48, co.z)
+    """1 for the torso and legs, fading to 0 across the neck and the face."""
+    return smooth(0.56, 0.46, co.z) * smooth(-0.42, -0.3, co.y)
 
 
 def scale_torso(kx, ky):
     def f(co, n):
         w = torso(co)
-        return Vector((co.x * (1 + (kx - 1) * w), 0.03 + (co.y - 0.03) * (1 + (ky - 1) * w), co.z))
+        return V((co.x * (1 + (kx - 1) * w), TORSO.y + (co.y - TORSO.y) * (1 + (ky - 1) * w), co.z))
 
     return f
 
@@ -682,31 +1156,35 @@ def compose(*fs):
 
 def legs(k):
     """Legs at k times their length; everything above them follows."""
+    top = LEG_TOP - 0.01
 
     def f(co, n):
-        z = co.z * k if co.z < 0.29 else co.z + 0.29 * (k - 1)
-        return Vector((co.x, co.y, z))
+        z = co.z * k if co.z < top else co.z + top * (k - 1)
+        return V((co.x, co.y, z))
 
     return f
 
 
-def short_legs(co, n):
-    """Legs at 55% of their length; everything above them drops to meet them."""
-    z = co.z * 0.55 if co.z < 0.29 else co.z - 0.29 * 0.45
-    return Vector((co.x, co.y, z))
-
-
-def muzzle(move=Vector(), sx=1.0):
+def muzzle(move=V(), sx=1.0):
     def f(co, n):
-        w = falloff(co, MUZZLE + Vector((0, -0.05, 0)), 0.2) if co.y < -0.42 else 0.0
-        return Vector((co.x * (1 + (sx - 1) * w), co.y, co.z)) + move * w
+        w = falloff(co, MUZZLE + V((0, -0.05, 0)), 0.19) if co.y < -0.43 else 0.0
+        return V((co.x * (1 + (sx - 1) * w), co.y, co.z)) + move * w
 
     return f
 
 
 def bearded(co, n):
-    w = falloff(co, MUZZLE + Vector((0, -0.04, -0.07)), 0.16) if co.y < -0.45 else 0.0
-    return co + Vector((0, -0.015, -0.05)) * w + n * 0.02 * w
+    w = falloff(co, MUZZLE + V((0, -0.04, -0.07)), 0.16) if co.y < -0.46 else 0.0
+    return co + V((0, -0.015, -0.05)) * w + n * 0.02 * w
+
+
+EYE_POINTS = [EYES[s][0] for s in (1, -1)]
+
+
+def face_calm(co):
+    """1 away from the eyes and nose, 0 on them: the fur stays short there."""
+    d = min([(co - e).length for e in EYE_POINTS] + [(co - NOSE_C).length * 1.3])
+    return smooth(0.06, 0.15, d)
 
 
 def fluff(amount, freq, spiky=0.0):
@@ -715,30 +1193,7 @@ def fluff(amount, freq, spiky=0.0):
         bump = amount * (0.55 + 0.45 * k)
         if spiky:
             bump += spiky * max(0.0, noise.noise(co * freq * 3.1))
-        return co + n * bump
-
-    return f
-
-
-def eye_squash(amount, from_top=False, from_bottom=False):
-    def f(co, n):
-        s = 1 if co.x > 0 else -1
-        c = EYE_CENTERS[s]
-        dz = co.z - c.z
-        if from_top and dz > 0:
-            dz *= 1 - amount
-        elif from_bottom and dz < 0:
-            dz *= 1 - amount
-        elif not from_top and not from_bottom:
-            dz *= 1 - amount
-        return Vector((co.x, co.y, c.z + dz))
-
-    return f
-
-
-def mouth_corners(dz):
-    def f(co, n):
-        return co + Vector((0, 0, dz * smooth(0.0, 0.05, abs(co.x))))
+        return co + n * bump * face_calm(co)
 
     return f
 
@@ -746,19 +1201,19 @@ def mouth_corners(dz):
 def brows_up(co, n):
     w = 0.0
     for s in (1, -1):
-        w = max(w, falloff(co, EYE_CENTERS[s] + Vector((-s * 0.02, -0.02, 0.1)), 0.09))
-    return co + Vector((0, 0, 0.03 * w))
+        w = max(w, falloff(co, EYES[s][0] + V((-s * 0.02, -0.02, 0.1)), 0.09))
+    return co + V((0, 0, 0.03 * w))
 
 
 BODY_KEYS = {
-    "build_small": compose(scale_torso(0.82, 0.84), legs(0.82)),
-    "build_large": compose(scale_torso(1.24, 1.18), legs(1.18)),
-    "figure_stocky": scale_torso(1.38, 0.95),
-    "figure_slender": compose(scale_torso(0.74, 1.1), legs(1.1)),
-    "figure_shortLegs": short_legs,
-    "muzzle_snub": muzzle(Vector((0, 0.1, 0.008))),
-    "muzzle_long": muzzle(Vector((0, -0.13, -0.02))),
-    "muzzle_broad": muzzle(sx=1.55),
+    "build_small": compose(scale_torso(0.84, 0.86), legs(0.84)),
+    "build_large": compose(scale_torso(1.22, 1.16), legs(1.16)),
+    "figure_stocky": scale_torso(1.36, 0.96),
+    "figure_slender": compose(scale_torso(0.76, 1.1), legs(1.12)),
+    "figure_shortLegs": legs(0.58),
+    "muzzle_snub": muzzle(V((0, 0.085, 0.006))),
+    "muzzle_long": muzzle(V((0, -0.13, -0.02))),
+    "muzzle_broad": muzzle(sx=1.5),
     "muzzle_bearded": bearded,
 }
 COAT_KEYS = {
@@ -766,42 +1221,97 @@ COAT_KEYS = {
     "coat_curly": fluff(0.014, 24),
     "coat_wire": fluff(0.006, 16, spiky=0.022),
 }
+# How each expression sets the face: lids (top, bottom) and the mouth's smile.
 FACE_KEYS = {
-    "face_happy": {"eye": eye_squash(0.55, from_bottom=True), "iris": eye_squash(0.55, from_bottom=True), "mouth": mouth_corners(0.024)},
-    "face_worried": {"eye": eye_squash(0.22, from_top=True), "iris": eye_squash(0.22, from_top=True), "mouth": mouth_corners(-0.02), "brow": brows_up},
-    "face_unwell": {"eye": eye_squash(0.58, from_top=True), "iris": eye_squash(0.58, from_top=True), "mouth": mouth_corners(-0.012)},
-    "blink": {"eye": eye_squash(0.93), "iris": eye_squash(0.93)},
+    "face_happy": {"lids": (0.0, 0.55), "smile": 1.0},
+    "face_worried": {"lids": (0.22, 0.0), "smile": -0.7, "brow": True},
+    "face_unwell": {"lids": (0.55, 0.0), "smile": -0.4},
+    "blink": {"lids": (0.93, 0.93), "smile": 0.0},
 }
 SHAPE_ORDER = list(BODY_KEYS) + list(COAT_KEYS) + list(FACE_KEYS)
 
 
-def add_keys(obj, coat=False, face=None, every_key=False):
+def skin_key(name):
+    """Every skin vertex under one key."""
+    out = []
+    for co, n in zip(COAT_CO, COAT_NO):
+        if name in BODY_KEYS:
+            out.append(BODY_KEYS[name](co.copy(), n))
+        elif name in COAT_KEYS:
+            out.append(COAT_KEYS[name](co.copy(), n))
+        elif FACE_KEYS[name].get("brow"):
+            out.append(brows_up(co.copy(), n))
+        else:
+            out.append(co.copy())
+    return out
+
+
+SKIN_KEYS = {name: skin_key(name) for name in SHAPE_ORDER}
+
+
+def carried(anchors, name):
+    """How far the skin under a riding vertex moves for one key."""
+    keyed = SKIN_KEYS[name]
+    d = V()
+    for i, w in anchors:
+        d += (keyed[i] - COAT_CO[i]) * w
+    return d
+
+
+def face_rest(rec, name=None):
+    """A face vertex as the expression `name` shapes it (None: at rest)."""
+    face = FACE_KEYS.get(name, {"lids": (0.0, 0.0), "smile": 0.0})
+    kind = rec[0]
+    if kind == "eye":
+        top, bottom = face["lids"]
+        return eye_point(rec[1], rec[2], rec[3], rec[4], top, bottom)
+    return None
+
+
+def set_key(key, base, positions):
+    for i, (p, co) in enumerate(zip(positions, base)):
+        # Movements under 0.3 mm are invisible; zero lets the export store
+        # the key sparsely.
+        key.data[i].co = p if (p - co).length >= 0.0003 else co
+
+
+def key_body():
+    mesh = body.data
+    base = [v.co.copy() for v in mesh.vertices]
+    body.shape_key_add(name="Basis", from_mix=False)
+    mouth_index = [i for i, rec in enumerate(FACE) if rec[0] == "mouth"]
+    for name in SHAPE_ORDER:
+        key = body.shape_key_add(name=name, from_mix=False)
+        positions = list(SKIN_KEYS[name])
+        mouth = None
+        if name in FACE_KEYS:
+            rings = [r for r in mouth_rings(FACE_KEYS[name]["smile"]) if r is not None]
+            mouth = [p for ring in rings for p in ring]
+        for i, rec in enumerate(FACE):
+            shaped = face_rest(rec, name)
+            if shaped is None:
+                shaped = base[FACE_START + i]
+            if rec[0] == "mouth" and mouth is not None:
+                shaped = mouth[mouth_index.index(i)]
+            positions.append(shaped + carried(FACE_ANCHORS[i], name))
+        set_key(key, base, positions)
+
+
+def key_by_function(obj, coat=False, every_key=False):
     mesh = obj.data
     mesh.update()
     base = [v.co.copy() for v in mesh.vertices]
     normals = [v.normal.copy() for v in mesh.vertices]
     obj.shape_key_add(name="Basis", from_mix=False)
-    coat_set = set(range(COAT_VERTS)) if face else None
     for name in SHAPE_ORDER:
         key = obj.shape_key_add(name=name, from_mix=False)
-        for i, co in enumerate(base):
-            if name in BODY_KEYS:
-                p = BODY_KEYS[name](co.copy(), normals[i])
-            elif name in COAT_KEYS:
-                is_coat = coat and (coat_set is None or i in coat_set)
-                p = COAT_KEYS[name](co.copy(), normals[i]) if is_coat else co
-            else:
-                p = co
-                if face is not None:
-                    for part, fn in FACE_KEYS[name].items():
-                        if part == "brow":
-                            if i < COAT_VERTS:
-                                p = fn(p.copy(), normals[i])
-                        elif i in face.get(part, ()):
-                            p = fn(p.copy(), normals[i])
-            # Movements under 0.3 mm are invisible; zero lets the export
-            # store the key sparsely.
-            key.data[i].co = p if (p - co).length >= 0.0003 else co
+        if name in BODY_KEYS:
+            positions = [BODY_KEYS[name](co.copy(), n) for co, n in zip(base, normals)]
+        elif name in COAT_KEYS and coat:
+            positions = [COAT_KEYS[name](co.copy(), n) for co, n in zip(base, normals)]
+        else:
+            positions = base
+        set_key(key, base, positions)
         # The contract needs every key on the body, ears and tails; other
         # meshes keep only the keys that move them, which keeps the file small.
         if not every_key and max((key.data[i].co - base[i]).length for i in range(len(base))) < 1e-6:
@@ -810,20 +1320,35 @@ def add_keys(obj, coat=False, face=None, every_key=False):
         obj.shape_key_clear()
 
 
-FACE_SETS = {"eye": set(FACE["eye"]), "iris": set(FACE["iris"]), "mouth": set(FACE["mouth"])}
-add_keys(body, coat=True, face=FACE_SETS, every_key=True)
+def key_by_riding(obj, anchors):
+    base = [v.co.copy() for v in obj.data.vertices]
+    obj.shape_key_add(name="Basis", from_mix=False)
+    for name in SHAPE_ORDER:
+        key = obj.shape_key_add(name=name, from_mix=False)
+        set_key(key, base, [co + carried(a, name) for co, a in zip(base, anchors)])
+        if max((key.data[i].co - base[i]).length for i in range(len(base))) < 1e-6:
+            obj.shape_key_remove(key)
+    if len(obj.data.shape_keys.key_blocks) == 1:
+        obj.shape_key_clear()
+
+
+key_body()
 for obj in ear_objects + tail_objects:
-    add_keys(obj, coat=True, every_key=True)
+    key_by_function(obj, coat=True, every_key=True)
 for col in ("Accessories", "Bandages", "Hits"):
     for obj in COL[col].objects:
-        add_keys(obj)
+        if obj.name in RIDERS:
+            key_by_riding(obj, RIDERS[obj.name])
+        else:
+            key_by_function(obj)
+key_by_function(tongue)
 
 # --- Coat patterns and markings, per vertex ---------------------------------------
 # Values: 0 coat, 0.5 second colour, 1 accent. See the contract.
 
 
 def n(co, f, seed=0.0):
-    return noise.noise(co * f + Vector((seed, seed * 1.7, seed * 0.3)))
+    return noise.noise(co * f + V((seed, seed * 1.7, seed * 0.3)))
 
 
 def soft(x, edge, width=0.08):
@@ -832,13 +1357,13 @@ def soft(x, edge, width=0.08):
 
 def region_points(co):
     return {
-        "belly": soft(-co.z, -0.3, 0.05) * smooth(-0.35, -0.1, -abs(co.x) * 1.5 - 0.0),
-        "chest": falloff(co, (0, -0.36, 0.4), 0.2),
-        "muzzle": falloff(co, MUZZLE + Vector((0, -0.04, 0)), 0.18) if co.y < -0.45 else 0.0,
-        "paws": smooth(0.14, 0.09, co.z),
-        "ears": smooth(0.86, 0.9, co.z) * smooth(0.12, 0.17, abs(co.x)) if co.z > 0.84 else 0.0,
-        "tail": smooth(0.28, 0.33, co.y) * smooth(0.38, 0.42, co.z),
-        "back": smooth(0.42, 0.5, co.z) * smooth(0.3, 0.1, abs(co.y - 0.04)) * (1.0 if co.z < 0.6 else 0.0),
+        "belly": soft(-co.z, -0.26, 0.05) * smooth(-0.35, -0.1, -abs(co.x) * 1.5),
+        "chest": falloff(co, (0, -0.29, 0.39), 0.2),
+        "muzzle": falloff(co, MUZZLE + V((0, -0.04, 0)), 0.17) if co.y < -0.43 else 0.0,
+        "paws": smooth(0.13, 0.09, co.z),
+        "ears": smooth(0.9, 0.94, co.z) * smooth(0.13, 0.18, abs(co.x)) if co.z > 0.88 else 0.0,
+        "tail": smooth(0.26, 0.31, co.y) * smooth(0.37, 0.41, co.z),
+        "back": smooth(0.43, 0.49, co.z) * smooth(0.28, 0.1, abs(co.y - 0.05)) * (1.0 if co.z < 0.56 else 0.0),
     }
 
 
@@ -858,7 +1383,7 @@ def patterns(co, part):
         "calico": max(0.5 * soft(n(co, 3.4, 5), 0.15, 0.14), 1.0 * soft(n(co, 3.8, 9), 0.25, 0.14)),
         "saddle": 0.5 * r["back"],
         "spotted": 0.5 * soft(n(co, 8, 6), 0.4, 0.12),
-        "mask": 0.5 * max(smooth(0.78, 0.84, co.z) * face_band * (1 - soft(r["muzzle"], 0.1)), ears, r["back"], tail),
+        "mask": 0.5 * max(smooth(EYE_Z + 0.03, EYE_Z + 0.08, co.z) * face_band * (1 - soft(r["muzzle"], 0.1)), ears, r["back"], tail),
         "custom": max(1.0 * soft(math.sin(co.y * 14 + co.z * 6) * 0.5 + 0.5, 0.84, 0.12) * (1 - soft(r["belly"], 0.5)), 0.5 * r["paws"]),
     }
     return [min(1.0, max(0.0, v[name])) for name in
@@ -868,11 +1393,11 @@ def patterns(co, part):
 def markings(co):
     brow = 0.0
     for s in (1, -1):
-        brow = max(brow, falloff(co, EYE_CENTERS[s] + Vector((-s * 0.02, -0.03, 0.105)), 0.045) * 1.6)
-    blaze = smooth(0.05, 0.02, abs(co.x)) * smooth(0.6, 0.66, co.z) * (1.0 if co.y < -0.3 else 0.0)
+        brow = max(brow, falloff(co, EYES[s][0] + V((-s * 0.015, -0.025, 0.115)), 0.045) * 1.6)
+    blaze = smooth(0.05, 0.02, abs(co.x)) * smooth(0.62, 0.68, co.z) * (1.0 if co.y < -0.25 else 0.0)
     return [
         min(1.0, brow),
-        min(1.0, falloff(co, MUZZLE + Vector((0, -0.05, 0)), 0.17) * 1.8 if co.y < -0.45 else 0.0),
+        min(1.0, falloff(co, MUZZLE + V((0, -0.05, 0)), 0.17) * 1.8 if co.y < -0.43 else 0.0),
         blaze,
         smooth(0.13, 0.09, co.z),
     ]
@@ -899,6 +1424,62 @@ for obj in ear_objects:
 for obj in tail_objects:
     add_coat_values(obj, "tail")
 
+# --- Body regions, per vertex ------------------------------------------------------
+# One-hot: the region a vertex belongs to holds 1, the rest 0. The app
+# lights up the region the owner picked, right on the pet's surface.
+
+
+def ellipsoid_norm(co, center, radii):
+    d = co - center
+    return math.sqrt((d.x / radii.x) ** 2 + (d.y / radii.y) ** 2 + (d.z / radii.z) ** 2)
+
+
+def skin_region(co, normal):
+    for name, (x, y) in LEGS.items():
+        if co.z < LEG_TOP + 0.01 and math.hypot(co.x - x, co.y - y + 0.015) < 0.11:
+            return name
+    head = (
+        ellipsoid_norm(co, HEAD, HEAD_R * 1.08) < 1
+        or ellipsoid_norm(co, CHEEKS, CHEEKS_R * 1.15) < 1
+        or ellipsoid_norm(co, MUZZLE, MUZZLE_R * 1.25) < 1
+    )
+    if head and (co.z > 0.5 or co.y < -0.36):
+        for s in (1, -1):
+            e = EYES[s][0]
+            if math.hypot((co.x - e.x) / (EYE_RX * 1.3), (co.z - e.z) / (EYE_RZ * 1.3)) < 1 and co.y < HEAD.y:
+                return "eyes"
+        if (co - (MUZZLE + V((0, -0.03, -0.01)))).length < 0.15 and co.y < -0.44 and co.z < EYE_Z - EYE_RZ:
+            return "mouth"
+        return "head"
+    if normal.z < -0.3 and co.z < TORSO.z:
+        return "belly"
+    if co.y < -0.12:
+        return "chest"
+    return "back"
+
+
+def add_regions(obj, region_of):
+    mesh = obj.data
+    layers = [mesh.color_attributes.new(f"_REGIONS{k}", "FLOAT_COLOR", "POINT") for k in range(3)]
+    for i, v in enumerate(mesh.vertices):
+        values = [0.0] * 12
+        values[REGIONS.index(region_of(i, v))] = 1.0
+        for k in range(3):
+            layers[k].data[i].color = values[k * 4 : k * 4 + 4]
+
+
+def body_region(i, v):
+    if i >= COAT_VERTS:
+        return "eyes" if FACE[i - COAT_VERTS][0] == "eye" else "mouth"
+    return skin_region(v.co, v.normal)
+
+
+add_regions(body, body_region)
+for obj in ear_objects:
+    add_regions(obj, lambda i, v: "ears")
+for obj in tail_objects:
+    add_regions(obj, lambda i, v: "tail")
+
 # --- Animation clips ----------------------------------------------------------------
 # Rotations are in each bone's own axes: X bends a bone forward and back
 # (for the upright head and neck, +X looks down, -X looks up),
@@ -907,13 +1488,14 @@ for obj in tail_objects:
 for pb in rig.pose.bones:
     pb.rotation_mode = "XYZ"
 rig.animation_data_create()
-LAYER = {"head", "neck", "chest", "jaw", "ear.L", "ear.R", "tail1", "tail2", "tail3", "tail4"}
+LAYER = {"head", "neck", "chest", "jaw", "mouth", "tongue", "ear.L", "ear.R", "tail1", "tail2", "tail3", "tail4"}
 
 
 def reset_pose():
     for pb in rig.pose.bones:
         pb.rotation_euler = (0, 0, 0)
         pb.location = (0, 0, 0)
+        pb.scale = (1, 1, 1)
 
 
 def clip(name, frames, keyfn, layer, loop=True):
@@ -927,12 +1509,17 @@ def clip(name, frames, keyfn, layer, loop=True):
         pose = keyfn(f / (frames[-1] or 1))
         for bname in bones:
             pb = rig.pose.bones[bname]
-            rot, loc = pose.get(bname, ((0, 0, 0), None))
+            entry = pose.get(bname, ((0, 0, 0), None))
+            rot, loc = entry[0], entry[1]
             pb.rotation_euler = rot
             pb.keyframe_insert("rotation_euler", frame=f + 1)
-            if bname == "root" or loc is not None:
+            if bname in ("root", "mouth", "tongue") or loc is not None:
                 pb.location = loc or (0, 0, 0)
                 pb.keyframe_insert("location", frame=f + 1)
+            if bname == "mouth":
+                # The mouth opens wider by scaling (a yawn); 1 elsewhere.
+                pb.scale = entry[2] if len(entry) > 2 else (1, 1, 1)
+                pb.keyframe_insert("scale", frame=f + 1)
     track = rig.animation_data.nla_tracks.new()
     track.name = name
     track.strips.new(name, 1, act)
@@ -961,7 +1548,7 @@ def r(x=0.0, y=0.0, z=0.0):
 
 STAND = {}
 SIT = {
-    "root": ((0, 0, 0), (0, 0, -0.035)),
+    "root": ((0, 0, 0), (0, 0, -0.03)),
     "hips": r(x=-0.62), "spine": r(x=0.12), "chest": r(x=0.18), "neck": r(x=0.1), "head": r(x=0.2),
     "leg_back_upper.L": r(x=-0.95), "leg_back_upper.R": r(x=-0.95),
     "leg_back_lower.L": r(x=1.55), "leg_back_lower.R": r(x=1.55),
@@ -970,7 +1557,7 @@ SIT = {
     "leg_front_lower.L": r(x=-0.05), "leg_front_lower.R": r(x=-0.05),
 }
 LIE = {
-    "root": ((0, 0, 0), (0, 0, -0.15)),
+    "root": ((0, 0, 0), (0, 0, -0.13)),
     "head": r(x=-0.1), "neck": r(x=-0.15),
     "leg_front_upper.L": r(x=-1.2), "leg_front_upper.R": r(x=-1.2),
     "leg_front_lower.L": r(x=0.2), "leg_front_lower.R": r(x=0.2),
@@ -998,12 +1585,30 @@ def ease(t):
     return t * t * (3 - 2 * t)
 
 
+def hold(t, rise=0.2, fall=0.2):
+    """0 → 1, held, → 0 over a one-off: an eased rise and fall."""
+    if t < rise:
+        return ease(t / rise)
+    if t > 1 - fall:
+        return ease((1 - t) / fall)
+    return 1.0
+
+
 def breath(t, amount=0.025, cycles=1):
     return {"chest": r(x=amount * wave(t, cycles))}
 
 
 def loop_frames(seconds):
     return list(range(0, int(seconds * 24) + 1, 2))
+
+
+# The mouth opens by sliding out along its bone (local Y), scaled wider
+# and taller for a yawn; the tongue slides out further and droops.
+def mouth(open_, tongue_out=0.0, droop=0.0, size=(1, 1, 1)):
+    return {
+        "mouth": ((0, 0, 0), (0, 0.016 * open_, 0), tuple(1 + (k - 1) * open_ for k in size)),
+        "tongue": ((droop, 0, 0), (0, tongue_out, 0)),
+    }
 
 
 # Poses: whole body, held.
@@ -1038,12 +1643,12 @@ clip("wave", loop_frames(1.2), lambda t: merge(tail_pose(0.5, 3, 0.2, t), {
 
 
 def gait(t, cycles, swing, bounce):
-    legs = {}
+    legs_pose = {}
     for name, phase in (("leg_front_upper.L", 0), ("leg_back_upper.R", 0), ("leg_front_upper.R", 0.5), ("leg_back_upper.L", 0.5)):
-        legs[name] = r(x=swing * wave(t, cycles, phase))
+        legs_pose[name] = r(x=swing * wave(t, cycles, phase))
         lower = name.replace("upper", "lower")
-        legs[lower] = r(x=swing * 0.8 * max(0.0, wave(t, cycles, phase + 0.25)) * (1 if "back" in name else -1))
-    return merge(legs, {"root": ((0, 0, 0), (0, 0, bounce * abs(wave(t, cycles * 2))))}, tail_pose(0.25, cycles, 0.15, t),
+        legs_pose[lower] = r(x=swing * 0.8 * max(0.0, wave(t, cycles, phase + 0.25)) * (1 if "back" in name else -1))
+    return merge(legs_pose, {"root": ((0, 0, 0), (0, 0, bounce * abs(wave(t, cycles * 2))))}, tail_pose(0.25, cycles, 0.15, t),
                  {"head": r(x=0.04 * wave(t, cycles * 2))})
 
 
@@ -1071,6 +1676,26 @@ clip("pat_head", loop_frames(1.2), lambda t: merge(tail_pose(0.45, 3, 0.2, t), {
 clip("glance_left", loop_frames(1.2), lambda t: {"head": r(y=0.45 * math.sin(math.pi * t)), "neck": r(y=0.12 * math.sin(math.pi * t))}, layer=True, loop=False)
 clip("glance_right", loop_frames(1.2), lambda t: {"head": r(y=-0.45 * math.sin(math.pi * t)), "neck": r(y=-0.12 * math.sin(math.pi * t))}, layer=True, loop=False)
 
+# Idles: the small things a content pet does on its own now and then.
+# Head, ears, tail, chest, jaw and tongue only, so they play on any pose.
+clip("pant", loop_frames(2.6), lambda t: merge(
+    breath(t, 0.035 * hold(t), 7), tail_pose(0.4, 3, 0.2, t),
+    mouth(hold(t, 0.15, 0.2), 0.056 * hold(t, 0.15, 0.2) + 0.004 * wave(t, 7) * hold(t), 0.5 * hold(t, 0.15, 0.2)),
+    {"head": r(x=-0.04 * hold(t))}), layer=True, loop=False)
+clip("head_tilt", loop_frames(1.8), lambda t: merge(tail_pose(0.25, 2, 0.1, t), {
+    "head": r(z=0.32 * hold(t, 0.22, 0.25), x=-0.05 * hold(t, 0.22, 0.25)),
+    "ear.L": r(x=-0.2 * hold(t, 0.22, 0.25)), "ear.R": r(x=-0.2 * hold(t, 0.22, 0.25))}), layer=True, loop=False)
+clip("sniff", loop_frames(2.2), lambda t: merge(tail_pose(0.2, 2, 0.05, t), {
+    "neck": r(x=0.18 * hold(t, 0.25, 0.25)),
+    "head": r(x=0.2 * hold(t, 0.25, 0.25) + 0.03 * wave(t, 9) * hold(t, 0.3, 0.3), y=0.12 * wave(t, 1) * hold(t, 0.3, 0.3))}), layer=True, loop=False)
+clip("yawn", loop_frames(2.2), lambda t: merge(tail_pose(0.05, 1, 0, t), mouth(hold(t, 0.3, 0.3), 0.032 * hold(t, 0.3, 0.3), 0.0, (1.3, 1, 1.9)), {
+    "head": r(x=-0.22 * hold(t, 0.3, 0.3)), "neck": r(x=-0.08 * hold(t, 0.3, 0.3)),
+    "chest": r(x=-0.06 * hold(t, 0.3, 0.3)),
+    "ear.L": r(x=0.3 * hold(t, 0.3, 0.3)), "ear.R": r(x=0.3 * hold(t, 0.3, 0.3))}), layer=True, loop=False)
+clip("ear_flick", loop_frames(0.9), lambda t: {
+    "ear.L": r(x=-0.25 * math.sin(math.pi * min(1.0, t * 3)) + -0.2 * math.sin(math.pi * max(0.0, min(1.0, t * 3 - 1.2)))),
+    "head": r(z=0.04 * math.sin(math.pi * t))}, layer=True, loop=False)
+
 reset_pose()
 
 # --- What shows by default in Blender -----------------------------------------------
@@ -1093,6 +1718,7 @@ print("BUILD_BASE", {
     "largest_tail": max(tris[f"Tail_{i}"] for i in range(len(TAILS))),
     "accessories": sum(tris[n] for n in ("Collar", "Bandana", "RecoveryCone", "Charm_tag", "Charm_heart", "Charm_star")),
     "largest_bandage": max(tris[f"Bandage_{r}"] for r in REGIONS),
+    "tongue": tris["Tongue"],
     "bones": len(arm.bones),
     "clips": len(bpy.data.actions),
 })
