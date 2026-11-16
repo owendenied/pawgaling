@@ -1605,6 +1605,24 @@ def region_points(co):
     }
 
 
+def tabby(co, r):
+    """A tabby's stripes, as they lie on a real cat: bands down the sides
+    of the body, rings round the legs and tail, and on the head lines up
+    the forehead and over the crown (the tabby's M) with the face below
+    the eyes plain. Bands along the body would wrap the face in rings, a
+    hood round it, because the head faces forward."""
+    q = co - HEAD
+    head = (q.x / HEAD_R.x) ** 2 + (q.y / HEAD_R.y) ** 2 + (q.z / HEAD_R.z) ** 2 < 1.3 and co.y < HEAD.y + 0.22
+    if head:
+        lines = math.sin(co.x * 42 + n(co, 3.5) * 1.2) * 0.5 + 0.5
+        return 0.5 * soft(lines, 0.7, 0.16) * smooth(EYE_Z + 0.04, EYE_Z + 0.1, co.z)
+    if co.z < 0.22:
+        rings = math.sin(co.z * 40 + n(co, 3.5)) * 0.5 + 0.5
+        return 0.5 * soft(rings, 0.72, 0.16) * (1 - r["paws"])
+    stripes = math.sin(co.y * 26 + n(co, 3.5) * 1.8) * 0.5 + 0.5
+    return 0.5 * soft(stripes, 0.68, 0.2) * (1 - soft(r["belly"], 0.5))
+
+
 def patterns(co, part):
     r = region_points(co)
     ears = 1.0 if part == "ears" else r["ears"]
@@ -1613,7 +1631,7 @@ def patterns(co, part):
     face_band = 1.0 if co.z > 0.62 else 0.0
     v = {
         "patches": 0.5 * soft(n(co, 3.6, 1.3), 0.12, 0.16),
-        "tabby": 0.5 * soft(stripes, 0.68, 0.2) * (1 - soft(r["belly"], 0.5)),
+        "tabby": tabby(co, r),
         "brindle": 0.5 * soft(math.sin(co.y * 40 + n(co, 4, 2) * 3) * 0.5 + 0.5, 0.68, 0.18) * (1 - soft(r["belly"], 0.5)),
         "merle": max(0.5 * soft(n(co, 5, 3), 0.2, 0.14), 1.0 * soft(n(co, 9, 4), 0.42, 0.12)),
         "tuxedo": 0.5 * max(soft(r["chest"], 0.25), soft(r["belly"], 0.5), r["paws"], soft(r["muzzle"], 0.35)),
