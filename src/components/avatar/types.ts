@@ -52,6 +52,11 @@ export type PetAvatarProps = PetAvatarTraits &
      */
     stage?: boolean;
     /**
+     * Keeps the animated SVG pet. Without it, a small avatar that isn't
+     * tapped or animated through a ref is a still picture of the 3D pet.
+     */
+    live?: boolean;
+    /**
      * Reports taps on the picture's body regions, for tap-to-point. Pointer
      * only: a screen that passes it must also offer its own accessible list
      * of regions.

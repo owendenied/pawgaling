@@ -22,6 +22,7 @@ import { seatedBody } from "./parts/seated-anatomy";
 import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
 import type { PetAvatarHandle, PetAvatarProps } from "./types";
+import { usePortrait } from "./use-portrait";
 import { canDraw3d } from "./webgl";
 
 // three.js is a large download, so only pages that draw a 3D pet load it.
@@ -58,6 +59,7 @@ function AvatarBox({
   ref,
   className,
   stage = false,
+  live = false,
   ...props
 }: AvatarProps) {
   const rules = MOOD_RULES[useScreenMood()];
@@ -87,6 +89,19 @@ function AvatarBox({
     MODEL_SPECIES.includes(avatar.species) &&
     canDraw3d();
   const ready = draw3d && status === "ready";
+
+  // Every other avatar the screen doesn't tap or animate is a still
+  // picture of the 3D pet, so small pets match the main one.
+  const box = useRef<HTMLDivElement>(null);
+  const wantsPortrait =
+    !stage &&
+    !live &&
+    !onRegionTap &&
+    !ref &&
+    inBrowser &&
+    MODEL_SPECIES.includes(avatar.species) &&
+    canDraw3d();
+  const portrait = usePortrait(wantsPortrait ? avatar : null, box);
 
   // An action asked for while the 3D pet loads waits for it, rather than
   // playing on the SVG pet that's about to be replaced.
@@ -119,13 +134,24 @@ function AvatarBox({
   return (
     // The SVG's viewBox is 240 × 200; the box keeps that shape.
     <div
+      ref={box}
       role="img"
       aria-label={label}
-      data-renderer={ready ? "three" : "svg"}
+      data-renderer={ready ? "three" : portrait ? "portrait" : "svg"}
       // Its content is absolutely placed, so the box needs its own width.
       className={cn("relative aspect-[6/5] w-full", className)}
     >
-      {!ready && (
+      {portrait && (
+        // The box carries the label; the picture is decoration.
+        // eslint-disable-next-line @next/next/no-img-element -- a local blob URL; nothing for the image optimizer to do
+        <img
+          src={portrait}
+          alt=""
+          draggable={false}
+          className="absolute inset-0 size-full select-none"
+        />
+      )}
+      {!ready && !portrait && (
         <VectorAvatar
           {...avatar}
           ref={svg}
