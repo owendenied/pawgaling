@@ -20,6 +20,7 @@ export const SCENE_COLORS = {
   papaya: "#ff8a3d",
   "papaya-tint": "#ffe9d9",
   calamansi: "#58c322",
+  "calamansi-tint": "#e3f8d4",
   sky: "#1eaef0",
   "sky-edge": "#1490cb",
   "sky-tint": "#ddf3ff",

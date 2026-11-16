@@ -5,14 +5,19 @@
  * reads the same names. docs/design-system.md#3d-rooms explains each part.
  */
 
-/** Home's living room and Check's clinic corner. */
-export const ROOMS = ["living-room", "clinic-corner"] as const;
+/** Home's living room, Check's clinic corner, Journal's scrapbook nook. */
+export const ROOMS = [
+  "living-room",
+  "clinic-corner",
+  "scrapbook-nook",
+] as const;
 export type Room = (typeof ROOMS)[number];
 
 /** Where each room's model is served from, under public/. */
 export const ROOM_FILES: Record<Room, string> = {
   "living-room": "/rooms/living-room.glb",
   "clinic-corner": "/rooms/clinic-corner.glb",
+  "scrapbook-nook": "/rooms/scrapbook-nook.glb",
 };
 
 /**
@@ -52,6 +57,15 @@ export const ROOM_PARTS: Record<Room, readonly string[]> = {
     "Stool",
     "Plant",
   ],
+  "scrapbook-nook": [
+    "Walls",
+    "Rug",
+    "Cushion",
+    "Corkboard",
+    "Lights",
+    "Desk",
+    "Bookshelf",
+  ],
 };
 
 /**
@@ -61,6 +75,7 @@ export const ROOM_PARTS: Record<Room, readonly string[]> = {
 export const ROOM_SPOTS: Record<Room, readonly string[]> = {
   "living-room": ["Spot_stand", "Spot_sit", "Spot_lie"],
   "clinic-corner": ["Spot_stand"],
+  "scrapbook-nook": ["Spot_stand", "Spot_sit", "Spot_lie"],
 };
 
 /** The framing for each layout. */
@@ -115,6 +130,9 @@ export const ROOM_MATERIAL_TOKENS: Record<string, string> = {
   UbeTint: "ube-tint",
   Line: "line",
   Sky: "sky",
+  MangoTint: "mango-tint",
+  PapayaTint: "papaya-tint",
+  CalamansiTint: "calamansi-tint",
 };
 
 /**
