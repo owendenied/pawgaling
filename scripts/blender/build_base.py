@@ -84,13 +84,8 @@ EYE_X, EYE_Z = 0.137, 0.76
 EYE_RX, EYE_RZ = 0.074, 0.088
 NOSE_Z = 0.652
 MOUTH_Z = 0.598
-# The ears were drawn around this head; they move and grow with the new one.
-EAR_HEAD = V((0, -0.32, 0.74))
-EAR_SCALE = 1.3
-
-
-def ear_space(p):
-    return HEAD + (V(p) - EAR_HEAD) * EAR_SCALE
+# Where the ears grow from: up and to the side of the head, a little back.
+EAR_DIR = V((0.72, 0.16, 0.68)).normalized()
 
 
 # --- Materials ---------------------------------------------------------------
@@ -163,7 +158,7 @@ def chain(bm, points, radii, segments=(16, 8)):
     ellipsoid(bm, pts[-1], (radii[-1],) * 3, segments=segments)
 
 
-def fused(name, build, voxel, target_tris, smooth=4, quads=False):
+def fused(name, build, voxel, target_tris, smooth=4, quads=False, symmetric=True):
     """Builds overlapping shapes, fuses them into one clean surface (voxel
     remesh), smooths and decimates it to the triangle target."""
     bm = bmesh.new()
@@ -188,12 +183,16 @@ def fused(name, build, voxel, target_tris, smooth=4, quads=False):
     if tris > target_tris and quads:
         # Even quads give smooth normals, so the toon bands get clean
         # edges; a decimated mesh's long thin triangles make them blotchy.
-        mesh.use_mirror_x = True
+        mesh.use_mirror_x = symmetric
         bpy.context.view_layer.objects.active = obj
         obj.select_set(True)
-        result = bpy.ops.object.quadriflow_remesh(
-            target_faces=target_tris // 2, use_mesh_symmetry=True, use_preserve_sharp=False, use_preserve_boundary=False, smooth_normals=True, seed=7
-        )
+        try:
+            result = bpy.ops.object.quadriflow_remesh(
+                target_faces=target_tris // 2, use_mesh_symmetry=symmetric, use_preserve_sharp=False, use_preserve_boundary=False, smooth_normals=True, seed=7
+            )
+        except RuntimeError:
+            # QuadriFlow gives up on some small shapes; decimate those.
+            result = {"CANCELLED"}
         obj.select_set(False)
         if "FINISHED" in result:
             mesh = obj.data
@@ -340,6 +339,21 @@ def anchor(co):
     return [(i, w) for i, w in zip(poly, weights) if w > 1e-6]
 
 
+def ear_frame(s):
+    """An ear's root on the skin and the directions it grows in: `up`
+    (toward its tip, leaning out from the head), `fwd` (across its width)
+    and `side` (through its thickness)."""
+    d = V((s * EAR_DIR.x, EAR_DIR.y, EAR_DIR.z))
+    root, n = hit(HEAD + d * 1.2, -d)
+    up = (V((0, 0, 1)) + n * 0.45).normalized()
+    fwd = V((0, -1, 0))
+    fwd = (fwd - up * fwd.dot(up)).normalized()
+    side = up.cross(fwd).normalized()
+    return root, n, up, fwd, side
+
+
+EAR = {s: ear_frame(s) for s in (1, -1)}
+
 # --- Rig -----------------------------------------------------------------------
 arm = bpy.data.armatures.new("Rig")
 rig = bpy.data.objects.new("Rig", arm)
@@ -370,7 +384,7 @@ MOUTH_AT, MOUTH_N = front(0, MOUTH_Z - 0.012)
 bone("mouth", MOUTH_AT - MOUTH_N * 0.03, MOUTH_AT + MOUTH_N * 0.03, "head")
 bone("tongue", MOUTH_AT - MOUTH_N * 0.03 + V((0, 0, -0.01)), MOUTH_AT + MOUTH_N * 0.03 + V((0, 0, -0.016)), "mouth")
 for s, side in ((1, "L"), (-1, "R")):
-    bone(f"ear.{side}", ear_space((s * 0.19, -0.28, 0.9)), ear_space((s * 0.27, -0.28, 0.74)), "head")
+    bone(f"ear.{side}", EAR[s][0], EAR[s][0] + EAR[s][2] * 0.15, "head")
     x, y = LEGS[f"front_{'left' if s > 0 else 'right'}_leg"]
     bone(f"leg_front_upper.{side}", (x, y + 0.01, LEG_TOP + 0.06), (x, y, 0.18), "chest")
     bone(f"leg_front_lower.{side}", (x, y, 0.18), (x, y - 0.005, 0.06), f"leg_front_upper.{side}", True)
@@ -707,55 +721,101 @@ tongue.data.materials.append(MAT["Ink"])
 bind(tongue, lambda co, it=iter(range(10**6)): {"mouth" if next(it) in TONGUE_PARTS["cavity"] else "tongue": 1.0})
 
 # --- Ears ----------------------------------------------------------------------
+# Each ear is a soft, flat shape grown from its root on the skin: flattened
+# spheres along a path, fused into one smooth surface (like the tails).
+# Then it's fitted to the head: the root sinks into the skull, so there's
+# no gap where the ear meets the head, and the rest of the ear is kept just
+# clear of the skin, so a hanging ear rests against the head without
+# cutting into it.
 
 
-def ear_shape(style):
-    """One ear's geometry, built on the left side (+X); mirrored for the right."""
+def leaf(bm, points, widths, thick, across):
+    """Flattened spheres along a path: `widths` across (`across`), `thick`
+    through, close enough to fuse into one flat, rounded shape."""
+    pts = [V(p) for p in points]
 
-    def cone(bm, base, height, radius, tilt, flat=0.42, segs=14):
-        geom = bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=radius, radius2=0.004, depth=height)
-        m = Matrix.Translation(base) @ Euler(tilt).to_matrix().to_4x4() @ Matrix.Diagonal((1, flat, 1, 1)) @ Matrix.Translation((0, 0, height / 2))
-        bmesh.ops.transform(bm, matrix=m, verts=geom["verts"])
-        return geom["verts"]
+    def put(c, d, w, th):
+        x = (across - d * across.dot(d)).normalized()
+        y = d.cross(x).normalized()
+        m = Matrix((x * w, y * th, d * 0.012)).transposed().to_4x4()
+        geom = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=6, radius=1)
+        bmesh.ops.transform(bm, matrix=Matrix.Translation(c) @ m, verts=geom["verts"])
 
-    def fold(verts, pivot_z, angle, axis="X"):
-        for v in verts:
-            if v.co.z > pivot_z:
-                rel = v.co - V((v.co.x, v.co.y, pivot_z))
-                rel.rotate(Matrix.Rotation(angle, 3, axis))
-                v.co = V((v.co.x, v.co.y, pivot_z)) + rel
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        d = (b - a).normalized()
+        steps = max(2, int((b - a).length / 0.006))
+        for k in range(steps):
+            t = k / steps
+            put(a.lerp(b, t), d, widths[i] + (widths[i + 1] - widths[i]) * t, thick[i] + (thick[i + 1] - thick[i]) * t)
+    put(pts[-1], (pts[-1] - pts[-2]).normalized(), widths[-1], thick[-1])
 
-    up = (0, 0.25, -0.32)
-    bm = bmesh.new()
-    if style == "floppy":
-        ellipsoid(bm, (0.268, -0.27, 0.7), (0.045, 0.09, 0.15), (0, 0.22, 0), (16, 8))
-    elif style == "hound":
-        ellipsoid(bm, (0.287, -0.25, 0.64), (0.048, 0.1, 0.25), (0, 0.18, 0), (16, 8))
-    elif style == "pointy":
-        cone(bm, (0.17, -0.27, 0.9), 0.21, 0.085, up)
-    elif style == "tufted":
-        cone(bm, (0.17, -0.27, 0.9), 0.21, 0.085, up)
-        cone(bm, (0.218, -0.27, 1.085), 0.06, 0.018, (0, 0.5, -0.32), flat=1)
-    elif style == "earTipped":
-        verts = cone(bm, (0.17, -0.27, 0.9), 0.21, 0.085, up)
-        fold(verts, 1.0, 1.1, "Y")
-    elif style == "button":
-        verts = cone(bm, (0.17, -0.27, 0.9), 0.19, 0.085, up)
-        fold(verts, 0.99, -1.9)
-    elif style == "folded":
-        verts = cone(bm, (0.17, -0.25, 0.9), 0.16, 0.08, up)
-        fold(verts, 0.96, 1.7)
-    elif style == "rounded":
-        ellipsoid(bm, (0.19, -0.26, 0.96), (0.08, 0.035, 0.08), (0, 0.2, 0), (16, 8))
+
+def drape(length, lift):
+    """A path from the left ear's root down over the side of the head,
+    `lift` off the skin, `length` long: where a hanging ear lies."""
+    R, n, up, fwd, side = EAR[1]
+    # From the root's side of the head, turning a little forward as it
+    # goes down, to hang beside the cheeks.
+    start = V((EAR_DIR.x, EAR_DIR.y, 0)).normalized()
+    end = V((EAR_DIR.x, -0.18, 0)).normalized()
+    pts, run = [R - n * 0.02], 0.0
+    el0 = el = math.asin(EAR_DIR.z)
+    # Over the head down to its widest point; below that, hang free.
+    while run < length and el > 0.05:
+        el -= 0.04
+        flat = start.lerp(end, 1 - el / el0).normalized()
+        d = flat * math.cos(el) + V((0, 0, math.sin(el)))
+        loc, nrm = hit(HEAD + d * 1.2, -d)
+        if loc is None:
+            break
+        p = loc + nrm * lift
+        run += (p - pts[-1]).length
+        pts.append(p)
+    while run < length:
+        pts.append(pts[-1] + V((0.003, -0.002, -0.02)))
+        run += 0.0203
+    keep = [pts[0]] + pts[1::3]
+    if keep[-1] != pts[-1]:
+        keep.append(pts[-1])
+    return keep
+
+
+def ear_parts(style):
+    """The left ear's shape: (path, widths, thicknesses, across) for each
+    part. Upright ears face forward (wide from side to side); hanging ears
+    lie against the side of the head (wide from front to back)."""
+    R, n, up, fwd, side = EAR[1]
+    base = R - up * 0.035
     if style in ("floppy", "hound"):
-        # Hanging ears lean in to rest against the head.
-        root = V((0.2, -0.27, 0.86))
-        lean = Matrix.Rotation(0.2, 3, "Y")
-        for v in bm.verts:
-            v.co = root + lean @ (v.co - root)
-    for v in bm.verts:
-        v.co = ear_space(v.co)
-    return bm
+        long = 0.42 if style == "hound" else 0.3
+        pts = drape(long, 0.03)
+        k = len(pts)
+        # Narrow at the root, widest two thirds down, rounded at the end.
+        widths = [0.05 + 0.05 * math.sin(math.pi * min(1.0, i / (k - 1) * 0.75 + 0.1)) for i in range(k)]
+        widths[-1] *= 0.7
+        thick = [0.022] * (k - 1) + [0.016]
+        return [(pts, widths, thick, fwd)]
+    across = side
+    if style == "rounded":
+        pts = [base, R + up * 0.035, R + up * 0.085, R + up * 0.12]
+        return [(pts, [0.06, 0.085, 0.08, 0.035], [0.028, 0.026, 0.024, 0.018], across)]
+    tip = R + up * 0.19 + fwd * 0.01
+    pointy = ([base, R + up * 0.06, R + up * 0.125, tip], [0.085, 0.075, 0.045, 0.012], [0.03, 0.026, 0.02, 0.01], across)
+    if style == "pointy":
+        return [pointy]
+    if style == "tufted":
+        return [pointy, ([tip - up * 0.02, tip + up * 0.05 + n * 0.012], [0.014, 0.004], [0.01, 0.004], across)]
+    if style == "earTipped":
+        # Stands up, and the top third tips forward.
+        return [([base, R + up * 0.06, R + up * 0.12, R + up * 0.15 + fwd * 0.035, R + up * 0.14 + fwd * 0.075], [0.085, 0.075, 0.05, 0.03, 0.012], [0.03, 0.026, 0.02, 0.016, 0.01], across)]
+    if style == "button":
+        # Short, its top folded forward and down.
+        return [([base, R + up * 0.05, R + up * 0.085 + fwd * 0.025, R + up * 0.065 + fwd * 0.065], [0.08, 0.072, 0.05, 0.022], [0.028, 0.025, 0.02, 0.012], across)]
+    if style == "folded":
+        # Small and folded right over.
+        return [([base, R + up * 0.035, R + up * 0.05 + fwd * 0.04, R + up * 0.025 + fwd * 0.075], [0.075, 0.066, 0.048, 0.022], [0.028, 0.025, 0.02, 0.012], across)]
+    raise ValueError(style)
 
 
 def mirror_into(bm):
@@ -766,17 +826,39 @@ def mirror_into(bm):
     bmesh.ops.reverse_faces(bm, faces=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMFace)])
 
 
+def build_ear(bm, style):
+    for pts, widths, thick, across in ear_parts(style):
+        leaf(bm, pts, widths, thick, across)
+
+
+EAR_SINK, EAR_CLEAR = 0.022, 0.005
+
+
+def fit_ears(obj):
+    """Sinks each ear's root into the skull and keeps the rest just clear
+    of the skin."""
+    for v in obj.data.vertices:
+        R = EAR[1 if v.co.x > 0 else -1][0]
+        loc, nrm, _, _ = SKIN.find_nearest(v.co)
+        out = (v.co - loc).dot(nrm)
+        # Near the root and near the skin: sink in. Elsewhere: stay clear.
+        root = smooth(0.045, 0.015, (v.co - R).length) * smooth(0.035, 0.01, out)
+        target = max(out, EAR_CLEAR) * (1 - root) - EAR_SINK * root
+        v.co = v.co + nrm * (target - out)
+    obj.data.update()
+
+
 ear_objects = []
 for i, style in enumerate(EARS):
-    bm = ear_shape(style)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+    # One ear is fused and rebuilt as even quads on its own, then mirrored.
+    obj = fused(f"Ears_{i}", lambda bm, st=style: build_ear(bm, st), voxel=0.005, target_tris=320, smooth=3, quads=True, symmetric=False)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
     mirror_into(bm)
-    mesh = bpy.data.meshes.new(f"Ears_{i}")
-    bm.to_mesh(mesh)
+    bm.to_mesh(obj.data)
     bm.free()
-    for p in mesh.polygons:
-        p.use_smooth = True
-    obj = place(bpy.data.objects.new(f"Ears_{i}", mesh), COL["Ears"], MAT["Coat"])
+    fit_ears(obj)
+    place(obj, COL["Ears"], MAT["Coat"])
     bind(obj, lambda co: {"ear.L" if co.x > 0 else "ear.R": 1.0})
     ear_objects.append(obj)
 
@@ -1088,7 +1170,8 @@ def bandage(region):
     eye = EYES[1][0]
     rays = {
         "eyes": ((eye.x, -3, eye.z), (0, 1, 0)),
-        "ears": ((0.21, -0.16, 2), (0, 0, -1)),
+        # On the head just in front of the left ear's root.
+        "ears": (tuple(EAR[1][0] + EAR[1][3] * 0.085 + EAR[1][1] * 0.4), tuple(-EAR[1][1])),
         "mouth": ((0.1, -3, MOUTH_Z + 0.02), (0, 1, 0)),
         "chest": ((0.07, -3, 0.36), (0, 1, 0)),
         "back": ((0.05, 0.08, 2), (0, 0, -1)),
@@ -1109,7 +1192,7 @@ for region in REGIONS:
 HITS = {
     "head": (HEAD + V((0, 0.03, 0.05)), (0.33, 0.29, 0.26)),
     "eyes": (V((0, -0.56, EYE_Z)), (0.23, 0.06, 0.1)),
-    "ears": (ear_space((0, -0.27, 0.86)), (0.4, 0.14, 0.18)),
+    "ears": (V((0, EAR[1][0].y, EAR[1][0].z + 0.07)), (abs(EAR[1][0].x) + 0.13, 0.15, 0.2)),
     "mouth": (MUZZLE + V((0, -0.05, -0.01)), (0.15, 0.12, 0.11)),
     "chest": (V((0, -0.27, 0.4)), (0.18, 0.1, 0.15)),
     "belly": (V((0, 0.05, 0.22)), (0.17, 0.24, 0.08)),
@@ -1332,8 +1415,29 @@ def key_by_riding(obj, anchors):
         obj.shape_key_clear()
 
 
+def key_ears(obj):
+    """Ears move with the skin under their root for every key, and their
+    own fur fluffs up too."""
+    mesh = obj.data
+    base = [v.co.copy() for v in mesh.vertices]
+    normals = [v.normal.copy() for v in mesh.vertices]
+    anchors = [anchor(co) for co in base]
+    obj.shape_key_add(name="Basis", from_mix=False)
+    for name in SHAPE_ORDER:
+        key = obj.shape_key_add(name=name, from_mix=False)
+        positions = []
+        for co, nrm, a in zip(base, normals, anchors):
+            p = co + carried(a, name)
+            if name in COAT_KEYS:
+                p += (COAT_KEYS[name](co.copy(), nrm) - co) * 0.6
+            positions.append(p)
+        set_key(key, base, positions)
+
+
 key_body()
-for obj in ear_objects + tail_objects:
+for obj in ear_objects:
+    key_ears(obj)
+for obj in tail_objects:
     key_by_function(obj, coat=True, every_key=True)
 for col in ("Accessories", "Bandages", "Hits"):
     for obj in COL[col].objects:
