@@ -101,6 +101,7 @@ export function ProfileAvatarEditor({
     <div className="mt-3 flex flex-col gap-5">
       <div className="rounded-3xl bg-wall p-3">
         <PetAvatar
+          stage
           {...traits}
           species={species}
           health={100}
