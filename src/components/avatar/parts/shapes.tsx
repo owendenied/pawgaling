@@ -17,7 +17,7 @@ import type { CoatTone } from "./coat";
  * legs. Each part has up to three tones: the coat, an ink shade of 8–12%
  * where the light doesn't reach, and a white highlight from the top left.
  * The shapes keep to the hit areas in ./regions.tsx, so a tap lands on the
- * part it looks like. The Rive file replaces this art; the props stay.
+ * part it looks like.
  */
 
 /** Picks a variant, falling back to 0 for numbers the art doesn't have yet. */

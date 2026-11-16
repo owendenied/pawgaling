@@ -10,7 +10,6 @@ import {
   usePetState,
   type PetStateInput,
 } from "@/components/avatar/use-pet-state";
-import type { Sky } from "@/lib/format/time-of-day";
 
 // Long enough for the room to settle in, so the wave is seen, not missed.
 const WAVE_DELAY_MS = 600;
@@ -23,9 +22,8 @@ const WAVE_DELAY_MS = 600;
  */
 export function HomePet({
   className,
-  sky,
   ...input
-}: PetStateInput & { className?: string; sky?: Sky }) {
+}: PetStateInput & { className?: string }) {
   const state = usePetState(input);
   const avatar = useRef<PetAvatarHandle>(null);
   const reduceMotion = useReducedMotionConfig() ?? false;
@@ -45,7 +43,6 @@ export function HomePet({
       {...state}
       ref={avatar}
       aria-label={avatarLabel(input.pet.name, state)}
-      sky={sky}
       className={className}
     />
   );

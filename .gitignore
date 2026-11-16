@@ -9,9 +9,6 @@ build/
 dist/
 *.tsbuildinfo
 next-env.d.ts
-# The Rive runtime's WASM, copied from node_modules by scripts/copy-rive-wasm.mjs
-/public/rive/*.wasm
-
 # Testing and evaluation output
 coverage/
 playwright-report/

@@ -57,6 +57,6 @@ export const config = {
   matcher: [
     // Everything except build assets, static files, the service worker
     // and Inngest's calls, which carry no session to refresh.
-    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|api/inngest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|riv|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw\\.js|api/inngest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest)$).*)",
   ],
 };
