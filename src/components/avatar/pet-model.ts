@@ -226,6 +226,8 @@ export function apply(built: Built, look: ModelLook) {
   coat.patternChannel.value = look.pattern?.channel ?? -1;
   coat.coatSecondary.value.set(look.colors.secondary);
   coat.coatAccent.value.set(look.colors.accent);
+  coat.blushColor.value.set(look.colors.blush);
+  coat.blushAmount.value = look.blush;
   look.colors.markings.forEach((hex, i) =>
     coat.markingColors.value[i].set(hex),
   );

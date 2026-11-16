@@ -57,16 +57,17 @@ REGIONS = [
 
 # --- Anatomy -------------------------------------------------------------------
 # Cute proportions (the rules for every species are in
-# docs/design-system.md#building-the-pets): a big round head, the eyes
-# large, wide apart and at about the head's middle, a short snout, round
-# cheeks, a small round body and short, chubby legs with big paws.
+# docs/design-system.md#building-the-3d-pets): a big, wide, bean-shaped
+# head with full cheeks; large eyes set low and close together, with big
+# pupils; a tiny nose right between them and a small mouth just under it;
+# a small round body and short, chubby legs with big paws.
 V = Vector
 HEAD = V((0, -0.25, 0.7))
-HEAD_R = V((0.32, 0.29, 0.28))
-CHEEKS = V((0, -0.4, 0.61))
-CHEEKS_R = V((0.235, 0.15, 0.13))
-MUZZLE = V((0, -0.5, 0.59))
-MUZZLE_R = V((0.135, 0.125, 0.1))
+HEAD_R = V((0.35, 0.29, 0.27))
+CHEEKS = V((0, -0.37, 0.6))
+CHEEKS_R = V((0.27, 0.13, 0.14))
+MUZZLE = V((0, -0.5, 0.57))
+MUZZLE_R = V((0.115, 0.105, 0.085))
 NECK_BLOB = V((0, -0.19, 0.47))
 CHEST = V((0, -0.11, 0.37))
 TORSO = V((0, 0.05, 0.33))
@@ -80,10 +81,10 @@ LEGS = {
 }
 TAIL_ROOT = V((0, 0.285, 0.41))
 # The face, measured on the front of the head (x across, z up).
-EYE_X, EYE_Z = 0.137, 0.76
-EYE_RX, EYE_RZ = 0.074, 0.088
-NOSE_Z = 0.652
-MOUTH_Z = 0.598
+EYE_X, EYE_Z = 0.128, 0.715
+EYE_RX, EYE_RZ = 0.084, 0.1
+NOSE_Z = 0.622
+MOUTH_Z = 0.582
 # Where the ears grow from: up and to the side of the head, a little back.
 EAR_DIR = V((0.72, 0.16, 0.68)).normalized()
 
@@ -491,28 +492,37 @@ def white_height(r):
     return -0.004 + 0.017 * math.sqrt(max(0.0, 1 - r * r))
 
 
-IRIS_AT = lambda s: (-s * 0.04, -0.07)  # a touch inward and down: a sweet look
+IRIS_AT = lambda s: (-s * 0.04, -0.04)  # a touch inward and down: a sweet look
 LAYERS = {
     # name: (centre fn(s), radii, rings, segments, ring start, material slot fn(s))
     "white": (lambda s: (0, 0), (1.0, 1.0), 5, 24, 0.0, lambda s: 1),
     "rim": (lambda s: (0, 0), (1.0, 1.0), 2, 28, 0.9, lambda s: 4),
-    "iris": (IRIS_AT, (0.8, 0.84), 4, 24, 0.0, lambda s: 2 if s > 0 else 3),
-    "pupil": (IRIS_AT, (0.5, 0.55), 3, 18, 0.0, lambda s: 4),
+    # Big irises and pupils, with a clear ring of white around them so the
+    # eye reads on any coat.
+    "iris": (IRIS_AT, (0.72, 0.76), 4, 24, 0.0, lambda s: 2 if s > 0 else 3),
+    "pupil": (IRIS_AT, (0.5, 0.54), 3, 18, 0.0, lambda s: 4),
     # Shines sit up and to the viewer's right on both eyes, toward the key light.
-    "shine": (lambda s: (0.26, 0.3), (0.22, 0.24), 2, 14, 0.0, lambda s: 1),
+    "shine": (lambda s: (0.26, 0.3), (0.27, 0.29), 2, 14, 0.0, lambda s: 1),
     "shine_small": (lambda s: (-0.26, -0.33), (0.09, 0.1), 1, 10, 0.0, lambda s: 1),
 }
 RIM_OUT = 1.06
+# The rim is thicker along the top: an upper lid line.
+LID_IN, LID_OUT = 0.12, 0.04
 
 
-def eye_point(s, layer, u, v, top=0.0, bottom=0.0):
+def eye_point(s, layer, u, v, top=0.0, bottom=0.0, tilt=0.0):
     """One eye vertex, from its layer's unit-disc (u, v), with the lids
-    closed by `top` and `bottom` (0 open, 1 shut)."""
+    closed by `top` and `bottom` (0 open, 1 shut). `tilt` lowers the
+    upper lid more toward the outer corner: a sad, worried eye."""
     (cu, cv), (ru, rv) = LAYERS[layer][0](s), LAYERS[layer][1]
     if layer == "rim":
-        # The rim runs from 0.9 to just past the white's edge.
+        # The rim runs from 0.9 to just past the white's edge, further in
+        # and out along the top.
         r = math.hypot(u, v)
-        scale = (0.9 + (r - 0.9) / 0.1 * (RIM_OUT - 0.9)) / max(r, 1e-6) if r > 0 else 0
+        top_edge = max(0.0, v / max(r, 1e-6)) ** 1.5
+        inner = 0.9 - LID_IN * top_edge
+        outer = RIM_OUT + LID_OUT * top_edge
+        scale = (inner + (r - 0.9) / 0.1 * (outer - inner)) / max(r, 1e-6) if r > 0 else 0
         a, b = u * scale, v * scale
     else:
         a, b = cu + ru * u, cv + rv * v
@@ -521,7 +531,8 @@ def eye_point(s, layer, u, v, top=0.0, bottom=0.0):
     if layer == "rim":
         height = white_height(min(r_eye, 1.0)) + 0.0012
     elif layer in ("iris", "pupil"):
-        ri = math.hypot(u * ru / 0.8, v * rv / 0.84) if layer == "pupil" else math.hypot(u, v)
+        iris = LAYERS["iris"][1]
+        ri = math.hypot(u * ru / iris[0], v * rv / iris[1]) if layer == "pupil" else math.hypot(u, v)
         height += 0.0016 + 0.0015 * math.sqrt(max(0.0, 1 - min(ri, 1.0) ** 2))
         if layer == "pupil":
             height += 0.0012
@@ -533,10 +544,13 @@ def eye_point(s, layer, u, v, top=0.0, bottom=0.0):
         if top and bottom:
             amount = max(top, bottom)
         k = 1 - amount
-        b = squash_v(cv, top, bottom, cu) + rv * v * k
+        top_t = min(0.95, max(0.0, top * (1 + tilt * s * cu)))
+        b = squash_v(cv, top_t, bottom, cu) + rv * v * k
         a = cu + ru * u * k
     else:
-        b = squash_v(b, top, bottom, a)
+        # A sloped lid: shut more toward the outer corner (s * a > 0).
+        top_t = top if (top and bottom) else min(0.95, max(0.0, top * (1 + tilt * s * a)))
+        b = squash_v(b, top_t, bottom, a)
     p, n, x, y = EYES[s]
     q = p + x * (EYE_RX * a) + y * (EYE_RZ * b)
     loc, nrm = hit(q + n * 0.2, -n)
@@ -563,7 +577,7 @@ NOSE_C = NOSE_AT + NOSE_N * 0.006 + V((0, 0, 0.004))
 
 
 def nose_shape(bm):
-    verts = ellipsoid(bm, NOSE_C, (0.05, 0.033, 0.035), segments=(16, 8))
+    verts = ellipsoid(bm, NOSE_C, (0.0375, 0.025, 0.026), segments=(16, 8))
     for v in verts:
         dz = v.co.z - NOSE_C.z
         if dz < 0:
@@ -573,7 +587,7 @@ def nose_shape(bm):
 
 # The mouth: a short line down from the nose and a soft "w" under it. Its
 # shape eases with the expression: `smile` 1 happy, 0 calm, below 0 sad.
-MOUTH_W = 0.054
+MOUTH_W = 0.042
 
 
 def mouth_paths(smile=0.0):
@@ -604,20 +618,24 @@ def surface_path(points, lift):
     return out
 
 
-MOUTH_SIDES = 6
-MOUTH_R = 0.0062
+# The mouth is a flat stroke laid on the skin, tapering at its ends like a
+# brush line. Flat, it gets no ink outline of its own (a tube did, and its
+# line looked doubled).
+MOUTH_R = 0.0068
 
 
 def mouth_rings(smile=0.0):
     """Every ring of every mouth stroke, in build order."""
     rings = []
     for path in mouth_paths(smile):
-        pts = surface_path(path, MOUTH_R * 0.25)
+        pts = surface_path(path, 0.0015)
         for i, (p, n) in enumerate(pts):
             ahead = pts[min(i + 1, len(pts) - 1)][0] - pts[max(i - 1, 0)][0]
             ahead = ahead.normalized() if ahead.length > 1e-9 else V((1, 0, 0))
             side = ahead.cross(n).normalized()
-            rings.append([p + (side * math.cos(a) + n * math.sin(a)) * MOUTH_R for a in (2 * math.pi * j / MOUTH_SIDES for j in range(MOUTH_SIDES))])
+            t = i / max(1, len(pts) - 1)
+            w = MOUTH_R * (0.55 + 0.45 * math.sin(math.pi * t))
+            rings.append([p - side * w, p + side * w])
         rings.append(None)  # end of a stroke
     return rings
 
@@ -650,19 +668,22 @@ def add_face():
     shine = NOSE_C + V((0.018, -0.03, 0.013))
     verts = ellipsoid(bm, shine, (0.011, 0.005, 0.007), segments=(10, 5))
     tag(verts, 1, [("nose", None, None, None, None)] * len(verts))
-    # The mouth strokes: tubes with round ends.
-    stroke = []
+    # The mouth strokes, facing out of the skin. Each vertex remembers its
+    # place in the strokes: bmesh reuses freed slots (the nose sphere frees
+    # some), so vertex order isn't creation order.
+    stroke, placed = [], 0
     for k, ring in enumerate(mouth_rings() + []):
         if ring is None:
             rows = [[bm.verts.new(p) for p in r] for r in stroke]
             for a, b in zip(rows, rows[1:]):
-                for j in range(MOUTH_SIDES):
-                    bm.faces.new((a[j], a[(j + 1) % MOUTH_SIDES], b[(j + 1) % MOUTH_SIDES], b[j]))
-            bm.faces.new(list(reversed(rows[0])))
-            bm.faces.new(rows[-1])
+                f = bm.faces.new((a[0], a[1], b[1], b[0]))
+                f.normal_update()
+                _, out = hit((a[0].co + b[1].co) / 2 + V((0, -0.2, 0)), V((0, 1, 0)))
+                if out is not None and f.normal.dot(out) < 0:
+                    f.normal_flip()
             flat = [v for row in rows for v in row]
-            bmesh.ops.recalc_face_normals(bm, faces=list({f for v in flat for f in v.link_faces}))
-            tag(flat, 4, [("mouth", None, None, None, None)] * len(flat))
+            tag(flat, 4, [("mouth", placed + j, None, None, None) for j in range(len(flat))])
+            placed += len(flat)
             stroke = []
         else:
             stroke.append(ring)
@@ -1307,8 +1328,8 @@ COAT_KEYS = {
 # How each expression sets the face: lids (top, bottom) and the mouth's smile.
 FACE_KEYS = {
     "face_happy": {"lids": (0.0, 0.55), "smile": 1.0},
-    "face_worried": {"lids": (0.22, 0.0), "smile": -0.7, "brow": True},
-    "face_unwell": {"lids": (0.55, 0.0), "smile": -0.4},
+    "face_worried": {"lids": (0.3, 0.0), "smile": -0.7, "brow": True, "tilt": 0.9},
+    "face_unwell": {"lids": (0.55, 0.0), "smile": -0.4, "tilt": 0.54},
     "blink": {"lids": (0.93, 0.93), "smile": 0.0},
 }
 SHAPE_ORDER = list(BODY_KEYS) + list(COAT_KEYS) + list(FACE_KEYS)
@@ -1347,7 +1368,7 @@ def face_rest(rec, name=None):
     kind = rec[0]
     if kind == "eye":
         top, bottom = face["lids"]
-        return eye_point(rec[1], rec[2], rec[3], rec[4], top, bottom)
+        return eye_point(rec[1], rec[2], rec[3], rec[4], top, bottom, face.get("tilt", 0.0))
     return None
 
 
@@ -1362,7 +1383,6 @@ def key_body():
     mesh = body.data
     base = [v.co.copy() for v in mesh.vertices]
     body.shape_key_add(name="Basis", from_mix=False)
-    mouth_index = [i for i, rec in enumerate(FACE) if rec[0] == "mouth"]
     for name in SHAPE_ORDER:
         key = body.shape_key_add(name=name, from_mix=False)
         positions = list(SKIN_KEYS[name])
@@ -1375,7 +1395,7 @@ def key_body():
             if shaped is None:
                 shaped = base[FACE_START + i]
             if rec[0] == "mouth" and mouth is not None:
-                shaped = mouth[mouth_index.index(i)]
+                shaped = mouth[rec[1]]
             positions.append(shaped + carried(FACE_ANCHORS[i], name))
         set_key(key, base, positions)
 
@@ -1501,10 +1521,26 @@ def markings(co):
     blaze = smooth(0.05, 0.02, abs(co.x)) * smooth(0.62, 0.68, co.z) * (1.0 if co.y < -0.25 else 0.0)
     return [
         min(1.0, brow),
-        min(1.0, falloff(co, MUZZLE + V((0, -0.05, 0)), 0.17) * 1.8 if co.y < -0.43 else 0.0),
+        min(1.0, falloff(co, MUZZLE + V((0, -0.05, -0.01)), 0.22) * 1.8) if co.y < -0.36 else 0.0,
         blaze,
         smooth(0.13, 0.09, co.z),
     ]
+
+
+BLUSH_AT = {s: front(s * 0.2, 0.635)[0] for s in (1, -1)}
+
+
+def blush(co):
+    """How pink the cheek is here, 0–1: a soft oval under each eye. Kept in
+    the spare 12th pattern channel (`_PATTERNS2` alpha); the app blends it
+    in softly, never as a hard edge."""
+    best = 0.0
+    for c in BLUSH_AT.values():
+        if co.y > c.y + 0.06:
+            continue
+        d = ((co.x - c.x) / 0.06) ** 2 + ((co.z - c.z) / 0.042) ** 2 + ((co.y - c.y) / 0.08) ** 2
+        best = max(best, math.exp(-d * 1.4))
+    return best
 
 
 def add_coat_values(obj, part, coat_count=None):
@@ -1515,7 +1551,7 @@ def add_coat_values(obj, part, coat_count=None):
         if coat_count is not None and i >= coat_count:
             values, mk = [0.0] * 12, [0.0] * 4
         else:
-            values = patterns(v.co, part) + [0.0]
+            values = patterns(v.co, part) + [blush(v.co) if part == "body" else 0.0]
             mk = markings(v.co)
         for k in range(3):
             layers[k].data[i].color = values[k * 4 : k * 4 + 4]

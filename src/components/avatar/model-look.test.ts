@@ -11,7 +11,7 @@ import {
   AVATAR_PATTERNS,
 } from "@/lib/types/pet";
 
-import { modelLook } from "./model-look";
+import { blushFor, modelLook } from "./model-look";
 import {
   AVATAR_MOODS,
   type PetAvatarState,
@@ -147,5 +147,16 @@ describe("modelLook", () => {
     expect(modelLook({ ...BANTAY, health: Number.NaN }).colors.primary).toBe(
       well,
     );
+  });
+});
+
+describe("blushFor", () => {
+  it("blushes about half on a light coat and not at all on a dark one", () => {
+    expect(blushFor("#ffffff")).toBeCloseTo(0.55, 2);
+    expect(blushFor("#2e2a2a")).toBe(0);
+  });
+
+  it("blushes more the lighter the coat", () => {
+    expect(blushFor("#d9a35b")).toBeGreaterThan(blushFor("#6b4a2e"));
   });
 });
