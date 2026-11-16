@@ -602,10 +602,12 @@ The pets are made in Blender 5.3, from a script and then by hand. Blender is fou
 
 **Cute proportions**, for every species (the anatomy is one block of numbers at the top of the build script):
 
-- A big, round head, about as wide as the body is long, and a small, round body on short, chubby legs with big paws.
-- Large eyes, wide apart, at about the middle of the head; big irises with little white showing, set a touch inward and down; a thin ink rim; two shines on the same side of both eyes, toward the key light.
-- A short snout, a soft rounded-triangle nose with a shine, and a small "w" smile under a short line from the nose.
-- The pet faces the viewer. Happy eyes curve up into crescents; a blink closes to a dark line.
+- A big, wide, bean-shaped head with full cheeks, about as wide as the body is long, and a small, round body on short, chubby legs with big paws.
+- Large eyes set low on the head and close together; big irises and big pupils with little white showing, set a touch inward and down; an ink rim that thickens into an upper lid line; two shines on the same side of both eyes, toward the key light.
+- A small, low snout; a tiny rounded-triangle nose with a shine, right between the eyes; a small "w" smile under a short line from the nose, drawn as a flat brush stroke on the skin (a tube got an outline of its own, which doubled the line).
+- The pet faces the viewer. Happy eyes curve up into crescents; worried and unwell eyes droop toward the outer corners (the upper lid closes more there); a blink closes to a dark line.
+- A soft blush on the cheeks, painted into the skin (the spare 12th pattern channel) and blended in softly by the app: about half strength on light coats, fading out on darker ones, where pink would read as a smudge (`blushFor` in [`model-look.ts`](../src/components/avatar/model-look.ts)).
+- The muzzle mask (an owner's marking, or one read from the photo) is a soft patch over the snout and lower cheeks, in the dog's second colour lightened.
 
 How the base is built, so hand edits can follow the same ideas:
 
