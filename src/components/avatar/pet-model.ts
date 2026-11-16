@@ -3,6 +3,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import { CLIPS, HIT_MESHES } from "@/lib/avatar/model-contract";
+import { BODY_REGIONS, type BodyRegion } from "@/lib/types/body-regions";
 
 import type { ModelLook } from "./model-look";
 import {
@@ -22,7 +23,6 @@ import {
 // The pet turns a little to the viewer's left, like the SVG pet faces left.
 export const TURN = -0.45;
 const OUTLINE_WIDTH = 0.007;
-const HITS = new Set<string>(HIT_MESHES);
 // Mood loops, actions and reactions move only the head, ears, tail and
 // chest, so they play on top of whichever pose the pet holds.
 const LAYERED = new Set<string>([
@@ -40,6 +40,19 @@ export interface Built {
   materials: Map<string, THREE.MeshToonMaterial>;
   coat: CoatUniforms;
   clips: Map<string, THREE.AnimationClip>;
+  /** The invisible tap area for each body region. */
+  hits: Map<BodyRegion, THREE.Mesh>;
+}
+
+/**
+ * The body region a tap area belongs to.
+ *
+ * @param name - A mesh's name, or its group's for a multi-material node.
+ * @returns The region, or null for any other mesh.
+ */
+export function regionOfHit(name: string): BodyRegion | null {
+  const index = HIT_MESHES.indexOf(name);
+  return index < 0 ? null : BODY_REGIONS[index];
 }
 
 /**
@@ -61,6 +74,14 @@ export function build(
   const nodes = new Map<string, THREE.Object3D>();
   const morphing: THREE.Mesh[] = [];
   const meshes: THREE.Mesh[] = [];
+  const hits = new Map<BodyRegion, THREE.Mesh>();
+  // The picked region shows as a soft ube glow around that part.
+  const glow = new THREE.MeshBasicMaterial({
+    color: BRAND_COLORS.ube,
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+  });
 
   root.traverse((object) => {
     if (object.name) nodes.set(object.name, object);
@@ -72,8 +93,13 @@ export function build(
     mesh.frustumCulled = false;
     // Tap areas are for hit-testing only. A node with one material is the
     // mesh itself; with several, it's a group holding one mesh per material.
-    if (HITS.has(mesh.name) || HITS.has(mesh.parent?.name ?? "")) {
+    const region =
+      regionOfHit(mesh.name) ?? regionOfHit(mesh.parent?.name ?? "");
+    if (region) {
       mesh.visible = false;
+      mesh.material = glow;
+      mesh.renderOrder = 1;
+      hits.set(region, mesh);
       continue;
     }
     const source = mesh.material as THREE.Material;
@@ -107,7 +133,7 @@ export function build(
         : clip,
     );
   }
-  return { root, nodes, morphing, materials, coat: coat.uniforms, clips };
+  return { root, nodes, morphing, materials, coat: coat.uniforms, clips, hits };
 }
 
 /** Shows, hides, reshapes and recolours the pet for a look. */
@@ -169,3 +195,8 @@ export const STAGE = {
   light: [3, 6, 4] as [number, number, number],
   lightIntensity: Math.PI,
 };
+
+/** Shows the glow on the picked region only; null hides it. */
+export function highlight(built: Built, region: BodyRegion | null) {
+  for (const [name, mesh] of built.hits) mesh.visible = name === region;
+}

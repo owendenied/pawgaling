@@ -20,8 +20,18 @@ import { MODEL_FILES } from "@/lib/avatar/model-contract";
 
 import { modelLook, type ModelLook } from "./model-look";
 import { approach, Blinker, gazeAt, IdleGlances } from "./pet-life";
-import { apply, build, STAGE, TURN, type Built } from "./pet-model";
+import {
+  apply,
+  build,
+  highlight,
+  regionOfHit,
+  STAGE,
+  TURN,
+  type Built,
+} from "./pet-model";
 import { blobShadowTexture } from "./toon";
+import type { BodyRegion } from "@/lib/types/body-regions";
+
 import type { PetAvatarHandle, PetAvatarState, PetAvatarTraits } from "./types";
 
 const FADE_S = 0.35;
@@ -113,16 +123,128 @@ function liveFrame(
   }
 }
 
+/** The 3D exam: tap a region, turn the pet to reach it. */
+export interface Exam {
+  onRegionTap: (region: BodyRegion) => void;
+  selectedRegion: BodyRegion | null;
+  /** Radians the owner has turned the pet, added to its usual turn. */
+  turn: number;
+  /** Reports a drag across the pet, in radians. */
+  onTurn: (delta: number) => void;
+}
+
+// A press that moves further than this is a drag that turns the pet, not
+// a tap on a region.
+const DRAG_PX = 6;
+const DRAG_RADIANS_PER_PX = 0.012;
+
+/**
+ * The exam's pointer handling: a tap picks the region under the finger
+ * (the nearest tap area), a sideways drag turns the pet.
+ *
+ * @returns A function that removes the listeners.
+ */
+function listenForExam(
+  canvas: HTMLCanvasElement,
+  camera: THREE.Camera,
+  built: Built,
+  exam: { current: Exam | undefined },
+): () => void {
+  const raycaster = new THREE.Raycaster();
+  const areas = [...built.hits.values()];
+  const regionAt = (event: PointerEvent): BodyRegion | null => {
+    const rect = canvas.getBoundingClientRect();
+    raycaster.setFromCamera(
+      new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1,
+      ),
+      camera,
+    );
+    const [hit] = raycaster.intersectObjects(areas, false);
+    if (!hit) return null;
+    return (
+      regionOfHit(hit.object.name) ?? regionOfHit(hit.object.parent?.name ?? "")
+    );
+  };
+  let press: { x: number; lastX: number; dragging: boolean } | null = null;
+  const down = (event: PointerEvent) => {
+    press = { x: event.clientX, lastX: event.clientX, dragging: false };
+    canvas.setPointerCapture?.(event.pointerId);
+  };
+  const move = (event: PointerEvent) => {
+    if (!press) {
+      if (event.pointerType === "mouse") {
+        canvas.style.cursor = regionAt(event) ? "pointer" : "grab";
+      }
+      return;
+    }
+    if (!press.dragging && Math.abs(event.clientX - press.x) > DRAG_PX) {
+      press.dragging = true;
+      canvas.style.cursor = "grabbing";
+    }
+    if (press.dragging) {
+      exam.current?.onTurn((event.clientX - press.lastX) * DRAG_RADIANS_PER_PX);
+      press.lastX = event.clientX;
+    }
+  };
+  const up = (event: PointerEvent) => {
+    const tap = press !== null && !press.dragging;
+    press = null;
+    canvas.style.cursor = "";
+    if (!tap) return;
+    const region = regionAt(event);
+    if (region) exam.current?.onRegionTap(region);
+  };
+  const cancel = () => {
+    press = null;
+  };
+  canvas.addEventListener("pointerdown", down);
+  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", cancel);
+  // A sideways drag turns the pet; an up-and-down one still scrolls.
+  canvas.style.touchAction = "pan-y";
+  return () => {
+    canvas.removeEventListener("pointerdown", down);
+    canvas.removeEventListener("pointermove", move);
+    canvas.removeEventListener("pointerup", up);
+    canvas.removeEventListener("pointercancel", cancel);
+    canvas.style.cursor = "";
+    canvas.style.touchAction = "";
+  };
+}
+
+/**
+ * Turns the pet toward a heading: at once when holding still, otherwise
+ * easing round.
+ *
+ * @returns Whether it's still turning (so another frame is needed).
+ */
+function turnToward(
+  root: THREE.Object3D,
+  heading: number,
+  still: boolean,
+  dt: number,
+): boolean {
+  root.rotation.y = still
+    ? heading
+    : approach(root.rotation.y, heading, dt, 10);
+  return Math.abs(root.rotation.y - heading) > 0.001;
+}
+
 function Pet({
   avatar,
   still,
   onReady,
   handle,
+  exam,
 }: {
   avatar: Avatar;
   still: boolean;
   onReady: () => void;
   handle: Ref<PetAvatarHandle>;
+  exam?: Exam;
 }) {
   const gltf = useGLTF(MODEL_FILES[avatar.species], false, true);
   const built = useMemo(() => build(gltf.scene, gltf.animations), [gltf]);
@@ -229,8 +351,17 @@ function Pet({
     [once],
   );
 
+  const examining = exam !== undefined;
+  // The latest exam callbacks, read by the pointer listeners without
+  // re-adding them on every render.
+  const examRef = useRef(exam);
+  useLayoutEffect(() => {
+    examRef.current = exam;
+  });
+
   // The head follows the pointer anywhere on the page, and a tap on the
-  // head is a pat. Pointer only and purely for fun: nothing depends on it.
+  // head is a pat (not during the exam, where a tap picks a region).
+  // Pointer only and purely for fun: nothing depends on it.
   useEffect(() => {
     if (still) return;
     const canvas = gl.domElement;
@@ -261,12 +392,15 @@ function Pet({
       life.current.stillFor = 0;
     };
     const hover = (event: PointerEvent) => {
+      if (examining) return;
       canvas.style.cursor =
         event.pointerType === "mouse" && overHead(event) ? "pointer" : "";
     };
     const pat = (event: PointerEvent) => {
       follow(event);
-      if (overHead(event) && !life.current.busy) once("pat_head");
+      if (!examining && overHead(event) && !life.current.busy) {
+        once("pat_head");
+      }
     };
     window.addEventListener("pointermove", follow, { passive: true });
     canvas.addEventListener("pointermove", hover, { passive: true });
@@ -277,13 +411,38 @@ function Pet({
       canvas.removeEventListener("pointerdown", pat);
       canvas.style.cursor = "";
     };
-  }, [still, gl, camera, built, once]);
+  }, [still, gl, camera, built, once, examining]);
+
+  // The exam works on calm screens too: a tap picks the region under the
+  // finger, a sideways drag turns the pet.
+  useEffect(
+    () =>
+      examining
+        ? listenForExam(gl.domElement, camera, built, examRef)
+        : undefined,
+    [examining, gl, camera, built],
+  );
+
+  const selected = exam?.selectedRegion ?? null;
+  useLayoutEffect(() => {
+    highlight(built, selected);
+    invalidate();
+  }, [built, selected, invalidate]);
+
+  const turn = TURN + (exam?.turn ?? 0);
+  useLayoutEffect(() => {
+    invalidate();
+  }, [turn, invalidate]);
 
   useFrame((_, frameDelta) => {
     if (!ready.current) {
       ready.current = true;
       // After this frame is on screen, not before.
       requestAnimationFrame(onReady);
+    }
+    // Turning eases round, except when holding still.
+    if (turnToward(built.root, turn, still, Math.min(frameDelta, 0.1))) {
+      invalidate();
     }
     if (still) return;
     liveFrame(
@@ -297,16 +456,29 @@ function Pet({
     );
   });
 
-  return <primitive object={built.root} rotation={[0, TURN, 0]} />;
+  return <primitive object={built.root} />;
 }
 
-function BlobShadow() {
+/**
+ * Draws a frame when the pet comes into view. Holding still, the canvas
+ * only draws when asked; one that starts off screen (a step sliding in,
+ * a pet below the fold) would otherwise stay blank.
+ */
+function DrawWhenSeen({ onScreen }: { onScreen: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (onScreen) invalidate();
+  }, [onScreen, invalidate]);
+  return null;
+}
+
+function BlobShadow({ turn }: { turn: number }) {
   const texture = useMemo(() => blobShadowTexture(), []);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <mesh
       position={[0, 0.002, 0.02]}
-      rotation={[-Math.PI / 2, 0, TURN]}
+      rotation={[-Math.PI / 2, 0, turn]}
       scale={[0.75, 1.25, 1]}
     >
       <planeGeometry />
@@ -347,6 +519,7 @@ export default function ThreePetAvatar({
   onReady,
   onError,
   ref,
+  exam,
   className,
 }: {
   avatar: Avatar;
@@ -354,6 +527,8 @@ export default function ThreePetAvatar({
   onReady: () => void;
   onError: () => void;
   ref?: Ref<PetAvatarHandle>;
+  /** The 3D exam, on the check's "Where does it hurt?" step. */
+  exam?: Exam;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -401,10 +576,12 @@ export default function ThreePetAvatar({
               still={still}
               onReady={onReady}
               handle={ref ?? null}
+              exam={exam}
             />
           </Suspense>
         </ModelBoundary>
-        <BlobShadow />
+        <BlobShadow turn={TURN + (exam?.turn ?? 0)} />
+        <DrawWhenSeen onScreen={onScreen} />
       </Canvas>
     </div>
   );
