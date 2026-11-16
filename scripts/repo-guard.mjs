@@ -56,6 +56,9 @@ const WATCHED = [
 ];
 
 const KEY_FILE = /\.(pem|key|p12|pfx)$/i;
+// Big files bloat every clone for good. The largest expected ones are the
+// Blender sources in art/blender/, which stay compressed and under this.
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 /*
  * What a secret looks like. A match reports the kind, never the text.
@@ -201,18 +204,25 @@ export function addedLines(diff) {
 /**
  * Checks a pull request's changes.
  *
- * @param {{ path: string, status: string }[]} files - Changed files; status
- *   is git's letter (A added, M modified, D deleted, T type changed).
+ * @param {{ path: string, status: string, size?: number }[]} files - Changed
+ *   files; status is git's letter (A added, M modified, D deleted, T type
+ *   changed), size is the new file's size in bytes.
  * @param {{ path: string, line: number, text: string }[]} lines - Added lines.
  * @returns {{ problems: { path: string, line?: number, reason: string }[],
  *   watched: { path: string, status: string }[] }}
  */
 export function check(files, lines) {
   const problems = [];
-  for (const { path, status } of files) {
+  for (const { path, status, size } of files) {
     if (status === "D") continue;
     const reason = blockedPath(path);
     if (reason) problems.push({ path, reason });
+    if (size !== undefined && size > MAX_FILE_BYTES) {
+      problems.push({
+        path,
+        reason: `is ${(size / 1024 / 1024).toFixed(1)} MB; files over ${MAX_FILE_BYTES / 1024 / 1024} MB are blocked`,
+      });
+    }
   }
   for (const { path, line, text } of lines) {
     for (const kind of secretsIn(text)) {
@@ -252,7 +262,13 @@ export function readChanges(base, head, cwd = process.cwd()) {
     .filter(Boolean);
   const files = [];
   for (let i = 0; i + 1 < fields.length; i += 2) {
-    files.push({ status: fields[i][0], path: fields[i + 1] });
+    const status = fields[i][0];
+    const path = fields[i + 1];
+    const size =
+      status === "D"
+        ? undefined
+        : Number(git("cat-file", "-s", `${head}:${path}`).trim());
+    files.push({ status, path, size });
   }
   const diff = git(
     "-c",
