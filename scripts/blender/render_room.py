@@ -18,7 +18,11 @@ from mathutils import Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 OUT = os.path.abspath(ARGS[0])
-PET = os.path.abspath(ARGS[1]) if len(ARGS) > 1 else None
+PET = os.path.abspath(ARGS[1]) if len(ARGS) > 1 and not "=" in ARGS[1] else None
+# Options: pose=sit (the pet's pose clip), phone=0.96 and desktop=1.45
+# (each framing's width ÷ height).
+OPTIONS = dict(arg.split("=", 1) for arg in ARGS[1:] if "=" in arg)
+ASPECT = {"phone": float(OPTIONS.get("phone", 390 / 406)), "desktop": float(OPTIONS.get("desktop", 1.45))}
 os.makedirs(OUT, exist_ok=True)
 scene = bpy.context.scene
 W, H = 640, 640
@@ -61,6 +65,19 @@ if PET:
     for obj in dst.objects:
         if obj is not None:
             scene.collection.objects.link(obj)
+    # The pet stands on the room's spot, in the asked-for pose.
+    rig = bpy.data.objects.get("Rig")
+    # Lying down, the pet goes on the room's lying spot where it has one.
+    lying = OPTIONS.get("pose") == "lie" and bpy.data.objects.get("Spot_lie")
+    spot = lying or bpy.data.objects.get("Spot_stand")
+    if rig and spot:
+        rig.location = spot.location
+    # The rig brought its clips with it (they're on its animation tracks).
+    clip = bpy.data.actions.get(f"pose_{OPTIONS.get('pose', '')}")
+    if rig and clip:
+        rig.animation_data_create()
+        rig.animation_data.action = clip
+        scene.frame_set(1)
 
 LIGHT = Vector((-3, -4, 6)).normalized()  # from the window's side, above
 INK = bpy.data.materials.new("Ink outline")
@@ -178,8 +195,8 @@ def shot(path, cam, aspect):
 frames = []
 for time in TIMES:
     set_time(time)
-    frames.append((shot(os.path.join(OUT, f"_{time}-phone.png"), "Cam_phone", 390 / 406), time, "phone"))
-    frames.append((shot(os.path.join(OUT, f"_{time}-desktop.png"), "Cam_desktop", 1.45), time, "desktop"))
+    frames.append((shot(os.path.join(OUT, f"_{time}-phone.png"), "Cam_phone", ASPECT["phone"]), time, "phone"))
+    frames.append((shot(os.path.join(OUT, f"_{time}-desktop.png"), "Cam_desktop", ASPECT["desktop"]), time, "desktop"))
 
 # A sheet: one row per time of day, phone then desktop.
 images = [np.array(bpy.data.images.load(f).pixels[:]).reshape(bpy.data.images.load(f).size[1], bpy.data.images.load(f).size[0], 4) for f, _, _ in frames]
