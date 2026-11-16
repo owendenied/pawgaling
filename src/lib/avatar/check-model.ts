@@ -15,8 +15,10 @@ import {
   COAT_ATTRIBUTES,
   MATERIALS,
   MODEL_BUDGET,
+  REGION_ATTRIBUTES,
   requiredNodes,
   SHAPE_KEYS,
+  TONGUE,
   variantMeshes,
 } from "./model-contract";
 
@@ -165,6 +167,15 @@ export function checkModel(
         `"${name}" is missing coat attributes: ${missing.join(", ")}`,
       );
     }
+    // Every part of the body (eyes and mouth too) knows its region.
+    const noRegions = REGION_ATTRIBUTES.filter((attribute) =>
+      primitives.some((primitive) => !primitive.getAttribute(attribute)),
+    );
+    if (noRegions.length) {
+      problems.push(
+        `"${name}" is missing region attributes: ${noRegions.join(", ")}`,
+      );
+    }
   }
 
   for (const texture of root.listTextures()) {
@@ -191,13 +202,15 @@ export function checkModel(
     }
   }
 
-  // The most that can be on screen at once: the body, the largest ear,
-  // tail and bandage variant, and every accessory. Tap meshes never draw.
+  // The most that can be on screen at once: the body and tongue, the
+  // largest ear, tail and bandage variant, and every accessory. Tap meshes
+  // never draw.
   const largest = (names: readonly string[]) =>
     Math.max(0, ...names.map((name) => triangles(nodes.get(name))));
   const variants = variantMeshes(species);
   const visible =
     triangles(nodes.get(BODY_MESH)) +
+    triangles(nodes.get(TONGUE)) +
     largest(variants.filter((name) => name.startsWith("Ears_"))) +
     largest(variants.filter((name) => name.startsWith("Tail_"))) +
     largest(BANDAGES) +

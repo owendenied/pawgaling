@@ -39,8 +39,17 @@ export const MODEL_FILES: Record<Species, string> = {
 export const BODY_MESH = "Body";
 export const RIG = "Rig";
 
-/** Materials the renderer recolors: the coat, the eye whites and each iris. */
-export const MATERIALS = ["Coat", "Eye", "Iris_L", "Iris_R"] as const;
+/**
+ * Materials the renderer recolors: the coat, the eye whites, each iris
+ * and the tongue.
+ */
+export const MATERIALS = ["Coat", "Eye", "Iris_L", "Iris_R", "Tongue"] as const;
+
+/**
+ * The open mouth and tongue, tucked under the skin until the `mouth` and
+ * `tongue` bones slide them out (panting, a yawn).
+ */
+export const TONGUE = "Tongue";
 
 // The first value of each trait is the model's base shape, so it has no
 // shape key; every other value is one shape key named after it.
@@ -98,6 +107,17 @@ export const COAT_ATTRIBUTES = [
   "_MARKINGS",
 ] as const satisfies readonly string[];
 
+/**
+ * The body region of every vertex of `Body` and of every ear and tail
+ * variant, one-hot (RGBA each): channel n of `_REGIONSk` is 1 on
+ * BODY_REGIONS[4k + n] and 0 elsewhere. The 3D exam lights up the picked
+ * region right on the pet's surface and reads a tap's region from it.
+ */
+export const REGION_ATTRIBUTES = Array.from(
+  { length: Math.ceil(BODY_REGIONS.length / 4) },
+  (_, k) => `_REGIONS${k}`,
+);
+
 /** Accessories, shown or hidden by `customSkin`. The collar always shows. */
 export const ACCESSORIES = [
   "Collar",
@@ -132,8 +152,9 @@ export function variantMeshes(species: Species): string[] {
 
 /**
  * Animation clips. Poses and movement drive the whole body; mood loops,
- * reactions and one-off actions animate only the head, ears, tail and
- * chest, so they play on top of whichever pose the pet is in.
+ * reactions, one-off actions and idles animate only the head, ears, tail,
+ * chest, mouth and tongue, so they play on top of whichever pose the pet
+ * is in.
  */
 export const CLIPS = {
   poses: ["pose_stand", "pose_sit", "pose_lie"],
@@ -158,6 +179,8 @@ export const CLIPS = {
     "play_bow",
   ],
   reactions: ["pat_head", "glance_left", "glance_right"],
+  /** Small things a content pet does on its own now and then. */
+  idles: ["pant", "head_tilt", "sniff", "yawn", "ear_flick"],
 } as const;
 
 export const ALL_CLIPS: readonly string[] = Object.values(CLIPS).flat();
@@ -167,6 +190,7 @@ export function requiredNodes(species: Species): string[] {
   return [
     BODY_MESH,
     RIG,
+    TONGUE,
     ...variantMeshes(species),
     ...ACCESSORIES,
     ...BANDAGES,
