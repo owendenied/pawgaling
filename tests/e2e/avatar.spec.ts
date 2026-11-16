@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { MOCK_IDS } from "../../src/lib/mock/ids";
+
 // A 1 × 1 PNG, for the check's photo step.
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -198,6 +200,23 @@ test.describe("the 3D pet", () => {
 
   test("sits the pet by the door on Records", async ({ page }) => {
     await page.goto("/records", { waitUntil: "networkidle" });
+    if (!(await canDraw3d(page))) {
+      await expect(page.locator("[data-room]")).toHaveCount(0);
+      await expect(page.locator("[data-renderer]").first()).toBeVisible();
+      return;
+    }
+    const room = page.locator("[data-room]");
+    await expect(room).toHaveAttribute("data-room", "three", {
+      timeout: 30_000,
+    });
+    await expect(room).toHaveAttribute("aria-label", /Bantay/);
+  });
+
+  test("celebrates in the backyard on Galing!", async ({ page }) => {
+    await page.goto(
+      `/recovery/galing?pet=${MOCK_IDS.pets.bantay}&plan=${MOCK_IDS.plans.bantayLimp}`,
+      { waitUntil: "networkidle" },
+    );
     if (!(await canDraw3d(page))) {
       await expect(page.locator("[data-room]")).toHaveCount(0);
       await expect(page.locator("[data-renderer]").first()).toBeVisible();
