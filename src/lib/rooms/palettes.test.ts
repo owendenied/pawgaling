@@ -51,4 +51,14 @@ describe("roomPalette", () => {
     expect(night.colors.Wall).toBe(SCENE_COLORS.wall);
     expect(night.light).not.toBe(SCENE_COLORS.white);
   });
+
+  it("dims the unlit ceiling with the light", () => {
+    expect(roomPalette("morning").colors.Ceiling).toBe(
+      SCENE_COLORS["wall-light"],
+    );
+    const night = roomPalette("night").colors.Ceiling;
+    expect(parseInt(night.slice(1, 3), 16)).toBeLessThan(
+      parseInt(SCENE_COLORS["wall-light"].slice(1, 3), 16),
+    );
+  });
 });
