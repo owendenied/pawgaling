@@ -42,23 +42,26 @@ Without the Supabase variables, the app runs on sample data only. To work agains
 
 ## Scripts
 
-| Command             | What it does                                               |
-| ------------------- | ---------------------------------------------------------- |
-| `pnpm dev`          | Start the dev server                                       |
-| `pnpm build`        | Build for production                                       |
-| `pnpm inngest:dev`  | Start the Inngest dev server for reminders and daily jobs  |
-| `pnpm start`        | Serve the production build                                 |
-| `pnpm lint`         | Lint with ESLint                                           |
-| `pnpm typecheck`    | Generate route types and check types                       |
-| `pnpm format`       | Format all files with Prettier                             |
-| `pnpm format:check` | Check formatting without changing files                    |
-| `pnpm test`         | Run the unit tests once (Vitest)                           |
-| `pnpm test:watch`   | Re-run the unit tests on every save                        |
-| `pnpm test:e2e`     | Run the end-to-end tests on phone and desktop size         |
-| `pnpm test:db`      | Test row-level security on the linked database             |
-| `pnpm db:push`      | Apply new migrations to the linked database                |
-| `pnpm db:types`     | Regenerate the database types                              |
-| `pnpm eval`         | Evaluate the AI prompts with live Gemini calls (promptfoo) |
+| Command              | What it does                                               |
+| -------------------- | ---------------------------------------------------------- |
+| `pnpm dev`           | Start the dev server                                       |
+| `pnpm build`         | Build for production                                       |
+| `pnpm inngest:dev`   | Start the Inngest dev server for reminders and daily jobs  |
+| `pnpm start`         | Serve the production build                                 |
+| `pnpm lint`          | Lint with ESLint                                           |
+| `pnpm typecheck`     | Generate route types and check types                       |
+| `pnpm format`        | Format all files with Prettier                             |
+| `pnpm format:check`  | Check formatting without changing files                    |
+| `pnpm test`          | Run the unit tests once (Vitest)                           |
+| `pnpm test:watch`    | Re-run the unit tests on every save                        |
+| `pnpm test:e2e`      | Run the end-to-end tests on phone and desktop size         |
+| `pnpm test:db`       | Test row-level security on the linked database             |
+| `pnpm db:push`       | Apply new migrations to the linked database                |
+| `pnpm db:types`      | Regenerate the database types                              |
+| `pnpm eval`          | Evaluate the AI prompts with live Gemini calls (promptfoo) |
+| `pnpm avatar:build`  | Build a base 3D pet in Blender (`dog`; won't overwrite)    |
+| `pnpm avatar:export` | Export, compress and check a 3D pet (needs Blender 5.3)    |
+| `pnpm avatar:sheet`  | Render a 3D pet's review sheets into `art/renders/`        |
 
 Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [docs/testing.md](docs/testing.md).
 

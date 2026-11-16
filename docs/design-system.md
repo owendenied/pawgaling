@@ -570,6 +570,23 @@ The 3D pet is a GLB file per species, made in Blender: `public/avatar/dog.glb` a
 | File size, compressed                                         | 1.5 MB                     |
 | Texture side                                                  | 2,048 px                   |
 
+### Building the 3D pets
+
+The pets are made in Blender 5.3, from a script and then by hand. Blender is found from the `BLENDER` environment variable, its usual install folder, or the PATH; only whoever edits the art needs it, since the exported files are committed.
+
+1. `pnpm avatar:build dog` runs [`scripts/blender/build_base.py`](../scripts/blender/build_base.py) once, writing `art/blender/dog.blend`: a base pet with every contract name, its rig and weights, shape keys, ear and tail styles, accessories, bandages, tap areas, pattern values and starter clips. It refuses to overwrite an existing file, because hand edits live there (`--force` rebuilds from scratch).
+2. Refine the art by hand in `art/blender/dog.blend`. Keep the names: the contract test reports any that go missing.
+3. `pnpm avatar:export dog` exports it ([`export.py`](../scripts/blender/export.py)), compresses it with Meshopt into `public/avatar/dog.glb`, and runs the contract test. Every object is exported, hidden or not, in its rest pose with every shape key at 0.
+4. `pnpm avatar:sheet dog` renders review sheets into `art/renders/dog/` (not committed): a turnaround, moods, poses and movement, every ear and tail, every pattern, every body shape, and the accessories and bandages. They use the app's look: three flat light bands from the key light's angle, an inverted-hull ink outline, and colours at their hex values.
+
+How the base is built, so hand edits can follow the same ideas:
+
+- **Body:** overlapping round shapes fused by a voxel remesh, smoothed, then rebuilt as even quads (QuadriFlow). Even quads matter: toon bands follow the surface's normals, and uneven triangles make their edges blotchy.
+- **Face:** the eyes (white, iris, pupil, highlight), nose and mouth are part of `Body`, each with its own material, weighted to the head (the mouth to the jaw).
+- **Shape keys** are functions of position applied to every mesh, so ears, tails, the collar, bandages and tap areas move with the body. The fur keys touch only coat surfaces; the face keys only the eyes, nose and mouth. Movements under 0.3 mm are zeroed, so the export can store each key sparsely.
+- **Rig:** 25 bones. The head and neck bend down with +X; the tail swings side to side with Z.
+- **Tail styles** are weighted along their length across `tail1`–`tail4`; ears go fully to `ear.L` or `ear.R`.
+
 ### The SVG pet
 
 [`svg-pet-avatar.tsx`](../src/components/avatar/svg-pet-avatar.tsx) and [`parts/shapes.tsx`](../src/components/avatar/parts/shapes.tsx) draw the pet as a vinyl toy, in a 240 × 200 box with the body facing left:

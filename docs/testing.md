@@ -25,7 +25,7 @@ pnpm test:watch   # re-run on save
 - Tests run in jsdom, so components can be rendered with React Testing Library (see `src/components/avatar/pet-avatar.test.tsx`).
 - Vitest can't render `async` Server Components. Cover those with end-to-end tests instead.
 - The triage stream is tested with a stubbed `fetch` ([`use-triage.test.ts`](../src/components/check/use-triage.test.ts)), including an event split across chunks and a dropped connection.
-- Every 3D pet model in `public/avatar/` is checked against the 3D model contract ([`check-model.test.ts`](../src/lib/avatar/check-model.test.ts)): names, shape keys, clips, materials, textures, bone weights, scale and budgets. A species without a model is skipped.
+- Every 3D pet model in `public/avatar/` is checked against the 3D model contract ([`check-model.test.ts`](../src/lib/avatar/check-model.test.ts)): names, shape keys, clips, materials, textures, bone weights, scale and budgets. A species without a model is skipped. `pnpm avatar:export` runs the same check after every export.
 - Data shapes have their own tests: the safety rules built into the result schemas, every AI fixture against its schema (plus a check for medication or vet-avoidance wording), and the mock data at several dates, including New Year's Eve and a leap day.
 - Config: [`vitest.config.mts`](../vitest.config.mts) and [`vitest.setup.ts`](../vitest.setup.ts).
 
