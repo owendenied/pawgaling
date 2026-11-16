@@ -576,13 +576,29 @@ NOSE_AT, NOSE_N = front(0, NOSE_Z)
 NOSE_C = NOSE_AT + NOSE_N * 0.006 + V((0, 0, 0.004))
 
 
+NOSE_R = V((0.0375, 0.025, 0.026))
+
+
 def nose_shape(bm):
-    verts = ellipsoid(bm, NOSE_C, (0.0375, 0.025, 0.026), segments=(16, 8))
+    verts = ellipsoid(bm, NOSE_C, NOSE_R, segments=(16, 8))
     for v in verts:
         dz = v.co.z - NOSE_C.z
         if dz < 0:
             v.co.x = v.co.x * (1 - 0.38 * min(1.0, -dz / 0.035))
     return verts
+
+
+def nose_shine():
+    """The nose's shine: a flat highlight laid on its upper surface, toward
+    the key light, sunk in a little so it reads as part of the nose. Returns
+    ellipsoid() arguments: centre, radii, rotation and segments."""
+    d = V((0.45, -0.8, 0.55)).normalized()
+    on = NOSE_C + V((NOSE_R.x * d.x, NOSE_R.y * d.y, NOSE_R.z * d.z))
+    n = V((d.x / NOSE_R.x, d.y / NOSE_R.y, d.z / NOSE_R.z)).normalized()
+    x = V((0, 0, 1)).cross(n).normalized()
+    y = n.cross(x).normalized()
+    rot = Matrix((x, y, n)).transposed().to_euler()
+    return on - n * 0.0012, (0.009, 0.0062, 0.0022), rot, (10, 5)
 
 
 # The mouth: a short line down from the nose and a soft "w" under it. Its
@@ -665,8 +681,7 @@ def add_face():
     # The nose and its shine.
     verts = nose_shape(bm)
     tag(verts, 4, [("nose", None, None, None, None)] * len(verts))
-    shine = NOSE_C + V((0.018, -0.03, 0.013))
-    verts = ellipsoid(bm, shine, (0.011, 0.005, 0.007), segments=(10, 5))
+    verts = ellipsoid(bm, *nose_shine())
     tag(verts, 1, [("nose", None, None, None, None)] * len(verts))
     # The mouth strokes, facing out of the skin. Each vertex remembers its
     # place in the strokes: bmesh reuses freed slots (the nose sphere frees
