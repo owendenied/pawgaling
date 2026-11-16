@@ -40,7 +40,7 @@ TIMES = {
     "night": {"light": "9C9CD8", "Sky1": "34296F", "Sky2": "41348A", "Sky3": "5241A0", "Sky4": "6650B4", "Rooftop": "2E2456", "Leaf": "3D5E45", "Trunk": "33503B"},
 }
 # The window's sky and the scene behind it aren't lit by the room's light.
-UNLIT = {"Sky1", "Sky2", "Sky3", "Sky4", "Sun"}
+UNLIT = {"Sky1", "Sky2", "Sky3", "Sky4", "Sun", "Ceiling"}
 SKY_OBJECTS = {"Sky"}
 PET_COLOURS = {"Coat": "D9A35B", "Eye": "FFFFFF", "Iris_L": "2B2840", "Iris_R": "2B2840", "Ink": "2B2840", "Tongue": "F07C7C", "Collar": "7A4FF0", "Charm": "FFC21A"}
 
