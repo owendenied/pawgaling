@@ -53,6 +53,7 @@ export const CAMERAS = ["Cam_phone", "Cam_desktop"] as const;
 export const ROOM_MATERIAL_TOKENS: Record<string, string> = {
   Wall: "wall",
   WallLight: "wall-light",
+  Ceiling: "wall-light",
   Floor: "floor",
   Planks: "planks",
   Wood: "wood",
@@ -91,9 +92,17 @@ export const ROOM_MATERIAL_TOKENS: Record<string, string> = {
 
 /**
  * Materials the room's light doesn't touch: the sky behind the window
- * shows its colours as they are.
+ * shows its colours as they are, and the ceiling (lit from above, it would
+ * sit in the darkest band) shows its token.
  */
-export const UNLIT_MATERIALS = ["Sky1", "Sky2", "Sky3", "Sky4", "Sun"] as const;
+export const UNLIT_MATERIALS = [
+  "Sky1",
+  "Sky2",
+  "Sky3",
+  "Sky4",
+  "Sun",
+  "Ceiling",
+] as const;
 
 /** Every node name a room must contain. */
 export function requiredRoomNodes(): string[] {

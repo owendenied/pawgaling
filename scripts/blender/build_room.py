@@ -40,7 +40,7 @@ V = Vector
 # Preview colours are the tokens' day values; the app sets them from the
 # tokens and the time of day.
 TOKENS = {
-    "Wall": "F3E2CC", "WallLight": "F8E9D5", "Floor": "E6C69D", "Planks": "D6B183",
+    "Wall": "F3E2CC", "WallLight": "F8E9D5", "Ceiling": "F8E9D5", "Floor": "E6C69D", "Planks": "D6B183",
     "Wood": "A8744A", "WoodDark": "8E5F3C", "Leaf": "5C8A4E", "LeafDark": "4F7B43",
     "LeafLight": "7FB069", "Trunk": "5A3B2A", "Rooftop": "B9706A", "Sun": "FFF3CC",
     "Sky1": "CDE8F6", "Sky2": "DDEFF8", "Sky3": "EDF6F4", "Sky4": "FFF0C9",
@@ -203,7 +203,7 @@ def wall_with_window(bm):
     box(bm, (WIN.x, y, (top + H) / 2), (WIN_W, T, H - top), bevel=0)
 
 
-walls = Parts(["Wall", "WallLight", "Wood"])
+walls = Parts(["Wall", "WallLight", "Wood", "Ceiling"])
 walls.add("Wall", wall_with_window)
 for s in (1, -1):
     walls.add("WallLight", box, (s * (W / 2 + T / 2), (BACK + FRONT) / 2 + T / 2, H / 2), (T, D + T, H), bevel=0)
@@ -211,7 +211,8 @@ for s in (1, -1):
 walls.add("Wood", box, (0, BACK - 0.015, 0.06), (W, 0.03, 0.12), bevel=0.008)
 for s in (1, -1):
     walls.add("Wood", box, (s * (W / 2 - 0.015), (BACK + FRONT) / 2, 0.06), (0.03, D, 0.12), bevel=0.008)
-walls.add("WallLight", box, (0, (BACK + FRONT) / 2, H + T / 2), (W + 2 * T, D + T, T), bevel=0)  # ceiling
+# The ceiling is unlit: lit from above it would sit in the shadow band.
+walls.add("Ceiling", box, (0, (BACK + FRONT) / 2, H + T / 2), (W + 2 * T, D + T, T), bevel=0)
 make("Walls", COL["Room"], walls, smooth=False)
 
 # --- The capiz window and Manila's sky --------------------------------------------------
@@ -409,8 +410,9 @@ def camera(name, location, target, lens):
     return obj
 
 
-# Phone: close on the pet and the window, the room's story in one frame.
-camera("Cam_phone", (0, -5.0, 1.55), (0, 0.4, 0.85), 50)
+# Phone: close on the pet and the window, the room's story in one frame,
+# with plain wall at the top for the page's header.
+camera("Cam_phone", (0, -5.4, 1.75), (0, 0.4, 1.05), 42)
 # Desktop: the whole room, the stage of a wider layout.
 camera("Cam_desktop", (0, -6.6, 1.9), (0, 0.35, 1.0), 40)
 scene.camera = bpy.data.objects["Cam_phone"]
