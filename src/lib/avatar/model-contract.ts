@@ -27,7 +27,7 @@ import {
  * Species with a committed model. The 3D pet draws only these; the others
  * keep the SVG pet. A test checks the list against public/avatar/.
  */
-export const MODEL_SPECIES: readonly Species[] = ["dog"];
+export const MODEL_SPECIES: readonly Species[] = ["dog", "cat"];
 
 /** Where each species' model is served from, under public/. */
 export const MODEL_FILES: Record<Species, string> = {
