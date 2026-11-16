@@ -44,6 +44,9 @@ export interface CoatUniforms {
   markingColors: { value: THREE.Color[] };
   /** 1 for each marking that shows, in AVATAR_MARKINGS order. */
   markingOn: { value: THREE.Vector4 };
+  blushColor: { value: THREE.Color };
+  /** How strongly the cheeks blush, 0–1 (fainter on darker coats). */
+  blushAmount: { value: number };
 }
 
 const COAT_VERTEX = /* glsl */ `
@@ -55,6 +58,7 @@ uniform int patternSet;
 uniform int patternChannel;
 varying float vPattern;
 varying vec4 vMarkings;
+varying float vBlush;
 `;
 
 const COAT_FRAGMENT = /* glsl */ `
@@ -62,8 +66,11 @@ uniform vec3 coatSecondary;
 uniform vec3 coatAccent;
 uniform vec3 markingColors[4];
 uniform vec4 markingOn;
+uniform vec3 blushColor;
+uniform float blushAmount;
 varying float vPattern;
 varying vec4 vMarkings;
+varying float vBlush;
 // A threshold one screen pixel wide, so pattern edges are crisp but not
 // jagged however close the camera is.
 float band(float value, float edge) {
@@ -76,7 +83,8 @@ float band(float value, float edge) {
  * The coat: the primary colour, with the chosen pattern and the markings
  * read from the model's per-vertex values (see the 3D model contract).
  * A value under 0.25 is the coat, 0.25–0.75 the second colour, above
- * 0.75 the accent; a marking shows above 0.5.
+ * 0.75 the accent; a marking shows above 0.5. The cheeks' blush blends in
+ * softly on top.
  */
 export function coatMaterial(ramp: THREE.Texture) {
   const material = toonMaterial("#ffffff", ramp);
@@ -87,6 +95,8 @@ export function coatMaterial(ramp: THREE.Texture) {
     coatAccent: { value: new THREE.Color() },
     markingColors: { value: [0, 1, 2, 3].map(() => new THREE.Color()) },
     markingOn: { value: new THREE.Vector4() },
+    blushColor: { value: new THREE.Color() },
+    blushAmount: { value: 0 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -95,7 +105,9 @@ export function coatMaterial(ramp: THREE.Texture) {
       `#include <begin_vertex>
   vec4 patternSource = patternSet == 1 ? _patterns1 : (patternSet == 2 ? _patterns2 : _patterns0);
   vPattern = patternChannel < 0 ? 0.0 : patternSource[patternChannel];
-  vMarkings = _markings;`,
+  vMarkings = _markings;
+  // The blush rides in the spare 12th pattern channel.
+  vBlush = _patterns2.w;`,
     );
     shader.fragmentShader = (COAT_FRAGMENT + shader.fragmentShader).replace(
       "#include <color_fragment>",
@@ -106,6 +118,8 @@ export function coatMaterial(ramp: THREE.Texture) {
   for (int i = 0; i < 4; i++) {
     coat = mix(coat, markingColors[i], markingOn[i] * band(vMarkings[i], 0.5));
   }
+  // Blended softly, never as a hard edge.
+  coat = mix(coat, blushColor, blushAmount * clamp(vBlush, 0.0, 1.0));
   diffuseColor.rgb = coat;`,
     );
   };

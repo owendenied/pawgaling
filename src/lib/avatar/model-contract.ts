@@ -96,7 +96,9 @@ export const MASKED_PATTERNS = Object.entries(AVATAR_PATTERNS)
 /**
  * The coat's per-vertex attributes (RGBA each, glTF custom attributes),
  * on `Body` and every ear and tail variant. Vertices that aren't coat
- * (eyes, nose, mouth) hold 0.
+ * (eyes, nose, mouth) hold 0. The 12th pattern channel (`_PATTERNS2`
+ * alpha), past the last pattern, holds the cheeks' blush (0–1), which the
+ * app blends in softly.
  */
 export const COAT_ATTRIBUTES = [
   ...Array.from(
