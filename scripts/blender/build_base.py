@@ -650,8 +650,10 @@ def add_face():
     shine = NOSE_C + V((0.018, -0.03, 0.013))
     verts = ellipsoid(bm, shine, (0.011, 0.005, 0.007), segments=(10, 5))
     tag(verts, 1, [("nose", None, None, None, None)] * len(verts))
-    # The mouth strokes: tubes with round ends.
-    stroke = []
+    # The mouth strokes: tubes with round ends. Each vertex remembers its
+    # place in the strokes: bmesh reuses freed slots (the nose sphere frees
+    # some), so vertex order isn't creation order.
+    stroke, placed = [], 0
     for k, ring in enumerate(mouth_rings() + []):
         if ring is None:
             rows = [[bm.verts.new(p) for p in r] for r in stroke]
@@ -662,7 +664,8 @@ def add_face():
             bm.faces.new(rows[-1])
             flat = [v for row in rows for v in row]
             bmesh.ops.recalc_face_normals(bm, faces=list({f for v in flat for f in v.link_faces}))
-            tag(flat, 4, [("mouth", None, None, None, None)] * len(flat))
+            tag(flat, 4, [("mouth", placed + j, None, None, None) for j in range(len(flat))])
+            placed += len(flat)
             stroke = []
         else:
             stroke.append(ring)
@@ -1362,7 +1365,6 @@ def key_body():
     mesh = body.data
     base = [v.co.copy() for v in mesh.vertices]
     body.shape_key_add(name="Basis", from_mix=False)
-    mouth_index = [i for i, rec in enumerate(FACE) if rec[0] == "mouth"]
     for name in SHAPE_ORDER:
         key = body.shape_key_add(name=name, from_mix=False)
         positions = list(SKIN_KEYS[name])
@@ -1375,7 +1377,7 @@ def key_body():
             if shaped is None:
                 shaped = base[FACE_START + i]
             if rec[0] == "mouth" and mouth is not None:
-                shaped = mouth[mouth_index.index(i)]
+                shaped = mouth[rec[1]]
             positions.append(shaped + carried(FACE_ANCHORS[i], name))
         set_key(key, base, positions)
 
