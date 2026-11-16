@@ -34,8 +34,8 @@ ARGS = sys.argv[sys.argv.index("--") + 1 :]
 SPECIES, OUT = ARGS[0], os.path.abspath(ARGS[1])
 FORCE = "--force" in ARGS
 
-if SPECIES != "dog":
-    sys.exit(f"build_base.py: only the dog is built so far, not {SPECIES!r}")
+if SPECIES not in ("dog", "cat"):
+    sys.exit(f"build_base.py: no pet called {SPECIES!r}; build dog or cat")
 if os.path.exists(OUT) and not FORCE:
     sys.exit(f"build_base.py: {OUT} exists; it may hold hand edits. Pass --force to rebuild it.")
 
@@ -46,8 +46,14 @@ scene.unit_settings.system = "METRIC"
 
 # Ear and tail styles by variant number, as in AVATAR_EARS / AVATAR_TAILS
 # (src/lib/types/pet.ts). The contract test catches any drift.
-EARS = ["floppy", "pointy", "button", "folded", "hound", "rounded", "tufted", "earTipped"]
-TAILS = ["straight", "curled", "plume", "bobtail", "kinked", "whip"]
+EARS = {
+    "dog": ["floppy", "pointy", "button", "folded", "hound", "rounded", "tufted", "earTipped"],
+    "cat": ["pointy", "folded", "button", "floppy", "hound", "rounded", "tufted", "earTipped"],
+}[SPECIES]
+TAILS = {
+    "dog": ["straight", "curled", "plume", "bobtail", "kinked", "whip"],
+    "cat": ["straight", "bobtail", "plume", "curled", "kinked", "whip"],
+}[SPECIES]
 # BODY_REGIONS order (src/lib/types/body-regions.ts): the region values
 # are one-hot, channel n of _REGIONSk is region 4k + n.
 REGIONS = [
@@ -87,6 +93,37 @@ NOSE_Z = 0.622
 MOUTH_Z = 0.582
 # Where the ears grow from: up and to the side of the head, a little back.
 EAR_DIR = V((0.72, 0.16, 0.68)).normalized()
+CHEST_R = V((0.2, 0.16, 0.18))
+LEG_R = (0.074, 0.078)  # front, back
+PAW_R = V((0.082, 0.095, 0.05))
+NOSE_R = V((0.0375, 0.025, 0.026))
+NOSE_POINT = 0.38  # how much the nose narrows below: a rounded triangle
+MOUTH_W = 0.042
+TAIL_GROW, TAIL_THIN = 1.0, 1.0
+
+if SPECIES == "cat":
+    # The same cute rules, cat-shaped: an even rounder, wider head with
+    # full cheeks and almost no snout; bigger eyes; a small pink nose and
+    # a little "ω" mouth; ears set higher, broad and triangular; a slimmer
+    # body on lighter legs, and longer, thinner tails.
+    HEAD_R = V((0.36, 0.3, 0.285))
+    CHEEKS = V((0, -0.36, 0.6))
+    CHEEKS_R = V((0.29, 0.13, 0.135))
+    MUZZLE = V((0, -0.5, 0.585))
+    MUZZLE_R = V((0.08, 0.075, 0.062))
+    TORSO_R = V((0.19, 0.25, 0.17))
+    CHEST_R = V((0.18, 0.15, 0.17))
+    LEG_R = (0.064, 0.068)
+    PAW_R = V((0.072, 0.085, 0.045))
+    EYE_X, EYE_Z = 0.135, 0.72
+    EYE_RX, EYE_RZ = 0.09, 0.104
+    NOSE_Z = 0.632
+    MOUTH_Z = 0.598
+    NOSE_R = V((0.03, 0.02, 0.019))
+    NOSE_POINT = 0.55
+    MOUTH_W = 0.034
+    EAR_DIR = V((0.6, 0.12, 0.79)).normalized()
+    TAIL_GROW, TAIL_THIN = 1.3, 0.78
 
 
 # --- Materials ---------------------------------------------------------------
@@ -185,6 +222,7 @@ def fused(name, build, voxel, target_tris, smooth=4, quads=False, symmetric=True
         # Even quads give smooth normals, so the toon bands get clean
         # edges; a decimated mesh's long thin triangles make them blotchy.
         mesh.use_mirror_x = symmetric
+        before, area = mesh, sum(p.area for p in mesh.polygons)
         bpy.context.view_layer.objects.active = obj
         obj.select_set(True)
         try:
@@ -195,6 +233,11 @@ def fused(name, build, voxel, target_tris, smooth=4, quads=False, symmetric=True
             # QuadriFlow gives up on some small shapes; decimate those.
             result = {"CANCELLED"}
         obj.select_set(False)
+        if "FINISHED" in result and sum(p.area for p in obj.data.polygons) < area * 0.75:
+            # QuadriFlow sometimes "finishes" with a shrunken, twisted
+            # shape (a thin tuft can do it): keep the fused one instead.
+            obj.data = before
+            result = {"CANCELLED"}
         if "FINISHED" in result:
             mesh = obj.data
             tris = sum(len(p.vertices) - 2 for p in mesh.polygons)
@@ -298,15 +341,15 @@ def ring_tube(bm, rings_pts):
 
 def build_body(bm):
     ellipsoid(bm, TORSO, TORSO_R)
-    ellipsoid(bm, CHEST, (0.2, 0.16, 0.18))
+    ellipsoid(bm, CHEST, CHEST_R)
     ellipsoid(bm, NECK_BLOB, (0.135, 0.12, 0.12))
     ellipsoid(bm, HEAD, HEAD_R)
     ellipsoid(bm, CHEEKS, CHEEKS_R)
     ellipsoid(bm, MUZZLE, MUZZLE_R)
     for name, (x, y) in LEGS.items():
-        r = 0.074 if "front" in name else 0.078
+        r = LEG_R[0] if "front" in name else LEG_R[1]
         chain(bm, [(x, y, LEG_TOP + 0.04), (x, y - 0.005, 0.075)], [r, r * 0.96])
-        ellipsoid(bm, (x * 1.03, y - 0.03, 0.047), (0.082, 0.095, 0.05))  # paw
+        ellipsoid(bm, (x * 1.03, y - 0.03, PAW_R.z - 0.003), PAW_R)  # paw
 
 
 body = fused("Body", build_body, voxel=0.0075, target_tris=6800, smooth=8, quads=True)
@@ -576,15 +619,12 @@ NOSE_AT, NOSE_N = front(0, NOSE_Z)
 NOSE_C = NOSE_AT + NOSE_N * 0.006 + V((0, 0, 0.004))
 
 
-NOSE_R = V((0.0375, 0.025, 0.026))
-
-
 def nose_shape(bm):
     verts = ellipsoid(bm, NOSE_C, NOSE_R, segments=(16, 8))
     for v in verts:
         dz = v.co.z - NOSE_C.z
         if dz < 0:
-            v.co.x = v.co.x * (1 - 0.38 * min(1.0, -dz / 0.035))
+            v.co.x = v.co.x * (1 - NOSE_POINT * min(1.0, -dz / (NOSE_R.z * 1.35)))
     return verts
 
 
@@ -603,9 +643,6 @@ def nose_shine():
 
 # The mouth: a short line down from the nose and a soft "w" under it. Its
 # shape eases with the expression: `smile` 1 happy, 0 calm, below 0 sad.
-MOUTH_W = 0.042
-
-
 def mouth_paths(smile=0.0):
     """The mouth's strokes as (x, z) points on the face; always the same
     number of points, so every expression has the same vertices."""
@@ -656,6 +693,27 @@ def mouth_rings(smile=0.0):
     return rings
 
 
+def whisker_rows():
+    """A cat's whiskers: three short, tapering strokes on each cheek, laid
+    flat on the skin like the mouth. Each is a list of (left, right)
+    vertex pairs along the stroke."""
+    strokes = []
+    if SPECIES != "cat":
+        return strokes
+    for s_ in (1, -1):
+        for z0, dz in ((0.612, 0.018), (0.594, 0.0), (0.576, -0.018)):
+            path = [(s_ * (0.085 + 0.11 * t), z0 + dz * t) for t in (k / 6 for k in range(7))]
+            pts = surface_path(path, 0.0015)
+            rows = []
+            for i, (p, n) in enumerate(pts):
+                ahead = pts[min(i + 1, len(pts) - 1)][0] - pts[max(i - 1, 0)][0]
+                side = ahead.normalized().cross(n).normalized()
+                w = 0.0032 * (1 - 0.6 * i / (len(pts) - 1))
+                rows.append([p - side * w, p + side * w])
+            strokes.append(rows)
+    return strokes
+
+
 FACE = []  # one record per face vertex, in index order
 
 
@@ -680,7 +738,7 @@ def add_face():
             tag(verts, slot(s), [("eye", s, layer, u, v) for u, v in uv])
     # The nose and its shine.
     verts = nose_shape(bm)
-    tag(verts, 4, [("nose", None, None, None, None)] * len(verts))
+    tag(verts, NOSE_SLOT, [("nose", None, None, None, None)] * len(verts))
     verts = ellipsoid(bm, *nose_shine())
     tag(verts, 1, [("nose", None, None, None, None)] * len(verts))
     # The mouth strokes, facing out of the skin. Each vertex remembers its
@@ -702,6 +760,16 @@ def add_face():
             stroke = []
         else:
             stroke.append(ring)
+    for rows_ in whisker_rows():
+        rows = [[bm.verts.new(p) for p in r] for r in rows_]
+        for a, b in zip(rows, rows[1:]):
+            f = bm.faces.new((a[0], a[1], b[1], b[0]))
+            f.normal_update()
+            _, out = hit((a[0].co + b[1].co) / 2 + V((0, -0.2, 0)), V((0, 1, 0)))
+            if out is not None and f.normal.dot(out) < 0:
+                f.normal_flip()
+        flat = [v for row in rows for v in row]
+        tag(flat, 4, [("whisker", None, None, None, None)] * len(flat))
 
     # Positions: eyes laid on the skin now.
     for v, rec in new:
@@ -725,6 +793,10 @@ def add_face():
 
 for name in ("Eye", "Iris_L", "Iris_R", "Ink"):
     body.data.materials.append(MAT[name])
+# A cat's nose is pink: the tongue's colour.
+if SPECIES == "cat":
+    body.data.materials.append(MAT["Tongue"])
+NOSE_SLOT = 5 if SPECIES == "cat" else 4
 FACE_START = add_face()
 assert len(body.data.vertices) == FACE_START + len(FACE)
 FACE_ANCHORS = [anchor(body.data.vertices[FACE_START + i].co) for i in range(len(FACE))]
@@ -833,6 +905,8 @@ def ear_parts(style):
         thick = [0.022] * (k - 1) + [0.016]
         return [(pts, widths, thick, fwd)]
     across = side
+    if SPECIES == "cat" and style in ("pointy", "tufted", "earTipped", "folded", "button"):
+        return cat_ear(style, R, n, up, fwd, base, across)
     if style == "rounded":
         pts = [base, R + up * 0.035, R + up * 0.085, R + up * 0.12]
         return [(pts, [0.06, 0.085, 0.08, 0.035], [0.028, 0.026, 0.024, 0.018], across)]
@@ -852,6 +926,23 @@ def ear_parts(style):
         # Small and folded right over.
         return [([base, R + up * 0.035, R + up * 0.05 + fwd * 0.04, R + up * 0.025 + fwd * 0.075], [0.075, 0.066, 0.048, 0.022], [0.028, 0.025, 0.02, 0.012], across)]
     raise ValueError(style)
+
+
+def cat_ear(style, R, n, up, fwd, base, across):
+    """A cat's ear: a broad triangle, wider at the base and shorter than a
+    dog's pointed ear."""
+    tip = R + up * 0.165 + fwd * 0.01
+    pointy = ([base, R + up * 0.05, R + up * 0.11, tip], [0.11, 0.095, 0.055, 0.012], [0.03, 0.026, 0.02, 0.01], across)
+    if style == "pointy":
+        return [pointy]
+    if style == "tufted":
+        return [pointy, ([tip - up * 0.03, tip + up * 0.045 + n * 0.012], [0.02, 0.006], [0.012, 0.005], across)]
+    if style == "earTipped":
+        return [([base, R + up * 0.05, R + up * 0.105, R + up * 0.13 + fwd * 0.035, R + up * 0.12 + fwd * 0.07], [0.11, 0.095, 0.06, 0.035, 0.012], [0.03, 0.026, 0.02, 0.016, 0.01], across)]
+    if style == "button":
+        return [([base, R + up * 0.045, R + up * 0.075 + fwd * 0.025, R + up * 0.06 + fwd * 0.06], [0.1, 0.085, 0.058, 0.025], [0.028, 0.025, 0.02, 0.012], across)]
+    # Folded flat forward, like a Scottish Fold's.
+    return [([base, R + up * 0.03, R + up * 0.045 + fwd * 0.035, R + up * 0.02 + fwd * 0.065], [0.09, 0.078, 0.056, 0.025], [0.028, 0.025, 0.02, 0.012], across)]
 
 
 def mirror_into(bm):
@@ -902,6 +993,14 @@ for i, style in enumerate(EARS):
 
 
 def tail_path(style):
+    """A tail's path and radii, grown longer and thinner for a cat."""
+    pts, radii = dog_tail_path(style)
+    if style == "bobtail":
+        return pts, radii
+    return [TAIL_ROOT + (q - TAIL_ROOT) * TAIL_GROW for q in pts], [r * TAIL_THIN for r in radii]
+
+
+def dog_tail_path(style):
     r = TAIL_ROOT
     if style == "straight":
         return [r, r + V((0, 0.1, 0.1)), r + V((0, 0.2, 0.18)), r + V((0, 0.29, 0.25))], [0.042, 0.036, 0.028, 0.016]
@@ -1576,6 +1675,19 @@ def add_coat_values(obj, part, coat_count=None):
 add_coat_values(body, "body", COAT_VERTS)
 for obj in ear_objects:
     add_coat_values(obj, "ears")
+if SPECIES == "cat":
+    # A cat's upright ears are pink inside: the front face, away from the
+    # root and the edges, in the blush channel (so it fades on dark coats).
+    for style, obj in zip(EARS, ear_objects):
+        if style in ("floppy", "hound"):
+            continue
+        layer = obj.data.color_attributes["_PATTERNS2"]
+        for i, v in enumerate(obj.data.vertices):
+            R = EAR[1 if v.co.x > 0 else -1][0]
+            facing = smooth(0.35, 0.75, -v.normal.y)
+            height = smooth(0.03, 0.06, (v.co - R).dot(EAR[1][2]))
+            c = layer.data[i].color
+            layer.data[i].color = (c[0], c[1], c[2], facing * height)
 for obj in tail_objects:
     add_coat_values(obj, "tail")
 
