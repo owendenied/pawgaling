@@ -1003,6 +1003,8 @@ function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
         />
       </div>
       <PetAvatar
+        // This shows the SVG pet's motion, so it stays the SVG pet.
+        live
         {...dog}
         health={100}
         energy={90}

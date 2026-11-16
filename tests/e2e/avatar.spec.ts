@@ -52,6 +52,24 @@ test.describe("the 3D pet", () => {
     });
   }
 
+  test("shows small pets as still pictures of the 3D pet", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    // The landing page's lower Bantay isn't its main pet.
+    const pet = page.getByRole("img", {
+      name: /Bantay, a sample Aspin, standing/,
+    });
+    await pet.scrollIntoViewIfNeeded();
+    if (await canDraw3d(page)) {
+      await expect(pet).toHaveAttribute("data-renderer", "portrait", {
+        timeout: 20_000,
+      });
+      await expect(pet.locator("img")).toHaveAttribute("src", /^blob:/);
+      await expect(pet.locator("canvas")).toHaveCount(0);
+    } else {
+      await expect(pet).toHaveAttribute("data-renderer", "svg");
+    }
+  });
+
   test("keeps the SVG pet when the model can't load", async ({ page }) => {
     await page.route("**/avatar/dog.glb", (route) =>
       route.fulfill({ status: 404 }),

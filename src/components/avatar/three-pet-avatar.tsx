@@ -15,163 +15,18 @@ import {
   type Ref,
 } from "react";
 import * as THREE from "three";
-import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { BRAND_COLORS } from "@/lib/design/brand-colors";
-import { CLIPS, HIT_MESHES, MODEL_FILES } from "@/lib/avatar/model-contract";
+import { MODEL_FILES } from "@/lib/avatar/model-contract";
 
 import { modelLook, type ModelLook } from "./model-look";
 import { approach, Blinker, gazeAt, IdleGlances } from "./pet-life";
-import {
-  blobShadowTexture,
-  coatMaterial,
-  outlineMaterial,
-  toonMaterial,
-  toonRamp,
-  type CoatUniforms,
-} from "./toon";
+import { apply, build, STAGE, TURN, type Built } from "./pet-model";
+import { blobShadowTexture } from "./toon";
 import type { PetAvatarHandle, PetAvatarState, PetAvatarTraits } from "./types";
 
-// The pet turns a little to the viewer's left, like the SVG pet faces left.
-const TURN = -0.45;
-const OUTLINE_WIDTH = 0.007;
-const HITS = new Set<string>(HIT_MESHES);
-// Mood loops, actions and reactions move only the head, ears, tail and
-// chest, so they play on top of whichever pose the pet holds.
-const LAYERED = new Set<string>([
-  ...CLIPS.moods,
-  ...CLIPS.actions,
-  ...CLIPS.reactions,
-]);
 const FADE_S = 0.35;
 
 type Avatar = PetAvatarTraits & PetAvatarState;
-
-interface Built {
-  root: THREE.Object3D;
-  /** Contract nodes by name (a node with several materials is a group). */
-  nodes: Map<string, THREE.Object3D>;
-  /** Every mesh that has shape keys, outlines included. */
-  morphing: THREE.Mesh[];
-  materials: Map<string, THREE.MeshToonMaterial>;
-  coat: CoatUniforms;
-  clips: Map<string, THREE.AnimationClip>;
-}
-
-/**
- * Clones the shared model for one pet: its own materials (so two pets can
- * have different coats), toon shading, an outline on every visible mesh,
- * and mood clips turned additive against the standing pose.
- */
-function build(
-  scene: THREE.Object3D,
-  animations: THREE.AnimationClip[],
-): Built {
-  const root = cloneSkinned(scene);
-  const ramp = toonRamp();
-  const coat = coatMaterial(ramp);
-  const materials = new Map<string, THREE.MeshToonMaterial>([
-    ["Coat", coat.material],
-  ]);
-  const outline = outlineMaterial(BRAND_COLORS.ink, OUTLINE_WIDTH);
-  const nodes = new Map<string, THREE.Object3D>();
-  const morphing: THREE.Mesh[] = [];
-  const meshes: THREE.Mesh[] = [];
-
-  root.traverse((object) => {
-    if (object.name) nodes.set(object.name, object);
-    const mesh = object as THREE.Mesh;
-    if (mesh.isMesh) meshes.push(mesh);
-  });
-  for (const mesh of meshes) {
-    // The skinned body moves outside its rest-pose bounds.
-    mesh.frustumCulled = false;
-    // Tap areas are for hit-testing only. A node with one material is the
-    // mesh itself; with several, it's a group holding one mesh per material.
-    if (HITS.has(mesh.name) || HITS.has(mesh.parent?.name ?? "")) {
-      mesh.visible = false;
-      continue;
-    }
-    const source = mesh.material as THREE.Material;
-    let material = materials.get(source.name);
-    if (!material) {
-      material = toonMaterial("#ffffff", ramp);
-      materials.set(source.name, material);
-    }
-    mesh.material = material;
-    if (mesh.morphTargetInfluences) morphing.push(mesh);
-
-    // The outline is a child, so it shows and hides with its mesh.
-    const hull = mesh.clone() as THREE.Mesh;
-    hull.material = outline;
-    hull.position.set(0, 0, 0);
-    hull.rotation.set(0, 0, 0);
-    hull.scale.set(1, 1, 1);
-    if (mesh.morphTargetInfluences)
-      hull.morphTargetInfluences = mesh.morphTargetInfluences;
-    mesh.add(hull);
-  }
-
-  const byName = new Map(animations.map((clip) => [clip.name, clip]));
-  const stand = byName.get("pose_stand");
-  const clips = new Map<string, THREE.AnimationClip>();
-  for (const [name, clip] of byName) {
-    clips.set(
-      name,
-      LAYERED.has(name) && stand
-        ? THREE.AnimationUtils.makeClipAdditive(clip.clone(), 0, stand)
-        : clip,
-    );
-  }
-  return { root, nodes, morphing, materials, coat: coat.uniforms, clips };
-}
-
-/** Shows, hides, reshapes and recolours the pet for a look. */
-function apply(built: Built, look: ModelLook) {
-  for (const [name, node] of built.nodes) {
-    if (
-      /^(Ears_|Tail_|Charm_|Bandage_)/.test(name) ||
-      ["Bandana", "RecoveryCone"].includes(name)
-    ) {
-      node.visible = look.visible.has(name);
-    }
-  }
-  for (const mesh of built.morphing) {
-    const dictionary = mesh.morphTargetDictionary ?? {};
-    const influences = mesh.morphTargetInfluences ?? [];
-    for (const [key, index] of Object.entries(dictionary)) {
-      influences[index] = look.influences[key] ?? 0;
-    }
-  }
-  const color = (name: string, hex: string) =>
-    built.materials.get(name)?.color.set(hex);
-  color("Coat", look.colors.primary);
-  color("Eye", look.colors.eye);
-  color("Iris_L", look.colors.irisLeft);
-  color("Iris_R", look.colors.irisRight);
-  color("Ink", look.colors.ink);
-  color("Collar", look.colors.collar);
-  color("Charm", look.colors.charm);
-  color("Bandana", look.colors.bandana);
-  color("Cone", look.colors.cone);
-  color("Bandage", look.colors.bandage);
-  const coat = built.coat;
-  coat.patternSet.value = look.pattern?.set ?? 0;
-  coat.patternChannel.value = look.pattern?.channel ?? -1;
-  coat.coatSecondary.value.set(look.colors.secondary);
-  coat.coatAccent.value.set(look.colors.accent);
-  look.colors.markings.forEach((hex, i) =>
-    coat.markingColors.value[i].set(hex),
-  );
-  coat.markingOn.value.set(
-    ...(look.markings.map((on) => (on ? 1 : 0)) as [
-      number,
-      number,
-      number,
-      number,
-    ]),
-  );
-}
 
 const FACE_KEYS = ["face_happy", "face_worried", "face_unwell"] as const;
 // Calm loops where a glance around fits; never while worried or unwell.
@@ -519,7 +374,7 @@ export default function ThreePetAvatar({
       <Canvas
         frameloop={!onScreen ? "never" : still ? "demand" : "always"}
         dpr={[1, 2]}
-        camera={{ fov: 28, position: [0, 0.78, 2.75], near: 0.1, far: 20 }}
+        camera={{ fov: STAGE.fov, position: STAGE.camera, near: 0.1, far: 20 }}
         gl={{
           alpha: true,
           antialias: true,
@@ -528,14 +383,17 @@ export default function ThreePetAvatar({
         onCreated={({ gl, camera }) => {
           // Colours show at their hex values, as everywhere else in the app.
           gl.toneMapping = THREE.NoToneMapping;
-          camera.lookAt(0, 0.48, 0);
+          camera.lookAt(...STAGE.target);
           gl.domElement.addEventListener("webglcontextlost", onError, {
             once: true,
           });
         }}
       >
         {/* At π, the lit band shows a colour exactly; the ramp does the rest. */}
-        <directionalLight position={[3, 6, 4]} intensity={Math.PI} />
+        <directionalLight
+          position={STAGE.light}
+          intensity={STAGE.lightIntensity}
+        />
         <ModelBoundary onError={onError}>
           <Suspense fallback={null}>
             <Pet
