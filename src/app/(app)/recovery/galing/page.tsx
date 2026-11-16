@@ -16,6 +16,7 @@ import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPetRecovery } from "@/lib/data/recovery";
 import { daysFrom, formatFullDate, manilaDay } from "@/lib/format/dates";
+import { skyAt } from "@/lib/format/time-of-day";
 import { buildRecap } from "@/lib/safety/finalize";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -64,10 +65,11 @@ export default async function GalingPage({
   return (
     <ScreenMood mood="petWorld">
       <div className="mx-auto w-full max-w-3xl px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:py-10">
-        {/* The mango band: the pet celebrating beside the headline. */}
-        <section className="flex flex-col items-center gap-2 rounded-stage bg-mango-tint px-6 pt-6 pb-8 text-center md:flex-row md:gap-8 md:px-10 md:py-8 md:text-left">
-          <GalingCelebration pet={pet} className="w-44 shrink-0 md:w-52" />
-          <div>
+        {/* The mango band: the pet celebrating in the backyard, over the
+            headline. */}
+        <section className="overflow-hidden rounded-stage bg-mango-tint text-center">
+          <GalingCelebration pet={pet} sky={skyAt(now)} />
+          <div className="px-6 pt-5 pb-8 md:px-10 md:pt-6">
             <h1 className="type-celebrate text-ink">
               {touches.allBetter(language)}
             </h1>

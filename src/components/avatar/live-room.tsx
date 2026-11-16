@@ -56,8 +56,9 @@ export function RoomPet({
 
 const DESKTOP = "(min-width: 768px)";
 const noSubscribe = () => () => {};
-// Long enough for the room to settle in, so the wave is seen, not missed.
-const WAVE_DELAY_MS = 600;
+// Long enough for the room to settle in, so the greeting is seen, not
+// missed.
+const GREET_DELAY_MS = 600;
 
 function subscribeLayout(change: () => void) {
   const query = window.matchMedia(DESKTOP);
@@ -75,26 +76,28 @@ function useLayout(): RoomView["layout"] {
 }
 
 /**
- * A 3D room with the pet in it: Home's living room, Check's clinic corner.
+ * A 3D room with the pet in it: Home's living room, Check's clinic corner,
+ * Galing!'s backyard.
  * What's drawn without it (`children`: the 2D room, or just the pet)
  * shows while the 3D room loads and stays if it can't draw (no WebGL 2,
  * no model for the species, a failed load); once the 3D room's first
- * frame is on screen, it hides behind it. With `greet`, the pet waves once
- * when the room opens, unless motion is reduced.
+ * frame is on screen, it hides behind it. With `greet`, the pet waves (or
+ * celebrates) once when the room opens, unless motion is reduced.
  *
  * It fills its nearest positioned ancestor.
  */
 export function LiveRoom({
   room: name = "living-room",
   sky,
-  greet = false,
+  greet,
   pose,
   children,
   ...input
 }: PetStateInput & {
   room?: Room;
   sky: Sky;
-  greet?: boolean;
+  /** What the pet does once when the room opens. */
+  greet?: "wave" | "celebrate";
   /** How the pet rests in the room (lying on the nook's cushion). */
   pose?: RoomView["pose"];
   children: ReactNode;
@@ -132,7 +135,7 @@ export function LiveRoom({
   const pet = useRef<PetAvatarHandle>(null);
   useEffect(() => {
     if (!greet || !ready || reduceMotion) return;
-    const timer = setTimeout(() => pet.current?.wave(), WAVE_DELAY_MS);
+    const timer = setTimeout(() => pet.current?.[greet](), GREET_DELAY_MS);
     return () => clearTimeout(timer);
   }, [greet, ready, reduceMotion]);
 
