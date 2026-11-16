@@ -130,7 +130,9 @@ def sphere(bm, center, radii, segments=(16, 8), rot=(0, 0, 0)):
     return geom["verts"]
 
 
-def torus(bm, center, major, minor, segs=(32, 10), scale=(1, 1, 1)):
+def torus(bm, center, major, minor, segs=(32, 10), scale=(1, 1, 1), rot=(0, 0, 0)):
+    """A ring lying flat (in x and y); `rot` turns it, e.g. upright."""
+    turn = Euler(rot).to_matrix()
     rows = []
     for i in range(segs[0]):
         a = 2 * math.pi * i / segs[0]
@@ -140,7 +142,7 @@ def torus(bm, center, major, minor, segs=(32, 10), scale=(1, 1, 1)):
             x = (major + minor * math.cos(b)) * math.cos(a) * scale[0]
             y = (major + minor * math.cos(b)) * math.sin(a) * scale[1]
             z = minor * math.sin(b) * scale[2]
-            row.append(bm.verts.new(V(center) + V((x, y, z))))
+            row.append(bm.verts.new(V(center) + turn @ V((x, y, z))))
         rows.append(row)
     for i in range(segs[0]):
         for j in range(segs[1]):
@@ -302,9 +304,10 @@ def build_living_room():
     bed.add("Cushion", cylinder, BED + V((0, 0, 0.07)), 0.47, 0.12, 36)
     make("Bed", COL["Furniture"], bed)
 
-    # The aparador by the left wall: a low cabinet with three drawers (tap it
-    # for Records), with the scrapbook on top (tap it for the Journal).
-    CAB = V((-1.72, -0.1, 0))
+    # The aparador against the back wall, in the corner left of the window: a
+    # low cabinet with three drawers (tap it for Records), with the scrapbook
+    # on top (tap it for the Journal).
+    CAB = V((-1.8, BACK - 0.26, 0))
     cab = Parts(["Wood", "WoodDark", "Mango"])
     cab.add("Wood", box, CAB + V((0, 0, 0.5)), (0.7, 0.5, 1.0), bevel=0.025)
     for k in range(3):
@@ -318,7 +321,8 @@ def build_living_room():
     book = Parts(["Book", "BookPages", "Mango"])
     book.add("Book", box, CAB + V((0.02, -0.02, 1.04)), (0.42, 0.32, 0.07), bevel=0.012, rot=(0, 0, 0.12))
     book.add("BookPages", box, CAB + V((0.04, -0.02, 1.04)), (0.38, 0.3, 0.05), bevel=0.004, rot=(0, 0, 0.12))
-    book.add("Mango", sphere, CAB + V((0.02, -0.17, 1.075)), (0.05, 0.012, 0.05), (12, 4), rot=(0, 0, 0.12))
+    # A ribbon bookmark lying out of the pages, over the cabinet's top.
+    book.add("Mango", box, CAB + Euler((0, 0, 0.12)).to_matrix() @ V((0.1, -0.2, 0)) + V((0, 0, 1.004)), (0.035, 0.1, 0.004), bevel=0, rot=(0, 0, 0.12))
     make("Tap_journal", COL["Tap"], book)
 
     # The first-aid box on the floor beside the bed (tap it to start a Check):
@@ -358,12 +362,20 @@ def build_living_room():
     obj = bpy.data.objects.new("Frame_photo", pic)
     COL["Furniture"].objects.link(obj)
 
-    small = Parts(["Pot", "PotRim", "Leaf", "LeafLight"])
+    small = Parts(["Pot", "PotRim", "Leaf", "LeafLight", "LeafDark", "Trunk"])
     P = SHELF + V((0.3, 0, 0.025))
     small.add("Pot", cylinder, P + V((0, 0, 0.09)), 0.09, 0.18, 20, radius2=0.11)
     small.add("PotRim", cylinder, P + V((0, 0, 0.185)), 0.12, 0.03, 20)
+    small.add("Trunk", cylinder, P + V((0, 0, 0.2)), 0.085, 0.01, 20)
     for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
-        small.add("Leaf" if i % 2 else "LeafLight", sphere, P + V((0.07 * math.cos(a), 0.07 * math.sin(a), 0.3)), (0.09, 0.035, 0.05), (10, 5), rot=(0.5 * math.sin(a), 0.6, a))
+        rot = (0.5 * math.sin(a), 0.6, a)
+        centre = P + V((0.07 * math.cos(a), 0.07 * math.sin(a), 0.3))
+        small.add("Leaf" if i % 2 else "LeafLight", sphere, centre, (0.09, 0.035, 0.05), (10, 5), rot=rot)
+        # A stem from the soil to the leaf's inner end, so it grows from the pot.
+        base = centre + Euler(rot).to_matrix() @ V((-0.07, 0, 0))
+        start = P + V((0.015 * math.cos(a), 0.015 * math.sin(a), 0.2))
+        d = base - start
+        small.add("LeafDark", cylinder, (start + base) / 2, 0.008, d.length + 0.015, 6, d.to_track_quat("Z", "Y").to_euler())
     make("Plant_small", COL["Furniture"], small)
 
     # Two polaroids on the wall, above the bed.
@@ -379,26 +391,48 @@ def build_living_room():
     big = Parts(["Pot", "PotRim", "Leaf", "LeafDark", "LeafLight", "Trunk"])
     big.add("Pot", cylinder, BIG + V((0, 0, 0.2)), 0.2, 0.4, 24, radius2=0.25)
     big.add("PotRim", cylinder, BIG + V((0, 0, 0.41)), 0.27, 0.05, 24)
-    big.add("Trunk", cylinder, BIG + V((0, 0, 0.6)), 0.025, 0.4, 8)
+    leaves = []
     for i in range(9):
         a = i * 2.39
         h = 0.75 + 0.06 * (i % 3) + 0.35 * (i / 9)
-        big.add(("Leaf", "LeafDark", "LeafLight")[i % 3], sphere, BIG + V((0.22 * math.cos(a), 0.22 * math.sin(a), h)), (0.2, 0.07, 0.11), (12, 6), rot=(0.4 * math.sin(a), -0.5, a))
+        leaves.append((i, a, h))
+    top = max(h for _, _, h in leaves)
+    big.add("Trunk", cylinder, BIG + V((0, 0, (0.43 + top) / 2)), 0.025, top - 0.43, 8)
+    for i, a, h in leaves:
+        rot = (0.4 * math.sin(a), -0.5, a)
+        centre = BIG + V((0.22 * math.cos(a), 0.22 * math.sin(a), h))
+        big.add(("Leaf", "LeafDark", "LeafLight")[i % 3], sphere, centre, (0.2, 0.07, 0.11), (12, 6), rot=rot)
+        # The stem: from the trunk to the leaf's inner end, so no leaf floats.
+        base = centre + Euler(rot).to_matrix() @ V((-0.17, 0, 0))
+        start = V((BIG.x, BIG.y, base.z - 0.08))
+        d = base - start
+        big.add("Trunk", cylinder, (start + base) / 2, 0.012, d.length + 0.02, 6, d.to_track_quat("Z", "Y").to_euler())
     make("Plant", COL["Furniture"], big)
 
-    # The stand fan in the back-left corner, next to the window: a Filipino
-    # home's essential. Its blades can spin.
-    FAN = V((-1.75, 0.95, 0))
+    # The stand fan in the front-left corner: a Filipino home's essential.
+    # Its blades can spin (about the forward axis, so it faces forward).
+    # Its guard clears the side wall's baseboard (at x = -2.17).
+    FAN = V((-1.86, -0.85, 0))
+    YAW = Euler((0, 0, 0)).to_matrix()
+
+    def at(offset):
+        return FAN + YAW @ V(offset)
+
+    def turned(rot):
+        return (YAW @ Euler(rot).to_matrix()).to_euler()
+
     fan = Parts(["Fan", "FanDark"])
-    fan.add("FanDark", cylinder, FAN + V((0, 0, 0.03)), 0.2, 0.06, 24)
-    fan.add("Fan", cylinder, FAN + V((0, 0, 0.6)), 0.025, 1.1, 10)
-    fan.add("Fan", sphere, FAN + V((0, -0.05, 1.2)), (0.09, 0.12, 0.09), (14, 7))
-    fan.add("FanDark", torus, FAN + V((0, -0.17, 1.2)), 0.27, 0.012, (36, 6), (1, 0.15, 1))
+    fan.add("FanDark", cylinder, at((0, 0, 0.03)), 0.2, 0.06, 24)
+    fan.add("Fan", cylinder, at((0, 0, 0.6)), 0.025, 1.1, 10)
+    fan.add("Fan", sphere, at((0, -0.05, 1.2)), (0.09, 0.12, 0.09), (14, 7), rot=turned((0, 0, 0)))
+    # The guard: a ring standing upright round the blades, and a hub badge.
+    fan.add("FanDark", torus, at((0, -0.2, 1.2)), 0.27, 0.014, (36, 6), rot=turned((math.pi / 2, 0, 0)))
+    fan.add("FanDark", cylinder, at((0, -0.205, 1.2)), 0.035, 0.02, 16, turned((math.pi / 2, 0, 0)))
     make("Fan", COL["Furniture"], fan)
     blades = Parts(["Fan"])
     for k in range(3):
         a = k * 2 * math.pi / 3
-        blades.add("Fan", sphere, FAN + V((0.13 * math.cos(a), -0.17, 1.2 + 0.13 * math.sin(a))), (0.12, 0.01, 0.06), (12, 4), rot=(0, -a, 0))
+        blades.add("Fan", sphere, at((0.13 * math.cos(a), -0.17, 1.2 + 0.13 * math.sin(a))), (0.12, 0.01, 0.06), (12, 4), rot=turned((0, -a, 0)))
     fan_blades = make("Fan_blades", COL["Furniture"], blades)
 
     # The toy basket at the front left, with a ball and a bone.
