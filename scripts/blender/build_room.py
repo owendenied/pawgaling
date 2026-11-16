@@ -26,7 +26,7 @@ from mathutils import Euler, Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 ROOM, OUT = ARGS[0], os.path.abspath(ARGS[1])
 FORCE = "--force" in ARGS
-ROOM_NAMES = ("living-room", "clinic-corner", "scrapbook-nook")
+ROOM_NAMES = ("living-room", "clinic-corner", "scrapbook-nook", "entryway")
 if ROOM not in ROOM_NAMES:
     sys.exit(f"build_room.py: no room called {ROOM!r}; build one of {', '.join(ROOM_NAMES)}")
 if os.path.exists(OUT) and not FORCE:
@@ -634,7 +634,110 @@ def build_scrapbook_nook():
     camera("Cam_desktop", (0.1, -4.2, 1.4), (0.1, 0.3, 0.95), 46)
 
 
-{"living-room": build_living_room, "clinic-corner": build_clinic_corner, "scrapbook-nook": build_scrapbook_nook}[ROOM]()
+
+# --- The drawer by the door (Records) --------------------------------------------------
+
+
+def build_entryway():
+    """Records: the entryway, neat and practical. The aparador with its
+    labelled drawers where the pet's papers are kept, a wall calendar with
+    the next due dates dotted on it, coat hooks with the leash and a tote,
+    the front door with a small window onto the sky, a doormat on the
+    tiles. The pet sits by the door, ready for its next walk or visit."""
+    W, D, H = 9.0, 2.2, 3.0
+    BACK = 0.9
+    T = 0.12
+    DOOR_X = 1.55
+
+    shell = Parts(["Floor", "Planks", "Cloud", "Line", "Wall", "Wood"])
+    plank = 0.24
+    for i, x in enumerate([-W / 2 + plank * (k + 0.5) for k in range(int(W / plank) + 1)]):
+        if x > DOOR_X - 0.75:
+            continue
+        shell.add("Floor" if i % 2 == 0 else "Planks", box, (x, BACK - D / 2 - 0.8, -0.05), (plank - 0.004, D + 1.6, 0.1), bevel=0)
+    # Tiles by the door, in a quiet checker.
+    tile = 0.3
+    for ix in range(int((W / 2 - (DOOR_X - 0.75)) / tile) + 1):
+        for iy in range(int((D + 1.6) / tile) + 1):
+            x = DOOR_X - 0.75 + tile * (ix + 0.5)
+            y = BACK - tile * (iy + 0.5)
+            shell.add("Cloud" if (ix + iy) % 2 == 0 else "Line", box, (x, y, -0.05), (tile - 0.006, tile - 0.006, 0.1), bevel=0)
+    shell.add("Wall", box, (0, BACK + T / 2, H / 2), (W, T, H), bevel=0)
+    shell.add("Wood", box, (0, BACK - 0.015, 0.06), (W, 0.03, 0.12), bevel=0.008)
+    make("Walls", COL["Room"], shell, smooth=False)
+
+    # The front door: wood with two panels, a small window onto the sky, a
+    # mango knob, and a doormat in front of it.
+    door = Parts(["Wood", "WoodDark", "SkyTint", "Mango", "Banig", "BanigRim"])
+    door.add("WoodDark", box, (DOOR_X, BACK - 0.02, 1.15), (1.15, 0.06, 2.3), bevel=0.02)
+    door.add("Wood", box, (DOOR_X, BACK - 0.05, 1.1), (0.95, 0.04, 2.15), bevel=0.02)
+    door.add("SkyTint", box, (DOOR_X, BACK - 0.075, 1.75), (0.5, 0.01, 0.45), bevel=0.01)
+    for k in (-1, 1):
+        door.add("WoodDark", box, (DOOR_X, BACK - 0.08, 1.75 + k * 0.0), (0.02 if k > 0 else 0.5, 0.012, 0.45 if k > 0 else 0.02), bevel=0)
+    door.add("WoodDark", box, (DOOR_X, BACK - 0.075, 0.75), (0.7, 0.015, 0.75), bevel=0.012)
+    door.add("Mango", sphere, (DOOR_X - 0.36, BACK - 0.11, 1.05), (0.045, 0.045, 0.045), (12, 6))
+    door.add("BanigRim", box, (DOOR_X, BACK - 0.55, 0.008), (1.0, 0.6, 0.016), bevel=0.006)
+    door.add("Banig", box, (DOOR_X, BACK - 0.55, 0.018), (0.9, 0.5, 0.006), bevel=0)
+    make("Door", COL["Furniture"], door)
+
+    # Coat hooks beside the door, with the leash and a tote bag.
+    HOOKS = V((DOOR_X - 1.0, BACK - 0.03, 1.75))
+    hooks = Parts(["Wood", "WoodDark", "Sky", "UbeTint", "Cross"])
+    hooks.add("Wood", box, HOOKS, (0.7, 0.04, 0.1), bevel=0.012)
+    for k in range(3):
+        hooks.add("WoodDark", cylinder, HOOKS + V((-0.22 + 0.22 * k, -0.06, 0)), 0.018, 0.1, 8, (math.pi / 2, 0, 0))
+    def hang(bm, top, depth, width, radius):
+        """A loop hanging from a hook: down one side, round the bottom and
+        back up, as short tubes."""
+        pts = [top + V((width * math.sin(math.pi * t) * (1 if t < 0.5 else 1), 0, -depth * math.sin(math.pi * t) ** 0.6)) for t in (k / 16 for k in range(17))]
+        pts = [top + V((width / 2 * -math.cos(math.pi * t), 0, -depth * math.sin(math.pi * t))) for t in (k / 16 for k in range(17))]
+        for a, b in zip(pts, pts[1:]):
+            d = b - a
+            cylinder(bm, (a + b) / 2, radius, d.length + radius, 8, (0, math.atan2(d.x, d.z), 0))
+
+    # The leash, looped on its hook, with its clip at the bottom.
+    hooks.add("Sky", hang, HOOKS + V((-0.22, -0.1, 0)), 0.42, 0.1, 0.014)
+    hooks.add("WoodDark", box, HOOKS + V((-0.22, -0.1, -0.44)), (0.04, 0.03, 0.07), bevel=0.008)
+    # The tote, hanging by its handle.
+    hooks.add("Cross", hang, HOOKS + V((0.22, -0.09, 0)), 0.14, 0.14, 0.01)
+    hooks.add("UbeTint", box, HOOKS + V((0.22, -0.1, -0.31)), (0.3, 0.07, 0.34), bevel=0.04)
+    make("Hooks", COL["Furniture"], hooks)
+
+    # The wall calendar: a month's grid with the next due dates dotted on.
+    CAL = V((-0.35, BACK - 0.02, 1.85))
+    cal = Parts(["Paper", "Line", "Cross", "Calamansi", "Mango", "Book"])
+    cal.add("Paper", box, CAL, (0.62, 0.02, 0.72), bevel=0.008)
+    cal.add("Book", box, CAL + V((0, -0.012, 0.29)), (0.62, 0.008, 0.14), bevel=0)
+    for k in range(1, 7):
+        cal.add("Line", box, CAL + V((-0.3 + 0.6 * k / 7, -0.013, -0.07)), (0.006, 0.004, 0.48), bevel=0)
+    for k in range(1, 5):
+        cal.add("Line", box, CAL + V((0, -0.013, 0.17 - 0.48 * k / 5)), (0.6, 0.004, 0.006), bevel=0)
+    for (cx, cz, m) in ((-0.17, 0.07, "Calamansi"), (0.08, -0.03, "Mango"), (0.17, -0.22, "Cross")):
+        cal.add(m, cylinder, CAL + V((cx, -0.016, cz)), 0.03, 0.006, 14, (math.pi / 2, 0, 0))
+    make("Calendar", COL["Furniture"], cal, smooth=False)
+
+    # The aparador: a tall cabinet of labelled drawers, the pet's papers.
+    CAB = V((-1.55, 0.6, 0))
+    cab = Parts(["Wood", "WoodDark", "Paper", "Mango", "Pot", "Leaf", "LeafLight"])
+    cab.add("Wood", box, CAB + V((0, 0, 0.75)), (0.9, 0.5, 1.5), bevel=0.03)
+    for k in range(4):
+        z = 0.25 + 0.34 * k
+        cab.add("WoodDark", box, CAB + V((0, -0.25, z)), (0.78, 0.03, 0.28), bevel=0.012)
+        cab.add("Paper", box, CAB + V((0, -0.27, z + 0.05)), (0.22, 0.012, 0.07), bevel=0.004)
+        cab.add("Mango", sphere, CAB + V((0, -0.28, z - 0.06)), (0.03, 0.02, 0.03), (10, 5))
+    cab.add("Pot", cylinder, CAB + V((0.22, 0, 1.6)), 0.09, 0.18, 16, radius2=0.11)
+    for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
+        cab.add("Leaf" if i % 2 else "LeafLight", sphere, CAB + V((0.22 + 0.07 * math.cos(a), 0.07 * math.sin(a), 1.78)), (0.09, 0.035, 0.05), (10, 5), rot=(0.5 * math.sin(a), 0.6, a))
+    make("Aparador", COL["Furniture"], cab)
+
+    marker("Spot_stand", (0.3, -0.05, 0))
+    marker("Spot_sit", (0.3, -0.05, 0))
+    # Wide banners above the records, as on Journal.
+    camera("Cam_phone", (0.15, -4.6, 1.5), (0.15, 0.3, 1.05), 38)
+    camera("Cam_desktop", (0.15, -4.4, 1.5), (0.15, 0.3, 1.08), 40)
+
+
+{"living-room": build_living_room, "clinic-corner": build_clinic_corner, "scrapbook-nook": build_scrapbook_nook, "entryway": build_entryway}[ROOM]()
 scene.camera = bpy.data.objects["Cam_phone"]
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
