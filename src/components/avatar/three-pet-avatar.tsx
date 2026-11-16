@@ -816,7 +816,10 @@ export default function ThreePetAvatar({
         onCreated={({ gl, camera }) => {
           // Colours show at their hex values, as everywhere else in the app.
           gl.toneMapping = THREE.NoToneMapping;
-          camera.lookAt(...STAGE.target);
+          // A room aims the camera itself. This runs after the first
+          // render, so when the room's model is already loaded it has
+          // framed the camera by now and must keep that framing.
+          if (!room) camera.lookAt(...STAGE.target);
           gl.domElement.addEventListener("webglcontextlost", onError, {
             once: true,
           });
