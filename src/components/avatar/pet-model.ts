@@ -9,9 +9,12 @@ import type { ModelLook } from "./model-look";
 import {
   coatMaterial,
   outlineMaterial,
+  regionUniforms,
   toonMaterial,
   toonRamp,
+  withRegions,
   type CoatUniforms,
+  type RegionUniforms,
 } from "./toon";
 
 /*
@@ -40,11 +43,42 @@ export interface Built {
   nodes: Map<string, THREE.Object3D>;
   /** Every mesh that has shape keys, outlines included. */
   morphing: THREE.Mesh[];
-  materials: Map<string, THREE.MeshToonMaterial>;
+  /** Each material once per kind of mesh (with or without region values). */
+  materials: THREE.MeshToonMaterial[];
   coat: CoatUniforms;
+  /** Lights up the picked body region (see `highlight`). */
+  regions: RegionUniforms;
   clips: Map<string, THREE.AnimationClip>;
+  /** Meshes that carry the model's region values: where a tap can land. */
+  surfaces: THREE.Mesh[];
   /** The invisible tap area for each body region. */
   hits: Map<BodyRegion, THREE.Mesh>;
+}
+
+/**
+ * The body region at a point of the pet's surface: the region most of
+ * the hit triangle's corners belong to, from the model's per-vertex
+ * region values.
+ *
+ * @returns The region, or null for a mesh without region values.
+ */
+export function regionOfFace(
+  geometry: THREE.BufferGeometry,
+  corners: readonly number[],
+): BodyRegion | null {
+  const totals = new Array<number>(BODY_REGIONS.length).fill(0);
+  for (let k = 0; k * 4 < BODY_REGIONS.length; k++) {
+    const values = geometry.getAttribute(`_regions${k}`);
+    if (!values) return null;
+    for (const corner of corners) {
+      totals[k * 4] += values.getX(corner);
+      totals[k * 4 + 1] += values.getY(corner);
+      totals[k * 4 + 2] += values.getZ(corner);
+      totals[k * 4 + 3] += values.getW(corner);
+    }
+  }
+  const best = totals.indexOf(Math.max(...totals));
+  return totals[best] > 0 ? BODY_REGIONS[best] : null;
 }
 
 /**
@@ -69,22 +103,24 @@ export function build(
 ): Built {
   const root = cloneSkinned(scene);
   const ramp = toonRamp();
+  const regions = regionUniforms();
   const coat = coatMaterial(ramp);
+  coat.material.name = "Coat";
+  // Materials by source name, and whether the mesh carries region values.
   const materials = new Map<string, THREE.MeshToonMaterial>([
-    ["Coat", coat.material],
+    ["Coat|regions", withRegions(coat.material, regions)],
   ]);
   const outline = outlineMaterial(BRAND_COLORS.ink, OUTLINE_WIDTH);
+  const regionOutline = outlineMaterial(
+    BRAND_COLORS.ink,
+    OUTLINE_WIDTH,
+    regions,
+  );
   const nodes = new Map<string, THREE.Object3D>();
   const morphing: THREE.Mesh[] = [];
   const meshes: THREE.Mesh[] = [];
+  const surfaces: THREE.Mesh[] = [];
   const hits = new Map<BodyRegion, THREE.Mesh>();
-  // The picked region shows as a soft ube glow around that part.
-  const glow = new THREE.MeshBasicMaterial({
-    color: BRAND_COLORS.ube,
-    transparent: true,
-    opacity: 0.32,
-    depthWrite: false,
-  });
 
   root.traverse((object) => {
     if (object.name) nodes.set(object.name, object);
@@ -100,23 +136,26 @@ export function build(
       regionOfHit(mesh.name) ?? regionOfHit(mesh.parent?.name ?? "");
     if (region) {
       mesh.visible = false;
-      mesh.material = glow;
-      mesh.renderOrder = 1;
       hits.set(region, mesh);
       continue;
     }
     const source = mesh.material as THREE.Material;
-    let material = materials.get(source.name);
+    const hasRegions = mesh.geometry.getAttribute("_regions0") !== undefined;
+    const key = `${source.name}${hasRegions ? "|regions" : ""}`;
+    let material = materials.get(key);
     if (!material) {
       material = toonMaterial("#ffffff", ramp);
-      materials.set(source.name, material);
+      material.name = source.name;
+      if (hasRegions) withRegions(material, regions);
+      materials.set(key, material);
     }
     mesh.material = material;
+    if (hasRegions) surfaces.push(mesh);
     if (mesh.morphTargetInfluences) morphing.push(mesh);
 
     // The outline is a child, so it shows and hides with its mesh.
     const hull = mesh.clone() as THREE.Mesh;
-    hull.material = outline;
+    hull.material = hasRegions ? regionOutline : outline;
     hull.position.set(0, 0, 0);
     hull.rotation.set(0, 0, 0);
     hull.scale.set(1, 1, 1);
@@ -136,7 +175,17 @@ export function build(
         : clip,
     );
   }
-  return { root, nodes, morphing, materials, coat: coat.uniforms, clips, hits };
+  return {
+    root,
+    nodes,
+    morphing,
+    materials: [...materials.values()],
+    coat: coat.uniforms,
+    regions,
+    clips,
+    surfaces,
+    hits,
+  };
 }
 
 /** Shows, hides, reshapes and recolours the pet for a look. */
@@ -156,8 +205,11 @@ export function apply(built: Built, look: ModelLook) {
       influences[index] = look.influences[key] ?? 0;
     }
   }
-  const color = (name: string, hex: string) =>
-    built.materials.get(name)?.color.set(hex);
+  const color = (name: string, hex: string) => {
+    for (const material of built.materials) {
+      if (material.name === name) material.color.set(hex);
+    }
+  };
   color("Coat", look.colors.primary);
   color("Eye", look.colors.eye);
   color("Iris_L", look.colors.irisLeft);
@@ -200,7 +252,12 @@ export const STAGE = {
   lightIntensity: Math.PI,
 };
 
-/** Shows the glow on the picked region only; null hides it. */
+/**
+ * Lights up the picked region right on the pet's surface (its colour
+ * leans toward ube, with an ube rim and outline); null lights nothing.
+ */
 export function highlight(built: Built, region: BodyRegion | null) {
-  for (const [name, mesh] of built.hits) mesh.visible = name === region;
+  const index = region ? BODY_REGIONS.indexOf(region) : -1;
+  built.regions.regionSet.value = index < 0 ? 0 : Math.floor(index / 4);
+  built.regions.regionChannel.value = index < 0 ? -1 : index % 4;
 }

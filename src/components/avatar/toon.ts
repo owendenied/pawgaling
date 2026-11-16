@@ -114,31 +114,129 @@ export function coatMaterial(ramp: THREE.Texture) {
   return { material, uniforms };
 }
 
+export interface RegionUniforms {
+  /** Which `_REGIONSk` attribute holds the picked region. */
+  regionSet: { value: number };
+  /** Its channel; -1 when no region is picked. */
+  regionChannel: { value: number };
+  regionColor: { value: THREE.Color };
+}
+
+/** Uniforms for lighting up one body region, shared by a pet's materials. */
+export function regionUniforms(): RegionUniforms {
+  return {
+    regionSet: { value: 0 },
+    regionChannel: { value: -1 },
+    regionColor: { value: new THREE.Color(BRAND_COLORS.ube) },
+  };
+}
+
+const REGION_VERTEX = /* glsl */ `
+attribute vec4 _regions0;
+attribute vec4 _regions1;
+attribute vec4 _regions2;
+uniform int regionSet;
+uniform int regionChannel;
+varying float vRegion;
+`;
+
+const REGION_PICK = /* glsl */ `
+  vec4 regionSource = regionSet == 1 ? _regions1 : (regionSet == 2 ? _regions2 : _regions0);
+  vRegion = regionChannel < 0 ? 0.0 : regionSource[regionChannel];`;
+
+const REGION_FRAGMENT = /* glsl */ `
+uniform vec3 regionColor;
+varying float vRegion;
+// Crisp at the region's edge (half way between vertices), one pixel wide.
+float regionMask() {
+  float width = max(fwidth(vRegion), 1e-4);
+  return smoothstep(0.5 - width, 0.5 + width, vRegion);
+}
+`;
+
+/**
+ * Lets a material light up the body region the owner picked, right on
+ * the pet's surface: the region's colour leans toward ube, with a soft ube
+ * rim where the surface turns away. Only for meshes that carry the
+ * model's region values (`_REGIONS0`–`2`).
+ */
+export function withRegions(
+  material: THREE.MeshToonMaterial,
+  uniforms: RegionUniforms,
+) {
+  const before = material.onBeforeCompile.bind(material);
+  const key = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    before(shader, renderer);
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = (REGION_VERTEX + shader.vertexShader).replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>${REGION_PICK}`,
+    );
+    shader.fragmentShader = (REGION_FRAGMENT + shader.fragmentShader)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+  float picked = regionMask();
+  diffuseColor.rgb = mix(diffuseColor.rgb, regionColor, 0.45 * picked);`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+  float facing = abs(dot(normal, vec3(0.0, 0.0, 1.0)));
+  totalEmissiveRadiance += regionColor * picked * (0.12 + 0.5 * pow(1.0 - facing, 2.0));`,
+      );
+  };
+  material.customProgramCacheKey = () => `${key()}-regions`;
+  return material;
+}
+
 /**
  * The ink outline: each mesh drawn again, back faces only, pushed out
  * along its normals after skinning and shape keys (an inverted hull).
  *
  * @param width - How far out, in metres.
  */
-export function outlineMaterial(color: string, width: number) {
+export function outlineMaterial(
+  color: string,
+  width: number,
+  regions?: RegionUniforms,
+) {
   const material = new THREE.MeshBasicMaterial({
     color,
     side: THREE.BackSide,
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.outlineWidth = { value: width };
-    shader.vertexShader =
-      `uniform float outlineWidth;\n${shader.vertexShader}`.replace(
-        "#include <skinning_vertex>",
-        `#include <skinning_vertex>
+    let vertex = `uniform float outlineWidth;\n${shader.vertexShader}`.replace(
+      "#include <skinning_vertex>",
+      `#include <skinning_vertex>
 #ifdef USE_SKINNING
   transformed += normalize(objectNormal) * outlineWidth;
 #else
   transformed += normalize(normal) * outlineWidth;
 #endif`,
+    );
+    let fragment = shader.fragmentShader;
+    if (regions) {
+      // Around the picked region the outline turns ube, so the highlight
+      // has a clear edge all the way round the part.
+      Object.assign(shader.uniforms, regions);
+      vertex = (REGION_VERTEX + vertex).replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>${REGION_PICK}`,
       );
+      fragment = (REGION_FRAGMENT + fragment).replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+  diffuseColor.rgb = mix(diffuseColor.rgb, regionColor, regionMask());`,
+      );
+    }
+    shader.vertexShader = vertex;
+    shader.fragmentShader = fragment;
   };
-  material.customProgramCacheKey = () => `pawgaling-outline-${width}`;
+  material.customProgramCacheKey = () =>
+    `pawgaling-outline-${width}${regions ? "-regions" : ""}`;
   return material;
 }
 
