@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw, RotateCw } from "lucide-react";
 import { useReducedMotionConfig } from "motion/react";
 import {
   lazy,
@@ -13,6 +14,7 @@ import {
 } from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
+import { Button } from "@/components/ui/button";
 import { MODEL_SPECIES } from "@/lib/avatar/model-contract";
 import { MOOD_RULES } from "@/lib/design/moods";
 import type { BodyRegion } from "@/lib/types/body-regions";
@@ -31,6 +33,8 @@ const ThreePetAvatar = lazy(() => import("./three-pet-avatar"));
 type AvatarProps = PetAvatarProps & { selectedRegion?: BodyRegion | null };
 
 const noSubscribe = () => () => {};
+// Each turn button press: an eighth of a turn.
+const TURN_STEP = Math.PI / 4;
 
 /**
  * The pet's avatar. Mirrors the pet's health through the contract props
@@ -84,7 +88,6 @@ function AvatarBox({
   const draw3d =
     stage &&
     inBrowser &&
-    !onRegionTap &&
     status !== "failed" &&
     MODEL_SPECIES.includes(avatar.species) &&
     canDraw3d();
@@ -125,13 +128,29 @@ function AvatarBox({
     three.current?.[action]();
   }, [ready]);
 
+  // The 3D exam: on a stage pet that takes taps, the owner can also turn
+  // the pet to reach the region they mean.
+  const [turn, setTurn] = useState(0);
+  const exam = useMemo(
+    () =>
+      onRegionTap
+        ? {
+            onRegionTap,
+            selectedRegion: selectedRegion ?? null,
+            turn,
+            onTurn: (delta: number) => setTurn((current) => current + delta),
+          }
+        : undefined,
+    [onRegionTap, selectedRegion, turn],
+  );
+
   if (!rules.avatar) return null;
 
   const VectorAvatar = seatedBody(avatar.figure)
     ? SeatedPetAvatar
     : SvgPetAvatar;
 
-  return (
+  const picture = (
     // The SVG's viewBox is 240 × 200; the box keeps that shape.
     <div
       ref={box}
@@ -139,7 +158,7 @@ function AvatarBox({
       aria-label={label}
       data-renderer={ready ? "three" : portrait ? "portrait" : "svg"}
       // Its content is absolutely placed, so the box needs its own width.
-      className={cn("relative aspect-[6/5] w-full", className)}
+      className={cn("relative aspect-[6/5] w-full", !exam && className)}
     >
       {portrait && (
         // The box carries the label; the picture is decoration.
@@ -168,12 +187,45 @@ function AvatarBox({
             onReady={() => setStatus("ready")}
             onError={() => setStatus("failed")}
             ref={three}
+            exam={exam}
             className={cn(
               "absolute inset-0 transition-opacity duration-200 reduce-motion:transition-none",
-              ready ? "opacity-100" : "opacity-0",
+              // Invisible, and lets taps through to the SVG pet, until ready.
+              ready ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           />
         </Suspense>
+      )}
+    </div>
+  );
+
+  if (!exam) return picture;
+  // The same wrapper before and after the 3D pet is ready, so the canvas
+  // isn't remounted when the turn buttons appear.
+  return (
+    <div className={cn("flex flex-col items-center gap-3", className)}>
+      {picture}
+      {ready && (
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setTurn((current) => current + TURN_STEP)}
+          >
+            <RotateCcw aria-hidden />
+            Turn left
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setTurn((current) => current - TURN_STEP)}
+          >
+            Turn right
+            <RotateCw aria-hidden />
+          </Button>
+        </div>
       )}
     </div>
   );
