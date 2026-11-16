@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw, RotateCw } from "lucide-react";
+import { RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { useReducedMotionConfig } from "motion/react";
 import {
   lazy,
@@ -20,6 +20,13 @@ import { MOOD_RULES } from "@/lib/design/moods";
 import type { BodyRegion } from "@/lib/types/body-regions";
 import { cn } from "@/lib/utils";
 
+import {
+  FULL_VIEW,
+  MAX_ZOOM,
+  ZOOM_STEP,
+  zoomAt,
+  type ExamView,
+} from "./exam-view";
 import { seatedBody } from "./parts/seated-anatomy";
 import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
@@ -129,8 +136,9 @@ function AvatarBox({
   }, [ready]);
 
   // The 3D exam: on a stage pet that takes taps, the owner can also turn
-  // the pet to reach the region they mean.
+  // and zoom the pet to reach the region they mean.
   const [turn, setTurn] = useState(0);
+  const [view, setView] = useState<ExamView>(FULL_VIEW);
   const exam = useMemo(
     () =>
       onRegionTap
@@ -139,9 +147,11 @@ function AvatarBox({
             selectedRegion: selectedRegion ?? null,
             turn,
             onTurn: (delta: number) => setTurn((current) => current + delta),
+            view,
+            onView: setView,
           }
         : undefined,
-    [onRegionTap, selectedRegion, turn],
+    [onRegionTap, selectedRegion, turn, view],
   );
 
   if (!rules.avatar) return null;
@@ -201,12 +211,12 @@ function AvatarBox({
 
   if (!exam) return picture;
   // The same wrapper before and after the 3D pet is ready, so the canvas
-  // isn't remounted when the turn buttons appear.
+  // isn't remounted when the turn and zoom buttons appear.
   return (
     <div className={cn("flex flex-col items-center gap-3", className)}>
       {picture}
       {ready && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <Button
             type="button"
             variant="secondary"
@@ -224,6 +234,26 @@ function AvatarBox({
           >
             Turn right
             <RotateCw aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label="Zoom out"
+            disabled={view.zoom <= 1}
+            onClick={() => setView((current) => zoomAt(current, 1 / ZOOM_STEP))}
+          >
+            <ZoomOut aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label="Zoom in"
+            disabled={view.zoom >= MAX_ZOOM}
+            onClick={() => setView((current) => zoomAt(current, ZOOM_STEP))}
+          >
+            <ZoomIn aria-hidden />
           </Button>
         </div>
       )}

@@ -115,6 +115,17 @@ test.describe("the 3D pet", () => {
         .getByRole("radio", { name: /^(Chest|Belly)$/ })
         .and(page.locator(":checked")),
     ).toHaveCount(1);
+
+    // Zoom in to reach a small part, and back out to the whole pet.
+    const zoomIn = page.getByRole("button", { name: "Zoom in" });
+    const zoomOut = page.getByRole("button", { name: "Zoom out" });
+    await expect(zoomOut).toBeDisabled();
+    await zoomIn.click();
+    await zoomIn.click();
+    await expect(zoomOut).toBeEnabled();
+    await zoomOut.click();
+    await zoomOut.click();
+    await expect(zoomOut).toBeDisabled();
   });
 
   test("keeps the SVG pet when the model can't load", async ({ page }) => {

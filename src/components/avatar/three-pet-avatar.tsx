@@ -18,12 +18,14 @@ import * as THREE from "three";
 
 import { MODEL_FILES } from "@/lib/avatar/model-contract";
 
+import { panBy, viewCrop, zoomAt, type ExamView } from "./exam-view";
 import { modelLook, type ModelLook } from "./model-look";
 import { approach, Blinker, gazeAt, idleEyes, IdleLife } from "./pet-life";
 import {
   apply,
   build,
   highlight,
+  regionOfFace,
   regionOfHit,
   STAGE,
   TURN,
@@ -130,7 +132,7 @@ function liveFrame(
   }
 }
 
-/** The 3D exam: tap a region, turn the pet to reach it. */
+/** The 3D exam: tap a region, turn and zoom the pet to reach it. */
 export interface Exam {
   onRegionTap: (region: BodyRegion) => void;
   selectedRegion: BodyRegion | null;
@@ -138,16 +140,30 @@ export interface Exam {
   turn: number;
   /** Reports a drag across the pet, in radians. */
   onTurn: (delta: number) => void;
+  /** How close the owner has zoomed, and where. */
+  view: ExamView;
+  onView: (view: ExamView) => void;
 }
 
-// A press that moves further than this is a drag that turns the pet, not
-// a tap on a region.
+// A press that moves further than this is a drag, not a tap on a region.
 const DRAG_PX = 6;
 const DRAG_RADIANS_PER_PX = 0.012;
+// The mouse wheel: how much one pixel of scroll zooms.
+const WHEEL_ZOOM = 0.0015;
+
+/** Whether a mesh and everything above it shows. */
+function shown(object: THREE.Object3D | null): boolean {
+  for (let node = object; node; node = node.parent) {
+    if (!node.visible) return false;
+  }
+  return true;
+}
 
 /**
- * The exam's pointer handling: a tap picks the region under the finger
- * (the nearest tap area), a sideways drag turns the pet.
+ * The exam's pointer handling. A tap picks the region of the pet's
+ * surface under the finger (or, just off it, the nearest tap area). A
+ * sideways drag turns the pet; zoomed in, an up-and-down drag moves the
+ * picture. Two fingers pinch to zoom, and so does the mouse wheel.
  *
  * @returns A function that removes the listeners.
  */
@@ -159,67 +175,195 @@ function listenForExam(
 ): () => void {
   const raycaster = new THREE.Raycaster();
   const areas = [...built.hits.values()];
-  const regionAt = (event: PointerEvent): BodyRegion | null => {
+  const local = (event: { clientX: number; clientY: number }) => {
     const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) / rect.width,
+      y: (event.clientY - rect.top) / rect.height,
+    };
+  };
+  const regionAt = (event: PointerEvent): BodyRegion | null => {
+    const at = local(event);
     raycaster.setFromCamera(
-      new THREE.Vector2(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -((event.clientY - rect.top) / rect.height) * 2 + 1,
-      ),
+      new THREE.Vector2(at.x * 2 - 1, -at.y * 2 + 1),
       camera,
     );
-    const [hit] = raycaster.intersectObjects(areas, false);
-    if (!hit) return null;
+    // The surface itself first: what's lit up is exactly what was tapped.
+    for (const mesh of built.surfaces) {
+      // The pet moves, so its skinned bounds are worked out again.
+      if (mesh instanceof THREE.SkinnedMesh) mesh.computeBoundingSphere();
+    }
+    const [onSurface] = raycaster.intersectObjects(
+      built.surfaces.filter(shown),
+      false,
+    );
+    if (onSurface?.face) {
+      const { a, b, c } = onSurface.face;
+      const region = regionOfFace((onSurface.object as THREE.Mesh).geometry, [
+        a,
+        b,
+        c,
+      ]);
+      if (region) return region;
+    }
+    const [near] = raycaster.intersectObjects(areas, false);
+    if (!near) return null;
     return (
-      regionOfHit(hit.object.name) ?? regionOfHit(hit.object.parent?.name ?? "")
+      regionOfHit(near.object.name) ??
+      regionOfHit(near.object.parent?.name ?? "")
     );
   };
-  let press: { x: number; lastX: number; dragging: boolean } | null = null;
+
+  const pointers = new Map<number, { x: number; y: number }>();
+  let press: {
+    x: number;
+    y: number;
+    last: { x: number; y: number };
+    mode: "tap" | "turn" | "pan";
+  } | null = null;
+  let pinch: {
+    distance: number;
+    view: ExamView;
+    at: { x: number; y: number };
+  } | null = null;
+  const spread = () => {
+    const [a, b] = [...pointers.values()];
+    return {
+      distance: Math.hypot(a.x - b.x, a.y - b.y),
+      at: local({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }),
+    };
+  };
+
   const down = (event: PointerEvent) => {
-    press = { x: event.clientX, lastX: event.clientX, dragging: false };
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.setPointerCapture?.(event.pointerId);
+    if (pointers.size === 2 && exam.current) {
+      press = null;
+      const { distance, at } = spread();
+      pinch = { distance, view: exam.current.view, at };
+      return;
+    }
+    const point = { x: event.clientX, y: event.clientY };
+    press = { ...point, last: point, mode: "tap" };
   };
   const move = (event: PointerEvent) => {
+    if (pointers.has(event.pointerId)) {
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    const current = exam.current;
+    if (pinch && pointers.size === 2 && current) {
+      const { distance } = spread();
+      current.onView(
+        zoomAt(pinch.view, distance / Math.max(pinch.distance, 1), pinch.at),
+      );
+      return;
+    }
     if (!press) {
       if (event.pointerType === "mouse") {
         canvas.style.cursor = regionAt(event) ? "pointer" : "grab";
       }
       return;
     }
-    if (!press.dragging && Math.abs(event.clientX - press.x) > DRAG_PX) {
-      press.dragging = true;
+    const dx = event.clientX - press.x;
+    const dy = event.clientY - press.y;
+    if (press.mode === "tap" && Math.hypot(dx, dy) > DRAG_PX) {
+      // Sideways turns; up and down moves a zoomed picture.
+      press.mode =
+        Math.abs(dx) >= Math.abs(dy) || (current?.view.zoom ?? 1) <= 1
+          ? "turn"
+          : "pan";
       canvas.style.cursor = "grabbing";
     }
-    if (press.dragging) {
-      exam.current?.onTurn((event.clientX - press.lastX) * DRAG_RADIANS_PER_PX);
-      press.lastX = event.clientX;
+    if (press.mode === "turn") {
+      current?.onTurn((event.clientX - press.last.x) * DRAG_RADIANS_PER_PX);
+    } else if (press.mode === "pan" && current) {
+      const rect = canvas.getBoundingClientRect();
+      current.onView(
+        panBy(
+          current.view,
+          (event.clientX - press.last.x) / rect.width,
+          (event.clientY - press.last.y) / rect.height,
+        ),
+      );
     }
+    press.last = { x: event.clientX, y: event.clientY };
   };
   const up = (event: PointerEvent) => {
-    const tap = press !== null && !press.dragging;
+    pointers.delete(event.pointerId);
+    if (pinch) {
+      if (pointers.size < 2) pinch = null;
+      return;
+    }
+    const tap = press?.mode === "tap";
     press = null;
     canvas.style.cursor = "";
     if (!tap) return;
     const region = regionAt(event);
     if (region) exam.current?.onRegionTap(region);
   };
-  const cancel = () => {
+  const cancel = (event: PointerEvent) => {
+    pointers.delete(event.pointerId);
     press = null;
+    pinch = null;
+  };
+  const wheel = (event: WheelEvent) => {
+    const current = exam.current;
+    if (!current) return;
+    // Fully out and scrolling down: let the page scroll on.
+    if (current.view.zoom <= 1 && event.deltaY > 0) return;
+    event.preventDefault();
+    current.onView(
+      zoomAt(current.view, Math.exp(-event.deltaY * WHEEL_ZOOM), local(event)),
+    );
   };
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", cancel);
-  // A sideways drag turns the pet; an up-and-down one still scrolls.
-  canvas.style.touchAction = "pan-y";
+  canvas.addEventListener("wheel", wheel, { passive: false });
+  dragMoves(canvas, (exam.current?.view.zoom ?? 1) > 1 ? "picture" : "page");
   return () => {
     canvas.removeEventListener("pointerdown", down);
     canvas.removeEventListener("pointermove", move);
     canvas.removeEventListener("pointerup", up);
     canvas.removeEventListener("pointercancel", cancel);
+    canvas.removeEventListener("wheel", wheel);
     canvas.style.cursor = "";
     canvas.style.touchAction = "";
   };
+}
+
+/**
+ * What an up-and-down drag on the pet moves: the page (it scrolls), or a
+ * zoomed-in picture (the browser leaves the drag to the exam).
+ */
+function dragMoves(canvas: HTMLCanvasElement, what: "page" | "picture") {
+  canvas.style.touchAction = what === "picture" ? "none" : "pan-y";
+}
+
+/**
+ * Shows the zoomed part of the picture: the camera draws only that crop,
+ * at the canvas's full resolution, so it stays sharp.
+ */
+function showView(
+  camera: THREE.PerspectiveCamera,
+  view: ExamView | undefined,
+  width: number,
+  height: number,
+) {
+  const crop = view ? viewCrop(view, width, height) : null;
+  if (crop) {
+    camera.setViewOffset(
+      width,
+      height,
+      crop.x,
+      crop.y,
+      crop.width,
+      crop.height,
+    );
+  } else {
+    camera.clearViewOffset();
+  }
 }
 
 /**
@@ -442,6 +586,20 @@ function Pet({
   useLayoutEffect(() => {
     invalidate();
   }, [turn, invalidate]);
+
+  const view = exam?.view;
+  const size = useThree((state) => state.size);
+  useLayoutEffect(() => {
+    if (camera instanceof THREE.PerspectiveCamera) {
+      showView(camera, view, size.width, size.height);
+    }
+    invalidate();
+  }, [camera, view, size.width, size.height, invalidate]);
+  // Zoomed in, a drag on the pet moves the picture instead of the page.
+  const zoomed = (view?.zoom ?? 1) > 1;
+  useEffect(() => {
+    if (examining) dragMoves(gl.domElement, zoomed ? "picture" : "page");
+  }, [examining, zoomed, gl]);
 
   useFrame((_, frameDelta) => {
     if (!ready.current) {
