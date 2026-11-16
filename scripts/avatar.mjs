@@ -1,9 +1,12 @@
 /**
- * Builds, exports and reviews the 3D pets with Blender, on any OS.
+ * Builds, exports and reviews the 3D pets and rooms with Blender, on any OS.
  *
  *   pnpm avatar:build [dog]   build the base .blend (refuses to overwrite)
  *   pnpm avatar:export [dog]  export, compress and check public/avatar/dog.glb
  *   pnpm avatar:sheet [dog]   render review sheets into art/renders/dog/
+ *
+ * The same commands take a room (`living-room`): its .blend, its export to
+ * public/rooms/living-room.glb, and sheets of the room with the dog in it.
  *
  * Blender is found from the BLENDER environment variable, the usual
  * install folder for each OS, or the PATH.
@@ -21,12 +24,14 @@ import { join, resolve } from "node:path";
 
 const [command, species = "dog", ...rest] = process.argv.slice(2);
 const SPECIES = ["dog", "cat"];
+const ROOMS = ["living-room"];
+const room = ROOMS.includes(species);
 if (
   !["build", "export", "sheet"].includes(command) ||
-  !SPECIES.includes(species)
+  !(SPECIES.includes(species) || room)
 ) {
   console.error(
-    "Usage: node scripts/avatar.mjs build|export|sheet [dog|cat] [--force]",
+    "Usage: node scripts/avatar.mjs build|export|sheet [dog|cat|living-room] [--force]",
   );
   process.exit(1);
 }
@@ -62,7 +67,7 @@ if (command === "build") {
   blender([
     "--factory-startup",
     "--python",
-    "scripts/blender/build_base.py",
+    room ? "scripts/blender/build_room.py" : "scripts/blender/build_base.py",
     "--",
     species,
     blend,
@@ -73,7 +78,18 @@ if (command === "build") {
 if (command === "sheet") {
   const out = resolve("art", "renders", species);
   mkdirSync(out, { recursive: true });
-  blender([blend, "--python", "scripts/blender/render_sheet.py", "--", out]);
+  blender(
+    room
+      ? [
+          blend,
+          "--python",
+          "scripts/blender/render_room.py",
+          "--",
+          out,
+          resolve("art", "blender", "dog.blend"),
+        ]
+      : [blend, "--python", "scripts/blender/render_sheet.py", "--", out],
+  );
   console.log(`Review sheets in ${out}`);
 }
 
@@ -85,7 +101,14 @@ if (command === "export") {
     process.exit(1);
   }
   const raw = join(tmpdir(), `pawgaling-${species}-${process.pid}.glb`);
-  blender([blend, "--python", "scripts/blender/export.py", "--", raw]);
+  blender([
+    blend,
+    "--python",
+    "scripts/blender/export.py",
+    "--",
+    raw,
+    ...(room ? ["--room"] : []),
+  ]);
 
   // Meshopt compresses the shape keys and animation too (Draco can't),
   // and three.js bundles its decoder, so nothing loads from a CDN.
@@ -119,8 +142,9 @@ if (command === "export") {
     // meshopt, whose quantizing step would write them out in full again.
     sparse({ ratio: 1 / 3 }),
   );
-  const target = resolve("public", "avatar", `${species}.glb`);
-  mkdirSync(resolve("public", "avatar"), { recursive: true });
+  const folder = room ? "rooms" : "avatar";
+  const target = resolve("public", folder, `${species}.glb`);
+  mkdirSync(resolve("public", folder), { recursive: true });
   writeFileSync(target, await io.writeBinary(document));
   const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
   console.log(
@@ -129,7 +153,14 @@ if (command === "export") {
 
   const check = spawnSync(
     "pnpm",
-    ["exec", "vitest", "run", "src/lib/avatar/check-model.test.ts"],
+    [
+      "exec",
+      "vitest",
+      "run",
+      room
+        ? "src/lib/rooms/check-room.test.ts"
+        : "src/lib/avatar/check-model.test.ts",
+    ],
     {
       stdio: "inherit",
       shell: process.platform === "win32",
