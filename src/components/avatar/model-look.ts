@@ -51,6 +51,7 @@ export interface ModelLook {
     bandage: string;
     ink: string;
     eye: string;
+    tongue: string;
   };
   /** Which per-vertex attribute and channel holds the pattern; null for solid. */
   pattern: { set: number; channel: number } | null;
@@ -185,6 +186,7 @@ export function modelLook(props: PetAvatarTraits & PetAvatarState): ModelLook {
       bandage: BRAND_COLORS.white,
       ink: BRAND_COLORS.ink,
       eye: BRAND_COLORS.white,
+      tongue: BRAND_COLORS.tongue,
     },
     pattern,
     markings: AVATAR_MARKINGS.map((name) =>
