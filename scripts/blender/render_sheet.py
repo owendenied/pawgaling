@@ -76,8 +76,12 @@ STYLE = {
     "primary": "D9A35B",
     "secondary": "FFF4E2",
     "accent": "3B2A22",
-    "markings": ["7A4E2D", "3B2A22", "FFFFFF", "FFFFFF"],
+    # As the app colours them: mango brows, the muzzle mask the second
+    # colour lightened, a white blaze and socks.
+    "markings": ["FFC21A", "FFF8EE", "FFFFFF", "FFFFFF"],
 }
+# The app fades the blush on darker coats; the sample coat is mid-light.
+BLUSH_COLOUR, BLUSH_AMOUNT = "F07C7C", 0.55
 PATTERN_NAMES = ["solid", "patches", "tabby", "brindle", "merle", "tuxedo", "pointed", "calico", "saddle", "spotted", "mask", "custom"]
 INK = bpy.data.materials.new("Ink outline")
 INK.use_backface_culling = True
@@ -191,9 +195,17 @@ def coat_colour(nt):
         gate.inputs[1].default_value = 0.0
         nt.links.new(src, gate.inputs[0])
         c = nt.nodes.new("ShaderNodeRGB")
+        c.name = f"marking_colour{i}"
         c.outputs[0].default_value = srgb(STYLE["markings"][i])
         colour = mix(step(0.5, gate.outputs[0]), colour, c.outputs[0])
-    return colour
+    # Blush: blended softly from the spare pattern channel, as in the app.
+    blush = nt.nodes.new("ShaderNodeMath")
+    blush.operation = "MULTIPLY"
+    blush.inputs[1].default_value = BLUSH_AMOUNT
+    nt.links.new(attr_nodes[2].outputs["Alpha"], blush.inputs[0])
+    pink = nt.nodes.new("ShaderNodeRGB")
+    pink.outputs[0].default_value = srgb(BLUSH_COLOUR)
+    return mix(blush.outputs[0], colour, pink.outputs[0])
 
 
 toon("Coat", coat_colour)
