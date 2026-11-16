@@ -1,6 +1,6 @@
 import type { Sky } from "@/lib/format/time-of-day";
 
-import { ROOM_MATERIAL_TOKENS } from "./room-contract";
+import { ROOM_MATERIAL_TOKENS, type Room } from "./room-contract";
 
 /*
  * The 3D rooms' colours: every material's design token as a hex value,
@@ -128,6 +128,34 @@ export function roomPalette(sky: Sky): RoomPalette {
   // so it takes the light's colour itself and dims with the room.
   colors.Ceiling = multiply(colors.Ceiling, LIGHT[sky]);
   return { light: LIGHT[sky], colors };
+}
+
+/**
+ * A room's two main colours under the time of day's light: its wall (or,
+ * outdoors, its sky) above and its floor (or grass) below. A still band in
+ * these colours stands in while the 3D room loads, so the room fades in
+ * over its own colours rather than over an empty page.
+ *
+ * @param room - The room.
+ * @param sky - The time of day (`skyAt`).
+ * @returns CSS colours for the band's top and bottom.
+ */
+export function roomBackdrop(
+  room: Room,
+  sky: Sky,
+): { top: string; bottom: string } {
+  const { light, colors } = roomPalette(sky);
+  if (room === "backyard") {
+    // The sky is unlit, so it shows as it is.
+    return {
+      top: colors.Sky2,
+      bottom: multiply(SCENE_COLORS["leaf-light"], light),
+    };
+  }
+  return {
+    top: multiply(SCENE_COLORS.wall, light),
+    bottom: multiply(SCENE_COLORS.planks, light),
+  };
 }
 
 /** Multiplies two hex colours, as a light colours a surface. */

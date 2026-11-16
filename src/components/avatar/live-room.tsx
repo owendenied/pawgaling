@@ -9,7 +9,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -22,11 +21,13 @@ import {
   usePetState,
   type PetStateInput,
 } from "@/components/avatar/use-pet-state";
+import { useThreeStatus } from "@/components/avatar/use-three-status";
 import { canDraw3d } from "@/components/avatar/webgl";
 import { useScreenMood } from "@/components/design/screen-mood";
 import { MODEL_SPECIES } from "@/lib/avatar/model-contract";
 import { MOOD_RULES } from "@/lib/design/moods";
 import type { Sky } from "@/lib/format/time-of-day";
+import { roomBackdrop } from "@/lib/rooms/palettes";
 import type { Room } from "@/lib/rooms/room-contract";
 import { cn } from "@/lib/utils";
 
@@ -36,14 +37,22 @@ const ThreePetAvatar = lazy(
 );
 
 /**
- * Whether the 3D room is drawing the pet, so the 2D room's pet doesn't
- * start a 3D canvas of its own while the room loads.
+ * Whether the 3D room is drawing the pet (or about to), so the drawn
+ * room's pet stays an empty space instead of a second pet.
  */
 export const RoomContext = createContext({ drawsPet: false });
 
 /**
+ * The space a pet takes in the drawn room while the 3D room draws it: the
+ * avatar's box, empty.
+ */
+export function PetSpace({ className }: { className?: string }) {
+  return <div aria-hidden className={cn("aspect-[6/5] w-full", className)} />;
+}
+
+/**
  * The pet drawn without the 3D room, for a room's fallback. While the room
- * draws the pet, this one is a still picture, so the page never runs two
+ * draws the pet, it's only the pet's space, so the page never runs two
  * 3D pets.
  */
 export function RoomPet({
@@ -51,7 +60,8 @@ export function RoomPet({
   ...input
 }: PetStateInput & { className?: string }) {
   const { drawsPet } = use(RoomContext);
-  return <LivePetAvatar stage={!drawsPet} {...input} className={className} />;
+  if (drawsPet) return <PetSpace className={className} />;
+  return <LivePetAvatar stage {...input} className={className} />;
 }
 
 const DESKTOP = "(min-width: 768px)";
@@ -78,11 +88,14 @@ function useLayout(): RoomView["layout"] {
 /**
  * A 3D room with the pet in it: Home's living room, Check's clinic corner,
  * Galing!'s backyard.
- * What's drawn without it (`children`: the 2D room, or just the pet)
- * shows while the 3D room loads and stays if it can't draw (no WebGL 2,
- * no model for the species, a failed load); once the 3D room's first
- * frame is on screen, it hides behind it. With `greet`, the pet waves (or
- * celebrates) once when the room opens, unless motion is reduced.
+ * While the 3D room loads, a still band in the room's own colours holds
+ * its place; the room and the pet then fade in together on their first
+ * frame. What's drawn without 3D (`children`: the 2D room, or just the
+ * pet) shows only where the 3D room can't draw (no WebGL 2, no model for
+ * the species, a failed load, or no first frame within `SLOW_MS`), so the
+ * picture never changes from one to the other. With `greet`, the pet
+ * waves (or celebrates) once when the room opens, unless motion is
+ * reduced.
  *
  * It fills its nearest positioned ancestor.
  */
@@ -111,9 +124,6 @@ export function LiveRoom({
     () => true,
     () => false,
   );
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
-    "loading",
-  );
   const layout = useLayout();
   const room = useMemo<RoomView>(
     () => ({ name, sky, layout, pose }),
@@ -124,13 +134,15 @@ export function LiveRoom({
   const key = JSON.stringify(state);
   const avatar = useMemo(() => state, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const draw3d =
-    inBrowser &&
-    rules.avatar &&
-    status !== "failed" &&
-    MODEL_SPECIES.includes(avatar.species) &&
-    canDraw3d();
-  const ready = draw3d && status === "ready";
+  const could3d = rules.avatar && MODEL_SPECIES.includes(avatar.species);
+  const wants3d = inBrowser && could3d && canDraw3d();
+  const three3d = useThreeStatus(wants3d);
+  const draw3d = wants3d && three3d.status !== "failed";
+  const ready = draw3d && three3d.status === "ready";
+  // On the server and until the page hydrates, the room may yet be 3D:
+  // the band waits rather than showing the drawn room.
+  const drawsPet = draw3d || (!inBrowser && could3d);
+  const backdrop = roomBackdrop(name, sky);
 
   const pet = useRef<PetAvatarHandle>(null);
   useEffect(() => {
@@ -140,9 +152,21 @@ export function LiveRoom({
   }, [greet, ready, reduceMotion]);
 
   return (
-    <RoomContext value={{ drawsPet: draw3d }}>
-      {/* The drawn room: in place until the 3D room is on screen. */}
-      <div className={cn("contents", ready && "*:invisible")}>{children}</div>
+    <RoomContext value={{ drawsPet }}>
+      {/* The drawn room keeps the layout; it shows only without 3D. */}
+      <div className={cn("contents", drawsPet && "*:invisible")}>
+        {children}
+      </div>
+      {drawsPet && (
+        // The room's colours, still, until the room fades in over them.
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            background: `linear-gradient(${backdrop.top} 62%, ${backdrop.bottom} 62%)`,
+          }}
+        />
+      )}
       {draw3d && (
         <div
           role="img"
@@ -150,7 +174,7 @@ export function LiveRoom({
           aria-hidden={!ready || undefined}
           data-room={ready ? "three" : "loading"}
           className={cn(
-            "absolute inset-0 transition-opacity duration-300 reduce-motion:transition-none",
+            "absolute inset-0 transition-opacity duration-200 reduce-motion:transition-none",
             ready ? "opacity-100" : "pointer-events-none opacity-0",
           )}
         >
@@ -158,8 +182,8 @@ export function LiveRoom({
             <ThreePetAvatar
               avatar={avatar}
               still={still}
-              onReady={() => setStatus("ready")}
-              onError={() => setStatus("failed")}
+              onReady={three3d.onReady}
+              onError={three3d.onError}
               ref={pet}
               room={room}
               className="size-full"
