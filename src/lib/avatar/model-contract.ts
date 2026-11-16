@@ -68,23 +68,28 @@ export const SHAPE_KEYS = [
 
 /**
  * Patterns other than `solid`, in trait order. Each one is a channel of
- * the pattern mask textures: channel n of `pattern_masks_k` holds pattern
- * 4k + n + 1. A channel's value picks the colour: under 0.25 the coat,
- * 0.25–0.75 the second colour, over 0.75 the accent.
+ * the per-vertex pattern attributes: channel n of `_PATTERNSk` holds
+ * pattern 4k + n + 1. A channel's value picks the colour: under 0.25 the
+ * coat, 0.25–0.75 the second colour, over 0.75 the accent. The shader
+ * thresholds the blended values, so edges stay crisp between vertices.
  */
 export const MASKED_PATTERNS = Object.entries(AVATAR_PATTERNS)
   .filter(([, value]) => value !== AVATAR_PATTERNS.solid)
   .sort(([, a], [, b]) => a - b)
   .map(([name]) => name);
 
-/** The coat's mask textures (image names in the GLB). */
-export const MASK_TEXTURES = [
+/**
+ * The coat's per-vertex attributes (RGBA each, glTF custom attributes),
+ * on `Body` and every ear and tail variant. Vertices that aren't coat
+ * (eyes, nose, mouth) hold 0.
+ */
+export const COAT_ATTRIBUTES = [
   ...Array.from(
     { length: Math.ceil(MASKED_PATTERNS.length / 4) },
-    (_, k) => `pattern_masks_${k}`,
+    (_, k) => `_PATTERNS${k}`,
   ),
   // One channel per marking, in AVATAR_MARKINGS order.
-  "marking_masks",
+  "_MARKINGS",
 ] as const satisfies readonly string[];
 
 /** Accessories, shown or hidden by `customSkin`. The collar always shows. */
@@ -182,5 +187,5 @@ export const MODEL_BUDGET = {
   height: { min: 0.6, max: 1.4 },
 } as const;
 
-/** Markings in channel order of `marking_masks`. */
+/** Markings in channel order of `_MARKINGS`. */
 export const MASKED_MARKINGS: readonly string[] = AVATAR_MARKINGS;

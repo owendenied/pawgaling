@@ -12,7 +12,7 @@ import { checkModel } from "./check-model";
 import {
   ALL_CLIPS,
   BODY_MESH,
-  MASK_TEXTURES,
+  COAT_ATTRIBUTES,
   MATERIALS,
   MODEL_FILES,
   requiredNodes,
@@ -38,6 +38,7 @@ function contractModel(species: Species) {
       .setType("VEC3")
       .setArray(new Float32Array([0, 0, 0, 0, 1, 0, 0.3, 0, 0]))
       .setBuffer(buffer);
+  const coat = document.createMaterial("Coat");
   const nodes = new Map<string, Node>();
   for (const name of requiredNodes(species)) {
     const node = document.createNode(name);
@@ -47,6 +48,17 @@ function contractModel(species: Species) {
         .setAttribute("POSITION", triangle());
       const mesh = document.createMesh(name).addPrimitive(primitive);
       if (SHAPED.has(name)) {
+        primitive.setMaterial(coat);
+        for (const attribute of COAT_ATTRIBUTES) {
+          primitive.setAttribute(
+            attribute,
+            document
+              .createAccessor()
+              .setType("VEC4")
+              .setArray(new Float32Array(12))
+              .setBuffer(buffer),
+          );
+        }
         for (const key of SHAPE_KEYS) {
           primitive.addTarget(
             document
@@ -67,8 +79,9 @@ function contractModel(species: Species) {
   document.createSkin("Rig").setSkeleton(joints[0]);
   for (const joint of joints) document.getRoot().listSkins()[0].addJoint(joint);
   for (const clip of ALL_CLIPS) document.createAnimation(clip);
-  for (const name of MATERIALS) document.createMaterial(name);
-  for (const name of MASK_TEXTURES) document.createTexture(name);
+  for (const name of MATERIALS) {
+    if (name !== "Coat") document.createMaterial(name);
+  }
   return { document, nodes };
 }
 
@@ -109,6 +122,18 @@ describe("checkModel", () => {
     nodes.get("Ears_7")!.dispose();
     expect(checkModel(document, "cat", 300_000)).toContain(
       'Missing node "Ears_7"',
+    );
+  });
+
+  it("needs the coat's pattern values on every ear and tail variant", () => {
+    const { nodes, document } = contractModel("dog");
+    nodes
+      .get("Tail_3")!
+      .getMesh()!
+      .listPrimitives()[0]
+      .setAttribute("_MARKINGS", null);
+    expect(checkModel(document, "dog", 300_000)).toContain(
+      '"Tail_3" is missing coat attributes: _MARKINGS',
     );
   });
 

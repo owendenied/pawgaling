@@ -7,8 +7,8 @@ import {
   ALL_CLIPS,
   BANDAGES,
   BODY_MESH,
+  COAT_ATTRIBUTES,
   HIT_MESHES,
-  MASK_TEXTURES,
   MATERIALS,
   MODEL_BUDGET,
   requiredNodes,
@@ -86,12 +86,27 @@ export function checkModel(
     if (!materials.has(name)) problems.push(`Missing material "${name}"`);
   }
 
-  const textures = root.listTextures();
-  const textureNames = new Set(textures.map((texture) => texture.getName()));
-  for (const name of MASK_TEXTURES) {
-    if (!textureNames.has(name)) problems.push(`Missing texture "${name}"`);
+  // The coat's pattern and marking values travel on every vertex the coat
+  // material draws, on the body and on every ear and tail variant.
+  for (const name of [BODY_MESH, ...variantMeshes(species)]) {
+    const primitives = nodes.get(name)?.getMesh()?.listPrimitives() ?? [];
+    const coat = primitives.filter(
+      (p) => p.getMaterial()?.getName() === "Coat",
+    );
+    if (primitives.length && !coat.length) {
+      problems.push(`"${name}" has no part drawn with the "Coat" material`);
+    }
+    const missing = COAT_ATTRIBUTES.filter((attribute) =>
+      coat.some((primitive) => !primitive.getAttribute(attribute)),
+    );
+    if (missing.length) {
+      problems.push(
+        `"${name}" is missing coat attributes: ${missing.join(", ")}`,
+      );
+    }
   }
-  for (const texture of textures) {
+
+  for (const texture of root.listTextures()) {
     const size = texture.getSize();
     if (size && Math.max(...size) > MODEL_BUDGET.textureSize) {
       problems.push(
