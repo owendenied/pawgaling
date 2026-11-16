@@ -1,10 +1,13 @@
 /*
  * The small things that make the 3D pet feel alive in the pet's world:
  * blinking, the head following the pointer, soft changes of expression
- * and, now and then, an idle (a glance around, a head tilt, panting…). Kept free of three.js and of real
- * time, so each is tested with a fixed random source and fixed steps.
+ * and, now and then, an idle (a glance around, a head tilt, panting…).
+ * Kept free of three.js and of real time, so each is tested with a fixed
+ * random source and fixed steps.
  * None of them run on calm or emergency screens, or with reduced motion.
  */
+
+import type { Species } from "@/lib/types/common";
 
 /** A number in [0, 1), like Math.random. */
 export type Random = () => number;
@@ -135,12 +138,24 @@ export const IDLES: Partial<Record<string, readonly [Idle, number][]>> = {
   ],
 };
 
+/**
+ * Idles a species never plays. A cat panting can be a sign of trouble, so
+ * the avatar never does it for fun.
+ */
+export const NEVER: Record<Species, readonly Idle[]> = {
+  dog: [],
+  cat: ["pant"],
+};
+
 /** Now and then, an idle that fits the pet's mood; never one twice running. */
 export class IdleLife {
   private wait: number;
   private last: Idle | null = null;
 
-  constructor(private readonly random: Random = Math.random) {
+  constructor(
+    private readonly random: Random = Math.random,
+    private readonly species: Species = "dog",
+  ) {
     this.wait = this.gap();
   }
 
@@ -158,7 +173,9 @@ export class IdleLife {
    * @returns The idle clip to play now, if any.
    */
   update(dt: number, mood: string, calm: boolean): Idle | null {
-    const choices = IDLES[mood]?.filter(([name]) => name !== this.last);
+    const choices = IDLES[mood]?.filter(
+      ([name]) => name !== this.last && !NEVER[this.species].includes(name),
+    );
     if (!calm || !choices?.length) return null;
     this.wait -= dt;
     if (this.wait > 0) return null;
