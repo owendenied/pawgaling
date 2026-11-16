@@ -26,8 +26,9 @@ from mathutils import Euler, Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 ROOM, OUT = ARGS[0], os.path.abspath(ARGS[1])
 FORCE = "--force" in ARGS
-if ROOM != "living-room":
-    sys.exit(f"build_room.py: only the living room is built so far, not {ROOM!r}")
+ROOM_NAMES = ("living-room", "clinic-corner")
+if ROOM not in ROOM_NAMES:
+    sys.exit(f"build_room.py: no room called {ROOM!r}; build one of {', '.join(ROOM_NAMES)}")
 if os.path.exists(OUT) and not FORCE:
     sys.exit(f"build_room.py: {OUT} exists; it may hold hand edits. Pass --force to rebuild it.")
 
@@ -49,6 +50,7 @@ TOKENS = {
     "Ball": "FFC21A", "Bone": "F7F5FB", "Fan": "1EAEF0", "FanDark": "1490CB",
     "Paper": "FFFFFF", "Photo": "FFE3A3", "Kit": "F7F5FB", "Cross": "7A4FF0",
     "Book": "FF8A3D", "BookPages": "FFF3CC", "Mango": "FFC21A", "Calamansi": "58C322",
+    "SkyTint": "DDF3FF", "Cloud": "F7F5FB", "UbeTint": "EFE9FF", "Line": "E5E1EE", "Sky": "1EAEF0",
 }
 
 
@@ -171,216 +173,6 @@ def make(name, col, parts, smooth=True):
     return mesh_object(name, parts.build, col, parts.mats, smooth)
 
 
-# --- The room's shell --------------------------------------------------------------------
-# A stage-like corner: back wall, two side walls and a plank floor. The
-# room is 4.4 m wide, 3 m deep and 2.7 m tall; the pet (about 1 m) stands
-# at the middle.
-W, D, H = 4.4, 3.0, 2.7
-BACK = 1.3  # the back wall's front face, in y
-FRONT = BACK - D
-WIN = V((-0.75, BACK, 1.55))  # the window's centre on the back wall
-WIN_W, WIN_H = 1.3, 1.15
-T = 0.14  # wall thickness
-
-floor = Parts(["Floor", "Planks", "WoodDark"])
-plank = 0.24
-# The planks run on toward the camera past the walls, so the floor never
-# ends inside the picture.
-REACH = 2.6
-for i, x in enumerate([-W / 2 + plank * (k + 0.5) for k in range(int(W / plank) + 1)]):
-    floor.add("Floor" if i % 2 == 0 else "Planks", box, (x, (BACK + FRONT - REACH) / 2, -0.05), (plank - 0.004, D + REACH, 0.1), bevel=0)
-make("Floor", COL["Room"], floor, smooth=False)
-
-
-def wall_with_window(bm):
-    # The back wall around the window opening: four boxes.
-    y = BACK + T / 2
-    left, right = WIN.x - WIN_W / 2, WIN.x + WIN_W / 2
-    bottom, top = WIN.z - WIN_H / 2, WIN.z + WIN_H / 2
-    box(bm, ((-W / 2 + left) / 2, y, H / 2), (left + W / 2, T, H), bevel=0)
-    box(bm, ((right + W / 2) / 2, y, H / 2), (W / 2 - right, T, H), bevel=0)
-    box(bm, (WIN.x, y, bottom / 2), (WIN_W, T, bottom), bevel=0)
-    box(bm, (WIN.x, y, (top + H) / 2), (WIN_W, T, H - top), bevel=0)
-
-
-walls = Parts(["Wall", "WallLight", "Wood", "Ceiling"])
-walls.add("Wall", wall_with_window)
-for s in (1, -1):
-    walls.add("WallLight", box, (s * (W / 2 + T / 2), (BACK + FRONT) / 2 + T / 2, H / 2), (T, D + T, H), bevel=0)
-# Baseboards along the three walls.
-walls.add("Wood", box, (0, BACK - 0.015, 0.06), (W, 0.03, 0.12), bevel=0.008)
-for s in (1, -1):
-    walls.add("Wood", box, (s * (W / 2 - 0.015), (BACK + FRONT) / 2, 0.06), (0.03, D, 0.12), bevel=0.008)
-# The ceiling is unlit: lit from above it would sit in the shadow band.
-walls.add("Ceiling", box, (0, (BACK + FRONT) / 2, H + T / 2), (W + 2 * T, D + T, T), bevel=0)
-make("Walls", COL["Room"], walls, smooth=False)
-
-# --- The capiz window and Manila's sky --------------------------------------------------
-window = Parts(["Wood", "WoodDark"])
-fw = 0.08
-for (x, z, sx, sz) in (
-    (WIN.x, WIN.z + WIN_H / 2 + fw / 2, WIN_W + 2 * fw, fw),
-    (WIN.x, WIN.z - WIN_H / 2 - fw / 2, WIN_W + 2 * fw + 0.12, fw * 1.4),
-    (WIN.x - WIN_W / 2 - fw / 2, WIN.z, fw, WIN_H),
-    (WIN.x + WIN_W / 2 + fw / 2, WIN.z, fw, WIN_H),
-):
-    window.add("Wood", box, (x, BACK - 0.03, z), (sx, 0.1, sz), bevel=0.012)
-# The capiz grid: thin muntins in a 4 × 3 pattern, shutters folded open.
-for k in range(1, 4):
-    window.add("WoodDark", box, (WIN.x - WIN_W / 2 + WIN_W * k / 4, BACK + 0.02, WIN.z), (0.025, 0.03, WIN_H), bevel=0)
-for k in range(1, 3):
-    window.add("WoodDark", box, (WIN.x, BACK + 0.02, WIN.z - WIN_H / 2 + WIN_H * k / 3), (WIN_W, 0.03, 0.025), bevel=0)
-make("Window", COL["Room"], window, smooth=False)
-
-# The sky behind the window: four flat bands, the sun (the moon at night),
-# rooftops and a mango tree. Recoloured for the time of day.
-SKY_Y = BACK + 0.9
-sky = Parts(["Sky1", "Sky2", "Sky3", "Sky4", "Sun", "Rooftop", "Leaf", "Trunk"])
-band_h = 0.55
-for k in range(4):
-    sky.add(f"Sky{k + 1}", box, (WIN.x, SKY_Y, WIN.z + 0.9 - band_h * (k + 0.5)), (3.2, 0.02, band_h), bevel=0)
-sky.add("Sun", cylinder, (WIN.x + 0.35, SKY_Y - 0.03, WIN.z + 0.3), 0.17, 0.01, 32, (math.pi / 2, 0, 0))
-for i, (x, w, h) in enumerate(((-1.2, 0.5, 0.42), (-0.7, 0.45, 0.55), (-0.25, 0.55, 0.38), (0.2, 0.5, 0.48))):
-    sky.add("Rooftop", box, (WIN.x + x + 0.4, SKY_Y - 0.06, WIN.z - 0.55 + h / 2), (w, 0.04, h), bevel=0)
-    sky.add("Rooftop", box, (WIN.x + x + 0.4, SKY_Y - 0.06, WIN.z - 0.55 + h + 0.05), (w * 0.72, 0.04, 0.1), bevel=0, rot=(0, 0, 0))
-sky.add("Trunk", box, (WIN.x - 0.35, SKY_Y - 0.1, WIN.z - 0.35), (0.07, 0.04, 0.5), bevel=0)
-for (dx, dz, r) in ((-0.35, 0.05, 0.24), (-0.55, -0.05, 0.17), (-0.15, -0.03, 0.18)):
-    sky.add("Leaf", sphere, (WIN.x + dx, SKY_Y - 0.12, WIN.z + dz), (r, 0.03, r * 0.85), (14, 6))
-make("Sky", COL["Sky"], sky, smooth=False)
-
-# --- Furniture --------------------------------------------------------------------------
-# The banig mat where the pet stands: a woven mat with a purple weave and
-# a rim, lying flat on the floor.
-mat_parts = Parts(["Banig", "BanigShade", "BanigWeave", "BanigRim"])
-MW, MD = 1.9, 1.25
-mat_parts.add("BanigRim", box, (0, 0.0, 0.006), (MW, MD, 0.012), bevel=0.004)
-stripes = 9
-for k in range(stripes):
-    x = -MW / 2 + 0.09 + (MW - 0.18) * (k + 0.5) / stripes
-    mat_parts.add("Banig" if k % 2 == 0 else "BanigShade", box, (x, 0.0, 0.0135), ((MW - 0.18) / stripes, MD - 0.18, 0.004), bevel=0)
-for z in (-0.3, 0.3):
-    mat_parts.add("BanigWeave", box, (0, z, 0.0165), (MW - 0.18, 0.06, 0.003), bevel=0)
-make("Mat", COL["Furniture"], mat_parts, smooth=False)
-
-# The pet bed: a round cushion with a soft rim, to the right.
-BED = V((1.35, 0.35, 0))
-bed = Parts(["Cushion", "CushionRim"])
-bed.add("CushionRim", torus, BED + V((0, 0, 0.14)), 0.46, 0.13, (36, 12), (1, 1, 1.1))
-bed.add("Cushion", cylinder, BED + V((0, 0, 0.07)), 0.47, 0.12, 36)
-make("Bed", COL["Furniture"], bed)
-
-# The aparador by the left wall: a low cabinet with three drawers (tap it
-# for Records), with the scrapbook on top (tap it for the Journal).
-CAB = V((-1.72, -0.1, 0))
-cab = Parts(["Wood", "WoodDark", "Mango"])
-cab.add("Wood", box, CAB + V((0, 0, 0.5)), (0.7, 0.5, 1.0), bevel=0.025)
-for k in range(3):
-    z = 0.2 + 0.3 * k
-    cab.add("WoodDark", box, CAB + V((0, -0.25, z)), (0.6, 0.03, 0.24), bevel=0.012)
-    cab.add("Mango", sphere, CAB + V((0, -0.275, z)), (0.03, 0.02, 0.03), (10, 5))
-for s in (1, -1):
-    cab.add("WoodDark", box, CAB + V((s * 0.28, -0.1, 0.03)), (0.07, 0.07, 0.06), bevel=0.01)
-make("Tap_records", COL["Tap"], cab)
-
-book = Parts(["Book", "BookPages", "Mango"])
-book.add("Book", box, CAB + V((0.02, -0.02, 1.04)), (0.42, 0.32, 0.07), bevel=0.012, rot=(0, 0, 0.12))
-book.add("BookPages", box, CAB + V((0.04, -0.02, 1.04)), (0.38, 0.3, 0.05), bevel=0.004, rot=(0, 0, 0.12))
-book.add("Mango", sphere, CAB + V((0.02, -0.17, 1.075)), (0.05, 0.012, 0.05), (12, 4), rot=(0, 0, 0.12))
-make("Tap_journal", COL["Tap"], book)
-
-# The first-aid box on the floor beside the bed (tap it to start a Check):
-# a soft box with an ube cross, never red (red is for emergencies).
-KIT = V((0.75, -0.55, 0))
-kit = Parts(["Kit", "Cross", "WoodDark"])
-kit.add("Kit", box, KIT + V((0, 0, 0.13)), (0.42, 0.28, 0.26), bevel=0.04, rot=(0, 0, -0.35))
-kit.add("WoodDark", box, KIT + V((0, 0, 0.29)), (0.18, 0.05, 0.04), bevel=0.012, rot=(0, 0, -0.35))
-for size in ((0.16, 0.012, 0.05), (0.05, 0.012, 0.16)):
-    kit.add("Cross", box, KIT + V((-0.05, -0.14, 0.13)) , size, bevel=0.006, rot=(0, 0, -0.35))
-make("Tap_check", COL["Tap"], kit)
-
-# The wall shelf, right of the window: the photo frame (the newest journal
-# photo later) and a small plant; room for keepsakes.
-SHELF = V((1.0, BACK - 0.15, 1.35))
-shelf = Parts(["Wood", "WoodDark"])
-shelf.add("Wood", box, SHELF, (1.2, 0.3, 0.05), bevel=0.012)
-for s in (1, -1):
-    shelf.add("WoodDark", box, SHELF + V((s * 0.45, 0.08, -0.1)), (0.04, 0.12, 0.18), bevel=0.008)
-make("Shelf", COL["Furniture"], shelf)
-
-frame = Parts(["Wood", "Photo", "Paper"])
-frame.add("Wood", box, SHELF + V((-0.25, 0.02, 0.22)), (0.34, 0.04, 0.4), bevel=0.012, rot=(-0.12, 0, 0))
-frame.add("Paper", box, SHELF + V((-0.25, -0.005, 0.225)), (0.28, 0.01, 0.34), bevel=0, rot=(-0.12, 0, 0))
-make("Frame", COL["Furniture"], frame, smooth=False)
-# The picture in the frame: a plane the app fills with the newest journal
-# photo (a texture), with UVs for it.
-pic = bpy.data.meshes.new("Frame_photo")
-c = SHELF + V((-0.25, -0.012, 0.23))
-rot = Euler((-0.12, 0, 0)).to_matrix()
-corners = [c + rot @ V((x, 0, z)) for x, z in ((-0.12, -0.15), (0.12, -0.15), (0.12, 0.15), (-0.12, 0.15))]
-pic.from_pydata(corners, [], [(0, 1, 2, 3)])
-pic.uv_layers.new(name="UVMap")
-for loop, uv in zip(pic.uv_layers["UVMap"].data, ((0, 0), (1, 0), (1, 1), (0, 1))):
-    loop.uv = uv
-pic.materials.append(MAT["Photo"])
-obj = bpy.data.objects.new("Frame_photo", pic)
-COL["Furniture"].objects.link(obj)
-
-small = Parts(["Pot", "PotRim", "Leaf", "LeafLight"])
-P = SHELF + V((0.3, 0, 0.025))
-small.add("Pot", cylinder, P + V((0, 0, 0.09)), 0.09, 0.18, 20, radius2=0.11)
-small.add("PotRim", cylinder, P + V((0, 0, 0.185)), 0.12, 0.03, 20)
-for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
-    small.add("Leaf" if i % 2 else "LeafLight", sphere, P + V((0.07 * math.cos(a), 0.07 * math.sin(a), 0.3)), (0.09, 0.035, 0.05), (10, 5), rot=(0.5 * math.sin(a), 0.6, a))
-make("Plant_small", COL["Furniture"], small)
-
-# Two polaroids on the wall, above the bed.
-for i, (x, z, r) in enumerate(((0.75, 2.05, 0.08), (1.25, 1.95, -0.07))):
-    pol = Parts(["Paper", "Photo", "Sun"])
-    pol.add("Paper", box, V((x, BACK - 0.012, z)), (0.3, 0.012, 0.35), bevel=0.004, rot=(0, r, 0))
-    pol.add("Photo", box, V((x, BACK - 0.02, z + 0.03)), (0.24, 0.004, 0.22), bevel=0, rot=(0, r, 0))
-    pol.add("Sun", cylinder, V((x + 0.05, BACK - 0.024, z + 0.07)), 0.04, 0.004, 16, (math.pi / 2, 0, 0))
-    make(f"Polaroid_{i}", COL["Furniture"], pol, smooth=False)
-
-# The big potted plant in the back-right corner.
-BIG = V((1.85, 1.0, 0))
-big = Parts(["Pot", "PotRim", "Leaf", "LeafDark", "LeafLight", "Trunk"])
-big.add("Pot", cylinder, BIG + V((0, 0, 0.2)), 0.2, 0.4, 24, radius2=0.25)
-big.add("PotRim", cylinder, BIG + V((0, 0, 0.41)), 0.27, 0.05, 24)
-big.add("Trunk", cylinder, BIG + V((0, 0, 0.6)), 0.025, 0.4, 8)
-for i in range(9):
-    a = i * 2.39
-    h = 0.75 + 0.06 * (i % 3) + 0.35 * (i / 9)
-    big.add(("Leaf", "LeafDark", "LeafLight")[i % 3], sphere, BIG + V((0.22 * math.cos(a), 0.22 * math.sin(a), h)), (0.2, 0.07, 0.11), (12, 6), rot=(0.4 * math.sin(a), -0.5, a))
-make("Plant", COL["Furniture"], big)
-
-# The stand fan in the back-left corner, next to the window: a Filipino
-# home's essential. Its blades can spin.
-FAN = V((-1.75, 0.95, 0))
-fan = Parts(["Fan", "FanDark"])
-fan.add("FanDark", cylinder, FAN + V((0, 0, 0.03)), 0.2, 0.06, 24)
-fan.add("Fan", cylinder, FAN + V((0, 0, 0.6)), 0.025, 1.1, 10)
-fan.add("Fan", sphere, FAN + V((0, -0.05, 1.2)), (0.09, 0.12, 0.09), (14, 7))
-fan.add("FanDark", torus, FAN + V((0, -0.17, 1.2)), 0.27, 0.012, (36, 6), (1, 0.15, 1))
-make("Fan", COL["Furniture"], fan)
-blades = Parts(["Fan"])
-for k in range(3):
-    a = k * 2 * math.pi / 3
-    blades.add("Fan", sphere, FAN + V((0.13 * math.cos(a), -0.17, 1.2 + 0.13 * math.sin(a))), (0.12, 0.01, 0.06), (12, 4), rot=(0, -a, 0))
-fan_blades = make("Fan_blades", COL["Furniture"], blades)
-
-# The toy basket at the front left, with a ball and a bone.
-BASKET = V((-1.15, -0.75, 0))
-toys = Parts(["Wood", "WoodDark", "Ball", "Bone"])
-toys.add("Wood", cylinder, BASKET + V((0, 0, 0.13)), 0.26, 0.26, 24, radius2=0.3)
-toys.add("WoodDark", torus, BASKET + V((0, 0, 0.26)), 0.3, 0.025, (32, 8))
-toys.add("Ball", sphere, BASKET + V((0.07, 0.02, 0.3)), (0.11, 0.11, 0.11), (16, 8))
-toys.add("Bone", cylinder, BASKET + V((-0.08, -0.04, 0.32)), 0.03, 0.26, 10, (0.3, 1.3, 0.4))
-for s in (1, -1):
-    end = BASKET + V((-0.08, -0.04, 0.32)) + Euler((0.3, 1.3, 0.4)).to_matrix() @ V((0, 0, s * 0.13))
-    for d in (1, -1):
-        toys.add("Bone", sphere, end + V((0, 0, d * 0.03)), (0.045, 0.045, 0.045), (10, 5))
-make("Toys", COL["Furniture"], toys)
-
 # --- Markers: where the pet goes, and the cameras ------------------------------------------
 
 
@@ -394,11 +186,6 @@ def marker(name, location, facing=0.0):
     COL["Markers"].objects.link(obj)
 
 
-marker("Spot_stand", (0, 0, 0))
-marker("Spot_sit", (0, 0.1, 0))
-marker("Spot_lie", BED + V((0, 0, 0.14)), -0.5)
-
-
 def camera(name, location, target, lens):
     cam = bpy.data.cameras.new(name)
     cam.lens = lens
@@ -410,11 +197,343 @@ def camera(name, location, target, lens):
     return obj
 
 
-# Phone: close on the pet and the window, the room's story in one frame,
-# with plain wall at the top for the page's header.
-camera("Cam_phone", (0, -5.6, 2.2), (0, 0.4, 1.42), 38)
-# Desktop: the whole room, the stage of a wider layout.
-camera("Cam_desktop", (0, -6.6, 1.9), (0, 0.35, 1.0), 40)
+# --- The living room (Home) ----------------------------------------------------------
+
+
+def build_living_room():
+    """Home: the pet's living room, with the capiz window onto Manila's
+    sky, the banig mat, the bed and the furniture an owner can tap."""
+    # --- The room's shell --------------------------------------------------------------------
+    # A stage-like corner: back wall, two side walls and a plank floor. The
+    # room is 4.4 m wide, 3 m deep and 2.7 m tall; the pet (about 1 m) stands
+    # at the middle.
+    W, D, H = 4.4, 3.0, 2.7
+    BACK = 1.3  # the back wall's front face, in y
+    FRONT = BACK - D
+    WIN = V((-0.75, BACK, 1.55))  # the window's centre on the back wall
+    WIN_W, WIN_H = 1.3, 1.15
+    T = 0.14  # wall thickness
+
+    floor = Parts(["Floor", "Planks", "WoodDark"])
+    plank = 0.24
+    # The planks run on toward the camera past the walls, so the floor never
+    # ends inside the picture.
+    REACH = 2.6
+    for i, x in enumerate([-W / 2 + plank * (k + 0.5) for k in range(int(W / plank) + 1)]):
+        floor.add("Floor" if i % 2 == 0 else "Planks", box, (x, (BACK + FRONT - REACH) / 2, -0.05), (plank - 0.004, D + REACH, 0.1), bevel=0)
+    make("Floor", COL["Room"], floor, smooth=False)
+
+
+    def wall_with_window(bm):
+        # The back wall around the window opening: four boxes.
+        y = BACK + T / 2
+        left, right = WIN.x - WIN_W / 2, WIN.x + WIN_W / 2
+        bottom, top = WIN.z - WIN_H / 2, WIN.z + WIN_H / 2
+        box(bm, ((-W / 2 + left) / 2, y, H / 2), (left + W / 2, T, H), bevel=0)
+        box(bm, ((right + W / 2) / 2, y, H / 2), (W / 2 - right, T, H), bevel=0)
+        box(bm, (WIN.x, y, bottom / 2), (WIN_W, T, bottom), bevel=0)
+        box(bm, (WIN.x, y, (top + H) / 2), (WIN_W, T, H - top), bevel=0)
+
+
+    walls = Parts(["Wall", "WallLight", "Wood", "Ceiling"])
+    walls.add("Wall", wall_with_window)
+    for s in (1, -1):
+        walls.add("WallLight", box, (s * (W / 2 + T / 2), (BACK + FRONT) / 2 + T / 2, H / 2), (T, D + T, H), bevel=0)
+    # Baseboards along the three walls.
+    walls.add("Wood", box, (0, BACK - 0.015, 0.06), (W, 0.03, 0.12), bevel=0.008)
+    for s in (1, -1):
+        walls.add("Wood", box, (s * (W / 2 - 0.015), (BACK + FRONT) / 2, 0.06), (0.03, D, 0.12), bevel=0.008)
+    # The ceiling is unlit: lit from above it would sit in the shadow band.
+    walls.add("Ceiling", box, (0, (BACK + FRONT) / 2, H + T / 2), (W + 2 * T, D + T, T), bevel=0)
+    make("Walls", COL["Room"], walls, smooth=False)
+
+    # --- The capiz window and Manila's sky --------------------------------------------------
+    window = Parts(["Wood", "WoodDark"])
+    fw = 0.08
+    for (x, z, sx, sz) in (
+        (WIN.x, WIN.z + WIN_H / 2 + fw / 2, WIN_W + 2 * fw, fw),
+        (WIN.x, WIN.z - WIN_H / 2 - fw / 2, WIN_W + 2 * fw + 0.12, fw * 1.4),
+        (WIN.x - WIN_W / 2 - fw / 2, WIN.z, fw, WIN_H),
+        (WIN.x + WIN_W / 2 + fw / 2, WIN.z, fw, WIN_H),
+    ):
+        window.add("Wood", box, (x, BACK - 0.03, z), (sx, 0.1, sz), bevel=0.012)
+    # The capiz grid: thin muntins in a 4 × 3 pattern, shutters folded open.
+    for k in range(1, 4):
+        window.add("WoodDark", box, (WIN.x - WIN_W / 2 + WIN_W * k / 4, BACK + 0.02, WIN.z), (0.025, 0.03, WIN_H), bevel=0)
+    for k in range(1, 3):
+        window.add("WoodDark", box, (WIN.x, BACK + 0.02, WIN.z - WIN_H / 2 + WIN_H * k / 3), (WIN_W, 0.03, 0.025), bevel=0)
+    make("Window", COL["Room"], window, smooth=False)
+
+    # The sky behind the window: four flat bands, the sun (the moon at night),
+    # rooftops and a mango tree. Recoloured for the time of day.
+    SKY_Y = BACK + 0.9
+    sky = Parts(["Sky1", "Sky2", "Sky3", "Sky4", "Sun", "Rooftop", "Leaf", "Trunk"])
+    band_h = 0.55
+    for k in range(4):
+        sky.add(f"Sky{k + 1}", box, (WIN.x, SKY_Y, WIN.z + 0.9 - band_h * (k + 0.5)), (3.2, 0.02, band_h), bevel=0)
+    sky.add("Sun", cylinder, (WIN.x + 0.35, SKY_Y - 0.03, WIN.z + 0.3), 0.17, 0.01, 32, (math.pi / 2, 0, 0))
+    for i, (x, w, h) in enumerate(((-1.2, 0.5, 0.42), (-0.7, 0.45, 0.55), (-0.25, 0.55, 0.38), (0.2, 0.5, 0.48))):
+        sky.add("Rooftop", box, (WIN.x + x + 0.4, SKY_Y - 0.06, WIN.z - 0.55 + h / 2), (w, 0.04, h), bevel=0)
+        sky.add("Rooftop", box, (WIN.x + x + 0.4, SKY_Y - 0.06, WIN.z - 0.55 + h + 0.05), (w * 0.72, 0.04, 0.1), bevel=0, rot=(0, 0, 0))
+    sky.add("Trunk", box, (WIN.x - 0.35, SKY_Y - 0.1, WIN.z - 0.35), (0.07, 0.04, 0.5), bevel=0)
+    for (dx, dz, r) in ((-0.35, 0.05, 0.24), (-0.55, -0.05, 0.17), (-0.15, -0.03, 0.18)):
+        sky.add("Leaf", sphere, (WIN.x + dx, SKY_Y - 0.12, WIN.z + dz), (r, 0.03, r * 0.85), (14, 6))
+    make("Sky", COL["Sky"], sky, smooth=False)
+
+    # --- Furniture --------------------------------------------------------------------------
+    # The banig mat where the pet stands: a woven mat with a purple weave and
+    # a rim, lying flat on the floor.
+    mat_parts = Parts(["Banig", "BanigShade", "BanigWeave", "BanigRim"])
+    MW, MD = 1.9, 1.25
+    mat_parts.add("BanigRim", box, (0, 0.0, 0.006), (MW, MD, 0.012), bevel=0.004)
+    stripes = 9
+    for k in range(stripes):
+        x = -MW / 2 + 0.09 + (MW - 0.18) * (k + 0.5) / stripes
+        mat_parts.add("Banig" if k % 2 == 0 else "BanigShade", box, (x, 0.0, 0.0135), ((MW - 0.18) / stripes, MD - 0.18, 0.004), bevel=0)
+    for z in (-0.3, 0.3):
+        mat_parts.add("BanigWeave", box, (0, z, 0.0165), (MW - 0.18, 0.06, 0.003), bevel=0)
+    make("Mat", COL["Furniture"], mat_parts, smooth=False)
+
+    # The pet bed: a round cushion with a soft rim, to the right.
+    BED = V((1.35, 0.35, 0))
+    bed = Parts(["Cushion", "CushionRim"])
+    bed.add("CushionRim", torus, BED + V((0, 0, 0.14)), 0.46, 0.13, (36, 12), (1, 1, 1.1))
+    bed.add("Cushion", cylinder, BED + V((0, 0, 0.07)), 0.47, 0.12, 36)
+    make("Bed", COL["Furniture"], bed)
+
+    # The aparador by the left wall: a low cabinet with three drawers (tap it
+    # for Records), with the scrapbook on top (tap it for the Journal).
+    CAB = V((-1.72, -0.1, 0))
+    cab = Parts(["Wood", "WoodDark", "Mango"])
+    cab.add("Wood", box, CAB + V((0, 0, 0.5)), (0.7, 0.5, 1.0), bevel=0.025)
+    for k in range(3):
+        z = 0.2 + 0.3 * k
+        cab.add("WoodDark", box, CAB + V((0, -0.25, z)), (0.6, 0.03, 0.24), bevel=0.012)
+        cab.add("Mango", sphere, CAB + V((0, -0.275, z)), (0.03, 0.02, 0.03), (10, 5))
+    for s in (1, -1):
+        cab.add("WoodDark", box, CAB + V((s * 0.28, -0.1, 0.03)), (0.07, 0.07, 0.06), bevel=0.01)
+    make("Tap_records", COL["Tap"], cab)
+
+    book = Parts(["Book", "BookPages", "Mango"])
+    book.add("Book", box, CAB + V((0.02, -0.02, 1.04)), (0.42, 0.32, 0.07), bevel=0.012, rot=(0, 0, 0.12))
+    book.add("BookPages", box, CAB + V((0.04, -0.02, 1.04)), (0.38, 0.3, 0.05), bevel=0.004, rot=(0, 0, 0.12))
+    book.add("Mango", sphere, CAB + V((0.02, -0.17, 1.075)), (0.05, 0.012, 0.05), (12, 4), rot=(0, 0, 0.12))
+    make("Tap_journal", COL["Tap"], book)
+
+    # The first-aid box on the floor beside the bed (tap it to start a Check):
+    # a soft box with an ube cross, never red (red is for emergencies).
+    KIT = V((0.75, -0.55, 0))
+    kit = Parts(["Kit", "Cross", "WoodDark"])
+    kit.add("Kit", box, KIT + V((0, 0, 0.13)), (0.42, 0.28, 0.26), bevel=0.04, rot=(0, 0, -0.35))
+    kit.add("WoodDark", box, KIT + V((0, 0, 0.29)), (0.18, 0.05, 0.04), bevel=0.012, rot=(0, 0, -0.35))
+    for size in ((0.16, 0.012, 0.05), (0.05, 0.012, 0.16)):
+        kit.add("Cross", box, KIT + V((-0.05, -0.14, 0.13)) , size, bevel=0.006, rot=(0, 0, -0.35))
+    make("Tap_check", COL["Tap"], kit)
+
+    # The wall shelf, right of the window: the photo frame (the newest journal
+    # photo later) and a small plant; room for keepsakes.
+    SHELF = V((1.0, BACK - 0.15, 1.35))
+    shelf = Parts(["Wood", "WoodDark"])
+    shelf.add("Wood", box, SHELF, (1.2, 0.3, 0.05), bevel=0.012)
+    for s in (1, -1):
+        shelf.add("WoodDark", box, SHELF + V((s * 0.45, 0.08, -0.1)), (0.04, 0.12, 0.18), bevel=0.008)
+    make("Shelf", COL["Furniture"], shelf)
+
+    frame = Parts(["Wood", "Photo", "Paper"])
+    frame.add("Wood", box, SHELF + V((-0.25, 0.02, 0.22)), (0.34, 0.04, 0.4), bevel=0.012, rot=(-0.12, 0, 0))
+    frame.add("Paper", box, SHELF + V((-0.25, -0.005, 0.225)), (0.28, 0.01, 0.34), bevel=0, rot=(-0.12, 0, 0))
+    make("Frame", COL["Furniture"], frame, smooth=False)
+    # The picture in the frame: a plane the app fills with the newest journal
+    # photo (a texture), with UVs for it.
+    pic = bpy.data.meshes.new("Frame_photo")
+    c = SHELF + V((-0.25, -0.012, 0.23))
+    rot = Euler((-0.12, 0, 0)).to_matrix()
+    corners = [c + rot @ V((x, 0, z)) for x, z in ((-0.12, -0.15), (0.12, -0.15), (0.12, 0.15), (-0.12, 0.15))]
+    pic.from_pydata(corners, [], [(0, 1, 2, 3)])
+    pic.uv_layers.new(name="UVMap")
+    for loop, uv in zip(pic.uv_layers["UVMap"].data, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        loop.uv = uv
+    pic.materials.append(MAT["Photo"])
+    obj = bpy.data.objects.new("Frame_photo", pic)
+    COL["Furniture"].objects.link(obj)
+
+    small = Parts(["Pot", "PotRim", "Leaf", "LeafLight"])
+    P = SHELF + V((0.3, 0, 0.025))
+    small.add("Pot", cylinder, P + V((0, 0, 0.09)), 0.09, 0.18, 20, radius2=0.11)
+    small.add("PotRim", cylinder, P + V((0, 0, 0.185)), 0.12, 0.03, 20)
+    for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
+        small.add("Leaf" if i % 2 else "LeafLight", sphere, P + V((0.07 * math.cos(a), 0.07 * math.sin(a), 0.3)), (0.09, 0.035, 0.05), (10, 5), rot=(0.5 * math.sin(a), 0.6, a))
+    make("Plant_small", COL["Furniture"], small)
+
+    # Two polaroids on the wall, above the bed.
+    for i, (x, z, r) in enumerate(((0.75, 2.05, 0.08), (1.25, 1.95, -0.07))):
+        pol = Parts(["Paper", "Photo", "Sun"])
+        pol.add("Paper", box, V((x, BACK - 0.012, z)), (0.3, 0.012, 0.35), bevel=0.004, rot=(0, r, 0))
+        pol.add("Photo", box, V((x, BACK - 0.02, z + 0.03)), (0.24, 0.004, 0.22), bevel=0, rot=(0, r, 0))
+        pol.add("Sun", cylinder, V((x + 0.05, BACK - 0.024, z + 0.07)), 0.04, 0.004, 16, (math.pi / 2, 0, 0))
+        make(f"Polaroid_{i}", COL["Furniture"], pol, smooth=False)
+
+    # The big potted plant in the back-right corner.
+    BIG = V((1.85, 1.0, 0))
+    big = Parts(["Pot", "PotRim", "Leaf", "LeafDark", "LeafLight", "Trunk"])
+    big.add("Pot", cylinder, BIG + V((0, 0, 0.2)), 0.2, 0.4, 24, radius2=0.25)
+    big.add("PotRim", cylinder, BIG + V((0, 0, 0.41)), 0.27, 0.05, 24)
+    big.add("Trunk", cylinder, BIG + V((0, 0, 0.6)), 0.025, 0.4, 8)
+    for i in range(9):
+        a = i * 2.39
+        h = 0.75 + 0.06 * (i % 3) + 0.35 * (i / 9)
+        big.add(("Leaf", "LeafDark", "LeafLight")[i % 3], sphere, BIG + V((0.22 * math.cos(a), 0.22 * math.sin(a), h)), (0.2, 0.07, 0.11), (12, 6), rot=(0.4 * math.sin(a), -0.5, a))
+    make("Plant", COL["Furniture"], big)
+
+    # The stand fan in the back-left corner, next to the window: a Filipino
+    # home's essential. Its blades can spin.
+    FAN = V((-1.75, 0.95, 0))
+    fan = Parts(["Fan", "FanDark"])
+    fan.add("FanDark", cylinder, FAN + V((0, 0, 0.03)), 0.2, 0.06, 24)
+    fan.add("Fan", cylinder, FAN + V((0, 0, 0.6)), 0.025, 1.1, 10)
+    fan.add("Fan", sphere, FAN + V((0, -0.05, 1.2)), (0.09, 0.12, 0.09), (14, 7))
+    fan.add("FanDark", torus, FAN + V((0, -0.17, 1.2)), 0.27, 0.012, (36, 6), (1, 0.15, 1))
+    make("Fan", COL["Furniture"], fan)
+    blades = Parts(["Fan"])
+    for k in range(3):
+        a = k * 2 * math.pi / 3
+        blades.add("Fan", sphere, FAN + V((0.13 * math.cos(a), -0.17, 1.2 + 0.13 * math.sin(a))), (0.12, 0.01, 0.06), (12, 4), rot=(0, -a, 0))
+    fan_blades = make("Fan_blades", COL["Furniture"], blades)
+
+    # The toy basket at the front left, with a ball and a bone.
+    BASKET = V((-1.15, -0.75, 0))
+    toys = Parts(["Wood", "WoodDark", "Ball", "Bone"])
+    toys.add("Wood", cylinder, BASKET + V((0, 0, 0.13)), 0.26, 0.26, 24, radius2=0.3)
+    toys.add("WoodDark", torus, BASKET + V((0, 0, 0.26)), 0.3, 0.025, (32, 8))
+    toys.add("Ball", sphere, BASKET + V((0.07, 0.02, 0.3)), (0.11, 0.11, 0.11), (16, 8))
+    toys.add("Bone", cylinder, BASKET + V((-0.08, -0.04, 0.32)), 0.03, 0.26, 10, (0.3, 1.3, 0.4))
+    for s in (1, -1):
+        end = BASKET + V((-0.08, -0.04, 0.32)) + Euler((0.3, 1.3, 0.4)).to_matrix() @ V((0, 0, s * 0.13))
+        for d in (1, -1):
+            toys.add("Bone", sphere, end + V((0, 0, d * 0.03)), (0.045, 0.045, 0.045), (10, 5))
+    make("Toys", COL["Furniture"], toys)
+
+    marker("Spot_stand", (0, 0, 0))
+    marker("Spot_sit", (0, 0.1, 0))
+    marker("Spot_lie", BED + V((0, 0, 0.14)), -0.5)
+
+
+    # Phone: close on the pet and the window, the room's story in one frame,
+    # with plain wall at the top for the page's header.
+    camera("Cam_phone", (0, -5.6, 2.2), (0, 0.4, 1.42), 38)
+    # Desktop: the whole room, the stage of a wider layout.
+    camera("Cam_desktop", (0, -6.6, 1.9), (0, 0.35, 1.0), 40)
+
+
+# --- The clinic corner (Check) ---------------------------------------------------------
+
+
+def build_clinic_corner():
+    """Check: a quiet, tidy corner of the home set up for looking the pet
+    over. A padded mat to stand on, a scale, the first-aid box on a shelf,
+    a pegboard with a brush and a comb, a clipboard, a stool and a plant.
+    Calm, cool walls; nothing red, nothing that plays doctor."""
+    # Wide enough that the back wall runs past the edge of any framing.
+    W, D, H = 4.0, 2.2, 2.4
+    BACK = 1.0
+    LEFT = -1.3
+    T = 0.12
+
+    shell = Parts(["Floor", "Planks", "SkyTint", "Cloud", "Wood"])
+    plank = 0.24
+    for i, x in enumerate([LEFT + plank * (k + 0.5) for k in range(int(W / plank) + 1)]):
+        shell.add("Floor" if i % 2 == 0 else "Planks", box, (x, BACK - D / 2 - 0.8, -0.05), (plank - 0.004, D + 1.6, 0.1), bevel=0)
+    # Two walls meeting in the corner: calm sky-tint above a cloud wainscot,
+    # with a wooden rail between them and a baseboard.
+    shell.add("SkyTint", box, (LEFT + W / 2, BACK + T / 2, (H + 0.9) / 2), (W, T, H - 0.9), bevel=0)
+    shell.add("Cloud", box, (LEFT + W / 2, BACK + T / 2, 0.45), (W, T, 0.9), bevel=0)
+    shell.add("SkyTint", box, (LEFT - T / 2, BACK - D / 2, (H + 0.9) / 2), (T, D, H - 0.9), bevel=0)
+    shell.add("Cloud", box, (LEFT - T / 2, BACK - D / 2, 0.45), (T, D, 0.9), bevel=0)
+    shell.add("Wood", box, (LEFT + W / 2, BACK - 0.02, 0.9), (W, 0.04, 0.05), bevel=0.01)
+    shell.add("Wood", box, (LEFT + 0.02, BACK - D / 2, 0.9), (0.04, D, 0.05), bevel=0.01)
+    shell.add("Wood", box, (LEFT + W / 2, BACK - 0.015, 0.06), (W, 0.03, 0.12), bevel=0.008)
+    shell.add("Wood", box, (LEFT + 0.015, BACK - D / 2, 0.06), (0.03, D, 0.12), bevel=0.008)
+    make("Walls", COL["Room"], shell, smooth=False)
+
+    # The padded mat the pet stands on to be looked over.
+    mat_ = Parts(["UbeTint", "CushionRim"])
+    mat_.add("CushionRim", box, (0, 0, 0.06), (1.35, 0.95, 0.12), bevel=0.05)
+    mat_.add("UbeTint", box, (0, 0, 0.125), (1.22, 0.82, 0.02), bevel=0.01)
+    make("ExamMat", COL["Furniture"], mat_)
+
+    # A low scale beside it, its dial facing the room.
+    SCALE = V((0.95, -0.45, 0))
+    scale = Parts(["Cloud", "Line", "Paper", "Cross"])
+    scale.add("Cloud", box, SCALE + V((0, 0, 0.05)), (0.5, 0.4, 0.1), bevel=0.03)
+    scale.add("Line", box, SCALE + V((0, 0, 0.105)), (0.42, 0.32, 0.01), bevel=0.004)
+    scale.add("Paper", cylinder, SCALE + V((0, -0.205, 0.05)), 0.045, 0.012, 20, (math.pi / 2, 0, 0))
+    scale.add("Cross", box, SCALE + V((0.012, -0.214, 0.06)), (0.006, 0.004, 0.035), bevel=0, rot=(0, 0.5, 0))
+    make("Scale", COL["Furniture"], scale)
+
+    # The shelf on the left wall: the first-aid box (ube cross, never red),
+    # folded towels and a small plant.
+    SHELF = V((LEFT + 0.2, BACK - 0.75, 1.3))
+    shelf = Parts(["Wood", "WoodDark", "Kit", "Cross", "SkyTint", "UbeTint"])
+    shelf.add("Wood", box, SHELF, (0.32, 0.9, 0.045), bevel=0.012)
+    shelf.add("Kit", box, SHELF + V((0.0, 0.18, 0.14)), (0.24, 0.34, 0.24), bevel=0.035)
+    shelf.add("Cross", box, SHELF + V((0.125, 0.18, 0.14)), (0.008, 0.13, 0.04), bevel=0.004)
+    shelf.add("Cross", box, SHELF + V((0.125, 0.18, 0.14)), (0.008, 0.04, 0.13), bevel=0.004)
+    for k, mat_name in enumerate(("SkyTint", "UbeTint", "SkyTint")):
+        shelf.add(mat_name, box, SHELF + V((0.0, -0.22, 0.045 + 0.05 * k)), (0.24, 0.3, 0.045), bevel=0.018)
+    make("Shelf", COL["Furniture"], shelf)
+
+    # The pegboard on the back wall: a brush, a comb and a leash.
+    PEG = V((-0.35, BACK - 0.02, 1.45))
+    peg = Parts(["Line", "Wood", "WoodDark", "Sky"])
+    peg.add("Line", box, PEG, (0.8, 0.03, 0.5), bevel=0.012)
+    peg.add("Wood", box, PEG + V((-0.22, -0.03, 0.02)), (0.07, 0.03, 0.26), bevel=0.012)
+    peg.add("WoodDark", box, PEG + V((-0.22, -0.045, 0.11)), (0.11, 0.03, 0.09), bevel=0.012)
+    peg.add("WoodDark", box, PEG + V((0.02, -0.03, 0.03)), (0.2, 0.02, 0.05), bevel=0.006)
+    for k in range(7):
+        peg.add("WoodDark", box, PEG + V((-0.06 + 0.04 * k / 2, -0.035, -0.01)), (0.008, 0.012, 0.05), bevel=0)
+    peg.add("Sky", torus, PEG + V((0.25, -0.04, 0.0)), 0.09, 0.012, (24, 6), (1, 0.2, 1.3))
+    make("Pegboard", COL["Furniture"], peg)
+
+    # A clipboard on the wall, and a stool with a notebook and pencil.
+    CLIP = V((0.55, BACK - 0.02, 1.35))
+    clip = Parts(["Wood", "Paper", "Mango", "Line"])
+    clip.add("Wood", box, CLIP, (0.3, 0.02, 0.4), bevel=0.01)
+    clip.add("Paper", box, CLIP + V((0, -0.012, -0.02)), (0.25, 0.006, 0.32), bevel=0)
+    clip.add("Mango", box, CLIP + V((0, -0.02, 0.18)), (0.12, 0.02, 0.05), bevel=0.01)
+    for k in range(4):
+        clip.add("Line", box, CLIP + V((0, -0.016, 0.08 - 0.06 * k)), (0.18, 0.004, 0.012), bevel=0)
+    make("Clipboard", COL["Furniture"], clip)
+
+    STOOL = V((-0.95, -0.55, 0))
+    stool = Parts(["Wood", "WoodDark", "Book", "BookPages", "Mango"])
+    stool.add("Wood", cylinder, STOOL + V((0, 0, 0.42)), 0.2, 0.05, 24)
+    for k in range(3):
+        a = k * 2 * math.pi / 3
+        stool.add("WoodDark", cylinder, STOOL + V((0.12 * math.cos(a), 0.12 * math.sin(a), 0.2)), 0.02, 0.42, 8, (0.12 * math.sin(a), -0.12 * math.cos(a), 0))
+    stool.add("Book", box, STOOL + V((0, 0, 0.47)), (0.22, 0.16, 0.035), bevel=0.008, rot=(0, 0, 0.3))
+    stool.add("BookPages", box, STOOL + V((0.01, 0, 0.47)), (0.2, 0.15, 0.025), bevel=0.003, rot=(0, 0, 0.3))
+    stool.add("Mango", cylinder, STOOL + V((0.03, -0.02, 0.495)), 0.008, 0.16, 6, (0, math.pi / 2, 0.3))
+    make("Stool", COL["Furniture"], stool)
+
+    # A plant in the corner.
+    P = V((LEFT + 0.3, BACK - 0.3, 0))
+    plant = Parts(["Pot", "PotRim", "Leaf", "LeafDark", "LeafLight", "Trunk"])
+    plant.add("Pot", cylinder, P + V((0, 0, 0.16)), 0.16, 0.32, 24, radius2=0.2)
+    plant.add("PotRim", cylinder, P + V((0, 0, 0.33)), 0.22, 0.04, 24)
+    plant.add("Trunk", cylinder, P + V((0, 0, 0.48)), 0.02, 0.3, 8)
+    for i in range(7):
+        a = i * 2.39
+        plant.add(("Leaf", "LeafDark", "LeafLight")[i % 3], sphere, P + V((0.16 * math.cos(a), 0.16 * math.sin(a), 0.62 + 0.05 * (i % 3))), (0.15, 0.06, 0.08), (12, 6), rot=(0.4 * math.sin(a), -0.5, a))
+    make("Plant", COL["Furniture"], plant)
+
+    marker("Spot_stand", (0, 0, 0.13))
+    # One framing for both layouts: the pet on its mat with the corner
+    # behind, for the card on Check's waiting step.
+    for name in ("Cam_phone", "Cam_desktop"):
+        camera(name, (0.75, -3.4, 1.4), (0, 0.15, 0.62), 42)
+
+
+{"living-room": build_living_room, "clinic-corner": build_clinic_corner}[ROOM]()
 scene.camera = bpy.data.objects["Cam_phone"]
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

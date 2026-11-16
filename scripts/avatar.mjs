@@ -24,14 +24,14 @@ import { join, resolve } from "node:path";
 
 const [command, species = "dog", ...rest] = process.argv.slice(2);
 const SPECIES = ["dog", "cat"];
-const ROOMS = ["living-room"];
+const ROOMS = ["living-room", "clinic-corner"];
 const room = ROOMS.includes(species);
 if (
   !["build", "export", "sheet"].includes(command) ||
   !(SPECIES.includes(species) || room)
 ) {
   console.error(
-    "Usage: node scripts/avatar.mjs build|export|sheet [dog|cat|living-room] [--force]",
+    "Usage: node scripts/avatar.mjs build|export|sheet [dog|cat|living-room|clinic-corner] [--force]",
   );
   process.exit(1);
 }
