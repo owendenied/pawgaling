@@ -134,6 +134,12 @@ describe("modelLook", () => {
     expect(look.colors.irisRight).toBe(BRAND_COLORS.ink);
   });
 
+  it("idles slower as energy drops", () => {
+    expect(modelLook({ ...BANTAY, energy: 100 }).pace).toBe(1);
+    expect(modelLook({ ...BANTAY, energy: 0 }).pace).toBeCloseTo(0.55);
+    expect(modelLook({ ...BANTAY, energy: Number.NaN }).pace).toBe(1);
+  });
+
   it("fades the coat toward white as health drops", () => {
     const well = modelLook(BANTAY).colors.primary;
     const unwell = modelLook({ ...BANTAY, health: 20 }).colors.primary;

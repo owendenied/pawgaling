@@ -60,6 +60,8 @@ export interface ModelLook {
   pose: (typeof CLIPS.poses)[number];
   /** The mood loop that plays on top of the pose. */
   mood: (typeof CLIPS.moods)[number];
+  /** The mood loop's speed: slower as energy drops, never below 0.55. */
+  pace: number;
 }
 
 // A value this version doesn't know falls back to the first option, as
@@ -190,5 +192,11 @@ export function modelLook(props: PetAvatarTraits & PetAvatarState): ModelLook {
     ) as ModelLook["markings"],
     pose: props.figure === AVATAR_FIGURES.seated ? "pose_sit" : "pose_stand",
     mood: moodClip(props),
+    pace:
+      0.55 +
+      0.45 *
+        (Number.isFinite(props.energy)
+          ? Math.min(100, Math.max(0, props.energy)) / 100
+          : 1),
   };
 }
