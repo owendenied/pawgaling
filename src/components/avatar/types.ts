@@ -47,6 +47,11 @@ export type PetAvatarProps = PetAvatarTraits &
     /** Real text for screen readers, e.g. "Bantay, looking a little worried". */
     "aria-label": string;
     /**
+     * The page's main pet, drawn in 3D where the browser can. Only one per
+     * page: phones can't run many 3D canvases at once.
+     */
+    stage?: boolean;
+    /**
      * Reports taps on the picture's body regions, for tap-to-point. Pointer
      * only: a screen that passes it must also offer its own accessible list
      * of regions.
