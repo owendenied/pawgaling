@@ -40,6 +40,7 @@ export function HomePet({
 
   return (
     <PetAvatar
+      stage
       {...state}
       ref={avatar}
       aria-label={avatarLabel(input.pet.name, state)}

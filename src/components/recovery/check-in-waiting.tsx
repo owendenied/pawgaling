@@ -46,7 +46,12 @@ export function CheckInWaiting({
 
   return (
     <div className="flex flex-col items-center gap-6">
-      <LivePetAvatar {...petState} examining className="w-full max-w-60" />
+      <LivePetAvatar
+        {...petState}
+        stage
+        examining
+        className="w-full max-w-60"
+      />
       <ol className="flex w-full max-w-md flex-col gap-3">
         {steps.map((step, index) => (
           <li

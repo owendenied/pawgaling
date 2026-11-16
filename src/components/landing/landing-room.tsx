@@ -85,6 +85,7 @@ export function LandingRoom({
       <Floor className="absolute inset-x-0 bottom-0 h-[28.9cqw] w-full" />
       <BanigMat className="absolute bottom-[5.1cqw] left-1/2 w-[74.8cqw] -translate-x-1/2" />
       <PetAvatar
+        stage
         {...pet}
         ref={avatar}
         health={100}

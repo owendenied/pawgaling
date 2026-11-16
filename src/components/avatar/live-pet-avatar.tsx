@@ -13,11 +13,14 @@ export function LivePetAvatar({
   className,
   onRegionTap,
   selectedRegion,
+  stage,
   ...input
 }: PetStateInput & {
   className?: string;
   onRegionTap?: (region: BodyRegion) => void;
   selectedRegion?: BodyRegion | null;
+  /** The page's main pet, drawn in 3D where the browser can. */
+  stage?: boolean;
 }) {
   const state = usePetState(input);
   return (
@@ -26,6 +29,7 @@ export function LivePetAvatar({
       aria-label={avatarLabel(input.pet.name, state)}
       onRegionTap={onRegionTap}
       selectedRegion={selectedRegion}
+      stage={stage}
       className={className}
     />
   );

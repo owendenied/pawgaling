@@ -34,6 +34,7 @@ export function GalingCelebration({
     <>
       <Confetti />
       <PetAvatar
+        stage
         ref={avatar}
         {...state}
         aria-label={avatarLabel(pet.name, state)}

@@ -232,6 +232,7 @@ function RevealedPet({
           className="relative"
         >
           <PetAvatar
+            stage
             ref={avatar}
             species={species}
             {...traits}

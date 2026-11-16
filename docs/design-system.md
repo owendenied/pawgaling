@@ -513,7 +513,21 @@ Blurred shadows · gradients, glass or glow · cards with a coloured left border
 
 ## Avatar
 
-`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). The SVG pet (below, animated with Motion) draws it: the seated figure or the side view, chosen by the `figure` trait. A 3D model made in Blender will draw it later, with the SVG pet kept as its fallback; the props below stay the same.
+`<PetAvatar />` in [`src/components/avatar/`](../src/components/avatar/). Two renderers draw it from the same props:
+
+- **The 3D pet** draws a page's main pet (`stage`), from the Blender model (see "3D model contract" below). Stage pets: Home's room, the landing page hero, the sign-in pet, the onboarding reveal, the Galing! celebration, the two "examining" waiting screens and the avatar editor in Settings. One per page, because phones can't run many 3D canvases.
+- **The SVG pet** (below, animated with Motion) draws every other avatar, and stands in for the 3D pet: while it loads, if the model or WebGL fails, for a species without a model, and on screens that use tap-to-point (until the 3D exam lands). It's the seated figure or the side view, chosen by the `figure` trait.
+
+### The 3D pet
+
+[`three-pet-avatar.tsx`](../src/components/avatar/three-pet-avatar.tsx) draws it with three.js (React Three Fiber), loaded only on pages with a stage pet. [`model-look.ts`](../src/components/avatar/model-look.ts) turns the props into the look: which meshes show, each shape key's weight, every colour and the clips.
+
+- **When:** the browser has WebGL 2 without a slow-rendering warning ([`webgl.ts`](../src/components/avatar/webgl.ts)) and the species is in `MODEL_SPECIES`. The SVG pet shows until the 3D pet's first frame is on screen, then fades out in 200 ms (no fade with reduced motion).
+- **Look:** the flat toon of the review sheets ([`toon.ts`](../src/components/avatar/toon.ts)): three light bands from one key light at full strength, so the lit band shows each colour at its exact hex (no tone mapping); an inverted-hull ink outline 7 mm wide; a soft round shadow under the pet. The pet turns a little to the viewer's left, like the SVG pet.
+- **Colours** follow the SVG pet's rules: the same coat palette (health fades the coat toward white), the pattern's second colour and accent, markings (eyebrows mango, blaze `muzzle`, socks white, unless a third colour is set), ink eyes unless the owner picked eye colours, the collar and bandana in the accessory colour, the charm mango, the cone `sky-tint`.
+- **Motion:** the pose (standing, or sitting for a seated figure) holds the body; the mood loop plays on top of it (happy, neutral, worried, unwell, low energy, examined), and changes cross-fade over 0.35 s. Mood faces are shape keys. Celebrate, eat and wave play once through the ref.
+- **Holding still:** with reduced motion and on calm (results) screens it draws one frame of the pose and stops; it also stops drawing off screen. Emergency screens unmount it with the rest of the avatar.
+- **Model files** are served from `public/avatar/`, outside the proxy; the Meshopt decoder is bundled with three.js, so nothing loads from a CDN.
 
 ### The contract
 

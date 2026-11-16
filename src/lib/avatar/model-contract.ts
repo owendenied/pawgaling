@@ -23,6 +23,12 @@ import {
  * test, as a missing name until the model has it.
  */
 
+/**
+ * Species with a committed model. The 3D pet draws only these; the others
+ * keep the SVG pet. A test checks the list against public/avatar/.
+ */
+export const MODEL_SPECIES: readonly Species[] = ["dog"];
+
 /** Where each species' model is served from, under public/. */
 export const MODEL_FILES: Record<Species, string> = {
   dog: "/avatar/dog.glb",

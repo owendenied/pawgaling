@@ -15,6 +15,7 @@ import {
   COAT_ATTRIBUTES,
   MATERIALS,
   MODEL_FILES,
+  MODEL_SPECIES,
   requiredNodes,
   RIG,
   SHAPE_KEYS,
@@ -168,6 +169,15 @@ describe("checkModel", () => {
     expect(checkModel(document, "dog", 300_000)).toContain(
       '"Body" uses more than 4 bone weights per vertex',
     );
+  });
+});
+
+describe("MODEL_SPECIES", () => {
+  it("lists exactly the species with a committed model", () => {
+    const committed = (["dog", "cat"] as const).filter((species) =>
+      existsSync(join(process.cwd(), "public", MODEL_FILES[species])),
+    );
+    expect([...MODEL_SPECIES].sort()).toEqual([...committed].sort());
   });
 });
 
