@@ -150,6 +150,21 @@ def torus(bm, center, major, minor, segs=(32, 10), scale=(1, 1, 1), rot=(0, 0, 0
             bm.faces.new((a[j], b[j], b[(j + 1) % segs[1]], a[(j + 1) % segs[1]]))
 
 
+def sprout(parts, soil, soil_radius, leaf_z, ring, size, mats=("LeafLight", "Leaf")):
+    """A potted plant's soil and leaves: five leaves round the pot, each on
+    a stem from the soil to its inner end, so no leaf floats. `parts` needs
+    the "Trunk" (soil) and "LeafDark" (stems) materials too."""
+    parts.add("Trunk", cylinder, soil, soil_radius, 0.01, 20)
+    for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
+        rot = (0.5 * math.sin(a), 0.6, a)
+        centre = V((soil.x + ring * math.cos(a), soil.y + ring * math.sin(a), leaf_z))
+        parts.add(mats[i % 2], sphere, centre, size, (10, 5), rot=rot)
+        base = centre + Euler(rot).to_matrix() @ V((-0.78 * size[0], 0, 0))
+        start = V(soil) + V((0.2 * ring * math.cos(a), 0.2 * ring * math.sin(a), 0))
+        d = base - start
+        parts.add("LeafDark", cylinder, (start + base) / 2, 0.008, d.length + 0.015, 6, d.to_track_quat("Z", "Y").to_euler())
+
+
 class Parts:
     """Builds one mesh from several parts, each with its own material."""
 
@@ -319,10 +334,10 @@ def build_living_room():
     make("Tap_records", COL["Tap"], cab)
 
     book = Parts(["Book", "BookPages", "Mango"])
-    book.add("Book", box, CAB + V((0.02, -0.02, 1.04)), (0.42, 0.32, 0.07), bevel=0.012, rot=(0, 0, 0.12))
-    book.add("BookPages", box, CAB + V((0.04, -0.02, 1.04)), (0.38, 0.3, 0.05), bevel=0.004, rot=(0, 0, 0.12))
+    book.add("Book", box, CAB + V((-0.13, -0.02, 1.04)), (0.42, 0.32, 0.07), bevel=0.012, rot=(0, 0, 0.12))
+    book.add("BookPages", box, CAB + V((-0.11, -0.02, 1.04)), (0.38, 0.3, 0.05), bevel=0.004, rot=(0, 0, 0.12))
     # A ribbon bookmark lying out of the pages, over the cabinet's top.
-    book.add("Mango", box, CAB + Euler((0, 0, 0.12)).to_matrix() @ V((0.1, -0.2, 0)) + V((0, 0, 1.004)), (0.035, 0.1, 0.004), bevel=0, rot=(0, 0, 0.12))
+    book.add("Mango", box, CAB + V((-0.15, 0, 0)) + Euler((0, 0, 0.12)).to_matrix() @ V((0.1, -0.2, 0)) + V((0, 0, 1.004)), (0.035, 0.1, 0.004), bevel=0, rot=(0, 0, 0.12))
     make("Tap_journal", COL["Tap"], book)
 
     # The first-aid box on the floor beside the bed (tap it to start a Check):
@@ -366,16 +381,7 @@ def build_living_room():
     P = SHELF + V((0.3, 0, 0.025))
     small.add("Pot", cylinder, P + V((0, 0, 0.09)), 0.09, 0.18, 20, radius2=0.11)
     small.add("PotRim", cylinder, P + V((0, 0, 0.185)), 0.12, 0.03, 20)
-    small.add("Trunk", cylinder, P + V((0, 0, 0.2)), 0.085, 0.01, 20)
-    for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
-        rot = (0.5 * math.sin(a), 0.6, a)
-        centre = P + V((0.07 * math.cos(a), 0.07 * math.sin(a), 0.3))
-        small.add("Leaf" if i % 2 else "LeafLight", sphere, centre, (0.09, 0.035, 0.05), (10, 5), rot=rot)
-        # A stem from the soil to the leaf's inner end, so it grows from the pot.
-        base = centre + Euler(rot).to_matrix() @ V((-0.07, 0, 0))
-        start = P + V((0.015 * math.cos(a), 0.015 * math.sin(a), 0.2))
-        d = base - start
-        small.add("LeafDark", cylinder, (start + base) / 2, 0.008, d.length + 0.015, 6, d.to_track_quat("Z", "Y").to_euler())
+    sprout(small, P + V((0, 0, 0.2)), 0.085, P.z + 0.3, 0.07, (0.09, 0.035, 0.05))
     make("Plant_small", COL["Furniture"], small)
 
     # Two polaroids on the wall, above the bed.
@@ -409,30 +415,23 @@ def build_living_room():
         big.add("Trunk", cylinder, (start + base) / 2, 0.012, d.length + 0.02, 6, d.to_track_quat("Z", "Y").to_euler())
     make("Plant", COL["Furniture"], big)
 
-    # The stand fan in the front-left corner: a Filipino home's essential.
-    # Its blades can spin (about the forward axis, so it faces forward).
-    # Its guard clears the side wall's baseboard (at x = -2.17).
-    FAN = V((-1.86, -0.85, 0))
-    YAW = Euler((0, 0, 0)).to_matrix()
-
-    def at(offset):
-        return FAN + YAW @ V(offset)
-
-    def turned(rot):
-        return (YAW @ Euler(rot).to_matrix()).to_euler()
-
+    # The desk fan on the aparador, beside the scrapbook: a Filipino home's
+    # essential, in view in both framings. Its blades spin about the
+    # forward axis, so it faces forward.
+    FAN = CAB + V((0.2, -0.02, 1.0))
     fan = Parts(["Fan", "FanDark"])
-    fan.add("FanDark", cylinder, at((0, 0, 0.03)), 0.2, 0.06, 24)
-    fan.add("Fan", cylinder, at((0, 0, 0.6)), 0.025, 1.1, 10)
-    fan.add("Fan", sphere, at((0, -0.05, 1.2)), (0.09, 0.12, 0.09), (14, 7), rot=turned((0, 0, 0)))
+    fan.add("FanDark", cylinder, FAN + V((0, 0, 0.02)), 0.1, 0.04, 20)
+    fan.add("Fan", cylinder, FAN + V((0, 0, 0.14)), 0.016, 0.22, 8)
+    HEAD = FAN + V((0, 0, 0.3))
+    fan.add("Fan", sphere, HEAD + V((0, 0.03, 0)), (0.06, 0.08, 0.06), (12, 6))
     # The guard: a ring standing upright round the blades, and a hub badge.
-    fan.add("FanDark", torus, at((0, -0.2, 1.2)), 0.27, 0.014, (36, 6), rot=turned((math.pi / 2, 0, 0)))
-    fan.add("FanDark", cylinder, at((0, -0.205, 1.2)), 0.035, 0.02, 16, turned((math.pi / 2, 0, 0)))
+    fan.add("FanDark", torus, HEAD + V((0, -0.08, 0)), 0.16, 0.01, (32, 6), rot=(math.pi / 2, 0, 0))
+    fan.add("FanDark", cylinder, HEAD + V((0, -0.085, 0)), 0.025, 0.016, 14, (math.pi / 2, 0, 0))
     make("Fan", COL["Furniture"], fan)
     blades = Parts(["Fan"])
     for k in range(3):
         a = k * 2 * math.pi / 3
-        blades.add("Fan", sphere, at((0.13 * math.cos(a), -0.17, 1.2 + 0.13 * math.sin(a))), (0.12, 0.01, 0.06), (12, 4), rot=turned((0, -a, 0)))
+        blades.add("Fan", sphere, HEAD + V((0.075 * math.cos(a), -0.06, 0.075 * math.sin(a))), (0.07, 0.006, 0.035), (12, 4), rot=(0, -a, 0))
     fan_blades = make("Fan_blades", COL["Furniture"], blades)
 
     # The toy basket at the front left, with a ball and a bone.
@@ -619,9 +618,10 @@ def build_scrapbook_nook():
         pol.add(tape, box, c + V((0, -0.012, 0.17)), (0.14, 0.006, 0.05), bevel=0, rot=(0, r - 0.15, 0))
         make(f"Polaroid_{i}", COL["Furniture"], pol, smooth=False)
 
-    # String lights in a gentle swag along the wall.
+    # String lights in gentle swags along the whole wall, edge to edge.
     lights = Parts(["WoodDark", "Mango"])
-    pts = [V((-2.0 + 4.0 * t, BACK - 0.08, 2.15 - 0.22 * math.sin(math.pi * ((t * 2) % 1)))) for t in (k / 24 for k in range(25))]
+    SWAGS = 4
+    pts = [V((-W / 2 + W * t, BACK - 0.08, 2.15 - 0.22 * math.sin(math.pi * ((t * SWAGS) % 1)))) for t in (k / 48 for k in range(49))]
     for a, b in zip(pts, pts[1:]):
         mid = (a + b) / 2
         d = b - a
@@ -648,14 +648,13 @@ def build_scrapbook_nook():
 
     # A small bookshelf on the right with a few books and a plant.
     SHELF = V((1.75, 0.55, 0))
-    shelf = Parts(["Wood", "WoodDark", "Book", "Cross", "Calamansi", "Mango", "Pot", "Leaf", "LeafLight"])
+    shelf = Parts(["Wood", "WoodDark", "Book", "Cross", "Calamansi", "Mango", "Pot", "Leaf", "LeafLight", "LeafDark", "Trunk"])
     shelf.add("Wood", box, SHELF + V((0, 0, 0.45)), (0.7, 0.32, 0.9), bevel=0.02)
     shelf.add("WoodDark", box, SHELF + V((0, -0.14, 0.45)), (0.6, 0.04, 0.03), bevel=0.006)
     for k, (m, h) in enumerate((("Book", 0.3), ("Cross", 0.34), ("Calamansi", 0.28), ("Mango", 0.32))):
         shelf.add(m, box, SHELF + V((-0.2 + 0.09 * k, -0.08, 0.47 + h / 2)), (0.07, 0.22, h), bevel=0.008)
     shelf.add("Pot", cylinder, SHELF + V((0.18, -0.02, 0.97)), 0.08, 0.14, 16, radius2=0.1)
-    for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
-        shelf.add("Leaf" if i % 2 else "LeafLight", sphere, SHELF + V((0.18 + 0.06 * math.cos(a), -0.02 + 0.06 * math.sin(a), 1.13)), (0.08, 0.03, 0.045), (10, 5), rot=(0.5 * math.sin(a), 0.6, a))
+    sprout(shelf, SHELF + V((0.18, -0.02, 1.043)), 0.095, SHELF.z + 1.13, 0.06, (0.08, 0.03, 0.045))
     make("Bookshelf", COL["Furniture"], shelf)
 
     marker("Spot_stand", (0, 0, 0.14))
@@ -702,12 +701,16 @@ def build_entryway():
 
     # The front door: wood with two panels, a small window onto the sky, a
     # mango knob, and a doormat in front of it.
-    door = Parts(["Wood", "WoodDark", "SkyTint", "Mango", "Banig", "BanigRim"])
+    door = Parts(["Wood", "WoodDark", "Sky2", "Mango", "Banig", "BanigRim"])
     door.add("WoodDark", box, (DOOR_X, BACK - 0.02, 1.15), (1.15, 0.06, 2.3), bevel=0.02)
     door.add("Wood", box, (DOOR_X, BACK - 0.05, 1.1), (0.95, 0.04, 2.15), bevel=0.02)
-    door.add("SkyTint", box, (DOOR_X, BACK - 0.075, 1.75), (0.5, 0.01, 0.45), bevel=0.01)
-    for k in (-1, 1):
-        door.add("WoodDark", box, (DOOR_X, BACK - 0.08, 1.75 + k * 0.0), (0.02 if k > 0 else 0.5, 0.012, 0.45 if k > 0 else 0.02), bevel=0)
+    # The window: the sky (unlit, coloured for the time of day, as through
+    # the living room's window) in front of the door's face, framed, with a
+    # cross of muntins.
+    door.add("WoodDark", box, (DOOR_X, BACK - 0.08, 1.75), (0.56, 0.02, 0.51), bevel=0.01)
+    door.add("Sky2", box, (DOOR_X, BACK - 0.092, 1.75), (0.48, 0.006, 0.43), bevel=0)
+    door.add("WoodDark", box, (DOOR_X, BACK - 0.098, 1.75), (0.02, 0.01, 0.43), bevel=0)
+    door.add("WoodDark", box, (DOOR_X, BACK - 0.098, 1.75), (0.48, 0.01, 0.02), bevel=0)
     door.add("WoodDark", box, (DOOR_X, BACK - 0.075, 0.75), (0.7, 0.015, 0.75), bevel=0.012)
     door.add("Mango", sphere, (DOOR_X - 0.36, BACK - 0.11, 1.05), (0.045, 0.045, 0.045), (12, 6))
     door.add("BanigRim", box, (DOOR_X, BACK - 0.55, 0.008), (1.0, 0.6, 0.016), bevel=0.006)
@@ -746,13 +749,16 @@ def build_entryway():
         cal.add("Line", box, CAL + V((-0.3 + 0.6 * k / 7, -0.013, -0.07)), (0.006, 0.004, 0.48), bevel=0)
     for k in range(1, 5):
         cal.add("Line", box, CAL + V((0, -0.013, 0.17 - 0.48 * k / 5)), (0.6, 0.004, 0.006), bevel=0)
-    for (cx, cz, m) in ((-0.17, 0.07, "Calamansi"), (0.08, -0.03, "Mango"), (0.17, -0.22, "Cross")):
-        cal.add(m, cylinder, CAL + V((cx, -0.016, cz)), 0.03, 0.006, 14, (math.pi / 2, 0, 0))
+    # Each dot in the middle of its day's box (column, row of the grid).
+    for (col, row, m) in ((1, 1, "Calamansi"), (4, 2, "Mango"), (5, 4, "Cross")):
+        cx = -0.3 + 0.6 * (col + 0.5) / 7
+        cz = 0.17 - 0.48 * (row + 0.5) / 5
+        cal.add(m, cylinder, CAL + V((cx, -0.016, cz)), 0.028, 0.006, 14, (math.pi / 2, 0, 0))
     make("Calendar", COL["Furniture"], cal, smooth=False)
 
     # The aparador: a tall cabinet of labelled drawers, the pet's papers.
     CAB = V((-1.55, 0.6, 0))
-    cab = Parts(["Wood", "WoodDark", "Paper", "Mango", "Pot", "Leaf", "LeafLight"])
+    cab = Parts(["Wood", "WoodDark", "Paper", "Mango", "Pot", "Leaf", "LeafLight", "LeafDark", "Trunk"])
     cab.add("Wood", box, CAB + V((0, 0, 0.75)), (0.9, 0.5, 1.5), bevel=0.03)
     for k in range(4):
         z = 0.25 + 0.34 * k
@@ -760,8 +766,7 @@ def build_entryway():
         cab.add("Paper", box, CAB + V((0, -0.27, z + 0.05)), (0.22, 0.012, 0.07), bevel=0.004)
         cab.add("Mango", sphere, CAB + V((0, -0.28, z - 0.06)), (0.03, 0.02, 0.03), (10, 5))
     cab.add("Pot", cylinder, CAB + V((0.22, 0, 1.6)), 0.09, 0.18, 16, radius2=0.11)
-    for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
-        cab.add("Leaf" if i % 2 else "LeafLight", sphere, CAB + V((0.22 + 0.07 * math.cos(a), 0.07 * math.sin(a), 1.78)), (0.09, 0.035, 0.05), (10, 5), rot=(0.5 * math.sin(a), 0.6, a))
+    sprout(cab, CAB + V((0.22, 0, 1.693)), 0.105, 1.78, 0.07, (0.09, 0.035, 0.05))
     make("Aparador", COL["Furniture"], cab)
 
     marker("Spot_stand", (0.3, -0.05, 0))
