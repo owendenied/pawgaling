@@ -1083,6 +1083,8 @@ for name in ("Bandana", "RecoveryCone", "Charm_heart", "Charm_star"):
     bpy.data.objects[name].hide_set(True)
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
+# No .blend1 backup next to the file: git keeps the history.
+bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)
 tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == "MESH"}
 print("BUILD_BASE", {
