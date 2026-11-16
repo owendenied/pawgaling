@@ -412,7 +412,7 @@ def camera(name, location, target, lens):
 
 # Phone: close on the pet and the window, the room's story in one frame,
 # with plain wall at the top for the page's header.
-camera("Cam_phone", (0, -5.4, 1.75), (0, 0.4, 1.05), 42)
+camera("Cam_phone", (0, -5.6, 2.2), (0, 0.4, 1.42), 38)
 # Desktop: the whole room, the stage of a wider layout.
 camera("Cam_desktop", (0, -6.6, 1.9), (0, 0.35, 1.0), 40)
 scene.camera = bpy.data.objects["Cam_phone"]
