@@ -25,6 +25,7 @@ import { useScreenMood } from "@/components/design/screen-mood";
 import { MODEL_SPECIES } from "@/lib/avatar/model-contract";
 import { MOOD_RULES } from "@/lib/design/moods";
 import type { Sky } from "@/lib/format/time-of-day";
+import type { Room } from "@/lib/rooms/room-contract";
 import { cn } from "@/lib/utils";
 
 // three.js is a large download, so it loads only when the room draws.
@@ -59,17 +60,27 @@ function useLayout(): RoomView["layout"] {
 }
 
 /**
- * Home's living room in 3D, with the pet in it. The drawn 2D room
- * (`children`) shows while the 3D room loads and stays if it can't draw
- * (no WebGL 2, no model for the species, a failed load); once the 3D
- * room's first frame is on screen, the 2D room hides behind it. The pet
- * waves once when the room opens, unless motion is reduced.
+ * A 3D room with the pet in it: Home's living room, Check's clinic corner.
+ * What's drawn without it (`children`: the 2D room, or just the pet)
+ * shows while the 3D room loads and stays if it can't draw (no WebGL 2,
+ * no model for the species, a failed load); once the 3D room's first
+ * frame is on screen, it hides behind it. With `greet`, the pet waves once
+ * when the room opens, unless motion is reduced.
+ *
+ * It fills its nearest positioned ancestor.
  */
 export function LiveRoom({
+  room: name = "living-room",
   sky,
+  greet = false,
   children,
   ...input
-}: PetStateInput & { sky: Sky; children: ReactNode }) {
+}: PetStateInput & {
+  room?: Room;
+  sky: Sky;
+  greet?: boolean;
+  children: ReactNode;
+}) {
   const state = usePetState(input);
   const rules = MOOD_RULES[useScreenMood()];
   const reduceMotion = useReducedMotionConfig() ?? false;
@@ -84,8 +95,8 @@ export function LiveRoom({
   );
   const layout = useLayout();
   const room = useMemo<RoomView>(
-    () => ({ name: "living-room", sky, layout }),
-    [sky, layout],
+    () => ({ name, sky, layout }),
+    [name, sky, layout],
   );
   // Props arrive as a new object every render; the 3D pet only needs to
   // change when a value does.
@@ -102,10 +113,10 @@ export function LiveRoom({
 
   const pet = useRef<PetAvatarHandle>(null);
   useEffect(() => {
-    if (!ready || reduceMotion) return;
+    if (!greet || !ready || reduceMotion) return;
     const timer = setTimeout(() => pet.current?.wave(), WAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [ready, reduceMotion]);
+  }, [greet, ready, reduceMotion]);
 
   return (
     <RoomContext value={{ drawsPet: draw3d }}>
