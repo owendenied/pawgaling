@@ -324,28 +324,34 @@ test.describe("the 3D pet", () => {
       .toBeNull();
   });
 
-  test("keeps the drawn room when the room can't load", async ({ page }) => {
-    await page.route("**/rooms/living-room.glb", (route) =>
-      route.fulfill({ status: 404 }),
-    );
-    await page.goto("/home", { waitUntil: "networkidle" });
-    await expect(page.locator("[data-room]")).toHaveCount(0, {
-      timeout: 20_000,
+  test.describe("when a model can't load", () => {
+    // The service worker fetches the models itself, where page.route
+    // can't see it; without it, a blocked file stays blocked.
+    test.use({ serviceWorkers: "block" });
+
+    test("keeps the drawn room when the room can't load", async ({ page }) => {
+      await page.route("**/rooms/living-room.glb", (route) =>
+        route.fulfill({ status: 404 }),
+      );
+      await page.goto("/home", { waitUntil: "networkidle" });
+      await expect(page.locator("[data-room]")).toHaveCount(0, {
+        timeout: 20_000,
+      });
+      const pet = mainPet(page);
+      await expect(pet).toBeVisible();
+      await expect(pet).toHaveAttribute("aria-label", /Bantay/);
     });
-    const pet = mainPet(page);
-    await expect(pet).toBeVisible();
-    await expect(pet).toHaveAttribute("aria-label", /Bantay/);
-  });
 
-  test("keeps the SVG pet when the model can't load", async ({ page }) => {
-    await page.route("**/avatar/dog.glb", (route) =>
-      route.fulfill({ status: 404 }),
-    );
-    await page.goto("/home", { waitUntil: "networkidle" });
-    const pet = mainPet(page);
+    test("keeps the SVG pet when the model can't load", async ({ page }) => {
+      await page.route("**/avatar/dog.glb", (route) =>
+        route.fulfill({ status: 404 }),
+      );
+      await page.goto("/home", { waitUntil: "networkidle" });
+      const pet = mainPet(page);
 
-    await expect(pet.locator("canvas")).toHaveCount(0, { timeout: 20_000 });
-    await expect(pet).toHaveAttribute("data-renderer", "svg");
-    await expect(pet.locator("svg")).toBeVisible();
+      await expect(pet.locator("canvas")).toHaveCount(0, { timeout: 20_000 });
+      await expect(pet).toHaveAttribute("data-renderer", "svg");
+      await expect(pet.locator("svg")).toBeVisible();
+    });
   });
 });
