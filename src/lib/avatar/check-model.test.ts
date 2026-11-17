@@ -11,6 +11,8 @@ import type { Species } from "@/lib/types/common";
 import { checkModel } from "./check-model";
 import {
   ALL_CLIPS,
+  BANDAGE_HEAL,
+  BANDAGES,
   BODY_MESH,
   COAT_ATTRIBUTES,
   MATERIALS,
@@ -70,6 +72,14 @@ function contractModel(species: Species) {
         }
         mesh.setExtras({ targetNames: [...SHAPE_KEYS] });
       }
+      if (BANDAGES.includes(name)) {
+        primitive.addTarget(
+          document
+            .createPrimitiveTarget(BANDAGE_HEAL)
+            .setAttribute("POSITION", triangle()),
+        );
+        mesh.setExtras({ targetNames: [BANDAGE_HEAL] });
+      }
       node.setMesh(mesh);
     }
     scene.addChild(node);
@@ -117,6 +127,15 @@ describe("checkModel", () => {
     ).toBe(true);
     expect(problems).toContain('"Ears_7" has shape keys without names');
     expect(problems).toContain("Missing clips: wave");
+  });
+
+  it("names a bandage that can't shrink as the pet heals", () => {
+    const { document, nodes } = contractModel("dog");
+    nodes.get("Bandage_tail")!.getMesh()!.setExtras({ targetNames: [] });
+
+    expect(checkModel(document, "dog", 300_000)).toContain(
+      '"Bandage_tail" is missing the shape key "bandage_heal"',
+    );
   });
 
   it("needs one more ear variant for every new ear trait value", () => {

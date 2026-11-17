@@ -10,6 +10,7 @@ import type { Species } from "@/lib/types/common";
 import {
   ACCESSORIES,
   ALL_CLIPS,
+  BANDAGE_HEAL,
   BANDAGES,
   BODY_MESH,
   COAT_ATTRIBUTES,
@@ -118,6 +119,14 @@ export function checkModel(
 
   for (const name of requiredNodes(species)) {
     if (!nodes.has(name)) problems.push(`Missing node "${name}"`);
+  }
+
+  // Every bandage shrinks as the pet heals.
+  for (const name of BANDAGES) {
+    const node = nodes.get(name);
+    if (node && !shapeKeys(node).includes(BANDAGE_HEAL)) {
+      problems.push(`"${name}" is missing the shape key "${BANDAGE_HEAL}"`);
+    }
   }
 
   // Ears and tails swap in for each other, so they must deform with the
