@@ -99,12 +99,14 @@ export function regionOfHit(name: string): BodyRegion | null {
 
 /**
  * Clones the shared model for one pet: its own materials (so two pets can
- * have different coats), toon shading, an outline on every visible mesh,
- * and mood clips turned additive against the standing pose.
+ * have different coats), toon shading, an outline on every visible mesh
+ * (none with `outline: false`, for a pet in the background), and mood
+ * clips turned additive against the standing pose.
  */
 export function build(
   scene: THREE.Object3D,
   animations: THREE.AnimationClip[],
+  { outline: outlined = true }: { outline?: boolean } = {},
 ): Built {
   const root = cloneSkinned(scene);
   const ramp = toonRamp();
@@ -157,6 +159,10 @@ export function build(
     mesh.material = material;
     if (hasRegions) surfaces.push(mesh);
     if (mesh.morphTargetInfluences) morphing.push(mesh);
+
+    // A pet in the background goes without outlines, to keep the scene
+    // light on a phone.
+    if (!outlined) continue;
 
     // The outline is a child, so it shows and hides with its mesh.
     const hull = mesh.clone() as THREE.Mesh;

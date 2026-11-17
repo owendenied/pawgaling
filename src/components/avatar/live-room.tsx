@@ -137,6 +137,15 @@ function useFramePortrait(
   return key ? url : null;
 }
 
+// A pet resting in the background looks calm and well.
+const RESTING = {
+  health: 100,
+  energy: 60,
+  mood: AVATAR_MOODS.neutral,
+  bandage: 0,
+  examined: false,
+};
+
 // Device pixels: the frame is small on screen.
 const FRAME_PORTRAIT_SIZE = 256;
 
@@ -164,6 +173,7 @@ export function LiveRoom({
   moments = false,
   taps = false,
   framePhoto,
+  guest,
   pose,
   children,
   ...input
@@ -185,6 +195,11 @@ export function LiveRoom({
    * Missing leaves the frame's plain card.
    */
   framePhoto?: string | null;
+  /**
+   * Another of the owner's pets, to rest on the bed in the background
+   * (Home's room); tapping it opens its Home.
+   */
+  guest?: { id: string; traits: PetAvatarTraits };
   /** How the pet rests in the room (lying on the nook's cushion). */
   pose?: RoomView["pose"];
   children: ReactNode;
@@ -201,10 +216,30 @@ export function LiveRoom({
   const layout = useLayout();
   const portrait = useFramePortrait(framePhoto === null ? state : null);
   const photo = framePhoto ?? portrait ?? undefined;
-  const room = useMemo<RoomView>(
-    () => ({ name, sky, layout, pose, photo }),
-    [name, sky, layout, pose, photo],
-  );
+  // Props arrive as new objects every render; the room only needs to
+  // change when a value does.
+  const guestKey = guest ? JSON.stringify(guest) : null;
+  const room = useMemo<RoomView>(() => {
+    const resting = guestKey
+      ? (JSON.parse(guestKey) as NonNullable<typeof guest>)
+      : null;
+    return {
+      name,
+      sky,
+      layout,
+      pose,
+      photo,
+      guest: resting
+        ? {
+            id: resting.id,
+            avatar: {
+              ...resting.traits,
+              ...RESTING,
+            },
+          }
+        : undefined,
+    };
+  }, [name, sky, layout, pose, photo, guestKey]);
   // Props arrive as a new object every render; the 3D pet only needs to
   // change when a value does.
   const key = JSON.stringify(state);
@@ -222,6 +257,11 @@ export function LiveRoom({
 
   const router = useRouter();
   const petIdForTaps = input.pet.id;
+  const onGuestTap = useMemo(
+    () =>
+      guestKey ? (id: string) => router.push(`/home?pet=${id}`) : undefined,
+    [guestKey, router],
+  );
   const onRoomTap = useMemo(
     () =>
       taps
@@ -281,6 +321,7 @@ export function LiveRoom({
               ref={pet}
               room={room}
               onRoomTap={onRoomTap}
+              onGuestTap={onGuestTap}
               className="size-full"
             />
           </Suspense>
