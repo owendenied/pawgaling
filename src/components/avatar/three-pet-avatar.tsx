@@ -17,6 +17,9 @@ import {
 import * as THREE from "three";
 
 import { MODEL_FILES } from "@/lib/avatar/model-contract";
+import type { Sky } from "@/lib/format/time-of-day";
+import { roomPalette } from "@/lib/rooms/palettes";
+import { ROOM_FILES, type Room } from "@/lib/rooms/room-contract";
 
 import { panBy, viewCrop, zoomAt, type ExamView } from "./exam-view";
 import { modelLook, type ModelLook } from "./model-look";
@@ -31,6 +34,7 @@ import {
   TURN,
   type Built,
 } from "./pet-model";
+import { buildRoom, frameRoom, paintRoom } from "./room-model";
 import { blobShadowTexture } from "./toon";
 import type { BodyRegion } from "@/lib/types/body-regions";
 
@@ -626,6 +630,74 @@ function Pet({
   return <primitive object={built.root} />;
 }
 
+/** A room for the pet to live in, framed for the page's layout. */
+export interface RoomView {
+  name: Room;
+  /** The time of day in Manila, which lights the room. */
+  sky: Sky;
+  layout: "phone" | "desktop";
+}
+
+// The room's key light comes in from the window's side, above.
+const ROOM_LIGHT: [number, number, number] = [-3, 6, 4];
+// The fan turns slowly, about one turn every 1.5 s.
+const FAN_SPEED = 4;
+
+/** Turns the fan's blades on. */
+function spinFan(fan: THREE.Object3D, dt: number) {
+  fan.rotation.z += dt * FAN_SPEED;
+}
+
+/**
+ * The room around the pet: its model in the toon look, coloured for the
+ * time of day, seen through the room's own camera for the layout, lit
+ * from the window; the pet stands on its spot. The fan turns, unless
+ * holding still.
+ */
+function RoomStage({
+  room,
+  still,
+  children,
+}: {
+  room: RoomView;
+  still: boolean;
+  children: ReactNode;
+}) {
+  const gltf = useGLTF(ROOM_FILES[room.name], false, true);
+  const built = useMemo(() => buildRoom(gltf.scene), [gltf]);
+  const palette = useMemo(() => roomPalette(room.sky), [room.sky]);
+  const { camera, invalidate } = useThree();
+
+  useLayoutEffect(() => {
+    paintRoom(built, palette);
+    invalidate();
+  }, [built, palette, invalidate]);
+
+  useLayoutEffect(() => {
+    if (camera instanceof THREE.PerspectiveCamera) {
+      frameRoom(built, camera, room.layout);
+    }
+    invalidate();
+  }, [built, camera, room.layout, invalidate]);
+
+  useFrame((_, frameDelta) => {
+    if (!still && built.fan) spinFan(built.fan, Math.min(frameDelta, 0.1));
+  });
+
+  const spot = built.spots.get("Spot_stand");
+  return (
+    <>
+      <directionalLight
+        position={ROOM_LIGHT}
+        intensity={Math.PI}
+        color={palette.light}
+      />
+      <primitive object={built.root} />
+      <group position={spot ?? [0, 0, 0]}>{children}</group>
+    </>
+  );
+}
+
 /**
  * Draws a frame when the pet comes into view. Holding still, the canvas
  * only draws when asked; one that starts off screen (a step sliding in,
@@ -687,6 +759,7 @@ export default function ThreePetAvatar({
   onError,
   ref,
   exam,
+  room,
   className,
 }: {
   avatar: Avatar;
@@ -696,6 +769,8 @@ export default function ThreePetAvatar({
   ref?: Ref<PetAvatarHandle>;
   /** The 3D exam, on the check's "Where does it hurt?" step. */
   exam?: Exam;
+  /** A room to draw around the pet (Home's living room). */
+  room?: RoomView;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -732,22 +807,36 @@ export default function ThreePetAvatar({
         }}
       >
         {/* At π, the lit band shows a colour exactly; the ramp does the rest. */}
-        <directionalLight
-          position={STAGE.light}
-          intensity={STAGE.lightIntensity}
-        />
+        {!room && (
+          <directionalLight
+            position={STAGE.light}
+            intensity={STAGE.lightIntensity}
+          />
+        )}
         <ModelBoundary onError={onError}>
           <Suspense fallback={null}>
-            <Pet
-              avatar={avatar}
-              still={still}
-              onReady={onReady}
-              handle={ref ?? null}
-              exam={exam}
-            />
+            {room ? (
+              <RoomStage room={room} still={still}>
+                <Pet
+                  avatar={avatar}
+                  still={still}
+                  onReady={onReady}
+                  handle={ref ?? null}
+                />
+                <BlobShadow turn={TURN} />
+              </RoomStage>
+            ) : (
+              <Pet
+                avatar={avatar}
+                still={still}
+                onReady={onReady}
+                handle={ref ?? null}
+                exam={exam}
+              />
+            )}
           </Suspense>
         </ModelBoundary>
-        <BlobShadow turn={TURN + (exam?.turn ?? 0)} />
+        {!room && <BlobShadow turn={TURN + (exam?.turn ?? 0)} />}
         <DrawWhenSeen onScreen={onScreen} />
       </Canvas>
     </div>
