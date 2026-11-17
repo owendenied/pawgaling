@@ -204,6 +204,7 @@ export default async function JournalPage({
             room="scrapbook-nook"
             sky={skyAt(now)}
             pose="pose_lie"
+            moments
             {...petInput}
           >
             <RoomPet {...petInput} className="w-2/5 max-w-56" />

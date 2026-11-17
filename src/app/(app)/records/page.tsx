@@ -381,7 +381,13 @@ function DoorBanner({
       {/* The page is calm, but by the door the pet is at home: it idles,
         blinks and looks around, as in the pet's other rooms. */}
       <ScreenMood mood="petWorld" className="contents">
-        <LiveRoom room="entryway" sky={sky} pose="pose_sit" {...petInput}>
+        <LiveRoom
+          room="entryway"
+          sky={sky}
+          pose="pose_sit"
+          moments
+          {...petInput}
+        >
           <RoomPet {...petInput} className="w-2/5 max-w-56" />
         </LiveRoom>
       </ScreenMood>

@@ -101,7 +101,7 @@ export default async function RecoveryPage({
   });
 
   return (
-    <DoseMarksProvider>
+    <DoseMarksProvider petId={pet.id}>
       <Page
         mood="petWorld"
         title={title}
