@@ -196,6 +196,20 @@ test.describe("the 3D pet", () => {
     await expect(page.locator("[data-renderer] canvas")).toHaveCount(0);
   });
 
+  test("sits the pet by the door on Records", async ({ page }) => {
+    await page.goto("/records", { waitUntil: "networkidle" });
+    if (!(await canDraw3d(page))) {
+      await expect(page.locator("[data-room]")).toHaveCount(0);
+      await expect(page.locator("[data-renderer]").first()).toBeVisible();
+      return;
+    }
+    const room = page.locator("[data-room]");
+    await expect(room).toHaveAttribute("data-room", "three", {
+      timeout: 30_000,
+    });
+    await expect(room).toHaveAttribute("aria-label", /Bantay/);
+  });
+
   test("keeps the drawn room when the room can't load", async ({ page }) => {
     await page.route("**/rooms/living-room.glb", (route) =>
       route.fulfill({ status: 404 }),

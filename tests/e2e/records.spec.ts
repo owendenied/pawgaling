@@ -46,6 +46,10 @@ test.describe("an owner's records", () => {
   test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
 
   ownerTest("are added, edited and deleted", async ({ page, owner }) => {
+    // A long flow against the real database, and Records now draws the 3D
+    // entryway: on a laptop, WebKit draws WebGL in software, which slows
+    // it past the default timeout.
+    ownerTest.slow();
     const petId = await addTestPet(owner);
     const admin = adminClient();
     await page.goto(`/records/new?pet=${petId}&kind=vaccine`);

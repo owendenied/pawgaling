@@ -5,11 +5,15 @@
  * reads the same names. docs/design-system.md#3d-rooms explains each part.
  */
 
-/** Home's living room, Check's clinic corner, Journal's scrapbook nook. */
+/**
+ * Home's living room, Check's clinic corner, Journal's scrapbook nook and
+ * Records' entryway (the drawer by the door).
+ */
 export const ROOMS = [
   "living-room",
   "clinic-corner",
   "scrapbook-nook",
+  "entryway",
 ] as const;
 export type Room = (typeof ROOMS)[number];
 
@@ -18,6 +22,7 @@ export const ROOM_FILES: Record<Room, string> = {
   "living-room": "/rooms/living-room.glb",
   "clinic-corner": "/rooms/clinic-corner.glb",
   "scrapbook-nook": "/rooms/scrapbook-nook.glb",
+  entryway: "/rooms/entryway.glb",
 };
 
 /**
@@ -66,6 +71,7 @@ export const ROOM_PARTS: Record<Room, readonly string[]> = {
     "Desk",
     "Bookshelf",
   ],
+  entryway: ["Walls", "Door", "Hooks", "Calendar", "Aparador"],
 };
 
 /**
@@ -76,6 +82,7 @@ export const ROOM_SPOTS: Record<Room, readonly string[]> = {
   "living-room": ["Spot_stand", "Spot_sit", "Spot_lie"],
   "clinic-corner": ["Spot_stand"],
   "scrapbook-nook": ["Spot_stand", "Spot_sit", "Spot_lie"],
+  entryway: ["Spot_stand", "Spot_sit"],
 };
 
 /** The framing for each layout. */
