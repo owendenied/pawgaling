@@ -6,7 +6,8 @@ compresses the result and checks it against the 3D model contract:
     blender --background art/blender/dog.blend --python scripts/blender/export.py -- out.glb
 
 Every object is exported, hidden or not: the app chooses which ear, tail,
-accessory and bandage shows. The pose is the rest pose and every shape key
+accessory and bandage shows. With --room, the cameras and texture
+coordinates go too. The pose is the rest pose and every shape key
 is at 0, so the app starts from the base pet.
 """
 
@@ -14,7 +15,10 @@ import sys
 
 import bpy
 
-out = sys.argv[sys.argv.index("--") + 1]
+args = sys.argv[sys.argv.index("--") + 1 :]
+out = args[0]
+# A room also carries its cameras and the photo frame's UVs.
+room = "--room" in args
 
 for obj in bpy.data.objects:
     if obj.type == "MESH" and obj.data.shape_keys:
@@ -32,7 +36,7 @@ bpy.ops.export_scene.gltf(
     use_renderable=False,
     export_yup=True,
     export_apply=False,
-    export_texcoords=False,
+    export_texcoords=room,
     export_normals=True,
     export_tangents=False,
     export_materials="EXPORT",
@@ -47,5 +51,6 @@ bpy.ops.export_scene.gltf(
     export_animations=True,
     export_animation_mode="ACTIONS",
     export_extras=False,
+    export_cameras=room,
 )
 print("EXPORTED", out)

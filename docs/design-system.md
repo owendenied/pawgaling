@@ -624,6 +624,28 @@ How the base is built, so hand edits can follow the same ideas:
 - **Ears** grow from a root on the skin (up and to the side of the head): flattened spheres along a path, fused into one soft shape like the tails, one ear at a time and then mirrored. Upright ears face forward (wide from side to side); floppy and hound ears drape over the side of the head to its widest point, then hang free beside the cheeks. Each ear's root then sinks into the skull, so there's no gap where it meets the head, and the rest is kept just clear of the skin. Ears ride the skin under them for every shape key, plus their own fur, and go fully to `ear.L` or `ear.R`, whose heads sit at the roots.
 - **Tail styles** are weighted along their length across `tail1`–`tail4`.
 
+### 3D rooms
+
+Each place in the pet's home is a 3D room, a GLB file in `public/rooms/` made in Blender like the pets: so far the living room (`living-room.glb`, Home). Every name and budget is defined once in [`room-contract.ts`](../src/lib/rooms/room-contract.ts), and [`check-room.test.ts`](../src/lib/rooms/check-room.test.ts) holds every committed room to it.
+
+**Scale and direction:** metres, Y up; the pet stands at the origin facing the camera (+Z).
+
+| Part          | In the file                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| Shell         | `Floor`, `Walls` (back and side walls, baseboards, ceiling), `Window`                                  |
+| Sky           | `Sky`: four bands, the sun (the moon at night), rooftops and a mango tree behind the window            |
+| Furniture     | `Mat` (the banig the pet stands on), `Bed`, `Shelf`, `Frame`, `Fan_blades`                             |
+| Journal photo | `Frame_photo`: a plane with texture coordinates, for the newest journal photo                          |
+| Tappable      | `Tap_records` (the aparador's drawers), `Tap_journal` (the scrapbook), `Tap_check` (the first-aid box) |
+| Spots         | Empties `Spot_stand`, `Spot_sit`, `Spot_lie` (the bed): where the pet goes, facing as it should        |
+| Cameras       | `Cam_phone`, `Cam_desktop`: the framing for each layout                                                |
+
+- **Colours are design tokens.** Every material is named after the token that colours it (`WallLight` is `--color-wall-light`, `Cross` is `--color-ube`); the checker rejects any other. Red never appears: the first-aid box's cross is ube, because gumamela is for emergencies.
+- **Light is the pets' flat toon.** The time of day changes the key light's colour and the sky's tokens (morning, golden, night); nothing is baked. The sky behind the window is unlit, so its colours show as they are.
+- **Budgets:** 10,000 triangles and 1 MB per room, so a room and a pet stay near the phone test's load. The living room is about 9,500 triangles and 140 KB.
+
+**Building a room:** `pnpm avatar:build living-room` runs [`build_room.py`](../scripts/blender/build_room.py) once (it refuses to overwrite hand edits), `pnpm avatar:export living-room` exports it with its cameras and texture coordinates, compresses it into `public/rooms/` and runs the room check, and `pnpm avatar:sheet living-room` renders the room with the dog in it at day, dusk and night, in both framings ([`render_room.py`](../scripts/blender/render_room.py)), into `art/renders/living-room/`. Furniture is built from soft, bevelled boxes, cylinders and spheres; a part's faces are tagged with its material by identity, because bevelling frees faces whose slots later parts reuse.
+
 ### The SVG pet
 
 [`svg-pet-avatar.tsx`](../src/components/avatar/svg-pet-avatar.tsx) and [`parts/shapes.tsx`](../src/components/avatar/parts/shapes.tsx) draw the pet as a vinyl toy, in a 240 × 200 box with the body facing left:
