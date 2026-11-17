@@ -5,26 +5,15 @@
  * reads the same names. docs/design-system.md#3d-rooms explains each part.
  */
 
-export const ROOMS = ["living-room"] as const;
+/** Home's living room and Check's clinic corner. */
+export const ROOMS = ["living-room", "clinic-corner"] as const;
 export type Room = (typeof ROOMS)[number];
 
 /** Where each room's model is served from, under public/. */
 export const ROOM_FILES: Record<Room, string> = {
   "living-room": "/rooms/living-room.glb",
+  "clinic-corner": "/rooms/clinic-corner.glb",
 };
-
-/** The room's shell and furniture. */
-export const ROOM_NODES = [
-  "Floor",
-  "Walls",
-  "Window",
-  "Sky",
-  "Mat",
-  "Bed",
-  "Shelf",
-  "Frame",
-  "Fan_blades",
-] as const;
 
 /**
  * The plane in the wall frame that shows the newest journal photo (a
@@ -38,8 +27,41 @@ export const FRAME_PHOTO = "Frame_photo";
  */
 export const TAP_NODES = ["Tap_records", "Tap_journal", "Tap_check"] as const;
 
-/** Where the pet goes: empties at floor level, facing where the pet faces. */
-export const SPOTS = ["Spot_stand", "Spot_sit", "Spot_lie"] as const;
+/** Each room's shell and furniture. */
+export const ROOM_PARTS: Record<Room, readonly string[]> = {
+  "living-room": [
+    "Floor",
+    "Walls",
+    "Window",
+    "Sky",
+    "Mat",
+    "Bed",
+    "Shelf",
+    "Frame",
+    "Fan_blades",
+    FRAME_PHOTO,
+    ...TAP_NODES,
+  ],
+  "clinic-corner": [
+    "Walls",
+    "ExamMat",
+    "Scale",
+    "Shelf",
+    "Pegboard",
+    "Clipboard",
+    "Stool",
+    "Plant",
+  ],
+};
+
+/**
+ * Where the pet goes in each room: empties at floor (or mat) level,
+ * facing where the pet faces. Every room has `Spot_stand`.
+ */
+export const ROOM_SPOTS: Record<Room, readonly string[]> = {
+  "living-room": ["Spot_stand", "Spot_sit", "Spot_lie"],
+  "clinic-corner": ["Spot_stand"],
+};
 
 /** The framing for each layout. */
 export const CAMERAS = ["Cam_phone", "Cam_desktop"] as const;
@@ -88,6 +110,11 @@ export const ROOM_MATERIAL_TOKENS: Record<string, string> = {
   BookPages: "mango-tint",
   Mango: "mango",
   Calamansi: "calamansi",
+  SkyTint: "sky-tint",
+  Cloud: "cloud",
+  UbeTint: "ube-tint",
+  Line: "line",
+  Sky: "sky",
 };
 
 /**
@@ -105,8 +132,8 @@ export const UNLIT_MATERIALS = [
 ] as const;
 
 /** Every node name a room must contain. */
-export function requiredRoomNodes(): string[] {
-  return [...ROOM_NODES, FRAME_PHOTO, ...TAP_NODES, ...SPOTS, ...CAMERAS];
+export function requiredRoomNodes(room: Room): string[] {
+  return [...ROOM_PARTS[room], ...ROOM_SPOTS[room], ...CAMERAS];
 }
 
 /**

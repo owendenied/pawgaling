@@ -150,6 +150,36 @@ test.describe("the 3D pet", () => {
     await expect(page.locator("[data-renderer] canvas")).toHaveCount(0);
   });
 
+  test("draws the clinic corner while the check runs", async ({ page }) => {
+    // The demo's steps tick off in a few seconds: have the room ready.
+    await page.request.get("/rooms/clinic-corner.glb");
+    await page.goto("/check");
+    await page.getByLabel("None of these").check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.locator("#still").setInputFiles({
+      name: "pet.png",
+      mimeType: "image/png",
+      buffer: PNG,
+    });
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel(/Describe it in your own words/).fill("Limping.");
+    await page.getByLabel("No", { exact: true }).check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    const threeD = await canDraw3d(page);
+    await page.getByRole("button", { name: /^Check Bantay/ }).click();
+
+    if (!threeD) {
+      await expect(page.locator("[data-room]")).toHaveCount(0);
+      return;
+    }
+    const room = page.locator("[data-room]");
+    await expect(room).toHaveAttribute("data-room", "three", {
+      timeout: 15_000,
+    });
+    await expect(room).toHaveAttribute("aria-label", /Bantay/);
+    await expect(page.locator("[data-renderer] canvas")).toHaveCount(0);
+  });
+
   test("keeps the drawn room when the room can't load", async ({ page }) => {
     await page.route("**/rooms/living-room.glb", (route) =>
       route.fulfill({ status: 404 }),

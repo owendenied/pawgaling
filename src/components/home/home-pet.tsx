@@ -11,7 +11,7 @@ import {
   type PetStateInput,
 } from "@/components/avatar/use-pet-state";
 
-import { RoomContext } from "./live-room";
+import { RoomContext } from "@/components/avatar/live-room";
 
 // Long enough for the room to settle in, so the wave is seen, not missed.
 const WAVE_DELAY_MS = 600;

@@ -22,6 +22,8 @@ export const SCENE_COLORS = {
   calamansi: "#58c322",
   sky: "#1eaef0",
   "sky-edge": "#1490cb",
+  "sky-tint": "#ddf3ff",
+  line: "#e5e1ee",
   wall: "#f3e2cc",
   "wall-light": "#f8e9d5",
   floor: "#e6c69d",

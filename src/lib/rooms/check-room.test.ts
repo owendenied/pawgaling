@@ -13,11 +13,12 @@ import {
   requiredRoomNodes,
   ROOM_FILES,
   ROOMS,
+  type Room,
 } from "./room-contract";
 
 // A room that meets the contract: one small triangle per node, cameras,
 // a photo plane with texture coordinates, and a token-named material.
-function contractRoom() {
+function contractRoom(room: Room = "living-room") {
   const document = new Document();
   const buffer = document.createBuffer();
   const scene = document.createScene("Scene");
@@ -29,7 +30,7 @@ function contractRoom() {
       .setArray(new Float32Array(values))
       .setBuffer(buffer);
   const nodes = new Map<string, ReturnType<Document["createNode"]>>();
-  for (const name of requiredRoomNodes()) {
+  for (const name of requiredRoomNodes(room)) {
     const node = document.createNode(name);
     if ((CAMERAS as readonly string[]).includes(name)) {
       node.setCamera(document.createCamera(name).setType("perspective"));
@@ -56,15 +57,27 @@ function contractRoom() {
 }
 
 describe("checkRoom", () => {
+  it("passes each room that meets its contract", () => {
+    for (const room of ROOMS) {
+      expect(checkRoom(contractRoom(room).document, 1000, room)).toEqual([]);
+    }
+  });
+
+  it("holds each room to its own parts", () => {
+    expect(
+      checkRoom(contractRoom("living-room").document, 1000, "clinic-corner"),
+    ).toContain('Missing node "ExamMat"');
+  });
+
   it("passes a room that meets the contract", () => {
-    expect(checkRoom(contractRoom().document, 1000)).toEqual([]);
+    expect(checkRoom(contractRoom().document, 1000, "living-room")).toEqual([]);
   });
 
   it("names every missing node and camera", () => {
     const { document, nodes } = contractRoom();
     nodes.get("Spot_lie")!.dispose();
     nodes.get("Cam_desktop")!.getCamera()!.dispose();
-    expect(checkRoom(document, 1000)).toEqual([
+    expect(checkRoom(document, 1000, "living-room")).toEqual([
       'Missing node "Spot_lie"',
       '"Cam_desktop" isn\'t a camera',
     ]);
@@ -73,7 +86,7 @@ describe("checkRoom", () => {
   it("needs every material to be a design token", () => {
     const { document } = contractRoom();
     document.createMaterial("Chartreuse");
-    expect(checkRoom(document, 1000)).toContain(
+    expect(checkRoom(document, 1000, "living-room")).toContain(
       'Material "Chartreuse" has no design token',
     );
   });
@@ -85,15 +98,15 @@ describe("checkRoom", () => {
       .getMesh()!
       .listPrimitives()[0]
       .setAttribute("TEXCOORD_0", null);
-    expect(checkRoom(document, 1000)).toContain(
+    expect(checkRoom(document, 1000, "living-room")).toContain(
       '"Frame_photo" has no texture coordinates',
     );
   });
 
   it("holds the file to its size budget", () => {
-    expect(checkRoom(contractRoom().document, 2 * 1024 * 1024)).toContain(
-      "The file is 2.00 MB, over 1 MB",
-    );
+    expect(
+      checkRoom(contractRoom().document, 2 * 1024 * 1024, "living-room"),
+    ).toContain("The file is 2.00 MB, over 1 MB");
   });
 });
 
@@ -110,7 +123,7 @@ describe("committed rooms", async () => {
         join(process.cwd(), "public", ROOM_FILES[room]),
       );
       const document = await io.readBinary(new Uint8Array(bytes));
-      expect(checkRoom(document, bytes.byteLength)).toEqual([]);
+      expect(checkRoom(document, bytes.byteLength, room)).toEqual([]);
     });
   }
 });
