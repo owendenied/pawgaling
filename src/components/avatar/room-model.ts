@@ -33,6 +33,11 @@ export interface BuiltRoom {
   cameras: Map<string, THREE.PerspectiveCamera>;
   /** The fan's blades, turning about their hub. */
   fan: THREE.Object3D | null;
+  /**
+   * The picture in the wall frame, with a material of its own (the
+   * Polaroids share the "Photo" one); null in a room without a frame.
+   */
+  frame: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } | null;
 }
 
 /**
@@ -94,12 +99,28 @@ export function buildRoom(scene: THREE.Object3D): BuiltRoom {
     }
   }
 
+  // The frame's picture is unlit, tinted by the room's light (see
+  // `paintRoom`) so it dims at night with the room, and never outlined.
+  let frame: BuiltRoom["frame"] = null;
+  const node = root.getObjectByName(FRAME_PHOTO);
+  const frameMesh = (node as THREE.Mesh | undefined)?.isMesh
+    ? (node as THREE.Mesh)
+    : (node?.children.find((child) => (child as THREE.Mesh).isMesh) as
+        THREE.Mesh | undefined);
+  if (frameMesh) {
+    const material = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+    material.name = FRAME_PHOTO;
+    frameMesh.material = material;
+    frame = { mesh: frameMesh, material };
+  }
+
   return {
     root,
     materials,
     spots,
     cameras,
     fan: hubbed(root.getObjectByName("Fan_blades")),
+    frame,
   };
 }
 
@@ -127,6 +148,65 @@ export function paintRoom(room: BuiltRoom, palette: RoomPalette) {
     const hex = palette.colors[name];
     if (hex) material.color.set(hex);
   }
+  // The framed picture keeps its colours, under the room's light.
+  room.frame?.material.color.set(palette.light);
+}
+
+// The frame's picture is 4:5, drawn at this size; the card behind a
+// picture without its own background (a portrait) is warm.
+const FRAME_SIZE = { width: 240, height: 300 };
+const FRAME_CARD = "#ffe3a3";
+
+/**
+ * Puts a picture in the wall frame, cropped to fill it, on a warm card
+ * (a portrait of the pet has no background of its own). Drawn through a
+ * canvas, so any size or shape of picture fits.
+ *
+ * @param room - The built room.
+ * @param url - The picture: a signed photo link or a portrait's blob URL.
+ * @returns The texture now in the frame (dispose it when replaced), or
+ *   null when the room has no frame or the picture can't load.
+ */
+export async function framePicture(
+  room: BuiltRoom,
+  url: string,
+): Promise<THREE.CanvasTexture | null> {
+  if (!room.frame) return null;
+  const image = new Image();
+  image.crossOrigin = "anonymous";
+  image.src = url;
+  try {
+    await image.decode();
+  } catch {
+    return null;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = FRAME_SIZE.width;
+  canvas.height = FRAME_SIZE.height;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.fillStyle = FRAME_CARD;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const scale = Math.max(
+    canvas.width / image.naturalWidth,
+    canvas.height / image.naturalHeight,
+  );
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  context.drawImage(
+    image,
+    (canvas.width - width) / 2,
+    (canvas.height - height) / 2,
+    width,
+    height,
+  );
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  // glTF texture coordinates start at the top left, as the canvas does.
+  texture.flipY = false;
+  room.frame.material.map = texture;
+  room.frame.material.needsUpdate = true;
+  return texture;
 }
 
 /**
