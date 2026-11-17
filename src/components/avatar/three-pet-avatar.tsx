@@ -40,6 +40,7 @@ import {
   framePicture,
   frameRoom,
   paintRoom,
+  showKeepsakes,
   tapAt,
   type RoomTap,
 } from "./room-model";
@@ -668,6 +669,8 @@ export interface RoomView {
   photo?: string;
   /** Another of the owner's pets, resting on the bed in the background. */
   guest?: RoomGuest;
+  /** The keepsakes the pet has earned, to show in the room. */
+  keepsakes?: readonly string[];
 }
 
 /** A pet resting in the background of the room. */
@@ -846,6 +849,12 @@ function RoomStage({
       canvas.removeEventListener("click", click);
     };
   }, [onTap, gl, camera, built]);
+
+  const keepsakeKey = (room.keepsakes ?? []).join(" ");
+  useLayoutEffect(() => {
+    showKeepsakes(built, keepsakeKey ? keepsakeKey.split(" ") : []);
+    invalidate();
+  }, [built, keepsakeKey, invalidate]);
 
   useLayoutEffect(() => {
     paintRoom(built, palette);

@@ -174,6 +174,7 @@ export function LiveRoom({
   taps = false,
   framePhoto,
   guest,
+  keepsakes,
   pose,
   children,
   ...input
@@ -200,6 +201,8 @@ export function LiveRoom({
    * (Home's room); tapping it opens its Home.
    */
   guest?: { id: string; traits: PetAvatarTraits };
+  /** The keepsakes the pet has earned, shown in the room (Home's). */
+  keepsakes?: readonly string[];
   /** How the pet rests in the room (lying on the nook's cushion). */
   pose?: RoomView["pose"];
   children: ReactNode;
@@ -219,6 +222,7 @@ export function LiveRoom({
   // Props arrive as new objects every render; the room only needs to
   // change when a value does.
   const guestKey = guest ? JSON.stringify(guest) : null;
+  const keepsakeKey = keepsakes?.join(" ") ?? "";
   const room = useMemo<RoomView>(() => {
     const resting = guestKey
       ? (JSON.parse(guestKey) as NonNullable<typeof guest>)
@@ -229,6 +233,7 @@ export function LiveRoom({
       layout,
       pose,
       photo,
+      keepsakes: keepsakeKey ? keepsakeKey.split(" ") : undefined,
       guest: resting
         ? {
             id: resting.id,
@@ -239,7 +244,7 @@ export function LiveRoom({
           }
         : undefined,
     };
-  }, [name, sky, layout, pose, photo, guestKey]);
+  }, [name, sky, layout, pose, photo, guestKey, keepsakeKey]);
   // Props arrive as a new object every render; the 3D pet only needs to
   // change when a value does.
   const key = JSON.stringify(state);

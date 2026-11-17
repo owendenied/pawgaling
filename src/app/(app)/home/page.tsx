@@ -26,6 +26,7 @@ import { getChecks, getNewestPhotoUrl } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { healingProgress } from "@/lib/recovery/healing";
+import { earnedKeepsakes } from "@/lib/recovery/keepsakes";
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import { formatAge } from "@/lib/format/dates";
 import { greeting, skyAt } from "@/lib/format/time-of-day";
@@ -204,6 +205,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               taps
               framePhoto={framePhoto}
               guest={guest}
+              keepsakes={earnedKeepsakes(recovery)}
               {...petInput}
             >
               {/* The floor spans the whole width, wider than the scene on a
