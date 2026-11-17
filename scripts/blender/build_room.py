@@ -392,6 +392,49 @@ def build_living_room():
         pol.add("Sun", cylinder, V((x + 0.05, BACK - 0.024, z + 0.07)), 0.04, 0.004, 16, (math.pi / 2, 0, 0))
         make(f"Polaroid_{i}", COL["Furniture"], pol, smooth=False)
 
+    # Keepsakes, earned and never taken away (the app shows each once it's
+    # earned): a medal on the wall for the first recovery, a star on the
+    # shelf for a week of doses, a cup for three recoveries.
+    medal = Parts(["Mango", "Cross", "Book", "WoodDark"])
+    M = V((SHELF.x - 0.48, BACK - 0.02, SHELF.z + 0.42))
+    medal.add("WoodDark", sphere, M + V((0, 0.005, 0.12)), (0.012, 0.012, 0.012), (6, 3))
+    for side, mat in ((-1, "Cross"), (1, "Book")):
+        medal.add(mat, box, M + V((side * 0.028, -0.004, 0.06)), (0.04, 0.008, 0.13), bevel=0, rot=(0, side * 0.32, 0))
+    medal.add("Mango", cylinder, M + V((0, -0.012, -0.02)), 0.055, 0.016, 14, (math.pi / 2, 0, 0))
+    medal.add("Book", cylinder, M + V((0, -0.021, -0.02)), 0.03, 0.004, 5, (math.pi / 2, 0, 0))
+    make("Keepsake_medal", COL["Furniture"], medal)
+
+    star = Parts(["WoodDark", "Mango"])
+    S = SHELF + V((0.05, 0.02, 0.025))
+    star.add("WoodDark", box, S + V((0, 0, 0.025)), (0.1, 0.07, 0.05), bevel=0)
+    star.add("WoodDark", cylinder, S + V((0, 0, 0.08)), 0.008, 0.06, 8)
+
+    def star_shape(bm, at=S + V((0, 0, 0.16)), r=0.065):
+        pts = []
+        for k in range(10):
+            a = math.pi / 2 + k * math.pi / 5
+            rr = r if k % 2 == 0 else r * 0.45
+            pts.append(V((rr * math.cos(a), 0, rr * math.sin(a))))
+        front = [bm.verts.new(at + p + V((0, -0.012, 0))) for p in pts]
+        back = [bm.verts.new(at + p + V((0, 0.012, 0))) for p in pts]
+        cf, cb = bm.verts.new(at + V((0, -0.02, 0))), bm.verts.new(at + V((0, 0.02, 0)))
+        for i in range(10):
+            j = (i + 1) % 10
+            bm.faces.new((cf, front[j], front[i]))
+            bm.faces.new((cb, back[i], back[j]))
+            bm.faces.new((front[i], front[j], back[j], back[i]))
+    star.add("Mango", star_shape)
+    make("Keepsake_star", COL["Furniture"], star, smooth=False)
+
+    cup = Parts(["WoodDark", "Mango"])
+    C = SHELF + V((0.52, 0.0, 0.025))
+    cup.add("WoodDark", box, C + V((0, 0, 0.022)), (0.09, 0.07, 0.044), bevel=0)
+    cup.add("Mango", cylinder, C + V((0, 0, 0.07)), 0.015, 0.05, 6)
+    cup.add("Mango", cylinder, C + V((0, 0, 0.13)), 0.05, 0.08, 12, radius2=0.035)
+    for side in (1, -1):
+        cup.add("Mango", torus, C + V((side * 0.055, 0, 0.135)), 0.022, 0.006, (10, 4), rot=(math.pi / 2, 0, 0))
+    make("Keepsake_cup", COL["Furniture"], cup)
+
     # The big potted plant in the back-right corner.
     BIG = V((1.85, 1.0, 0))
     big = Parts(["Pot", "PotRim", "Leaf", "LeafDark", "LeafLight", "Trunk"])
@@ -407,7 +450,7 @@ def build_living_room():
     for i, a, h in leaves:
         rot = (0.4 * math.sin(a), -0.5, a)
         centre = BIG + V((0.22 * math.cos(a), 0.22 * math.sin(a), h))
-        big.add(("Leaf", "LeafDark", "LeafLight")[i % 3], sphere, centre, (0.2, 0.07, 0.11), (12, 6), rot=rot)
+        big.add(("Leaf", "LeafDark", "LeafLight")[i % 3], sphere, centre, (0.2, 0.07, 0.11), (10, 5), rot=rot)
         # The stem: from the trunk to the leaf's inner end, so no leaf floats.
         base = centre + Euler(rot).to_matrix() @ V((-0.17, 0, 0))
         start = V((BIG.x, BIG.y, base.z - 0.08))
@@ -438,8 +481,8 @@ def build_living_room():
     BASKET = V((-1.15, -0.75, 0))
     toys = Parts(["Wood", "WoodDark", "Ball", "Bone"])
     toys.add("Wood", cylinder, BASKET + V((0, 0, 0.13)), 0.26, 0.26, 24, radius2=0.3)
-    toys.add("WoodDark", torus, BASKET + V((0, 0, 0.26)), 0.3, 0.025, (32, 8))
-    toys.add("Ball", sphere, BASKET + V((0.07, 0.02, 0.3)), (0.11, 0.11, 0.11), (16, 8))
+    toys.add("WoodDark", torus, BASKET + V((0, 0, 0.26)), 0.3, 0.025, (24, 6))
+    toys.add("Ball", sphere, BASKET + V((0.07, 0.02, 0.3)), (0.11, 0.11, 0.11), (12, 6))
     toys.add("Bone", cylinder, BASKET + V((-0.08, -0.04, 0.32)), 0.03, 0.26, 10, (0.3, 1.3, 0.4))
     for s in (1, -1):
         end = BASKET + V((-0.08, -0.04, 0.32)) + Euler((0.3, 1.3, 0.4)).to_matrix() @ V((0, 0, s * 0.13))

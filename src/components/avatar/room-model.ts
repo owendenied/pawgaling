@@ -4,6 +4,7 @@ import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import type { RoomPalette } from "@/lib/rooms/palettes";
 import {
   FRAME_PHOTO,
+  KEEPSAKE_NODES,
   TAP_NODES,
   UNLIT_MATERIALS,
 } from "@/lib/rooms/room-contract";
@@ -38,6 +39,8 @@ export interface BuiltRoom {
    * Polaroids share the "Photo" one); null in a room without a frame.
    */
   frame: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial } | null;
+  /** The keepsakes, by name ("medal"), hidden until earned. */
+  keepsakes: Map<string, THREE.Object3D>;
 }
 
 /**
@@ -114,6 +117,14 @@ export function buildRoom(scene: THREE.Object3D): BuiltRoom {
     frame = { mesh: frameMesh, material };
   }
 
+  const keepsakes = new Map<string, THREE.Object3D>();
+  for (const name of KEEPSAKE_NODES) {
+    const keepsake = root.getObjectByName(name);
+    if (!keepsake) continue;
+    keepsake.visible = false;
+    keepsakes.set(name.replace("Keepsake_", ""), keepsake);
+  }
+
   return {
     root,
     materials,
@@ -121,6 +132,7 @@ export function buildRoom(scene: THREE.Object3D): BuiltRoom {
     cameras,
     fan: hubbed(root.getObjectByName("Fan_blades")),
     frame,
+    keepsakes,
   };
 }
 
@@ -140,6 +152,17 @@ function hubbed(blades: THREE.Object3D | undefined): THREE.Object3D | null {
   pivot.position.copy(blades.parent.worldToLocal(hub.clone()));
   pivot.attach(blades);
   return pivot;
+}
+
+/**
+ * Shows the keepsakes the pet has earned and hides the rest.
+ *
+ * @param keepsakes - Their names, as `earnedKeepsakes` gives them.
+ */
+export function showKeepsakes(room: BuiltRoom, keepsakes: readonly string[]) {
+  for (const [name, node] of room.keepsakes) {
+    node.visible = keepsakes.includes(name);
+  }
 }
 
 /** Colours the room for a palette (the time of day). */

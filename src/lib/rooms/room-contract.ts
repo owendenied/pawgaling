@@ -40,6 +40,17 @@ export const FRAME_PHOTO = "Frame_photo";
  */
 export const TAP_NODES = ["Tap_records", "Tap_journal", "Tap_check"] as const;
 
+/**
+ * Keepsakes in the living room, hidden until earned (see
+ * src/lib/recovery/keepsakes.ts): a medal on the wall, a star and a cup on
+ * the shelf.
+ */
+export const KEEPSAKE_NODES = [
+  "Keepsake_medal",
+  "Keepsake_star",
+  "Keepsake_cup",
+] as const;
+
 /** Each room's shell and furniture. */
 export const ROOM_PARTS: Record<Room, readonly string[]> = {
   "living-room": [
@@ -54,6 +65,7 @@ export const ROOM_PARTS: Record<Room, readonly string[]> = {
     "Fan_blades",
     FRAME_PHOTO,
     ...TAP_NODES,
+    ...KEEPSAKE_NODES,
   ],
   "clinic-corner": [
     "Walls",
