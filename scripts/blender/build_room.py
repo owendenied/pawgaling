@@ -26,7 +26,7 @@ from mathutils import Euler, Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 ROOM, OUT = ARGS[0], os.path.abspath(ARGS[1])
 FORCE = "--force" in ARGS
-ROOM_NAMES = ("living-room", "clinic-corner")
+ROOM_NAMES = ("living-room", "clinic-corner", "scrapbook-nook")
 if ROOM not in ROOM_NAMES:
     sys.exit(f"build_room.py: no room called {ROOM!r}; build one of {', '.join(ROOM_NAMES)}")
 if os.path.exists(OUT) and not FORCE:
@@ -51,6 +51,7 @@ TOKENS = {
     "Paper": "FFFFFF", "Photo": "FFE3A3", "Kit": "F7F5FB", "Cross": "7A4FF0",
     "Book": "FF8A3D", "BookPages": "FFF3CC", "Mango": "FFC21A", "Calamansi": "58C322",
     "SkyTint": "DDF3FF", "Cloud": "F7F5FB", "UbeTint": "EFE9FF", "Line": "E5E1EE", "Sky": "1EAEF0",
+    "MangoTint": "FFF3CC", "PapayaTint": "FFE9D9", "CalamansiTint": "E3F8D4",
 }
 
 
@@ -533,7 +534,107 @@ def build_clinic_corner():
         camera(name, (0.75, -3.4, 1.4), (0, 0.15, 0.62), 42)
 
 
-{"living-room": build_living_room, "clinic-corner": build_clinic_corner}[ROOM]()
+
+# --- The scrapbook nook (Journal) -------------------------------------------------------
+
+
+def build_scrapbook_nook():
+    """Journal: a cozy nook where the pet's memories are kept, the one place
+    with handmade touches. A corkboard of polaroids held with washi tape,
+    string lights, a low desk with an open scrapbook and a jar of markers,
+    a floor cushion the pet sits on, a rug and a small bookshelf."""
+    # Wide and tall enough that the wall fills a wide banner.
+    W, D, H = 8.0, 2.2, 3.0
+    BACK = 0.9
+    T = 0.12
+
+    shell = Parts(["Floor", "Planks", "Wall", "Wood"])
+    plank = 0.24
+    for i, x in enumerate([-W / 2 + plank * (k + 0.5) for k in range(int(W / plank) + 1)]):
+        shell.add("Floor" if i % 2 == 0 else "Planks", box, (x, BACK - D / 2 - 0.8, -0.05), (plank - 0.004, D + 1.6, 0.1), bevel=0)
+    shell.add("Wall", box, (0, BACK + T / 2, H / 2), (W, T, H), bevel=0)
+    shell.add("Wood", box, (0, BACK - 0.015, 0.06), (W, 0.03, 0.12), bevel=0.008)
+    make("Walls", COL["Room"], shell, smooth=False)
+
+    # The rug and the floor cushion the pet sits on.
+    rug = Parts(["Banig", "BanigShade", "BanigRim"])
+    rug.add("BanigRim", cylinder, (0, -0.05, 0.006), 1.0, 0.012, 40)
+    for k, r in enumerate((0.9, 0.7, 0.5, 0.3)):
+        rug.add("Banig" if k % 2 == 0 else "BanigShade", cylinder, (0, -0.05, 0.013 + 0.001 * k), r, 0.002, 40)
+    make("Rug", COL["Furniture"], rug, smooth=False)
+    cushion = Parts(["PapayaTint", "Book"])
+    cushion.add("Book", torus, (0, 0, 0.1), 0.42, 0.1, (36, 10), (1, 1, 1))
+    cushion.add("PapayaTint", cylinder, (0, 0, 0.08), 0.43, 0.12, 36)
+    make("Cushion", COL["Furniture"], cushion)
+
+    # The corkboard: polaroids of the pet's days, each held by a strip of
+    # washi tape in a different tint.
+    BOARD = V((0.55, BACK - 0.03, 1.45))
+    board = Parts(["Wood", "Planks"])
+    board.add("Wood", box, BOARD, (1.9, 0.05, 1.0), bevel=0.02)
+    board.add("Planks", box, BOARD + V((0, -0.028, 0)), (1.78, 0.01, 0.88), bevel=0)
+    make("Corkboard", COL["Furniture"], board)
+    tapes = ("MangoTint", "UbeTint", "CalamansiTint", "PapayaTint", "SkyTint", "MangoTint")
+    spots = ((-0.6, 0.2, 0.08), (-0.05, 0.22, -0.06), (0.5, 0.18, 0.05), (-0.45, -0.24, -0.04), (0.1, -0.22, 0.07), (0.62, -0.2, -0.08))
+    for i, ((x, z, r), tape) in enumerate(zip(spots, tapes)):
+        pol = Parts(["Paper", "Photo", "Sun", tape])
+        c = BOARD + V((x, -0.04, z))
+        pol.add("Paper", box, c, (0.3, 0.012, 0.34), bevel=0.004, rot=(0, r, 0))
+        pol.add("Photo", box, c + V((0, -0.008, 0.03)), (0.24, 0.004, 0.22), bevel=0, rot=(0, r, 0))
+        pol.add("Sun", cylinder, c + V((0.05, -0.012, 0.07)), 0.035, 0.004, 14, (math.pi / 2, 0, 0))
+        pol.add(tape, box, c + V((0, -0.012, 0.17)), (0.14, 0.006, 0.05), bevel=0, rot=(0, r - 0.15, 0))
+        make(f"Polaroid_{i}", COL["Furniture"], pol, smooth=False)
+
+    # String lights in a gentle swag along the wall.
+    lights = Parts(["WoodDark", "Mango"])
+    pts = [V((-2.0 + 4.0 * t, BACK - 0.08, 2.15 - 0.22 * math.sin(math.pi * ((t * 2) % 1)))) for t in (k / 24 for k in range(25))]
+    for a, b in zip(pts, pts[1:]):
+        mid = (a + b) / 2
+        d = b - a
+        lights.add("WoodDark", cylinder, mid, 0.006, d.length, 6, (0, math.atan2(d.x, d.z), 0))
+    for k, q in enumerate(pts[1:-1:2]):
+        lights.add("Mango", sphere, q + V((0, 0, -0.05)), (0.035, 0.035, 0.045), (10, 6))
+    make("Lights", COL["Furniture"], lights)
+
+    # The low desk with the open scrapbook and a jar of markers.
+    DESK = V((-1.35, 0.25, 0))
+    desk = Parts(["Wood", "WoodDark", "Book", "BookPages", "Pot", "Cross", "Mango", "Calamansi", "Sky"])
+    desk.add("Wood", box, DESK + V((0, 0, 0.5)), (1.1, 0.55, 0.06), bevel=0.02)
+    for sx in (-0.48, 0.48):
+        for sy in (-0.22, 0.22):
+            desk.add("WoodDark", box, DESK + V((sx, sy, 0.24)), (0.06, 0.06, 0.48), bevel=0.012)
+    desk.add("Book", box, DESK + V((0.05, -0.02, 0.545)), (0.62, 0.42, 0.03), bevel=0.01, rot=(0, 0, -0.12))
+    desk.add("BookPages", box, DESK + V((-0.1, -0.02, 0.565)), (0.29, 0.38, 0.02), bevel=0.004, rot=(0, -0.06, -0.12))
+    desk.add("BookPages", box, DESK + V((0.2, -0.06, 0.565)), (0.29, 0.38, 0.02), bevel=0.004, rot=(0, 0.06, -0.12))
+    desk.add("Pot", cylinder, DESK + V((-0.42, 0.12, 0.62)), 0.07, 0.18, 16)
+    for k, m in enumerate(("Cross", "Mango", "Calamansi", "Sky")):
+        a = k * math.pi / 2
+        desk.add(m, cylinder, DESK + V((-0.42 + 0.03 * math.cos(a), 0.12 + 0.03 * math.sin(a), 0.75)), 0.012, 0.16, 6, (0.2 * math.cos(a), 0.2 * math.sin(a), 0))
+    make("Desk", COL["Furniture"], desk)
+
+    # A small bookshelf on the right with a few books and a plant.
+    SHELF = V((1.75, 0.55, 0))
+    shelf = Parts(["Wood", "WoodDark", "Book", "Cross", "Calamansi", "Mango", "Pot", "Leaf", "LeafLight"])
+    shelf.add("Wood", box, SHELF + V((0, 0, 0.45)), (0.7, 0.32, 0.9), bevel=0.02)
+    shelf.add("WoodDark", box, SHELF + V((0, -0.14, 0.45)), (0.6, 0.04, 0.03), bevel=0.006)
+    for k, (m, h) in enumerate((("Book", 0.3), ("Cross", 0.34), ("Calamansi", 0.28), ("Mango", 0.32))):
+        shelf.add(m, box, SHELF + V((-0.2 + 0.09 * k, -0.08, 0.47 + h / 2)), (0.07, 0.22, h), bevel=0.008)
+    shelf.add("Pot", cylinder, SHELF + V((0.18, -0.02, 0.97)), 0.08, 0.14, 16, radius2=0.1)
+    for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.2)):
+        shelf.add("Leaf" if i % 2 else "LeafLight", sphere, SHELF + V((0.18 + 0.06 * math.cos(a), -0.02 + 0.06 * math.sin(a), 1.13)), (0.08, 0.03, 0.045), (10, 5), rot=(0.5 * math.sin(a), 0.6, a))
+    make("Bookshelf", COL["Furniture"], shelf)
+
+    marker("Spot_stand", (0, 0, 0.14))
+    marker("Spot_sit", (0, 0, 0.14))
+    # Lying down, the pet sinks a little into the soft cushion (the lying
+    # pose brings its belly to about 2 cm above the spot).
+    marker("Spot_lie", (0, 0, 0.1))
+    # Wide banners above the journal: a little wider on the desktop.
+    camera("Cam_phone", (0.1, -3.9, 1.35), (0.1, 0.3, 0.92), 40)
+    camera("Cam_desktop", (0.1, -4.2, 1.4), (0.1, 0.3, 0.95), 46)
+
+
+{"living-room": build_living_room, "clinic-corner": build_clinic_corner, "scrapbook-nook": build_scrapbook_nook}[ROOM]()
 scene.camera = bpy.data.objects["Cam_phone"]
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

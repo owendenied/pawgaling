@@ -1,10 +1,9 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
-import { LiveRoom, RoomContext } from "@/components/avatar/live-room";
+import { LiveRoom, RoomPet } from "@/components/avatar/live-room";
 import { LoadingTips } from "@/components/design/loading-tips";
 import { PawLoader } from "@/components/design/paw-loader";
 import { Tick } from "@/components/ui/option-card";
@@ -13,23 +12,6 @@ import { cn } from "@/lib/utils";
 
 // The demo walks through the steps a real check streams back.
 const STEP_MS = 900;
-
-/**
- * The pet being looked over, drawn without the 3D room. While the room
- * draws the pet, this one is a still picture, so the page never runs two
- * 3D pets.
- */
-function ExaminedPet({ petState }: { petState: PetStateInput }) {
-  const { drawsPet } = use(RoomContext);
-  return (
-    <LivePetAvatar
-      stage={!drawsPet}
-      {...petState}
-      examining
-      className="w-full max-w-60 md:max-w-72"
-    />
-  );
-}
 
 /**
  * While the check runs: the pet is examined in the clinic corner (in 3D
@@ -72,7 +54,11 @@ export function WaitingStep({
     <div className="flex flex-col items-center gap-6">
       <div className="relative flex aspect-[6/5] w-full max-w-sm items-center justify-center overflow-hidden rounded-stage">
         <LiveRoom room="clinic-corner" sky={sky} {...petState} examining>
-          <ExaminedPet petState={petState} />
+          <RoomPet
+            {...petState}
+            examining
+            className="w-full max-w-60 md:max-w-72"
+          />
         </LiveRoom>
       </div>
       <ol className="flex w-full flex-col gap-1 rounded-card border-2 border-line bg-snow p-2">

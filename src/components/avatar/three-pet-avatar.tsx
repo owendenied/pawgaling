@@ -394,17 +394,23 @@ function Pet({
   onReady,
   handle,
   exam,
+  pose,
 }: {
   avatar: Avatar;
   still: boolean;
   onReady: () => void;
   handle: Ref<PetAvatarHandle>;
   exam?: Exam;
+  /** A resting pose the room asks for, instead of the traits' own. */
+  pose?: RoomView["pose"];
 }) {
   const gltf = useGLTF(MODEL_FILES[avatar.species], false, true);
   const built = useMemo(() => build(gltf.scene, gltf.animations), [gltf]);
   const mixer = useMemo(() => new THREE.AnimationMixer(built.root), [built]);
-  const look = useMemo(() => modelLook(avatar), [avatar]);
+  const look = useMemo(() => {
+    const traits = modelLook(avatar);
+    return pose ? { ...traits, pose } : traits;
+  }, [avatar, pose]);
   const { invalidate, camera, gl } = useThree();
   const playing = useRef<{
     pose?: THREE.AnimationAction;
@@ -636,7 +642,15 @@ export interface RoomView {
   /** The time of day in Manila, which lights the room. */
   sky: Sky;
   layout: "phone" | "desktop";
+  /**
+   * How the pet rests in the room, on the room's spot for it (the scrapbook
+   * nook's cushion); otherwise it stands as its traits say.
+   */
+  pose?: "pose_sit" | "pose_lie";
 }
+
+// The spot for each resting pose.
+const POSE_SPOTS = { pose_sit: "Spot_sit", pose_lie: "Spot_lie" } as const;
 
 // The room's key light comes in from the window's side, above.
 const ROOM_LIGHT: [number, number, number] = [-3, 6, 4];
@@ -684,7 +698,9 @@ function RoomStage({
     if (!still && built.fan) spinFan(built.fan, Math.min(frameDelta, 0.1));
   });
 
-  const spot = built.spots.get("Spot_stand");
+  const spot =
+    (room.pose && built.spots.get(POSE_SPOTS[room.pose])) ??
+    built.spots.get("Spot_stand");
   return (
     <>
       <directionalLight
@@ -822,6 +838,7 @@ export default function ThreePetAvatar({
                   still={still}
                   onReady={onReady}
                   handle={ref ?? null}
+                  pose={room.pose}
                 />
                 <BlobShadow turn={TURN} />
               </RoomStage>

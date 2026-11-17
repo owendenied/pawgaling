@@ -180,6 +180,22 @@ test.describe("the 3D pet", () => {
     await expect(page.locator("[data-renderer] canvas")).toHaveCount(0);
   });
 
+  test("rests the pet in the scrapbook nook on Journal", async ({ page }) => {
+    await page.goto("/journal", { waitUntil: "networkidle" });
+    if (!(await canDraw3d(page))) {
+      // Just the pet shows in the banner.
+      await expect(page.locator("[data-room]")).toHaveCount(0);
+      await expect(page.locator("[data-renderer]").first()).toBeVisible();
+      return;
+    }
+    const room = page.locator("[data-room]");
+    await expect(room).toHaveAttribute("data-room", "three", {
+      timeout: 30_000,
+    });
+    await expect(room).toHaveAttribute("aria-label", /Bantay/);
+    await expect(page.locator("[data-renderer] canvas")).toHaveCount(0);
+  });
+
   test("keeps the drawn room when the room can't load", async ({ page }) => {
     await page.route("**/rooms/living-room.glb", (route) =>
       route.fulfill({ status: 404 }),

@@ -5,6 +5,7 @@ import {
   createContext,
   lazy,
   Suspense,
+  use,
   useEffect,
   useMemo,
   useRef,
@@ -13,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import type { RoomView } from "@/components/avatar/three-pet-avatar";
 import type { PetAvatarHandle } from "@/components/avatar/types";
 import {
@@ -38,6 +40,19 @@ const ThreePetAvatar = lazy(
  * start a 3D canvas of its own while the room loads.
  */
 export const RoomContext = createContext({ drawsPet: false });
+
+/**
+ * The pet drawn without the 3D room, for a room's fallback. While the room
+ * draws the pet, this one is a still picture, so the page never runs two
+ * 3D pets.
+ */
+export function RoomPet({
+  className,
+  ...input
+}: PetStateInput & { className?: string }) {
+  const { drawsPet } = use(RoomContext);
+  return <LivePetAvatar stage={!drawsPet} {...input} className={className} />;
+}
 
 const DESKTOP = "(min-width: 768px)";
 const noSubscribe = () => () => {};
@@ -73,12 +88,15 @@ export function LiveRoom({
   room: name = "living-room",
   sky,
   greet = false,
+  pose,
   children,
   ...input
 }: PetStateInput & {
   room?: Room;
   sky: Sky;
   greet?: boolean;
+  /** How the pet rests in the room (lying on the nook's cushion). */
+  pose?: RoomView["pose"];
   children: ReactNode;
 }) {
   const state = usePetState(input);
@@ -95,8 +113,8 @@ export function LiveRoom({
   );
   const layout = useLayout();
   const room = useMemo<RoomView>(
-    () => ({ name, sky, layout }),
-    [name, sky, layout],
+    () => ({ name, sky, layout, pose }),
+    [name, sky, layout, pose],
   );
   // Props arrive as a new object every render; the 3D pet only needs to
   // change when a value does.
