@@ -624,6 +624,7 @@ How the base is built, so hand edits can follow the same ideas:
 - **Rig:** 27 bones. The head and neck bend down with +X; the tail swings side to side with Z.
 - **Ears** grow from a root on the skin (up and to the side of the head): flattened spheres along a path, fused into one soft shape like the tails, one ear at a time and then mirrored. Upright ears face forward (wide from side to side); floppy and hound ears drape over the side of the head to its widest point, then hang free beside the cheeks. Each ear's root then sinks into the skull, so there's no gap where it meets the head, and the rest is kept just clear of the skin. Ears ride the skin under them for every shape key, plus their own fur, and go fully to `ear.L` or `ear.R`, whose heads sit at the roots.
 - **Tail styles** are weighted along their length across `tail1`–`tail4`.
+- **Coat patterns** are values per vertex that follow the anatomy. A tabby's stripes run down the sides of the body, round the legs and tail, and up the forehead and over the crown (the tabby's M), with the face below the eyes plain: bands along the body would ring the head, which faces forward, like a hood.
 
 ### 3D rooms
 
