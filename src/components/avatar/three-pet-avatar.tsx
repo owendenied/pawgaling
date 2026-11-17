@@ -37,6 +37,7 @@ import {
 } from "./pet-model";
 import {
   buildRoom,
+  framePicture,
   frameRoom,
   paintRoom,
   tapAt,
@@ -658,6 +659,8 @@ export interface RoomView {
    * nook's cushion); otherwise it stands as its traits say.
    */
   pose?: "pose_sit" | "pose_lie";
+  /** A picture for the wall frame (a signed photo link or a blob URL). */
+  photo?: string;
 }
 
 // The spot for each resting pose.
@@ -695,6 +698,27 @@ function RoomStage({
   const built = useMemo(() => buildRoom(gltf.scene), [gltf]);
   const palette = useMemo(() => roomPalette(room.sky), [room.sky]);
   const { camera, invalidate, gl } = useThree();
+
+  // The wall frame's picture, swapped when it changes; the old one is
+  // let go.
+  useEffect(() => {
+    if (!room.photo) return;
+    let texture: THREE.Texture | null = null;
+    let current = true;
+    void framePicture(built, room.photo).then((loaded) => {
+      if (!current) {
+        loaded?.dispose();
+        return;
+      }
+      texture = loaded;
+      invalidate();
+    });
+    return () => {
+      current = false;
+      texture?.dispose();
+      if (built.frame) built.frame.material.map = null;
+    };
+  }, [built, room.photo, invalidate]);
 
   // The drawer, the scrapbook and the first-aid box open their places.
   // Pointer only: the navigation stays the accessible way there.

@@ -10,6 +10,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -17,7 +18,12 @@ import {
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import { takeMoment, type PetMoment } from "@/components/avatar/pet-moments";
 import type { RoomTap, RoomView } from "@/components/avatar/three-pet-avatar";
-import type { PetAvatarHandle } from "@/components/avatar/types";
+import {
+  AVATAR_MOODS,
+  type PetAvatarHandle,
+  type PetAvatarState,
+  type PetAvatarTraits,
+} from "@/components/avatar/types";
 import {
   avatarLabel,
   usePetState,
@@ -88,6 +94,53 @@ function useLayout(): RoomView["layout"] {
 }
 
 /**
+ * A still picture of the pet, happy and well, for the wall frame when
+ * there's no photo: drawn by the portrait renderer (loaded on first use).
+ */
+function useFramePortrait(
+  avatar: (PetAvatarTraits & PetAvatarState) | null,
+): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  const key = avatar ? JSON.stringify(avatar) : null;
+  useEffect(() => {
+    if (!key || !canDraw3d()) return;
+    const pet = JSON.parse(key) as PetAvatarTraits & PetAvatarState;
+    let current = true;
+    void Promise.all([
+      import("@/components/avatar/portrait-renderer"),
+      import("@/components/avatar/model-look"),
+    ])
+      .then(([{ getPortrait }, { modelLook }]) =>
+        getPortrait(
+          modelLook({
+            ...pet,
+            health: 100,
+            energy: 90,
+            mood: AVATAR_MOODS.happy,
+            bandage: 0,
+            examined: false,
+          }),
+          pet.species,
+          FRAME_PORTRAIT_SIZE,
+        ),
+      )
+      .then((portrait) => {
+        if (current) setUrl(portrait);
+      })
+      .catch(() => {
+        // The frame keeps its plain card.
+      });
+    return () => {
+      current = false;
+    };
+  }, [key]);
+  return key ? url : null;
+}
+
+// Device pixels: the frame is small on screen.
+const FRAME_PORTRAIT_SIZE = 256;
+
+/**
  * A 3D room with the pet in it: Home's living room, Check's clinic corner,
  * Galing!'s backyard.
  * While the 3D room loads, a still band in the room's own colours holds
@@ -110,6 +163,7 @@ export function LiveRoom({
   greet,
   moments = false,
   taps = false,
+  framePhoto,
   pose,
   children,
   ...input
@@ -125,6 +179,12 @@ export function LiveRoom({
    * scrapbook the Journal, the first-aid box a Check (Home's room).
    */
   taps?: boolean;
+  /**
+   * The picture for the wall frame (Home's room): the newest photo's
+   * signed link, or null to frame a still picture of the pet itself.
+   * Missing leaves the frame's plain card.
+   */
+  framePhoto?: string | null;
   /** How the pet rests in the room (lying on the nook's cushion). */
   pose?: RoomView["pose"];
   children: ReactNode;
@@ -139,9 +199,11 @@ export function LiveRoom({
     () => false,
   );
   const layout = useLayout();
+  const portrait = useFramePortrait(framePhoto === null ? state : null);
+  const photo = framePhoto ?? portrait ?? undefined;
   const room = useMemo<RoomView>(
-    () => ({ name, sky, layout, pose }),
-    [name, sky, layout, pose],
+    () => ({ name, sky, layout, pose, photo }),
+    [name, sky, layout, pose, photo],
   );
   // Props arrive as a new object every render; the 3D pet only needs to
   // change when a value does.

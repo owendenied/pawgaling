@@ -22,7 +22,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
-import { getChecks } from "@/lib/data/checks";
+import { getChecks, getNewestPhotoUrl } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { healingProgress } from "@/lib/recovery/healing";
@@ -77,6 +77,17 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
 
   const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
     activeRecovery(recovery);
+  // The frame on the room's wall: the newest photo from a check or a
+  // check-in, else the pet's own photo, else (null) a still picture of
+  // the pet itself.
+  const newestPhoto = await getNewestPhotoUrl([
+    ...checks.map((check) => ({ at: check.createdAt, media: check.media })),
+    ...recovery.checkIns.map((item) => ({
+      at: item.completedAt ?? item.dueAt,
+      media: item.media,
+    })),
+  ]);
+  const framePhoto = newestPhoto ?? photoUrls[pet.id] ?? null;
   const status = homeStatus({ plan, nextCheckIn, checks }, now);
   const action = homeAction(status, pet.id, now);
   const quests = todayQuests(
@@ -185,6 +196,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               greet="wave"
               moments
               taps
+              framePhoto={framePhoto}
               {...petInput}
             >
               {/* The floor spans the whole width, wider than the scene on a
