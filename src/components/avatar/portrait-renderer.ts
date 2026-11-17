@@ -6,7 +6,7 @@ import { MODEL_FILES } from "@/lib/avatar/model-contract";
 import type { Species } from "@/lib/types/common";
 
 import type { ModelLook } from "./model-look";
-import { apply, build, STAGE, TURN, type Built } from "./pet-model";
+import { apply, build, showMouth, STAGE, TURN, type Built } from "./pet-model";
 import { portraitKey } from "./portrait-key";
 import { blobShadowTexture } from "./toon";
 
@@ -101,6 +101,7 @@ function draw(model: Model, look: ModelLook, size: number): Promise<Blob> {
   const pose = built.clips.get(look.pose);
   if (pose) mixer.clipAction(pose).reset().play();
   mixer.update(0);
+  showMouth(built);
 
   const scene = new THREE.Scene();
   const light = new THREE.DirectionalLight(0xffffff, STAGE.lightIntensity);

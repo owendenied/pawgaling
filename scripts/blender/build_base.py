@@ -1496,6 +1496,11 @@ def set_key(key, base, positions):
 def key_body():
     mesh = body.data
     base = [v.co.copy() for v in mesh.vertices]
+    # A muzzle key reshapes the skin round the nose and mouth unevenly; each
+    # point of the thin smile (and the nose) riding its own patch would
+    # smear it into a big dark oval. So for those keys the nose and mouth
+    # move as one piece, with the skin under their centres.
+    whole = {"mouth": anchor(MOUTH_AT), "nose": anchor(NOSE_AT)}
     body.shape_key_add(name="Basis", from_mix=False)
     for name in SHAPE_ORDER:
         key = body.shape_key_add(name=name, from_mix=False)
@@ -1510,11 +1515,15 @@ def key_body():
                 shaped = base[FACE_START + i]
             if rec[0] == "mouth" and mouth is not None:
                 shaped = mouth[rec[1]]
-            positions.append(shaped + carried(FACE_ANCHORS[i], name))
+            ride = whole[rec[0]] if name.startswith("muzzle_") and rec[0] in whole else FACE_ANCHORS[i]
+            positions.append(shaped + carried(ride, name))
         set_key(key, base, positions)
 
 
-def key_by_function(obj, coat=False, every_key=False):
+def key_by_function(obj, coat=False, every_key=False, muzzle_anchor=None):
+    """Keys a mesh by the body and coat functions at its own points. With
+    `muzzle_anchor`, the muzzle keys move it as one piece with the skin at
+    that anchor instead."""
     mesh = obj.data
     mesh.update()
     base = [v.co.copy() for v in mesh.vertices]
@@ -1522,7 +1531,10 @@ def key_by_function(obj, coat=False, every_key=False):
     obj.shape_key_add(name="Basis", from_mix=False)
     for name in SHAPE_ORDER:
         key = obj.shape_key_add(name=name, from_mix=False)
-        if name in BODY_KEYS:
+        if muzzle_anchor is not None and name.startswith("muzzle_"):
+            delta = carried(muzzle_anchor, name)
+            positions = [co + delta for co in base]
+        elif name in BODY_KEYS:
             positions = [BODY_KEYS[name](co.copy(), n) for co, n in zip(base, normals)]
         elif name in COAT_KEYS and coat:
             positions = [COAT_KEYS[name](co.copy(), n) for co, n in zip(base, normals)]
@@ -1579,7 +1591,10 @@ for col in ("Accessories", "Bandages", "Hits"):
             key_by_riding(obj, RIDERS[obj.name])
         else:
             key_by_function(obj)
-key_by_function(tongue)
+# The open mouth moves with the smile on a muzzle key, as one piece, so it
+# stays just under the skin; keyed point by point, a long muzzle stretched
+# the skin past it and the dark oval showed through.
+key_by_function(tongue, muzzle_anchor=anchor(MOUTH_AT))
 
 # --- Coat patterns and markings, per vertex ---------------------------------------
 # Values: 0 coat, 0.5 second colour, 1 accent. See the contract.
@@ -1623,23 +1638,34 @@ def tabby(co, r):
     return 0.5 * soft(stripes, 0.68, 0.2) * (1 - soft(r["belly"], 0.5))
 
 
+def face_mask(co, r):
+    """A dark face mask, as on a pug, a shepherd or a Siamese: the muzzle
+    and the front of the face up to just above the eyes, never the crown
+    (a dark crown reads as a hood)."""
+    # An oval on the front of the face, from under the muzzle to just above
+    # the eyes.
+    front = smooth(-0.06, -0.16, co.y - HEAD.y)
+    mid = (MUZZLE.z + EYE_Z) / 2
+    oval = (co.x / 0.19) ** 2 + ((co.z - mid) / 0.125) ** 2
+    return max(soft(r["muzzle"], 0.15), front * soft(1 - oval, 0.12, 0.08))
+
+
 def patterns(co, part):
     r = region_points(co)
     ears = 1.0 if part == "ears" else r["ears"]
     tail = 1.0 if part == "tail" else r["tail"]
     stripes = math.sin(co.y * 26 + n(co, 3.5) * 1.8) * 0.5 + 0.5
-    face_band = 1.0 if co.z > 0.62 else 0.0
     v = {
         "patches": 0.5 * soft(n(co, 3.6, 1.3), 0.12, 0.16),
         "tabby": tabby(co, r),
         "brindle": 0.5 * soft(math.sin(co.y * 40 + n(co, 4, 2) * 3) * 0.5 + 0.5, 0.68, 0.18) * (1 - soft(r["belly"], 0.5)),
         "merle": max(0.5 * soft(n(co, 5, 3), 0.2, 0.14), 1.0 * soft(n(co, 9, 4), 0.42, 0.12)),
         "tuxedo": 0.5 * max(soft(r["chest"], 0.25), soft(r["belly"], 0.5), r["paws"], soft(r["muzzle"], 0.35)),
-        "pointed": 0.5 * max(soft(r["muzzle"], 0.15), ears, tail, r["paws"]),
+        "pointed": 0.5 * max(face_mask(co, r), ears, tail, r["paws"]),
         "calico": max(0.5 * soft(n(co, 3.4, 5), 0.15, 0.14), 1.0 * soft(n(co, 3.8, 9), 0.25, 0.14)),
         "saddle": 0.5 * r["back"],
         "spotted": 0.5 * soft(n(co, 8, 6), 0.4, 0.12),
-        "mask": 0.5 * max(smooth(EYE_Z + 0.03, EYE_Z + 0.08, co.z) * face_band * (1 - soft(r["muzzle"], 0.1)), ears, r["back"], tail),
+        "mask": 0.5 * max(face_mask(co, r), ears),
         "custom": max(1.0 * soft(math.sin(co.y * 14 + co.z * 6) * 0.5 + 0.5, 0.84, 0.12) * (1 - soft(r["belly"], 0.5)), 0.5 * r["paws"]),
     }
     return [min(1.0, max(0.0, v[name])) for name in

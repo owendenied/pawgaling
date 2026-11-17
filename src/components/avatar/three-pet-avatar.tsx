@@ -30,6 +30,7 @@ import {
   highlight,
   regionOfFace,
   regionOfHit,
+  showMouth,
   STAGE,
   TURN,
   type Built,
@@ -84,6 +85,7 @@ function liveFrame(
     bones[name]?.quaternion.multiply(turn.copy(now.added[name]).invert());
   }
   mixer.update(dt);
+  showMouth(built);
 
   // Idles only while calm, and not while someone is moving the pointer.
   now.stillFor += dt;
@@ -470,6 +472,7 @@ function Pet({
     );
     playing.current.mood?.setEffectiveTimeScale(still ? 1 : look.pace);
     mixer.update(0);
+    showMouth(built);
     invalidate();
   }, [built, mixer, look.pose, look.mood, look.pace, still, invalidate]);
 
