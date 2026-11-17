@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { approach, Blinker, gazeAt, IdleGlances } from "./pet-life";
+import { approach, Blinker, gazeAt, idleEyes, IdleLife } from "./pet-life";
 
 // A fixed sequence of "random" numbers, repeating.
 function sequence(...values: number[]) {
@@ -61,12 +61,60 @@ describe("gazeAt", () => {
   });
 });
 
-describe("IdleGlances", () => {
-  it("glances every 7–15 seconds, only while calm", () => {
-    // First gap 7 s; then the next gap draws 0, and the pick draws 0.7.
-    const glances = new IdleGlances(sequence(0, 0, 0.7));
-    expect(glances.update(6.9, true)).toBeNull();
-    expect(glances.update(0.2, false)).toBeNull();
-    expect(glances.update(0.2, true)).toBe("glance_right");
+describe("IdleLife", () => {
+  it("idles every 6–13 seconds, only while calm and content", () => {
+    // Every draw is 0: a 6 s gap, then the first idle on the list.
+    const idles = new IdleLife(sequence(0));
+    expect(idles.update(5.9, "idle_happy", true)).toBeNull();
+    expect(idles.update(0.2, "idle_happy", false)).toBeNull();
+    expect(idles.update(0.2, "idle_worried", true)).toBeNull();
+    expect(idles.update(0.2, "idle_unwell", true)).toBeNull();
+    expect(idles.update(0.2, "idle_happy", true)).toBe("pant");
+  });
+
+  it("never plays the same idle twice running", () => {
+    const idles = new IdleLife(sequence(0));
+    expect(idles.update(6, "idle_happy", true)).toBe("pant");
+    expect(idles.update(6, "idle_happy", true)).toBe("head_tilt");
+    expect(idles.update(6, "idle_happy", true)).toBe("pant");
+  });
+
+  it("never pants unless the pet is happy", () => {
+    const idles = new IdleLife(sequence(0, 0.99, 0, 0.5));
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const idle = idles.update(13, "idle_neutral", true);
+      if (idle) seen.add(idle);
+    }
+    expect(seen.has("pant")).toBe(false);
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it("keeps a tired pet to quiet idles", () => {
+    const idles = new IdleLife(sequence(0, 0.99, 0, 0.5));
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const idle = idles.update(13, "low_energy", true);
+      if (idle) seen.add(idle);
+    }
+    expect([...seen].sort()).toEqual(
+      ["ear_flick", "glance_left", "glance_right", "yawn"].filter((name) =>
+        seen.has(name),
+      ),
+    );
+    expect(seen.has("pant") || seen.has("head_tilt")).toBe(false);
+  });
+});
+
+describe("idleEyes", () => {
+  it("shuts the eyes through the middle of a yawn", () => {
+    expect(idleEyes("yawn", 0)).toBe(0);
+    expect(idleEyes("yawn", 0.5)).toBeCloseTo(0.9);
+    expect(idleEyes("yawn", 1)).toBe(0);
+  });
+
+  it("leaves the eyes open for every other idle", () => {
+    expect(idleEyes("pant", 0.5)).toBe(0);
+    expect(idleEyes("head_tilt", 0.5)).toBe(0);
   });
 });

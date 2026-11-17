@@ -14,4 +14,5 @@ export const BRAND_COLORS = {
   wall: "#f3e2cc",
   muzzle: "#fff1df",
   "sky-tint": "#ddf3ff",
+  tongue: "#f07c7c",
 } as const;

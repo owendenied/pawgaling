@@ -19,16 +19,19 @@ import {
  * live 3D pet and by the still portraits.
  */
 
-// The pet turns a little to the viewer's left, like the SVG pet faces left.
-export const TURN = -0.45;
+// The pet faces the viewer, turned just enough (about 7°) that its legs
+// don't line up behind each other.
+export const TURN = -0.12;
 const OUTLINE_WIDTH = 0.007;
 const HITS = new Set<string>(HIT_MESHES);
-// Mood loops, actions and reactions move only the head, ears, tail and
-// chest, so they play on top of whichever pose the pet holds.
+// Mood loops, actions, reactions and idles move only the head, ears,
+// tail, chest, mouth and tongue, so they play on top of whichever pose
+// the pet holds.
 const LAYERED = new Set<string>([
   ...CLIPS.moods,
   ...CLIPS.actions,
   ...CLIPS.reactions,
+  ...CLIPS.idles,
 ]);
 
 export interface Built {
@@ -134,6 +137,7 @@ export function apply(built: Built, look: ModelLook) {
   color("Iris_L", look.colors.irisLeft);
   color("Iris_R", look.colors.irisRight);
   color("Ink", look.colors.ink);
+  color("Tongue", look.colors.tongue);
   color("Collar", look.colors.collar);
   color("Charm", look.colors.charm);
   color("Bandana", look.colors.bandana);
@@ -144,6 +148,8 @@ export function apply(built: Built, look: ModelLook) {
   coat.patternChannel.value = look.pattern?.channel ?? -1;
   coat.coatSecondary.value.set(look.colors.secondary);
   coat.coatAccent.value.set(look.colors.accent);
+  coat.blushColor.value.set(look.colors.blush);
+  coat.blushAmount.value = look.blush;
   look.colors.markings.forEach((hex, i) =>
     coat.markingColors.value[i].set(hex),
   );

@@ -16,7 +16,7 @@ import {
   DEFAULT_AVATAR_SKIN,
 } from "@/lib/types/pet";
 
-import { coatPalette, mixHex } from "./parts/coat";
+import { coatPalette, mixHex, relativeLuminance } from "./parts/coat";
 import {
   AVATAR_MOODS,
   type PetAvatarState,
@@ -51,7 +51,11 @@ export interface ModelLook {
     bandage: string;
     ink: string;
     eye: string;
+    tongue: string;
+    blush: string;
   };
+  /** How strongly the cheeks blush, 0–1: fainter on darker coats. */
+  blush: number;
   /** Which per-vertex attribute and channel holds the pattern; null for solid. */
   pattern: { set: number; channel: number } | null;
   /** Which markings show, in AVATAR_MARKINGS order. */
@@ -92,6 +96,15 @@ const MOOD_FACES: Record<number, string | null> = {
  * pet (low energy) idles slowly, and the examination pose holds while the
  * AI works.
  */
+/**
+ * How strongly a coat shows the cheeks' blush: about half on a light
+ * coat, fading out on darker ones (pink on dark fur reads as a smudge).
+ */
+export function blushFor(coat: string): number {
+  const light = relativeLuminance(coat) ?? 0.4;
+  return 0.55 * Math.min(1, Math.max(0, (light - 0.06) / 0.3));
+}
+
 function moodClip(state: PetAvatarState): ModelLook["mood"] {
   if (state.examined) return "examined";
   if (state.mood === AVATAR_MOODS.unwell) return "idle_unwell";
@@ -185,7 +198,10 @@ export function modelLook(props: PetAvatarTraits & PetAvatarState): ModelLook {
       bandage: BRAND_COLORS.white,
       ink: BRAND_COLORS.ink,
       eye: BRAND_COLORS.white,
+      tongue: BRAND_COLORS.tongue,
+      blush: BRAND_COLORS.tongue,
     },
+    blush: blushFor(palette.primary),
     pattern,
     markings: AVATAR_MARKINGS.map((name) =>
       marks.includes(name),

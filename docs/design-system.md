@@ -524,10 +524,10 @@ Blurred shadows · gradients, glass or glow · cards with a coloured left border
 [`three-pet-avatar.tsx`](../src/components/avatar/three-pet-avatar.tsx) draws it with three.js (React Three Fiber), loaded only on pages with a stage pet. [`model-look.ts`](../src/components/avatar/model-look.ts) turns the props into the look: which meshes show, each shape key's weight, every colour and the clips.
 
 - **When:** the browser has WebGL 2 without a slow-rendering warning ([`webgl.ts`](../src/components/avatar/webgl.ts)) and the species is in `MODEL_SPECIES`. The SVG pet shows until the 3D pet's first frame is on screen, then fades out in 200 ms (no fade with reduced motion).
-- **Look:** the flat toon of the review sheets ([`toon.ts`](../src/components/avatar/toon.ts)): three light bands from one key light at full strength, so the lit band shows each colour at its exact hex (no tone mapping); an inverted-hull ink outline 7 mm wide; a soft round shadow under the pet. The pet turns a little to the viewer's left, like the SVG pet.
+- **Look:** the flat toon of the review sheets ([`toon.ts`](../src/components/avatar/toon.ts)): three light bands from one key light at full strength, so the lit band shows each colour at its exact hex (no tone mapping); an inverted-hull ink outline 7 mm wide; a soft round shadow under the pet. The pet faces the viewer, turned about 7° so its legs don't line up behind each other.
 - **Colours** follow the SVG pet's rules: the same coat palette (health fades the coat toward white), the pattern's second colour and accent, markings (eyebrows mango, blaze `muzzle`, socks white, unless a third colour is set), ink eyes unless the owner picked eye colours, the collar and bandana in the accessory colour, the charm mango, the cone `sky-tint`.
 - **Motion:** the pose (standing, or sitting for a seated figure) holds the body; the mood loop plays on top of it (happy, neutral, worried, unwell, low energy, examined), slower as energy drops (down to 55% speed), and changes cross-fade over 0.35 s. Mood faces are shape keys that ease in and out. Celebrate, eat and wave play once through the ref and fade out at the end; one asked for while the 3D pet loads waits for it.
-- **Life in the pet's world** ([`pet-life.ts`](../src/components/avatar/pet-life.ts)): the pet blinks every 2–6 s (sometimes twice), its head follows the pointer anywhere on the page and looks ahead again after 3 still seconds (less keenly when worried, unwell or being examined), it glances around now and then while idling calmly, and a click or tap on its head is a pat (the cursor shows it's tappable). These are for fun only: nothing depends on them, so they need no keyboard equivalent.
+- **Life in the pet's world** ([`pet-life.ts`](../src/components/avatar/pet-life.ts)): the pet blinks every 2–6 s (sometimes twice), its head follows the pointer anywhere on the page and looks ahead again after 3 still seconds (less keenly when worried, unwell or being examined), every 6–13 s it does a small idle that fits its mood, never the same one twice running, and a click or tap on its head is a pat (the cursor shows it's tappable). A happy pet pants with its tongue out, tilts its head, flicks an ear, sniffs and glances around; a calm one tilts, sniffs, flicks, glances and sometimes yawns (eyes shut); a tired one only glances, flicks an ear or yawns. A worried or unwell pet doesn't idle, and only a happy one pants, so nothing it does could be read as a symptom. These are for fun only: nothing depends on them, so they need no keyboard equivalent.
 - **Holding still:** with reduced motion and on calm (results) screens it draws one frame of the pose and stops; it also stops drawing off screen. Emergency screens unmount it with the rest of the avatar.
 - **Portraits** ([`portrait-renderer.ts`](../src/components/avatar/portrait-renderer.ts)): one hidden renderer, loaded on first use, draws them one at a time with the same framing, light and toon as the live pet (shared in [`pet-model.ts`](../src/components/avatar/pet-model.ts)), in the pose with the mood's face, and lets its graphics context go after 8 idle seconds. Sizes round up to a few widths (96–512 device pixels) so screens share pictures. Each is named by everything that shows plus a fingerprint of the model file ([`portrait-key.ts`](../src/components/avatar/portrait-key.ts)), kept in memory for the page and in the browser's Cache Storage between visits (the newest 60); a new export of the model replaces them all.
 - **Model files** are served from `public/avatar/`, outside the proxy; the Meshopt decoder is bundled with three.js, so nothing loads from a CDN.
@@ -557,26 +557,30 @@ The 3D pet is a GLB file per species, made in Blender: `public/avatar/dog.glb` a
 
 **Scale and direction:** metres, Y up, the pet facing +Z with its paws on y = 0. The medium build stands 0.6–1.4 m tall.
 
-| Part            | In the file                                                                                          | Driven by                               |
-| --------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Body            | Skinned mesh `Body`, armature `Rig` (at most 64 bones, 4 weights per vertex)                         |                                         |
-| Shape           | Shape keys `build_small`, `build_large`, `figure_*`, `muzzle_*`, `coat_*`                            | `build`, `figure`, `muzzle`, `coatType` |
-| Face            | Shape keys `face_happy`, `face_worried`, `face_unwell`, `blink`                                      | `mood`, blinking                        |
-| Ears, tail      | One mesh per variant: `Ears_0`…`Ears_7`, `Tail_0`…`Tail_5`; one of each shows                        | `ears`, `tail`                          |
-| Coat            | Material `Coat`; per-vertex attributes `_PATTERNS0`–`2` and `_MARKINGS`                              | coat colours, `pattern`, `markings`     |
-| Eyes            | Materials `Eye`, `Iris_L`, `Iris_R`                                                                  | `eyeColorLeft`, `eyeColorRight`         |
-| Accessories     | `Collar` (always), `Bandana`, `RecoveryCone`, `Charm_tag`, `Charm_heart`, `Charm_star`               | `customSkin`                            |
-| Bandages        | `Bandage_<region>` for each of the 12 body regions, parented to the region's bone                    | `bandage`                               |
-| Tap areas       | Invisible `Hit_<region>` for each of the 12 body regions                                             | `onRegionTap`, `selectedRegion`         |
-| Poses           | Clips `pose_stand`, `pose_sit`, `pose_lie`                                                           | `figure` (`seated` sits), room          |
-| Moods           | Clips `idle_happy`, `idle_neutral`, `idle_worried`, `idle_unwell`, `low_energy`, `examined`, `still` | `mood`, `energy`, `health`, `examined`  |
-| One-off actions | Clips `celebrate`, `eat`, `wave`                                                                     | the ref handle                          |
-| Movement        | Clips `walk`, `trot`, `sit_down`, `stand_up`, `lie_down`, `sleep`, `stretch`, `play_bow`             | the room                                |
-| Reactions       | Clips `pat_head`, `glance_left`, `glance_right`                                                      | touch and idle variety                  |
+| Part            | In the file                                                                                                    | Driven by                               |
+| --------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Body            | Skinned mesh `Body`, armature `Rig` (at most 64 bones, 4 weights per vertex)                                   |                                         |
+| Shape           | Shape keys `build_small`, `build_large`, `figure_*`, `muzzle_*`, `coat_*`                                      | `build`, `figure`, `muzzle`, `coatType` |
+| Face            | Shape keys `face_happy`, `face_worried`, `face_unwell`, `blink`                                                | `mood`, blinking                        |
+| Ears, tail      | One mesh per variant: `Ears_0`…`Ears_7`, `Tail_0`…`Tail_5`; one of each shows                                  | `ears`, `tail`                          |
+| Coat            | Material `Coat`; per-vertex attributes `_PATTERNS0`–`2` and `_MARKINGS`                                        | coat colours, `pattern`, `markings`     |
+| Eyes            | Materials `Eye`, `Iris_L`, `Iris_R`                                                                            | `eyeColorLeft`, `eyeColorRight`         |
+| Open mouth      | Mesh `Tongue` (materials `Tongue` and `Ink`), under the skin until the `mouth` and `tongue` bones slide it out | idles (panting, a yawn)                 |
+| Regions         | Per-vertex attributes `_REGIONS0`–`2` on `Body` and every ear and tail variant                                 | the 3D exam                             |
+| Accessories     | `Collar` (always), `Bandana`, `RecoveryCone`, `Charm_tag`, `Charm_heart`, `Charm_star`                         | `customSkin`                            |
+| Bandages        | `Bandage_<region>` for each of the 12 body regions, parented to the region's bone                              | `bandage`                               |
+| Tap areas       | Invisible `Hit_<region>` for each of the 12 body regions                                                       | `onRegionTap`, `selectedRegion`         |
+| Poses           | Clips `pose_stand`, `pose_sit`, `pose_lie`                                                                     | `figure` (`seated` sits), room          |
+| Moods           | Clips `idle_happy`, `idle_neutral`, `idle_worried`, `idle_unwell`, `low_energy`, `examined`, `still`           | `mood`, `energy`, `health`, `examined`  |
+| One-off actions | Clips `celebrate`, `eat`, `wave`                                                                               | the ref handle                          |
+| Movement        | Clips `walk`, `trot`, `sit_down`, `stand_up`, `lie_down`, `sleep`, `stretch`, `play_bow`                       | the room                                |
+| Reactions       | Clips `pat_head`, `glance_left`, `glance_right`                                                                | touch and idle variety                  |
+| Idles           | Clips `pant`, `head_tilt`, `sniff`, `yawn`, `ear_flick`                                                        | idle variety                            |
 
 - **Shape keys come from the trait lists.** The first value of each trait is the base shape; every other value is a shape key named after it (`muzzle_bearded`). `seated` is a pose, not a shape. Ears and tails carry every shape key the body has, so they deform with it.
 - **Coat patterns are per-vertex values**, not textures, so they need no UV layout and look the same on every ear and tail variant (edited in Blender's Vertex Paint). Each non-solid pattern is one channel, in trait order: channel n of `_PATTERNSk` is pattern 4k + n + 1. The value picks the colour: under 0.25 the coat, 0.25–0.75 the second colour, over 0.75 the accent; the shader thresholds the blended values, so edges stay crisp. `_MARKINGS` holds the four markings in order: eyebrows, muzzle mask, blaze, socks. Non-coat vertices (eyes, nose, mouth) hold 0.
-- **Layered clips:** poses and movement drive the whole body; moods, reactions and one-off actions animate only the head, ears, tail and chest, so they play on top of any pose.
+- **Body regions are per-vertex values too:** one-hot, channel n of `_REGIONSk` is 1 on region 4k + n (in `BODY_REGIONS` order) and 0 elsewhere. The eyes count as `eyes`, the nose, mouth and snout as `mouth`, every ear vertex as `ears` and every tail vertex as `tail`. Review the map on sheet 9.
+- **Layered clips:** poses and movement drive the whole body; moods, reactions, one-off actions and idles animate only the head, ears, tail, chest, mouth and tongue, so they play on top of any pose.
 - **New trait values** show up as missing names in the check until the model has them, so the model can't fall behind the trait editor unnoticed.
 
 **Budgets**, from the phone test (a pet in a room held 90 fps on an upper mid-range Android):
@@ -594,15 +598,29 @@ The pets are made in Blender 5.3, from a script and then by hand. Blender is fou
 1. `pnpm avatar:build dog` runs [`scripts/blender/build_base.py`](../scripts/blender/build_base.py) once, writing `art/blender/dog.blend`: a base pet with every contract name, its rig and weights, shape keys, ear and tail styles, accessories, bandages, tap areas, pattern values and starter clips. It refuses to overwrite an existing file, because hand edits live there (`--force` rebuilds from scratch).
 2. Refine the art by hand in `art/blender/dog.blend`. Keep the names: the contract test reports any that go missing.
 3. `pnpm avatar:export dog` exports it ([`export.py`](../scripts/blender/export.py)), compresses it with Meshopt into `public/avatar/dog.glb`, and runs the contract test. Every object is exported, hidden or not, in its rest pose with every shape key at 0.
-4. `pnpm avatar:sheet dog` renders review sheets into `art/renders/dog/` (not committed): a turnaround, moods, poses and movement, every ear and tail, every pattern, every body shape, and the accessories and bandages. They use the app's look: three flat light bands from the key light's angle, an inverted-hull ink outline, and colours at their hex values.
+4. `pnpm avatar:sheet dog` renders review sheets into `art/renders/dog/` (not committed): a turnaround, moods, poses and movement, every ear and tail, every pattern, every body shape, the accessories and bandages, and the body regions in their own colours. They use the app's look: three flat light bands from the key light's angle, an inverted-hull ink outline, and colours at their hex values.
+
+**Cute proportions**, for every species (the anatomy is one block of numbers at the top of the build script):
+
+- A big, wide, bean-shaped head with full cheeks, about as wide as the body is long, and a small, round body on short, chubby legs with big paws.
+- Large eyes set low on the head and close together; big irises and big pupils with little white showing, set a touch inward and down; an ink rim that thickens into an upper lid line; two shines on the same side of both eyes, toward the key light.
+- A small, low snout; a tiny rounded-triangle nose with a shine, right between the eyes; a small "w" smile under a short line from the nose, drawn as a flat brush stroke on the skin (a tube got an outline of its own, which doubled the line).
+- The pet faces the viewer. Happy eyes curve up into crescents; worried and unwell eyes droop toward the outer corners (the upper lid closes more there); a blink closes to a dark line.
+- A soft blush on the cheeks, painted into the skin (the spare 12th pattern channel) and blended in softly by the app: about half strength on light coats, fading out on darker ones, where pink would read as a smudge (`blushFor` in [`model-look.ts`](../src/components/avatar/model-look.ts)).
+- The muzzle mask (an owner's marking, or one read from the photo) is a soft patch over the snout and lower cheeks, in the dog's second colour lightened.
 
 How the base is built, so hand edits can follow the same ideas:
 
-- **Body:** overlapping round shapes fused by a voxel remesh, smoothed, then rebuilt as even quads (QuadriFlow). Even quads matter: toon bands follow the surface's normals, and uneven triangles make their edges blotchy.
-- **Face:** the eyes (white, iris, pupil, highlight), nose and mouth are part of `Body`, each with its own material, weighted to the head (the mouth to the jaw).
-- **Shape keys** are functions of position applied to every mesh, so ears, tails, the collar, bandages and tap areas move with the body. The fur keys touch only coat surfaces; the face keys only the eyes, nose and mouth. Movements under 0.3 mm are zeroed, so the export can store each key sparsely.
-- **Rig:** 25 bones. The head and neck bend down with +X; the tail swings side to side with Z.
-- **Tail styles** are weighted along their length across `tail1`–`tail4`; ears go fully to `ear.L` or `ear.R`.
+- **Body:** overlapping round shapes fused by a voxel remesh, smoothed, then rebuilt as even quads (QuadriFlow), with the mirrored halves' middle vertices merged. Even quads matter: toon bands follow the surface's normals, and uneven triangles make their edges blotchy. An open middle seam splits when a shape key pushes along the normals.
+- **Everything that sits on the skin is fitted to it and rides it.** The eyes, nose, mouth, collar, bandana, charms and bandages are placed by casting rays at the body. A riding vertex takes its bone weights and its shape-key movement from the nearest point of the skin, so it bends, grows and fluffs up with the skin under it and can't sink in or float off.
+  - Eyes are stacks of shallow domes laid on the skin (white, rim, iris, pupil, shines) whose edges tuck just under it. The face keys reshape an eye in its own disc coordinates and lay it on the skin again, so a blink never cuts into the head.
+  - The collar and the leg, belly, head and tail wraps are straps fitted around the body: rays go out from an axis at every angle, and the strap's inside follows the surface they meet. The bandana is cloth laid down the chest under the collar; patches are padded plasters laid on the skin.
+  - Rays straight down the middle are nudged off it, or they can slip through the seam to the back of the head.
+- **The open mouth** is the cartoon trick for a mouth on one fused surface: a dark oval and the tongue sit just under the skin below the smile, and the `mouth` and `tongue` bones slide them out (and scale the oval for a yawn).
+- **Shape keys:** body and fur keys are functions of position on the skin, ears, tails and tap areas; riding meshes follow the skin. The fur stays short around the eyes and nose. Movements under 0.3 mm are zeroed, so the export can store each key sparsely.
+- **Rig:** 27 bones. The head and neck bend down with +X; the tail swings side to side with Z.
+- **Ears** grow from a root on the skin (up and to the side of the head): flattened spheres along a path, fused into one soft shape like the tails, one ear at a time and then mirrored. Upright ears face forward (wide from side to side); floppy and hound ears drape over the side of the head to its widest point, then hang free beside the cheeks. Each ear's root then sinks into the skull, so there's no gap where it meets the head, and the rest is kept just clear of the skin. Ears ride the skin under them for every shape key, plus their own fur, and go fully to `ear.L` or `ear.R`, whose heads sit at the roots.
+- **Tail styles** are weighted along their length across `tail1`–`tail4`.
 
 ### The SVG pet
 
