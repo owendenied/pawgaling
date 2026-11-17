@@ -34,6 +34,7 @@ import type { PetAvatarHandle, PetAvatarProps } from "./types";
 import { usePortrait } from "./use-portrait";
 import { useThreeStatus } from "./use-three-status";
 import { canDraw3d } from "./webgl";
+import { usePreferences } from "@/lib/design/preferences";
 
 // three.js is a large download, so only pages that draw a 3D pet load it.
 const ThreePetAvatar = lazy(() => import("./three-pet-avatar"));
@@ -92,7 +93,10 @@ function AvatarBox({
   const avatar = useMemo(() => props, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasModel = MODEL_SPECIES.includes(avatar.species);
-  const wants3d = stage && inBrowser && hasModel && canDraw3d();
+  // "Simple pet" keeps the drawn pet everywhere.
+  const { simplePet } = usePreferences();
+  const can3d = !simplePet && canDraw3d();
+  const wants3d = stage && inBrowser && hasModel && can3d;
   const three3d = useThreeStatus(wants3d);
   const draw3d = wants3d && three3d.status !== "failed";
   const ready = draw3d && three3d.status === "ready";
@@ -101,13 +105,7 @@ function AvatarBox({
   // picture of the 3D pet, so small pets match the main one.
   const box = useRef<HTMLDivElement>(null);
   const wantsPortrait =
-    !stage &&
-    !live &&
-    !onRegionTap &&
-    !ref &&
-    inBrowser &&
-    hasModel &&
-    canDraw3d();
+    !stage && !live && !onRegionTap && !ref && inBrowser && hasModel && can3d;
   const { src: portrait, waiting: portraitPending } = usePortrait(
     wantsPortrait ? avatar : null,
     box,

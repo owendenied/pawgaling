@@ -31,6 +31,7 @@ import {
 } from "@/components/avatar/use-pet-state";
 import { useThreeStatus } from "@/components/avatar/use-three-status";
 import { canDraw3d } from "@/components/avatar/webgl";
+import { usePreferences } from "@/lib/design/preferences";
 import { useScreenMood } from "@/components/design/screen-mood";
 import { MODEL_SPECIES } from "@/lib/avatar/model-contract";
 import { MOOD_RULES } from "@/lib/design/moods";
@@ -217,7 +218,11 @@ export function LiveRoom({
     () => false,
   );
   const layout = useLayout();
-  const portrait = useFramePortrait(framePhoto === null ? state : null);
+  // "Simple pet" keeps the drawn room and pet.
+  const { simplePet } = usePreferences();
+  const portrait = useFramePortrait(
+    framePhoto === null && !simplePet ? state : null,
+  );
   const photo = framePhoto ?? portrait ?? undefined;
   // Props arrive as new objects every render; the room only needs to
   // change when a value does.
@@ -251,7 +256,7 @@ export function LiveRoom({
   const avatar = useMemo(() => state, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const could3d = rules.avatar && MODEL_SPECIES.includes(avatar.species);
-  const wants3d = inBrowser && could3d && canDraw3d();
+  const wants3d = inBrowser && could3d && !simplePet && canDraw3d();
   const three3d = useThreeStatus(wants3d);
   const draw3d = wants3d && three3d.status !== "failed";
   const ready = draw3d && three3d.status === "ready";

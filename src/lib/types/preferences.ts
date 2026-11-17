@@ -12,6 +12,11 @@ export const preferencesSchema = z.object({
    */
   reduceMotion: z.boolean().default(false),
   /**
+   * Draws the pet and its rooms flat (the drawn pet) instead of in 3D:
+   * lighter for older phones and on data.
+   */
+  simplePet: z.boolean().default(false),
+  /**
    * "taglish" is English with Filipino touches (greetings and cheers such
    * as "Magandang umaga" and "Galing!"); "english" shows them in plain
    * English. Safety disclaimers are always shown in both languages.
