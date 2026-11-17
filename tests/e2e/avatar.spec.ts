@@ -250,8 +250,35 @@ test.describe("the 3D pet", () => {
     const y = box.y + box.height * 0.6;
     await page.mouse.move(x, y);
     await expect(room.locator("canvas")).toHaveCSS("cursor", "pointer");
-    await page.mouse.click(x, y);
-    await expect(page).toHaveURL(/\/records\?pet=/);
+    // The room may still be busy loading (the frame's picture) when the
+    // first tap lands, and the next page may compile on a dev server.
+    await expect(async () => {
+      await page.mouse.click(x, y);
+      await expect(page).toHaveURL(/\/records\?pet=/, { timeout: 8_000 });
+    }).toPass({ timeout: 30_000 });
+  });
+
+  test("opens the resting pet's Home from the bed", async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "desktop framing only");
+    await page.goto("/home", { waitUntil: "networkidle" });
+    if (!(await canDraw3d(page))) return;
+    const room = page.locator('[data-room="three"]');
+    await expect(room).toBeVisible({ timeout: 30_000 });
+    const box = (await room.boundingBox())!;
+    // Mingming rests on the bed, at the right of Bantay's room.
+    const x = box.x + box.width * 0.81;
+    const y = box.y + box.height * 0.58;
+    await page.mouse.move(x, y);
+    await expect(room.locator("canvas")).toHaveCSS("cursor", "pointer");
+    await expect(async () => {
+      await page.mouse.click(x, y);
+      await expect(page).toHaveURL(
+        new RegExp(`pet=${MOCK_IDS.pets.mingming}`),
+        { timeout: 8_000 },
+      );
+    }).toPass({ timeout: 30_000 });
   });
 
   test("eats at home once a dose is marked as given", async ({ page }) => {
