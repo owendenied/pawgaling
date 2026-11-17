@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { LiveRoom, RoomPet } from "@/components/avatar/live-room";
 import { EmptyState } from "@/components/design/empty-state";
+import { ScreenMood } from "@/components/design/screen-mood";
 import { CalendarIcon } from "@/components/icons/place-icons";
 import { AddRecordSheet } from "@/components/records/add-record-sheet";
 import { DueCalendar } from "@/components/records/due-calendar";
@@ -375,9 +376,13 @@ function DoorBanner({
 }) {
   return (
     <div className="relative flex aspect-[8/5] items-center justify-center overflow-hidden rounded-stage md:aspect-[12/5]">
-      <LiveRoom room="entryway" sky={sky} pose="pose_sit" {...petInput}>
-        <RoomPet {...petInput} className="w-2/5 max-w-56" />
-      </LiveRoom>
+      {/* The page is calm, but by the door the pet is at home: it idles,
+        blinks and looks around, as in the pet's other rooms. */}
+      <ScreenMood mood="petWorld" className="contents">
+        <LiveRoom room="entryway" sky={sky} pose="pose_sit" {...petInput}>
+          <RoomPet {...petInput} className="w-2/5 max-w-56" />
+        </LiveRoom>
+      </ScreenMood>
     </div>
   );
 }
