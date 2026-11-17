@@ -31,7 +31,7 @@ export default function PrivacyPage() {
       <main className="mx-auto max-w-2xl px-4 pb-16">
         <h1 className="mt-4 type-title">Privacy notice</h1>
         <p className="mt-2 type-caption text-muted">
-          Last updated October 2026
+          Last updated November 2026
         </p>
         <p className="mt-4 type-body">
           Pawgaling helps you look after your dog or cat between vet visits.
@@ -84,6 +84,18 @@ export default function PrivacyPage() {
             Before anything leaves your phone, we remove the location and other
             hidden details from photos and videos. Everything is kept in private
             storage, and only you can see your pets.
+          </p>
+        </Section>
+
+        <Section title="On your device">
+          <p>
+            So it works faster, Pawgaling keeps a few things in your browser:
+            your settings (sound, motion, the simple pet and language), pictures
+            of your pets&apos; avatars, and the 3D files for the pets and their
+            rooms. Your photos, videos, voice notes and what you write
+            aren&apos;t kept there; they load through private links that expire
+            within an hour. Clearing this site&apos;s data in your browser
+            removes everything it kept.
           </p>
         </Section>
 

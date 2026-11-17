@@ -12,7 +12,7 @@ Pawgaling is a web app that helps Filipino pet owners look after their dogs and 
 
 ## Features
 
-- **Living pet avatar:** made from a photo of the real pet; reacts to its health and recovery.
+- **Living pet avatar:** a 3D pet made from a photo of the real pet, at home in its own rooms; it reacts to its health and recovery (a drawn pet stands in on older phones, or with the "Simple pet" setting).
 - **Symptom check:**
   - Inputs: video plus a description (typed or spoken), and a tap on the avatar to show where it hurts.
   - Result: one of three urgency levels, with plain-language reasoning and highlighted moments in the video.
@@ -42,26 +42,26 @@ Without the Supabase variables, the app runs on sample data only. To work agains
 
 ## Scripts
 
-| Command              | What it does                                               |
-| -------------------- | ---------------------------------------------------------- |
-| `pnpm dev`           | Start the dev server                                       |
-| `pnpm build`         | Build for production                                       |
-| `pnpm inngest:dev`   | Start the Inngest dev server for reminders and daily jobs  |
-| `pnpm start`         | Serve the production build                                 |
-| `pnpm lint`          | Lint with ESLint                                           |
-| `pnpm typecheck`     | Generate route types and check types                       |
-| `pnpm format`        | Format all files with Prettier                             |
-| `pnpm format:check`  | Check formatting without changing files                    |
-| `pnpm test`          | Run the unit tests once (Vitest)                           |
-| `pnpm test:watch`    | Re-run the unit tests on every save                        |
-| `pnpm test:e2e`      | Run the end-to-end tests on phone and desktop size         |
-| `pnpm test:db`       | Test row-level security on the linked database             |
-| `pnpm db:push`       | Apply new migrations to the linked database                |
-| `pnpm db:types`      | Regenerate the database types                              |
-| `pnpm eval`          | Evaluate the AI prompts with live Gemini calls (promptfoo) |
-| `pnpm avatar:build`  | Build a base 3D pet in Blender (`dog`; won't overwrite)    |
-| `pnpm avatar:export` | Export, compress and check a 3D pet (needs Blender 5.3)    |
-| `pnpm avatar:sheet`  | Render a 3D pet's review sheets into `art/renders/`        |
+| Command              | What it does                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `pnpm dev`           | Start the dev server                                                                                |
+| `pnpm build`         | Build for production                                                                                |
+| `pnpm inngest:dev`   | Start the Inngest dev server for reminders and daily jobs                                           |
+| `pnpm start`         | Serve the production build                                                                          |
+| `pnpm lint`          | Lint with ESLint                                                                                    |
+| `pnpm typecheck`     | Generate route types and check types                                                                |
+| `pnpm format`        | Format all files with Prettier                                                                      |
+| `pnpm format:check`  | Check formatting without changing files                                                             |
+| `pnpm test`          | Run the unit tests once (Vitest)                                                                    |
+| `pnpm test:watch`    | Re-run the unit tests on every save                                                                 |
+| `pnpm test:e2e`      | Run the end-to-end tests on phone and desktop size                                                  |
+| `pnpm test:db`       | Test row-level security on the linked database                                                      |
+| `pnpm db:push`       | Apply new migrations to the linked database                                                         |
+| `pnpm db:types`      | Regenerate the database types                                                                       |
+| `pnpm eval`          | Evaluate the AI prompts with live Gemini calls (promptfoo)                                          |
+| `pnpm avatar:build`  | Build a 3D pet or room in Blender (`dog`, `cat`, `living-room`…; won't overwrite without `--force`) |
+| `pnpm avatar:export` | Export, compress and check a 3D pet or room (needs Blender 5.3)                                     |
+| `pnpm avatar:sheet`  | Render a 3D pet's or room's review sheets into `art/renders/`                                       |
 
 Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [docs/testing.md](docs/testing.md).
 

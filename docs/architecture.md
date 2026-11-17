@@ -11,7 +11,10 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 | `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                  |
 | `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                 |
 | `src/components/design/` | Screen moods, motion preferences, the `/design` preview                          |
-| `src/components/avatar/` | `<PetAvatar />`, its contract types and the app-data-to-props mapping            |
+| `src/components/avatar/` | `<PetAvatar />` (3D and SVG), the rooms, portraits and the data-to-props mapping |
+| `src/lib/avatar/`        | The 3D model contract and its checker                                            |
+| `src/lib/rooms/`         | The 3D room contract, its checker and the time-of-day palettes                   |
+| `scripts/blender/`       | The Blender scripts that build, export and render the pets and rooms             |
 | `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings      |
 | `src/lib/ai/`            | Prompts, schemas, pipelines, model routing and cache; mock-mode fixtures         |
 | `src/lib/mock/`          | Sample data for building screens before the backend exists                       |
@@ -305,6 +308,31 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
 ## From data to the avatar
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
+
+## The 3D pet and rooms
+
+The pets and rooms are built in Blender by scripts, checked against their contracts, and drawn in the browser with three.js (React Three Fiber). Everything 3D has a drawn (SVG) fallback.
+
+```mermaid
+flowchart LR
+  B["scripts/blender/*.py<br/>(build, export)"] --> G["public/avatar/*.glb<br/>public/rooms/*.glb"]
+  G --> C["check-model / check-room<br/>(Vitest, every commit)"]
+  G --> SW["Service worker cache<br/>(pawgaling-models-v1)"]
+  SW --> P["Preload3d<br/>(idle, one model at a time)"]
+  P --> R["three-pet-avatar.tsx<br/>(one live canvas per page)"]
+  R --> LR["LiveRoom: Home, Check,<br/>Journal, Records, Galing!"]
+  R --> PA["PetAvatar stage:<br/>landing, onboarding, exam"]
+  G --> PR["portrait-renderer.ts<br/>(still pictures, cached)"]
+  PR --> S["Small avatars: chips,<br/>sidebar, timeline, frame"]
+```
+
+- **Built, not hand-made:** [`build_base.py`](../scripts/blender/build_base.py) builds the rigged dog and cat (shape keys for every trait, clips for moods and actions); [`build_room.py`](../scripts/blender/build_room.py) builds each room. `pnpm avatar:export` compresses them (Meshopt) and runs the contract checks; the `.blend` sources are in `art/blender/`.
+- **One live canvas per page:** a page's main pet (or its room with the pet in it) is the only live 3D canvas. Every small avatar is a still picture from [`portrait-renderer.ts`](../src/components/avatar/portrait-renderer.ts), kept in the browser's Cache Storage. Phones allow only a few WebGL contexts.
+- **Loading:** nothing drawn shows first. A room's place holds a still band in its colours, then room and pet fade in together; models load ahead while the page is idle ([`preload-3d.tsx`](../src/components/avatar/preload-3d.tsx)), and the service worker keeps them on the device.
+- **Fallbacks:** the drawn pet and rooms show where the browser can't draw 3D (no WebGL 2), a model fails or takes longer than 12 s, a species has no model, or the owner turns on "Simple pet". The canvas draws at a lower pixel ratio on a modest phone or when frames slow ([`quality.ts`](../src/components/avatar/quality.ts)).
+- **Life:** the pet idles, blinks and follows the pointer; it eats after a dose and waves after a good check-in ([`pet-moments.ts`](../src/components/avatar/pet-moments.ts)); its bandage shrinks with the recovery ([`healing.ts`](../src/lib/recovery/healing.ts)); Home's room shows keepsakes ([`keepsakes.ts`](../src/lib/recovery/keepsakes.ts)), the newest photo in a frame and the owner's next pet on the bed. Emergency mode unmounts every canvas.
+
+The contracts (every node, shape key, clip and budget) are in [design-system.md](design-system.md#3d-model-contract).
 
 ## Vet summary
 
