@@ -30,6 +30,8 @@ export interface PetStateInput {
   recentCheck?: SymptomCheck | null;
   /** True while a symptom check is being analyzed. */
   examining?: boolean;
+  /** How far the active plan has come, from `healingProgress`. */
+  healing?: number;
 }
 
 const HEALTHY = { health: 100, energy: 90, mood: AVATAR_MOODS.happy };
@@ -56,7 +58,8 @@ const TREND_STEP = 15;
  * Maps the app's data to the avatar's props. This is the only place that
  * decides how the avatar looks for a given situation:
  * - an active recovery plan sets it by the plan's urgency, nudged by the
- *   latest check-in's trend, with a bandage on the affected region
+ *   latest check-in's trend, with a bandage on the affected region that
+ *   shrinks as the plan's days go by
  * - otherwise a recent check sets it by its urgency (no bandage yet)
  * - otherwise the pet is happy and healthy
  *
@@ -86,6 +89,7 @@ export function derivePetState(
       energy: answers ? ENERGY_FROM_ANSWER[answers.energy] : base.energy,
       mood: base.mood,
       bandage: bodyRegionNumber(activePlan.bodyRegion),
+      healing: input.healing ?? 0,
       examined,
     };
   }

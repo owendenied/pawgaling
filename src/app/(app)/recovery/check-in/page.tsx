@@ -13,6 +13,7 @@ import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { healingProgress } from "@/lib/recovery/healing";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 import { questionsFor } from "@/lib/safety/red-flags";
@@ -44,7 +45,8 @@ export default async function CheckInPage({
     getPetRecovery(pet.id),
     getRedFlagRules(),
   ]);
-  const { plan, latestCheckIn, nextCheckIn } = activeRecovery(recovery);
+  const { plan, checkIns, latestCheckIn, nextCheckIn } =
+    activeRecovery(recovery);
   if (!plan) redirect(`/recovery?pet=${pet.id}`);
 
   // Owners answer the next open check-in, early or late.
@@ -71,7 +73,12 @@ export default async function CheckInPage({
   // The flow shell takes over the screen; the urgent-signs step comes first.
   return (
     <CheckInFlow
-      petState={{ pet, activePlan: plan, latestCheckIn }}
+      petState={{
+        pet,
+        activePlan: plan,
+        latestCheckIn,
+        healing: healingProgress(plan, checkIns, new Date()),
+      }}
       plan={plan}
       questions={questionsFor(rules, pet.species).map(({ code, question }) => ({
         code,

@@ -21,6 +21,7 @@ import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { healingProgress } from "@/lib/recovery/healing";
 import { skyAt } from "@/lib/format/time-of-day";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { recentCheck } from "@/lib/types/check";
@@ -79,11 +80,12 @@ export default async function RecordsPage({
     getChecks(pet.id),
   ]);
   // The pet by the door mirrors how it's doing, as on Home.
-  const { plan, latestCheckIn } = activeRecovery(recovery);
+  const { plan, checkIns, latestCheckIn } = activeRecovery(recovery);
   const petInput: PetStateInput = {
     pet,
     activePlan: plan,
     latestCheckIn,
+    healing: healingProgress(plan, checkIns, now),
     recentCheck: plan ? null : recentCheck(checks, now),
   };
   const banner = (

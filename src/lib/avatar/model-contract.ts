@@ -133,6 +133,12 @@ export const ACCESSORIES = [
 /** One bandage mesh per body region, parented to the region's bone. */
 export const BANDAGES = BODY_REGIONS.map((region) => `Bandage_${region}`);
 
+/**
+ * The shape key on every bandage that shrinks it as the pet heals: a wrap
+ * narrows toward its middle, a patch toward its centre.
+ */
+export const BANDAGE_HEAL = "bandage_heal";
+
 /** One invisible tap mesh per body region, for tap-to-point. */
 export const HIT_MESHES = BODY_REGIONS.map((region) => `Hit_${region}`);
 

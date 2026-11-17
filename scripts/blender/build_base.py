@@ -1254,11 +1254,17 @@ REGION_BONE = {
 }
 
 
+# How each bandage shrinks as the pet heals (the `bandage_heal` key): a
+# wrap toward the middle of its band, a patch toward its centre.
+HEAL = {}
+
+
 def patch(name, center_ray, size, lift, rot=0.0):
     """A padded plaster laid on the skin: a shallow dome with its rim
     tucked in, rounded-square, centred where `center_ray` meets the skin."""
     origin, direction = center_ray
     p, n = hit(origin, direction)
+    HEAL[name] = ("patch", p.copy(), n.copy())
     x = V((0, 0, 1)).cross(n)
     if x.length < 1e-6:
         x = V((1, 0, 0))
@@ -1283,6 +1289,7 @@ def patch(name, center_ray, size, lift, rot=0.0):
 
 
 def wrap(name, center, axis, width, trees=(SKIN,), reach=0.45):
+    HEAL[name] = ("wrap", V(center), V(axis).normalized())
     obj, _ = band(name, center, axis, width, 0.001, 0.012, count=32, trees=trees, profile=6, reach=reach)
     return obj
 
@@ -1591,6 +1598,22 @@ for col in ("Accessories", "Bandages", "Hits"):
             key_by_riding(obj, RIDERS[obj.name])
         else:
             key_by_function(obj)
+# The heal key on every bandage: a wrap narrows to 40% of its band,
+# a patch shrinks to 45% of its size, its rim tucking under the skin.
+for obj in COL["Bandages"].objects:
+    kind, c, d = HEAL[obj.name]
+    base = [v.co.copy() for v in obj.data.vertices]
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name="Basis", from_mix=False)
+    key = obj.shape_key_add(name="bandage_heal", from_mix=False)
+    for i, co in enumerate(base):
+        if kind == "wrap":
+            key.data[i].co = co - d * ((co - c).dot(d) * 0.6)
+        else:
+            off = co - c
+            up = d * off.dot(d)
+            key.data[i].co = c + up + (off - up) * 0.45
+
 # The open mouth moves with the smile on a muzzle key, as one piece, so it
 # stays just under the skin; keyed point by point, a long muzzle stretched
 # the skin past it and the dark oval showed through.

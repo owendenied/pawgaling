@@ -540,20 +540,21 @@ Blurred shadows · gradients, glass or glow · cards with a coloured left border
 
 Everything outside `src/components/avatar/` builds against these props only ([`types.ts`](../src/components/avatar/types.ts)), so the renderer can change without touching any screen.
 
-| Prop                             | Values                                                                           |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| `species`                        | `dog` or `cat`                                                                   |
-| `coatPrimary`, `coatSecondary`   | Hex colors                                                                       |
-| `pattern`                        | 0 solid … 11 custom (`AVATAR_PATTERNS` in `src/lib/types/pet.ts`)                |
-| `ears`, `tail`                   | Variant numbers per species (`AVATAR_EARS`, `AVATAR_TAILS`)                      |
-| `build`                          | 0 small, 1 medium, 2 large                                                       |
-| `health`, `energy`               | 0–100                                                                            |
-| `mood`                           | 0 happy, 1 neutral, 2 worried, 3 unwell                                          |
-| `bandage`                        | Body region number from `bodyRegionNumber()` (head 1 … tail 12); 0 = none        |
-| `examined`                       | `true` while the AI works on a check                                             |
-| `celebrate()`, `eat()`, `wave()` | One-off actions, called through a `ref`                                          |
-| `onRegionTap(region)`            | Tap-to-point: taps on the picture report the region. Pointer only (see Behavior) |
-| `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"            |
+| Prop                             | Values                                                                                   |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `species`                        | `dog` or `cat`                                                                           |
+| `coatPrimary`, `coatSecondary`   | Hex colors                                                                               |
+| `pattern`                        | 0 solid … 11 custom (`AVATAR_PATTERNS` in `src/lib/types/pet.ts`)                        |
+| `ears`, `tail`                   | Variant numbers per species (`AVATAR_EARS`, `AVATAR_TAILS`)                              |
+| `build`                          | 0 small, 1 medium, 2 large                                                               |
+| `health`, `energy`               | 0–100                                                                                    |
+| `mood`                           | 0 happy, 1 neutral, 2 worried, 3 unwell                                                  |
+| `bandage`                        | Body region number from `bodyRegionNumber()` (head 1 … tail 12); 0 = none                |
+| `healing`                        | 0–1, how far the recovery plan has come (`healingProgress`); the bandage shrinks with it |
+| `examined`                       | `true` while the AI works on a check                                                     |
+| `celebrate()`, `eat()`, `wave()` | One-off actions, called through a `ref`                                                  |
+| `onRegionTap(region)`            | Tap-to-point: taps on the picture report the region. Pointer only (see Behavior)         |
+| `aria-label`                     | Real text for screen readers, e.g. "Bantay, looking a little worried"                    |
 
 ### 3D model contract
 
@@ -561,25 +562,25 @@ The 3D pet is a GLB file per species, made in Blender: `public/avatar/dog.glb` a
 
 **Scale and direction:** metres, Y up, the pet facing +Z with its paws on y = 0. The medium build stands 0.6–1.4 m tall.
 
-| Part            | In the file                                                                                                    | Driven by                               |
-| --------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Body            | Skinned mesh `Body`, armature `Rig` (at most 64 bones, 4 weights per vertex)                                   |                                         |
-| Shape           | Shape keys `build_small`, `build_large`, `figure_*`, `muzzle_*`, `coat_*`                                      | `build`, `figure`, `muzzle`, `coatType` |
-| Face            | Shape keys `face_happy`, `face_worried`, `face_unwell`, `blink`                                                | `mood`, blinking                        |
-| Ears, tail      | One mesh per variant: `Ears_0`…`Ears_7`, `Tail_0`…`Tail_5`; one of each shows                                  | `ears`, `tail`                          |
-| Coat            | Material `Coat`; per-vertex attributes `_PATTERNS0`–`2` and `_MARKINGS`                                        | coat colours, `pattern`, `markings`     |
-| Eyes            | Materials `Eye`, `Iris_L`, `Iris_R`                                                                            | `eyeColorLeft`, `eyeColorRight`         |
-| Open mouth      | Mesh `Tongue` (materials `Tongue` and `Ink`), under the skin until the `mouth` and `tongue` bones slide it out | idles (panting, a yawn)                 |
-| Regions         | Per-vertex attributes `_REGIONS0`–`2` on `Body` and every ear and tail variant                                 | the 3D exam                             |
-| Accessories     | `Collar` (always), `Bandana`, `RecoveryCone`, `Charm_tag`, `Charm_heart`, `Charm_star`                         | `customSkin`                            |
-| Bandages        | `Bandage_<region>` for each of the 12 body regions, parented to the region's bone                              | `bandage`                               |
-| Tap areas       | Invisible `Hit_<region>` for each of the 12 body regions, for taps just off the pet                            | `onRegionTap`, `selectedRegion`         |
-| Poses           | Clips `pose_stand`, `pose_sit`, `pose_lie`                                                                     | `figure` (`seated` sits), room          |
-| Moods           | Clips `idle_happy`, `idle_neutral`, `idle_worried`, `idle_unwell`, `low_energy`, `examined`, `still`           | `mood`, `energy`, `health`, `examined`  |
-| One-off actions | Clips `celebrate`, `eat`, `wave`                                                                               | the ref handle                          |
-| Movement        | Clips `walk`, `trot`, `sit_down`, `stand_up`, `lie_down`, `sleep`, `stretch`, `play_bow`                       | the room                                |
-| Reactions       | Clips `pat_head`, `glance_left`, `glance_right`                                                                | touch and idle variety                  |
-| Idles           | Clips `pant`, `head_tilt`, `sniff`, `yawn`, `ear_flick`                                                        | idle variety                            |
+| Part            | In the file                                                                                                              | Driven by                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Body            | Skinned mesh `Body`, armature `Rig` (at most 64 bones, 4 weights per vertex)                                             |                                         |
+| Shape           | Shape keys `build_small`, `build_large`, `figure_*`, `muzzle_*`, `coat_*`                                                | `build`, `figure`, `muzzle`, `coatType` |
+| Face            | Shape keys `face_happy`, `face_worried`, `face_unwell`, `blink`                                                          | `mood`, blinking                        |
+| Ears, tail      | One mesh per variant: `Ears_0`…`Ears_7`, `Tail_0`…`Tail_5`; one of each shows                                            | `ears`, `tail`                          |
+| Coat            | Material `Coat`; per-vertex attributes `_PATTERNS0`–`2` and `_MARKINGS`                                                  | coat colours, `pattern`, `markings`     |
+| Eyes            | Materials `Eye`, `Iris_L`, `Iris_R`                                                                                      | `eyeColorLeft`, `eyeColorRight`         |
+| Open mouth      | Mesh `Tongue` (materials `Tongue` and `Ink`), under the skin until the `mouth` and `tongue` bones slide it out           | idles (panting, a yawn)                 |
+| Regions         | Per-vertex attributes `_REGIONS0`–`2` on `Body` and every ear and tail variant                                           | the 3D exam                             |
+| Accessories     | `Collar` (always), `Bandana`, `RecoveryCone`, `Charm_tag`, `Charm_heart`, `Charm_star`                                   | `customSkin`                            |
+| Bandages        | `Bandage_<region>` for each of the 12 body regions, parented to the region's bone; each has the `bandage_heal` shape key | `bandage`, `healing`                    |
+| Tap areas       | Invisible `Hit_<region>` for each of the 12 body regions, for taps just off the pet                                      | `onRegionTap`, `selectedRegion`         |
+| Poses           | Clips `pose_stand`, `pose_sit`, `pose_lie`                                                                               | `figure` (`seated` sits), room          |
+| Moods           | Clips `idle_happy`, `idle_neutral`, `idle_worried`, `idle_unwell`, `low_energy`, `examined`, `still`                     | `mood`, `energy`, `health`, `examined`  |
+| One-off actions | Clips `celebrate`, `eat`, `wave`                                                                                         | the ref handle                          |
+| Movement        | Clips `walk`, `trot`, `sit_down`, `stand_up`, `lie_down`, `sleep`, `stretch`, `play_bow`                                 | the room                                |
+| Reactions       | Clips `pat_head`, `glance_left`, `glance_right`                                                                          | touch and idle variety                  |
+| Idles           | Clips `pant`, `head_tilt`, `sniff`, `yawn`, `ear_flick`                                                                  | idle variety                            |
 
 - **Shape keys come from the trait lists.** The first value of each trait is the base shape; every other value is a shape key named after it (`muzzle_bearded`). `seated` is a pose, not a shape. Ears and tails carry every shape key the body has, so they deform with it.
 - **Coat patterns are per-vertex values**, not textures, so they need no UV layout and look the same on every ear and tail variant (edited in Blender's Vertex Paint). Each non-solid pattern is one channel, in trait order: channel n of `_PATTERNSk` is pattern 4k + n + 1. The value picks the colour: under 0.25 the coat, 0.25–0.75 the second colour, over 0.75 the accent; the shader thresholds the blended values, so edges stay crisp. `_MARKINGS` holds the four markings in order: eyebrows, muzzle mask, blaze, socks. Non-coat vertices (eyes, nose, mouth) hold 0.
@@ -666,7 +667,7 @@ That's the living room. Each room has its own parts and spots (`ROOM_PARTS`, `RO
 - **The coat comes from the pet:** `coatPrimary` everywhere, `coatSecondary` for patches and tabby stripes, and a light belly on a patched coat. As health drops, the whole pet, legs, ears and tail included, mixes toward white.
 - **Every coat keeps a readable face** ([`parts/coat.ts`](../src/components/avatar/parts/coat.ts)). On a dark coat (black, dark brown), where ink would sit under 2:1, the eyes get a light rim and the brows, lids and whiskers turn light. On a coat close to the wall (white, cream, under 1.3:1), the head's shade goes up to 12%, the tail is drawn a shade darker, and the muzzle and socks turn pure white.
 - **Moods read from the face and the head:** happy smiles with blush (and a tongue on a dog); neutral has a faint, calm smile; worried raises its brows, with a wavy mouth and a sweat drop, and its head sinks a little; unwell closes its eyes halfway with lids drooping outward, a small soft frown and a drooping, tilted head. Never angry brows: an unwell pet looks tired, not cross.
-- **A bandage** is a wrap around a leg and an adhesive strip elsewhere, shaded like the rest of the toy, never outlined.
+- **A bandage** is a wrap around a leg and an adhesive strip elsewhere, shaded like the rest of the toy, never outlined. It shrinks as the recovery's days go by (`healing`: day N of the plan's days, from its start to its last check-in): its `bandage_heal` shape key narrows a wrap toward its middle and shrinks a patch toward its centre, at most 80% of the way. It comes off only when the plan ends, at Galing!
 - **The shapes keep to the hit areas** in [`parts/regions.tsx`](../src/components/avatar/parts/regions.tsx), so a tap lands on the part it looks like. Move a shape and its hit area together, or not at all.
 
 ### Behavior

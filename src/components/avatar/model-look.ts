@@ -1,5 +1,6 @@
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import {
+  BANDAGE_HEAL,
   BANDAGES,
   CLIPS,
   MASKED_PATTERNS,
@@ -114,6 +115,13 @@ function moodClip(state: PetAvatarState): ModelLook["mood"] {
   return "idle_neutral";
 }
 
+// How far the bandage shrinks at most while the plan is still on.
+const HEAL_MOST = 0.8;
+
+function clamp01(value: number): number {
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+}
+
 /**
  * Works out the 3D pet's look from the avatar props.
  *
@@ -153,6 +161,11 @@ export function modelLook(props: PetAvatarTraits & PetAvatarState): ModelLook {
     keyFor(AVATAR_COAT_TYPES, props.coatType, "coat", AVATAR_COAT_TYPES.smooth),
   );
   set(MOOD_FACES[props.mood] ?? null);
+  // The bandage shrinks as the pet heals, but stays on until the plan
+  // ends: at most most of the way.
+  if (region) {
+    influences[BANDAGE_HEAL] = HEAL_MOST * clamp01(props.healing ?? 0);
+  }
 
   // The same palette as the SVG pet: health fades the coat toward white.
   const health = Number.isFinite(props.health)

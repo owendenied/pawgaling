@@ -31,6 +31,11 @@ export interface PetAvatarState {
   mood: number;
   /** Body region number from `bodyRegionNumber`; 0 = no bandage. */
   bandage: number;
+  /**
+   * 0–1, how far the recovery has come: the bandage shrinks with it (it
+   * comes off only when the plan ends). Missing means 0.
+   */
+  healing?: number;
   /** True while the AI is looking at a symptom check. */
   examined: boolean;
 }

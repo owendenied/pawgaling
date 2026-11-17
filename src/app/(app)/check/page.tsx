@@ -9,6 +9,7 @@ import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { healingProgress } from "@/lib/recovery/healing";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { questionsFor } from "@/lib/safety/red-flags";
 import { recentCheck } from "@/lib/types/check";
@@ -38,7 +39,11 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
     getChecks(pet.id),
     getRedFlagRules(),
   ]);
-  const { plan: activePlan, latestCheckIn } = activeRecovery(recovery);
+  const {
+    plan: activePlan,
+    checkIns,
+    latestCheckIn,
+  } = activeRecovery(recovery);
   // The demo ends the flow on the pet's latest recorded non-emergency check.
   const demoResult =
     viewer.kind === "demo"
@@ -53,6 +58,7 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
         pet,
         activePlan,
         latestCheckIn,
+        healing: healingProgress(activePlan, checkIns, now),
         recentCheck: activePlan ? null : recentCheck(checks, now),
       }}
       questions={questionsFor(rules, pet.species).map(({ code, question }) => ({
