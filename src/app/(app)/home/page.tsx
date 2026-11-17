@@ -88,6 +88,12 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     })),
   ]);
   const framePhoto = newestPhoto ?? photoUrls[pet.id] ?? null;
+  // The owner's next pet rests on the bed in the background.
+  const other = pets.find((item) => item.id !== pet.id);
+  const guest = other && {
+    id: other.id,
+    traits: { species: other.species, ...other.traits },
+  };
   const status = homeStatus({ plan, nextCheckIn, checks }, now);
   const action = homeAction(status, pet.id, now);
   const quests = todayQuests(
@@ -197,6 +203,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               moments
               taps
               framePhoto={framePhoto}
+              guest={guest}
               {...petInput}
             >
               {/* The floor spans the whole width, wider than the scene on a

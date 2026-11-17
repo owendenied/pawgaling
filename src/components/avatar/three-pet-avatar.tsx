@@ -48,7 +48,12 @@ export type { RoomTap } from "./room-model";
 import { blobShadowTexture } from "./toon";
 import type { BodyRegion } from "@/lib/types/body-regions";
 
-import type { PetAvatarHandle, PetAvatarState, PetAvatarTraits } from "./types";
+import {
+  AVATAR_MOODS,
+  type PetAvatarHandle,
+  type PetAvatarState,
+  type PetAvatarTraits,
+} from "./types";
 
 const FADE_S = 0.35;
 
@@ -661,6 +666,98 @@ export interface RoomView {
   pose?: "pose_sit" | "pose_lie";
   /** A picture for the wall frame (a signed photo link or a blob URL). */
   photo?: string;
+  /** Another of the owner's pets, resting on the bed in the background. */
+  guest?: RoomGuest;
+}
+
+/** A pet resting in the background of the room. */
+export interface RoomGuest {
+  id: string;
+  avatar: Avatar;
+}
+
+// A pet in the background lies turned a little toward the room.
+const GUEST_FACING = -0.5;
+
+/** Lays a background pet down on its spot: its look, the lying pose. */
+function restGuest(built: Built, mixer: THREE.AnimationMixer, avatar: Avatar) {
+  apply(
+    built,
+    modelLook({
+      ...avatar,
+      health: 100,
+      energy: 60,
+      mood: AVATAR_MOODS.neutral,
+      bandage: 0,
+      examined: false,
+    }),
+  );
+  mixer.stopAllAction();
+  const pose = built.clips.get("pose_lie");
+  if (pose) mixer.clipAction(pose).play();
+  mixer.update(0);
+  showMouth(built);
+  built.root.rotation.y = GUEST_FACING;
+}
+
+/**
+ * Another of the owner's pets, resting on the bed: drawn simply, to keep
+ * the scene light (no outline, the lying pose, no life of its own), calm
+ * and well (a picture of who's home, not how they're doing). A tap on it
+ * opens its own Home.
+ */
+function GuestPet({
+  guest,
+  onTap,
+}: {
+  guest: RoomGuest;
+  onTap?: (id: string) => void;
+}) {
+  const gltf = useGLTF(MODEL_FILES[guest.avatar.species], false, true);
+  const built = useMemo(
+    () => build(gltf.scene, gltf.animations, { outline: false }),
+    [gltf],
+  );
+  const mixer = useMemo(() => new THREE.AnimationMixer(built.root), [built]);
+  const { invalidate, gl, camera } = useThree();
+
+  useLayoutEffect(() => {
+    restGuest(built, mixer, guest.avatar);
+    invalidate();
+  }, [built, mixer, guest.avatar, invalidate]);
+
+  useEffect(() => {
+    if (!onTap) return;
+    const canvas = gl.domElement;
+    const raycaster = new THREE.Raycaster();
+    const over = (event: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      raycaster.setFromCamera(
+        new THREE.Vector2(
+          ((event.clientX - rect.left) / rect.width) * 2 - 1,
+          -((event.clientY - rect.top) / rect.height) * 2 + 1,
+        ),
+        camera,
+      );
+      return raycaster.intersectObject(built.root, true).length > 0;
+    };
+    const hover = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && over(event)) {
+        canvas.style.cursor = "pointer";
+      }
+    };
+    const click = (event: MouseEvent) => {
+      if (over(event)) onTap(guest.id);
+    };
+    canvas.addEventListener("pointermove", hover, { passive: true });
+    canvas.addEventListener("click", click);
+    return () => {
+      canvas.removeEventListener("pointermove", hover);
+      canvas.removeEventListener("click", click);
+    };
+  }, [onTap, gl, camera, built, guest.id]);
+
+  return <primitive object={built.root} />;
 }
 
 // The spot for each resting pose.
@@ -686,12 +783,15 @@ function RoomStage({
   room,
   still,
   onTap,
+  onGuestTap,
   children,
 }: {
   room: RoomView;
   still: boolean;
   /** Called when the owner taps a piece that opens a place. */
   onTap?: (place: RoomTap) => void;
+  /** Called with a resting pet's id when the owner taps it. */
+  onGuestTap?: (id: string) => void;
   children: ReactNode;
 }) {
   const gltf = useGLTF(ROOM_FILES[room.name], false, true);
@@ -766,6 +866,8 @@ function RoomStage({
   const spot =
     (room.pose && built.spots.get(POSE_SPOTS[room.pose])) ??
     built.spots.get("Spot_stand");
+  // Another pet rests on the bed, while the main pet stands.
+  const bed = built.spots.get("Spot_lie");
   return (
     <>
       <directionalLight
@@ -775,6 +877,11 @@ function RoomStage({
       />
       <primitive object={built.root} />
       <group position={spot ?? [0, 0, 0]}>{children}</group>
+      {room.guest && bed && !room.pose && (
+        <group position={bed}>
+          <GuestPet guest={room.guest} onTap={onGuestTap} />
+        </group>
+      )}
     </>
   );
 }
@@ -856,6 +963,7 @@ export default function ThreePetAvatar({
   exam,
   room,
   onRoomTap,
+  onGuestTap,
   className,
 }: {
   avatar: Avatar;
@@ -869,6 +977,8 @@ export default function ThreePetAvatar({
   room?: RoomView;
   /** Called when the owner taps a piece of the room that opens a place. */
   onRoomTap?: (place: RoomTap) => void;
+  /** Called with a resting pet's id when the owner taps it. */
+  onGuestTap?: (id: string) => void;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -917,7 +1027,12 @@ export default function ThreePetAvatar({
         <ModelBoundary onError={onError}>
           <Suspense fallback={null}>
             {room ? (
-              <RoomStage room={room} still={still} onTap={onRoomTap}>
+              <RoomStage
+                room={room}
+                still={still}
+                onTap={onRoomTap}
+                onGuestTap={onGuestTap}
+              >
                 <Pet
                   avatar={avatar}
                   still={still}
