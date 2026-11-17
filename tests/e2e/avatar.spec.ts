@@ -235,6 +235,25 @@ test.describe("the 3D pet", () => {
     await expect(room).toHaveAttribute("aria-label", /Bantay/);
   });
 
+  test("opens Records from the drawer in Home's room", async ({
+    page,
+  }, testInfo) => {
+    // The framing is the desktop one; a mouse shows the pointer.
+    test.skip(testInfo.project.name !== "desktop", "desktop framing only");
+    await page.goto("/home", { waitUntil: "networkidle" });
+    if (!(await canDraw3d(page))) return;
+    const room = page.locator('[data-room="three"]');
+    await expect(room).toBeVisible({ timeout: 30_000 });
+    const box = (await room.boundingBox())!;
+    // The aparador stands at the left of the room.
+    const x = box.x + box.width * 0.1;
+    const y = box.y + box.height * 0.6;
+    await page.mouse.move(x, y);
+    await expect(room.locator("canvas")).toHaveCSS("cursor", "pointer");
+    await page.mouse.click(x, y);
+    await expect(page).toHaveURL(/\/records\?pet=/);
+  });
+
   test("eats at home once a dose is marked as given", async ({ page }) => {
     await page.goto("/recovery", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Mark as given" }).first().click();

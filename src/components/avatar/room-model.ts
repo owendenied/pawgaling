@@ -2,7 +2,11 @@ import * as THREE from "three";
 
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import type { RoomPalette } from "@/lib/rooms/palettes";
-import { FRAME_PHOTO, UNLIT_MATERIALS } from "@/lib/rooms/room-contract";
+import {
+  FRAME_PHOTO,
+  TAP_NODES,
+  UNLIT_MATERIALS,
+} from "@/lib/rooms/room-contract";
 
 import { outlineMaterial, toonMaterial, toonRamp } from "./toon";
 
@@ -144,4 +148,46 @@ export function frameRoom(
   camera.near = 0.1;
   camera.far = 40;
   camera.updateProjectionMatrix();
+}
+
+/** A place in the pet's home that a piece of the room opens. */
+export type RoomTap = "records" | "journal" | "check";
+
+const TAPS: Record<(typeof TAP_NODES)[number], RoomTap> = {
+  Tap_records: "records",
+  Tap_journal: "journal",
+  Tap_check: "check",
+};
+
+/**
+ * The place a pointer is over: the first thing it meets in the room, if
+ * that's a piece that opens a place (walls and furniture in front hide
+ * what's behind them).
+ *
+ * @param event - A pointer or mouse event on the canvas.
+ * @returns The place, or null.
+ */
+export function tapAt(
+  event: MouseEvent,
+  canvas: HTMLCanvasElement,
+  camera: THREE.Camera,
+  room: THREE.Object3D,
+  raycaster: THREE.Raycaster,
+): RoomTap | null {
+  const rect = canvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(
+    ((event.clientX - rect.left) / rect.width) * 2 - 1,
+    -((event.clientY - rect.top) / rect.height) * 2 + 1,
+  );
+  if (Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1) return null;
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.intersectObject(room, true)[0];
+  for (
+    let node: THREE.Object3D | null = hit?.object ?? null;
+    node;
+    node = node.parent
+  ) {
+    if (node.name in TAPS) return TAPS[node.name as keyof typeof TAPS];
+  }
+  return null;
 }

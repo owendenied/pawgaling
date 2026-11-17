@@ -179,7 +179,14 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             {/* The 3D living room with the pet in it, where the browser can
               draw it; the drawn room below shows until it's ready, and
               stays where it can't. */}
-            <LiveRoom key={pet.id} sky={sky} greet="wave" moments {...petInput}>
+            <LiveRoom
+              key={pet.id}
+              sky={sky}
+              greet="wave"
+              moments
+              taps
+              {...petInput}
+            >
               {/* The floor spans the whole width, wider than the scene on a
               large or short phone, at the scene's floor height. */}
               <Floor className="absolute inset-x-0 bottom-0 h-[calc(var(--scene-w)*0.3591)] w-full md:h-[32.4cqw]" />
