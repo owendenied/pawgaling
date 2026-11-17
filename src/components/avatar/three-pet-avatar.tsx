@@ -411,7 +411,7 @@ function Pet({
   // looks, the pointer, and whether a one-off action is playing.
   const life = useRef<Life>({
     blinker: new Blinker(),
-    idles: new IdleLife(),
+    idles: new IdleLife(Math.random, avatar.species),
     oneOff: null,
     face: Object.fromEntries(FACE_KEYS.map((key) => [key, 0])),
     gaze: { yaw: 0, pitch: 0 },

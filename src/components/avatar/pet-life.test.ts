@@ -118,3 +118,16 @@ describe("idleEyes", () => {
     expect(idleEyes("head_tilt", 0.5)).toBe(0);
   });
 });
+
+describe("IdleLife for a cat", () => {
+  it("never pants, even when happy", () => {
+    const idles = new IdleLife(sequence(0, 0.3, 0.6, 0.9), "cat");
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      const idle = idles.update(13, "idle_happy", true);
+      if (idle) seen.add(idle);
+    }
+    expect(seen.has("pant")).toBe(false);
+    expect(seen.has("head_tilt")).toBe(true);
+  });
+});
