@@ -318,6 +318,7 @@ Screens never set avatar props by hand. They pass the pet's data to `LivePetAvat
 | Health records | Vaccines, deworming and vet visits, newest first, with next due dates                                                                                                                                  |
 
 - The shape holds no ids, file paths or owner details, so the same object can be printed, saved as a PDF or frozen into a share link. Dates are written out in full ("Mar 14, 2026, 9:00 AM"), never "Yesterday", since a vet may read it days later.
+- **Where the owner pointed** shows twice: "Where: Back left leg", and a plain side-view diagram of a pet with that region filled in ube ([`region-diagram.ts`](../src/lib/summary/region-diagram.ts)). It's deliberately neutral, not the cute avatar. The shapes are plain path data, drawn as SVG on the page and with react-pdf's own shapes in the PDF, so both match.
 - [`SummaryDocument`](../src/components/summary/summary-document.tsx) renders it, ending with "Prepared … from the owner's records in Pawgaling", the companion-not-a-vet line and the AI disclaimer. Empty parts say so ("No symptom checks in the last 90 days.").
 - Owners' recovery data arrives with the recovery feature, which fills in `getPetRecovery`; until then owners see "No recovery plan in the last 90 days" and the demo shows the sample recovery.
 
