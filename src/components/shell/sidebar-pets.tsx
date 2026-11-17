@@ -1,5 +1,6 @@
 "use client";
 
+import type { PetAvatarTraits } from "@/components/avatar/types";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -20,6 +21,8 @@ export interface SidebarPet {
   coat: string;
   /** A signed link to the pet's photo, when it has one. */
   photoUrl?: string;
+  /** The pet's avatar traits, to show its avatar when there's no photo. */
+  traits?: PetAvatarTraits;
 }
 
 // The sections that show one pet at a time. Switching pets stays in the
@@ -80,6 +83,7 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
                   species={pet.species}
                   photoUrl={pet.photoUrl}
                   coat={pet.coat}
+                  traits={pet.traits}
                   size={44}
                 />
                 <span className="min-w-0 flex-1">

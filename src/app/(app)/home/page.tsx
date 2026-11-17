@@ -148,6 +148,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                   species: item.species,
                   coat: item.traits.coatPrimary,
                   photoUrl: photoUrls[item.id],
+                  traits: { species: item.species, ...item.traits },
                 }))}
                 currentId={pet.id}
                 className="col-start-1 row-start-1 justify-self-start lg:hidden"

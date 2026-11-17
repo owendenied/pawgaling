@@ -52,6 +52,7 @@ export function PetSwitcher({
               species={pet.species}
               photoUrl={photoUrls[pet.id]}
               coat={pet.traits.coatPrimary}
+              traits={{ species: pet.species, ...pet.traits }}
               size={28}
             />
             {pet.name}
