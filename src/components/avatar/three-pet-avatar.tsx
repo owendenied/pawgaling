@@ -1,6 +1,6 @@
 "use client";
 
-import { useGLTF } from "@react-three/drei";
+import { PerformanceMonitor, useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Component,
@@ -46,6 +46,7 @@ import {
 } from "./room-model";
 
 export type { RoomTap } from "./room-model";
+import { browserDpr, LOW_DPR } from "./quality";
 import { blobShadowTexture } from "./toon";
 import type { BodyRegion } from "@/lib/types/body-regions";
 
@@ -992,6 +993,10 @@ export default function ThreePetAvatar({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [onScreen, setOnScreen] = useState(true);
+  // How sharp the canvas draws: lower on a modest phone, and lower still
+  // while frames are slow (see quality.ts).
+  const [best] = useState(browserDpr);
+  const [dpr, setDpr] = useState(best);
 
   useEffect(() => {
     const element = box.current;
@@ -1007,7 +1012,7 @@ export default function ThreePetAvatar({
     <div ref={box} aria-hidden className={className}>
       <Canvas
         frameloop={!onScreen ? "never" : still ? "demand" : "always"}
-        dpr={[1, 2]}
+        dpr={dpr}
         camera={{ fov: STAGE.fov, position: STAGE.camera, near: 0.1, far: 20 }}
         gl={{
           alpha: true,
@@ -1026,6 +1031,14 @@ export default function ThreePetAvatar({
           });
         }}
       >
+        {/* Steps the canvas down to plain pixels when frames slow, and back
+            up when there's room again; after a few swings it stays low. */}
+        <PerformanceMonitor
+          onDecline={() => setDpr(LOW_DPR)}
+          onIncline={() => setDpr(best)}
+          onFallback={() => setDpr(LOW_DPR)}
+          flipflops={3}
+        />
         {/* At π, the lit band shows a colour exactly; the ramp does the rest. */}
         {!room && (
           <directionalLight
