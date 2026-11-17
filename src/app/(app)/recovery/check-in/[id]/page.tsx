@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { QueueMoment } from "@/components/avatar/queue-moment";
 import { FinishCheck } from "@/components/check/finish-check";
 import { EmergencyView } from "@/components/check/result-views";
 import { FollowUpResult } from "@/components/recovery/follow-up-result";
@@ -78,8 +79,17 @@ export default async function CheckInResultPage({
     source?.result?.urgency ??
     checkIn.result.urgency;
 
+  // A check-in that went well earns a small happy wave at home next time,
+  // never one that's worse or raised the urgency.
+  const rank = { monitor: 0, see_vet_soon: 1, go_now: 2 } as const;
+  const wentWell =
+    checkIn.result.ai !== null &&
+    checkIn.result.ai.trend !== "worse" &&
+    rank[checkIn.result.urgency] <= rank[before];
+
   return (
     <Page mood="results" title={title} description={when}>
+      {wentWell && <QueueMoment petId={pet.id} moment="wave" />}
       <FollowUpResult
         name={pet.name}
         petId={pet.id}

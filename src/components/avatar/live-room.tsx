@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
+import { takeMoment, type PetMoment } from "@/components/avatar/pet-moments";
 import type { RoomView } from "@/components/avatar/three-pet-avatar";
 import type { PetAvatarHandle } from "@/components/avatar/types";
 import {
@@ -93,7 +94,10 @@ function useLayout(): RoomView["layout"] {
  * frame. What's drawn without 3D (`children`: the 2D room, or just the
  * pet) shows only where the 3D room can't draw (no WebGL 2, no model for
  * the species, a failed load, or no first frame within `SLOW_MS`), so the
- * picture never changes from one to the other. With `greet`, the pet
+ * picture never changes from one to the other. With `moments`, a moment
+ * queued for the pet (`queueMoment`: eating after a dose, a wave after a
+ * check-in) plays once when the room opens, in place of the greeting.
+ * With `greet`, the pet
  * waves (or celebrates) once when the room opens, unless motion is
  * reduced.
  *
@@ -103,6 +107,7 @@ export function LiveRoom({
   room: name = "living-room",
   sky,
   greet,
+  moments = false,
   pose,
   children,
   ...input
@@ -111,6 +116,8 @@ export function LiveRoom({
   sky: Sky;
   /** What the pet does once when the room opens. */
   greet?: "wave" | "celebrate";
+  /** Plays the pet's queued moment, if any, when the room opens. */
+  moments?: boolean;
   /** How the pet rests in the room (lying on the nook's cushion). */
   pose?: RoomView["pose"];
   children: ReactNode;
@@ -145,11 +152,19 @@ export function LiveRoom({
   const backdrop = roomBackdrop(name, sky);
 
   const pet = useRef<PetAvatarHandle>(null);
+  // Taken once, when the room is on screen, so it plays exactly once.
+  const moment = useRef<PetMoment | null | undefined>(undefined);
+  const petId = input.pet.id;
   useEffect(() => {
-    if (!greet || !ready || reduceMotion) return;
-    const timer = setTimeout(() => pet.current?.[greet](), GREET_DELAY_MS);
+    if (!ready) return;
+    if (moments && moment.current === undefined) {
+      moment.current = takeMoment(petId);
+    }
+    const action = moment.current ?? greet;
+    if (!action || reduceMotion) return;
+    const timer = setTimeout(() => pet.current?.[action](), GREET_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [greet, ready, reduceMotion]);
+  }, [greet, moments, petId, ready, reduceMotion]);
 
   return (
     <RoomContext value={{ drawsPet }}>

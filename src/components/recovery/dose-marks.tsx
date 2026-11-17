@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { logDose, undoDose } from "@/app/(app)/recovery/medicine-actions";
+import { queueMoment } from "@/components/avatar/pet-moments";
 import { StreakBadge } from "@/components/design/streak-badge";
 import { ConfirmBanner } from "@/components/ui/confirm-banner";
 import { doseStreak, manilaDay } from "@/lib/format/dates";
@@ -55,9 +56,20 @@ const BANNER_MS = 2000;
 export const doseKey = (medicationId: string, slot: string) =>
   `${medicationId} ${slot}`;
 
-export function DoseMarksProvider({ children }: { children: ReactNode }) {
+export function DoseMarksProvider({
+  petId,
+  children,
+}: {
+  /** The pet the doses are for: it eats at home once one is given. */
+  petId: string;
+  children: ReactNode;
+}) {
   const [marked, setAll] = useState<string[]>([]);
-  const [justGiven, announce] = useState<string | null>(null);
+  const [justGiven, setJustGiven] = useState<string | null>(null);
+  const announce = (key: string | null) => {
+    setJustGiven(key);
+    if (key) queueMoment(petId, "eat");
+  };
   const [saving, setSaving] = useState(false);
   const setMarked = (key: string, given: boolean) =>
     setAll((current) =>
@@ -68,7 +80,7 @@ export function DoseMarksProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!justGiven) return;
-    const timer = window.setTimeout(() => announce(null), BANNER_MS);
+    const timer = window.setTimeout(() => setJustGiven(null), BANNER_MS);
     return () => window.clearTimeout(timer);
   }, [justGiven]);
 
