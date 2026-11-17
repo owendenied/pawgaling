@@ -235,6 +235,33 @@ test.describe("the 3D pet", () => {
     await expect(room).toHaveAttribute("aria-label", /Bantay/);
   });
 
+  test("eats at home once a dose is marked as given", async ({ page }) => {
+    await page.goto("/recovery", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Mark as given" }).first().click();
+    const queued = await page.evaluate(
+      (id) => sessionStorage.getItem(`pawgaling-moment:${id}`),
+      MOCK_IDS.pets.bantay,
+    );
+    expect(queued).toBe("eat");
+
+    await page.goto("/home", { waitUntil: "networkidle" });
+    if (!(await canDraw3d(page))) return;
+    await expect(page.locator("[data-room]")).toHaveAttribute(
+      "data-room",
+      "three",
+      { timeout: 30_000 },
+    );
+    // The room took the moment to play it, once.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (id) => sessionStorage.getItem(`pawgaling-moment:${id}`),
+          MOCK_IDS.pets.bantay,
+        ),
+      )
+      .toBeNull();
+  });
+
   test("keeps the drawn room when the room can't load", async ({ page }) => {
     await page.route("**/rooms/living-room.glb", (route) =>
       route.fulfill({ status: 404 }),
