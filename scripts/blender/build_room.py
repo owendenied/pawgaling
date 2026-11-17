@@ -26,7 +26,7 @@ from mathutils import Euler, Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 ROOM, OUT = ARGS[0], os.path.abspath(ARGS[1])
 FORCE = "--force" in ARGS
-ROOM_NAMES = ("living-room", "clinic-corner", "scrapbook-nook", "entryway")
+ROOM_NAMES = ("living-room", "clinic-corner", "scrapbook-nook", "entryway", "backyard")
 if ROOM not in ROOM_NAMES:
     sys.exit(f"build_room.py: no room called {ROOM!r}; build one of {', '.join(ROOM_NAMES)}")
 if os.path.exists(OUT) and not FORCE:
@@ -737,7 +737,122 @@ def build_entryway():
     camera("Cam_desktop", (0.15, -4.4, 1.5), (0.15, 0.3, 1.08), 40)
 
 
-{"living-room": build_living_room, "clinic-corner": build_clinic_corner, "scrapbook-nook": build_scrapbook_nook, "entryway": build_entryway}[ROOM]()
+
+# --- The backyard (Galing!) ---------------------------------------------------------------
+
+
+def build_backyard():
+    """Galing!: the backyard on a good day, where the pet celebrates its
+    recovery. Grass under the open sky (the time of day's, like the
+    window's), a wooden fence with rooftops and a mango tree beyond, party
+    bunting in the brand's colours, a dog house with a bone, flowers along
+    the fence, a stepping-stone path and a ball."""
+    FENCE_Y = 1.3
+
+    # The open sky, far behind: four bands and the sun (the moon at night),
+    # recoloured for the time of day and unlit, as through the window.
+    sky = Parts(["Sky1", "Sky2", "Sky3", "Sky4", "Sun", "Rooftop", "WallLight"])
+    for k in range(4):
+        sky.add(f"Sky{k + 1}", box, (0, 6.0, 5.0 - 1.4 * (k + 0.5)), (26, 0.05, 1.4), bevel=0)
+    sky.add("Sun", cylinder, (2.4, 5.9, 3.4), 0.42, 0.02, 36, (math.pi / 2, 0, 0))
+    # The neighbours' houses: pale walls under red roofs.
+    for (x, w, h) in ((-5.0, 1.4, 0.8), (-3.4, 1.2, 1.05), (-1.6, 1.4, 0.75), (1.8, 1.3, 0.95), (3.4, 1.5, 0.7), (5.0, 1.2, 1.0)):
+        sky.add("WallLight", box, (x, 4.0, h / 2), (w, 0.3, h), bevel=0)
+        sky.add("Rooftop", box, (x, 3.98, h + 0.09), (w * 1.08, 0.3, 0.18), bevel=0)
+        sky.add("Rooftop", box, (x, 3.98, h + 0.24), (w * 0.7, 0.3, 0.14), bevel=0)
+    make("Sky", COL["Sky"], sky, smooth=False)
+
+    # The mango tree over the fence, with a few ripe mangoes.
+    tree = Parts(["Trunk", "Leaf", "LeafDark", "Mango"])
+    TREE = V((-2.9, 2.6, 0))
+    tree.add("Trunk", cylinder, TREE + V((0, 0, 0.8)), 0.13, 1.6, 10, radius2=0.09)
+    for (dx, dz, r, m) in ((0, 1.95, 0.85, "Leaf"), (-0.7, 1.6, 0.6, "LeafDark"), (0.72, 1.62, 0.62, "LeafDark"), (0.15, 2.45, 0.55, "Leaf")):
+        tree.add(m, sphere, TREE + V((dx, -0.1 * abs(dx), dz)), (r, r * 0.75, r * 0.78), (14, 7))
+    for (dx, dz) in ((0.45, 1.3), (-0.35, 1.25), (0.85, 1.5)):
+        tree.add("Mango", sphere, TREE + V((dx, -0.55, dz)), (0.07, 0.07, 0.09), (8, 5))
+    make("Tree", COL["Furniture"], tree)
+
+    # The grass, in soft stripes, running past every framing.
+    ground = Parts(["LeafLight", "LeafDark"])
+    for k in range(14):
+        ground.add("LeafLight" if k % 2 == 0 else "LeafDark", box, (0, FENCE_Y + 0.5 - 0.5 * (k + 0.5), -0.05), (26, 0.5, 0.1), bevel=0)
+    # The lawn beyond the fence, out to the houses.
+    ground.add("LeafDark", box, (0, 3.9, -0.05), (26, 4.2, 0.1), bevel=0)
+    make("Ground", COL["Room"], ground, smooth=False)
+
+    # The fence: pickets on two rails.
+    fence = Parts(["Wood", "WoodDark"])
+    for z in (0.22, 0.58):
+        fence.add("WoodDark", box, (0, FENCE_Y + 0.05, z), (12, 0.05, 0.07), bevel=0)
+    for k in range(37):
+        x = -5.04 + 0.28 * k
+        fence.add("Wood", box, (x, FENCE_Y, 0.36), (0.19, 0.05, 0.72), bevel=0)
+        fence.add("Wood", cylinder, (x, FENCE_Y, 0.72), 0.095, 0.05, 10, (math.pi / 2, 0, 0))
+    make("Fence", COL["Room"], fence, smooth=False)
+
+    # Party bunting strung between two poles: little flags in the brand's
+    # colours.
+    flags = Parts(["WoodDark", "Wood", "Mango", "Book", "Cross", "Calamansi", "Sky"])
+    for x in (-2.2, 2.2):
+        flags.add("Wood", cylinder, (x, FENCE_Y - 0.15, 1.0), 0.03, 2.0, 10)
+    pts = [V((-2.2 + 4.4 * t, FENCE_Y - 0.15, 1.95 - 0.35 * math.sin(math.pi * t))) for t in (k / 16 for k in range(17))]
+    for a, b in zip(pts, pts[1:]):
+        d = b - a
+        flags.add("WoodDark", cylinder, (a + b) / 2, 0.008, d.length + 0.01, 6, (0, math.atan2(d.x, d.z), 0))
+    colours = ("Mango", "Book", "Cross", "Calamansi", "Sky")
+    for k, q in enumerate(pts[1:-1]):
+        def flag(bm, at=q):
+            tri = [bm.verts.new(at + V((-0.1, -0.01, 0))), bm.verts.new(at + V((0.1, -0.01, 0))), bm.verts.new(at + V((0, -0.01, -0.2)))]
+            back = [bm.verts.new(v.co + V((0, 0.02, 0))) for v in tri]
+            bm.faces.new(tri)
+            bm.faces.new(list(reversed(back)))
+            for i in range(3):
+                j = (i + 1) % 3
+                bm.faces.new((tri[i], back[i], back[j], tri[j]))
+        flags.add(colours[k % len(colours)], flag)
+    make("Bunting", COL["Furniture"], flags, smooth=False)
+
+    # The dog house on the left, with a bone by its door.
+    HOUSE = V((-1.75, 0.55, 0))
+    house = Parts(["Wood", "WoodDark", "Rooftop", "Bone"])
+    house.add("Wood", box, HOUSE + V((0, 0, 0.42)), (0.95, 0.85, 0.84), bevel=0.03)
+    for s_ in (1, -1):
+        house.add("Rooftop", box, HOUSE + V((s_ * 0.27, 0, 1.04)), (0.66, 1.0, 0.07), bevel=0.02, rot=(0, s_ * 0.72, 0))
+    for y in (-0.425, 0.425):
+        def gable(bm, y=y):
+            vs = [bm.verts.new(HOUSE + V(c)) for c in ((-0.475, y, 0.84), (0.475, y, 0.84), (0, y, 1.2))]
+            bm.faces.new(vs if y < 0 else list(reversed(vs)))
+        house.add("Wood", gable)
+    house.add("WoodDark", box, HOUSE + V((0, -0.43, 0.3)), (0.4, 0.02, 0.5), bevel=0.06)
+    house.add("Bone", cylinder, HOUSE + V((0.45, -0.75, 0.04)), 0.028, 0.24, 10, (0, math.pi / 2, 0.4))
+    for sx in (1, -1):
+        end = HOUSE + V((0.45, -0.75, 0.04)) + Euler((0, math.pi / 2, 0.4)).to_matrix() @ V((0, 0, sx * 0.12))
+        for d in (1, -1):
+            house.add("Bone", sphere, end + V((0, d * 0.028, 0)), (0.04, 0.04, 0.04), (10, 5))
+    make("DogHouse", COL["Furniture"], house)
+
+    # Flowers along the fence, a ball and stepping stones on the grass.
+    flowers = Parts(["LeafDark", "Mango", "Book", "Cross", "MangoTint", "Ball", "Cloud"])
+    for i in range(14):
+        x = -0.9 + 0.32 * i + 0.06 * math.sin(i * 1.7)
+        if -0.2 < x < 0.5:
+            continue
+        flowers.add("LeafDark", cylinder, (x, FENCE_Y - 0.18, 0.13), 0.014, 0.26, 6)
+        flowers.add(("Mango", "Book", "Cross")[i % 3], sphere, (x, FENCE_Y - 0.2, 0.3), (0.09, 0.03, 0.09), (10, 5))
+        flowers.add("MangoTint", sphere, (x, FENCE_Y - 0.235, 0.3), (0.035, 0.012, 0.035), (8, 4))
+    flowers.add("Ball", sphere, (1.4, -0.45, 0.13), (0.13, 0.13, 0.13), (16, 8))
+    # Stepping stones across the lawn (smooth, so their outlines join up).
+    for i, (x, y) in enumerate(((0.9, -0.9), (0.6, -0.35), (0.35, 0.25), (0.15, 0.85))):
+        flowers.add("Cloud", cylinder, (x, y, 0.03), 0.2 - 0.02 * i, 0.04, 20)
+    make("Garden", COL["Furniture"], flowers)
+
+    marker("Spot_stand", (0, 0, 0))
+    # Wide banners for the celebration, the sky taking the top.
+    camera("Cam_phone", (0, -4.2, 1.3), (0, 0.6, 1.0), 36)
+    camera("Cam_desktop", (0, -3.9, 1.3), (0, 0.6, 1.0), 33)
+
+
+{"living-room": build_living_room, "clinic-corner": build_clinic_corner, "scrapbook-nook": build_scrapbook_nook, "entryway": build_entryway, "backyard": build_backyard}[ROOM]()
 scene.camera = bpy.data.objects["Cam_phone"]
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

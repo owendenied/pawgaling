@@ -6,14 +6,16 @@
  */
 
 /**
- * Home's living room, Check's clinic corner, Journal's scrapbook nook and
- * Records' entryway (the drawer by the door).
+ * Home's living room, Check's clinic corner, Journal's scrapbook nook,
+ * Records' entryway (the drawer by the door) and the backyard, where a
+ * finished recovery is celebrated (Galing!).
  */
 export const ROOMS = [
   "living-room",
   "clinic-corner",
   "scrapbook-nook",
   "entryway",
+  "backyard",
 ] as const;
 export type Room = (typeof ROOMS)[number];
 
@@ -23,6 +25,7 @@ export const ROOM_FILES: Record<Room, string> = {
   "clinic-corner": "/rooms/clinic-corner.glb",
   "scrapbook-nook": "/rooms/scrapbook-nook.glb",
   entryway: "/rooms/entryway.glb",
+  backyard: "/rooms/backyard.glb",
 };
 
 /**
@@ -72,6 +75,7 @@ export const ROOM_PARTS: Record<Room, readonly string[]> = {
     "Bookshelf",
   ],
   entryway: ["Walls", "Door", "Hooks", "Calendar", "Aparador"],
+  backyard: ["Sky", "Ground", "Fence", "Tree", "Bunting", "DogHouse", "Garden"],
 };
 
 /**
@@ -83,6 +87,7 @@ export const ROOM_SPOTS: Record<Room, readonly string[]> = {
   "clinic-corner": ["Spot_stand"],
   "scrapbook-nook": ["Spot_stand", "Spot_sit", "Spot_lie"],
   entryway: ["Spot_stand", "Spot_sit"],
+  backyard: ["Spot_stand"],
 };
 
 /** The framing for each layout. */

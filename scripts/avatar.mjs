@@ -24,7 +24,13 @@ import { join, resolve } from "node:path";
 
 const [command, species = "dog", ...rest] = process.argv.slice(2);
 const SPECIES = ["dog", "cat"];
-const ROOMS = ["living-room", "clinic-corner", "scrapbook-nook", "entryway"];
+const ROOMS = [
+  "living-room",
+  "clinic-corner",
+  "scrapbook-nook",
+  "entryway",
+  "backyard",
+];
 const room = ROOMS.includes(species);
 if (
   !["build", "export", "sheet"].includes(command) ||
