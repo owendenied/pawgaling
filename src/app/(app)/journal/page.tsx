@@ -20,6 +20,7 @@ import { getPetRecords, getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { getChecks } from "@/lib/data/checks";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { healingProgress } from "@/lib/recovery/healing";
 import { formatDay } from "@/lib/format/dates";
 import { skyAt } from "@/lib/format/time-of-day";
 import { journalEntries } from "@/lib/journal";
@@ -177,11 +178,12 @@ export default async function JournalPage({
   );
   const coat = pet.traits.coatPrimary;
   // The pet in the nook mirrors how it's doing, as on Home.
-  const { plan, latestCheckIn } = activeRecovery(recovery);
+  const { plan, checkIns, latestCheckIn } = activeRecovery(recovery);
   const petInput = {
     pet,
     activePlan: plan,
     latestCheckIn,
+    healing: healingProgress(plan, checkIns, now),
     recentCheck: plan ? null : recentCheck(checks, now),
   };
   const hrefFor = (value: JournalFilter) =>

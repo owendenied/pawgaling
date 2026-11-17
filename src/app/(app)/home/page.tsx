@@ -25,6 +25,7 @@ import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { healingProgress } from "@/lib/recovery/healing";
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import { formatAge } from "@/lib/format/dates";
 import { greeting, skyAt } from "@/lib/format/time-of-day";
@@ -108,6 +109,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     pet,
     activePlan: plan,
     latestCheckIn,
+    healing: healingProgress(plan, checkIns, now),
     recentCheck: avatarCheck,
   };
 
