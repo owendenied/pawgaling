@@ -22,6 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     species: pet.species,
     coat: pet.traits.coatPrimary,
     photoUrl: photoUrls[pet.id],
+    traits: { species: pet.species, ...pet.traits },
   }));
   return (
     // Client components read the language the server rendered with, so

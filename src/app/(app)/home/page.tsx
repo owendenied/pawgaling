@@ -148,6 +148,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                   species: item.species,
                   coat: item.traits.coatPrimary,
                   photoUrl: photoUrls[item.id],
+                  traits: { species: item.species, ...item.traits },
                 }))}
                 currentId={pet.id}
                 className="col-start-1 row-start-1 justify-self-start lg:hidden"
@@ -157,7 +158,10 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 label="in a row with every dose given"
                 className="col-start-2 row-start-1"
               />
-              <div className="col-span-2 col-start-1 row-start-2 mt-3 min-w-0 px-1 md:px-0 lg:col-span-1 lg:row-start-1 lg:mt-0">
+              {/* A nameplate on the wall, so the greeting and title
+                read on the room at every time of day (the night wall is
+                too dark for muted text). */}
+              <div className="col-span-2 col-start-1 row-start-2 mt-3 w-fit max-w-full min-w-0 rounded-2xl bg-snow/85 px-3 py-1.5 lg:col-span-1 lg:row-start-1 lg:mt-0">
                 <p className="type-caption text-muted">
                   {greeting(now, firstName, language)}
                 </p>

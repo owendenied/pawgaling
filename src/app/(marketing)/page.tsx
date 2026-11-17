@@ -168,7 +168,9 @@ export default function LandingPage() {
             panel="bg-calamansi-tint"
           >
             <PhoneFrame label="A phone showing day 3 of a recovery on a timeline, this week's doses, a three-day streak and a deworming reminder">
-              <TimelineScreen />
+              <TimelineScreen
+                pet={bantay && { species: bantay.species, ...bantay.traits }}
+              />
             </PhoneFrame>
           </Feature>
         </div>

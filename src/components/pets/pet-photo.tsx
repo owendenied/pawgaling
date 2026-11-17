@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { AVATAR_MOODS, type PetAvatarTraits } from "@/components/avatar/types";
 import type { Species } from "@/lib/types/common";
 import { cn } from "@/lib/utils";
 
@@ -120,26 +122,52 @@ function Silhouette({ species, coat }: { species: Species; coat: string }) {
 }
 
 /**
+ * The pet's own avatar, head and shoulders, for a round photo: a still
+ * picture of the 3D pet where the browser can draw one, otherwise the
+ * drawn pet. Happy and well, as a name tag rather than a health report.
+ */
+function PetFace({ traits }: { traits: PetAvatarTraits }) {
+  return (
+    <span aria-hidden className="relative block size-full">
+      <PetAvatar
+        {...traits}
+        health={100}
+        energy={90}
+        mood={AVATAR_MOODS.happy}
+        bandage={0}
+        examined={false}
+        aria-label=""
+        className="absolute top-[-14%] left-1/2 w-[250%] -translate-x-1/2"
+      />
+    </span>
+  );
+}
+
+/**
  * A pet's round photo, for wherever a pet is named: the sidebar, Home's
  * pet chip and menu, the pet chips. Decorative: the name beside it
  * carries the meaning, so the image has no alt text. Without a photo, or
- * when it fails to load, it shows a faceless silhouette of the species
- * in the pet's coat colour, never a broken image.
+ * when it fails to load, it shows the pet's own avatar when `traits` are
+ * given, otherwise a faceless silhouette of the species in the pet's coat
+ * colour; never a broken image.
  *
  * @param photoUrl - A signed link from `getPetPhotoUrls`, if there is one.
  * @param coat - The pet's main coat colour, for the silhouette.
+ * @param traits - The pet's avatar traits, to show its avatar.
  * @param size - The diameter in pixels, ring included.
  */
 export function PetPhoto({
   species,
   photoUrl,
   coat,
+  traits,
   size = 36,
   className,
 }: {
   species: Species;
   photoUrl?: string | null;
   coat: string;
+  traits?: PetAvatarTraits;
   size?: PetPhotoSize;
   className?: string;
 }) {
@@ -175,6 +203,8 @@ export function PetPhoto({
             }
           }}
         />
+      ) : traits ? (
+        <PetFace traits={traits} />
       ) : (
         <Silhouette species={species} coat={coat} />
       )}

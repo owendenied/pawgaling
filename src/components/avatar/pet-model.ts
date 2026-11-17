@@ -53,6 +53,11 @@ export interface Built {
   surfaces: THREE.Mesh[];
   /** The invisible tap area for each body region. */
   hits: Map<BodyRegion, THREE.Mesh>;
+  /** The open mouth (its dark inside and the tongue) and the bones that open it. */
+  mouth: {
+    node: THREE.Object3D;
+    bones: [THREE.Object3D, THREE.Vector3][];
+  } | null;
 }
 
 /**
@@ -175,6 +180,15 @@ export function build(
         : clip,
     );
   }
+  const tongue = nodes.get("Tongue");
+  const mouthBones = (["mouth", "tongue"] as const)
+    .map((name) => nodes.get(name))
+    .filter((bone) => bone !== undefined)
+    .map((bone): [THREE.Object3D, THREE.Vector3] => [
+      bone,
+      bone.position.clone(),
+    ]);
+
   return {
     root,
     nodes,
@@ -185,7 +199,26 @@ export function build(
     clips,
     surfaces,
     hits,
+    mouth: tongue ? { node: tongue, bones: mouthBones } : null,
   };
+}
+
+// How far (in metres) a clip slides the mouth or tongue bone before the
+// mouth counts as open.
+const MOUTH_OPEN = 0.002;
+
+/**
+ * Shows the open mouth only while a clip opens it (panting, eating,
+ * yawning). Shut, it's hidden: it sits just under the skin, and a long
+ * muzzle leaves too little skin over it, so it would show through as a
+ * dark oval under the nose. Call after the clips have moved the bones.
+ */
+export function showMouth(built: Built) {
+  const mouth = built.mouth;
+  if (!mouth) return;
+  mouth.node.visible = mouth.bones.some(
+    ([bone, rest]) => bone.position.distanceToSquared(rest) > MOUTH_OPEN ** 2,
+  );
 }
 
 /** Shows, hides, reshapes and recolours the pet for a look. */

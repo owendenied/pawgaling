@@ -121,6 +121,7 @@ export default async function RecoveryPage({
                   species: item.species,
                   coat: item.traits.coatPrimary,
                   photoUrl: photoUrls[item.id],
+                  traits: { species: item.species, ...item.traits },
                 }))}
                 currentId={pet.id}
                 path="/recovery"
@@ -169,6 +170,7 @@ export default async function RecoveryPage({
                 species: pet.species,
                 coat: pet.traits.coatPrimary,
                 photoUrl: photoUrls[pet.id],
+                traits: { species: pet.species, ...pet.traits },
               }}
               plan={ending}
               className="order-2"
