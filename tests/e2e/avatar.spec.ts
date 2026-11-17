@@ -20,6 +20,12 @@ test("the avatar draws in SVG and reports taps", async ({ page }) => {
   await expect(page.getByText("You tapped: Tail")).toBeVisible();
 });
 
+// The page's main pet, Bantay, by its label: the round photos in the
+// header and sidebar draw small avatars too, without one.
+function mainPet(page: Page) {
+  return page.locator('[data-renderer][aria-label^="Bantay"]').first();
+}
+
 // The same check the app makes before drawing the 3D pet. Headless
 // browsers without a GPU may fail it, and then the SVG pet is right.
 function canDraw3d(page: Page) {
@@ -38,7 +44,7 @@ test.describe("the 3D pet", () => {
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion });
       await page.goto("/", { waitUntil: "networkidle" });
-      const pet = page.locator("[data-renderer]").first();
+      const pet = mainPet(page);
       const threeD = await canDraw3d(page);
       testInfo.annotations.push({
         type: "renderer",
@@ -137,7 +143,7 @@ test.describe("the 3D pet", () => {
     if (!(await canDraw3d(page))) {
       // The drawn room stays, with its pet.
       await expect(page.locator("[data-room]")).toHaveCount(0);
-      await expect(page.locator("[data-renderer]").first()).toBeVisible();
+      await expect(mainPet(page)).toBeVisible();
       return;
     }
     const room = page.locator("[data-room]");
@@ -148,7 +154,7 @@ test.describe("the 3D pet", () => {
     // The room carries the pet's label; the drawn room steps aside, and
     // its pet never starts a 3D canvas of its own.
     await expect(room).toHaveAttribute("aria-label", /Bantay/);
-    await expect(page.locator("[data-renderer]").first()).toBeHidden();
+    await expect(mainPet(page)).toBeHidden();
     await expect(page.locator("[data-renderer] canvas")).toHaveCount(0);
   });
 
@@ -187,7 +193,7 @@ test.describe("the 3D pet", () => {
     if (!(await canDraw3d(page))) {
       // Just the pet shows in the banner.
       await expect(page.locator("[data-room]")).toHaveCount(0);
-      await expect(page.locator("[data-renderer]").first()).toBeVisible();
+      await expect(mainPet(page)).toBeVisible();
       return;
     }
     const room = page.locator("[data-room]");
@@ -202,7 +208,7 @@ test.describe("the 3D pet", () => {
     await page.goto("/records", { waitUntil: "networkidle" });
     if (!(await canDraw3d(page))) {
       await expect(page.locator("[data-room]")).toHaveCount(0);
-      await expect(page.locator("[data-renderer]").first()).toBeVisible();
+      await expect(mainPet(page)).toBeVisible();
       return;
     }
     const room = page.locator("[data-room]");
@@ -219,7 +225,7 @@ test.describe("the 3D pet", () => {
     );
     if (!(await canDraw3d(page))) {
       await expect(page.locator("[data-room]")).toHaveCount(0);
-      await expect(page.locator("[data-renderer]").first()).toBeVisible();
+      await expect(mainPet(page)).toBeVisible();
       return;
     }
     const room = page.locator("[data-room]");
@@ -237,7 +243,7 @@ test.describe("the 3D pet", () => {
     await expect(page.locator("[data-room]")).toHaveCount(0, {
       timeout: 20_000,
     });
-    const pet = page.locator("[data-renderer]").first();
+    const pet = mainPet(page);
     await expect(pet).toBeVisible();
     await expect(pet).toHaveAttribute("aria-label", /Bantay/);
   });
@@ -247,7 +253,7 @@ test.describe("the 3D pet", () => {
       route.fulfill({ status: 404 }),
     );
     await page.goto("/home", { waitUntil: "networkidle" });
-    const pet = page.locator("[data-renderer]").first();
+    const pet = mainPet(page);
 
     await expect(pet.locator("canvas")).toHaveCount(0, { timeout: 20_000 });
     await expect(pet).toHaveAttribute("data-renderer", "svg");
