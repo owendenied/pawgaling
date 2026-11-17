@@ -1,3 +1,4 @@
+import { Preload3d } from "@/components/avatar/preload-3d";
 import type { ReactNode } from "react";
 
 import { MotionPreferences } from "@/components/design/motion-preferences";
@@ -46,6 +47,7 @@ export function AppShell({
         </div>
       </div>
       <BottomNav />
+      <Preload3d />
     </MotionPreferences>
   );
 }

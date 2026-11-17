@@ -742,6 +742,20 @@ function BlobShadow({ turn }: { turn: number }) {
   );
 }
 
+/** Every pet and room model, for `Preload3d`. */
+export const MODEL_URLS = [
+  ...Object.values(MODEL_FILES),
+  ...Object.values(ROOM_FILES),
+];
+
+/**
+ * Starts loading a model into the same cache the 3D pet reads from, so a
+ * screen opened later draws it straight away.
+ */
+export function preloadModel(url: string) {
+  useGLTF.preload(url, false, true);
+}
+
 /** Reports a model that fails to load or draw, so the SVG pet stays. */
 class ModelBoundary extends Component<
   { onError: () => void; children: ReactNode },
@@ -816,7 +830,10 @@ export default function ThreePetAvatar({
         onCreated={({ gl, camera }) => {
           // Colours show at their hex values, as everywhere else in the app.
           gl.toneMapping = THREE.NoToneMapping;
-          camera.lookAt(...STAGE.target);
+          // A room aims the camera itself. This runs after the first
+          // render, so when the room's model is already loaded it has
+          // framed the camera by now and must keep that framing.
+          if (!room) camera.lookAt(...STAGE.target);
           gl.domElement.addEventListener("webglcontextlost", onError, {
             once: true,
           });

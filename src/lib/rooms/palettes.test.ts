@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { roomPalette, SCENE_COLORS } from "./palettes";
+import { roomBackdrop, roomPalette, SCENE_COLORS } from "./palettes";
 import { ROOM_MATERIAL_TOKENS } from "./room-contract";
 
 const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
@@ -59,6 +59,30 @@ describe("roomPalette", () => {
     const night = roomPalette("night").colors.Ceiling;
     expect(parseInt(night.slice(1, 3), 16)).toBeLessThan(
       parseInt(SCENE_COLORS["wall-light"].slice(1, 3), 16),
+    );
+  });
+});
+
+describe("roomBackdrop", () => {
+  it("is the wall and floor indoors, as lit by day", () => {
+    expect(roomBackdrop("living-room", "morning")).toEqual({
+      top: SCENE_COLORS.wall,
+      bottom: SCENE_COLORS.planks,
+    });
+  });
+
+  it("dims with the night light", () => {
+    const { top } = roomBackdrop("entryway", "night");
+    expect(top).not.toBe(SCENE_COLORS.wall);
+    expect(parseInt(top.slice(1, 3), 16)).toBeLessThan(0xf3);
+  });
+
+  it("is the sky over grass in the backyard", () => {
+    expect(roomBackdrop("backyard", "golden").top).toBe(
+      SCENE_COLORS["sky-golden-2"],
+    );
+    expect(roomBackdrop("backyard", "morning").bottom).toBe(
+      SCENE_COLORS["leaf-light"],
     );
   });
 });

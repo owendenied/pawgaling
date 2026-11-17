@@ -5,6 +5,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { modelLook } from "./model-look";
 import { portraitSize } from "./portrait-key";
 import type { PetAvatarState, PetAvatarTraits } from "./types";
+import { SLOW_MS } from "./use-three-status";
 
 /**
  * The 3D pet as a still picture, for a small avatar. Measures the box,
@@ -14,14 +15,26 @@ import type { PetAvatarState, PetAvatarTraits } from "./types";
  * @param avatar - The avatar's traits and state; null when this avatar
  *   shouldn't be a portrait.
  * @param box - The avatar's box, measured for the picture's size.
- * @returns An image URL, or null while there's none (show the SVG pet).
+ * @returns `src`, an image URL or null while there's none; `waiting`,
+ *   true until the first picture arrives (show nothing rather than the
+ *   SVG pet, which the picture would replace), false once it fails or
+ *   takes longer than `SLOW_MS` (show the SVG pet).
  */
 export function usePortrait(
   avatar: (PetAvatarTraits & PetAvatarState) | null,
   box: RefObject<HTMLElement | null>,
-): string | null {
+): { src: string | null; waiting: boolean } {
   const [src, setSrc] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
+  const [givenUp, setGivenUp] = useState(false);
+
+  // Only the first picture is waited for; later ones replace it in place.
+  const wanted = avatar !== null && !givenUp;
+  useEffect(() => {
+    if (!wanted || src) return;
+    const timer = setTimeout(() => setGivenUp(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [wanted, src]);
 
   useEffect(() => {
     const element = box.current;
@@ -47,12 +60,18 @@ export function usePortrait(
         if (current) setSrc(url);
       })
       .catch(() => {
-        // The SVG pet stays.
+        // The SVG pet shows instead.
+        if (current) setGivenUp(true);
       });
     return () => {
       current = false;
     };
   }, [avatar, size]);
 
-  return avatar ? src : null;
+  return {
+    // A picture that arrives after the SVG pet has shown is dropped, so
+    // the pet doesn't change in front of the owner.
+    src: wanted ? src : null,
+    waiting: wanted && src === null,
+  };
 }

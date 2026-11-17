@@ -11,7 +11,7 @@ import {
   type PetStateInput,
 } from "@/components/avatar/use-pet-state";
 
-import { RoomContext } from "@/components/avatar/live-room";
+import { PetSpace, RoomContext } from "@/components/avatar/live-room";
 
 // Long enough for the room to settle in, so the wave is seen, not missed.
 const WAVE_DELAY_MS = 600;
@@ -20,8 +20,8 @@ const WAVE_DELAY_MS = 600;
  * The pet in Home's drawn room. It's `LivePetAvatar` with a ref, so the
  * pet can wave once when Home opens, the way Duo greets you; it doesn't
  * wave again while the page stays open. With reduced motion it only sits
- * there. While the 3D room draws the pet (`LiveRoom`), this one is a still
- * picture, so the page never runs two 3D pets. The avatar itself still
+ * there. While the 3D room draws the pet (`LiveRoom`), this is only the
+ * pet's space, so the page never runs two pets. The avatar itself still
  * decides everything about how it looks.
  */
 export function HomePet({
@@ -43,11 +43,12 @@ export function HomePet({
     return () => clearTimeout(timer);
   }, [reduceMotion, drawsPet]);
 
+  if (drawsPet) return <PetSpace className={className} />;
   return (
     <PetAvatar
-      stage={!drawsPet}
+      stage
       {...state}
-      ref={drawsPet ? undefined : avatar}
+      ref={avatar}
       aria-label={avatarLabel(input.pet.name, state)}
       className={className}
     />

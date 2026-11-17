@@ -2,7 +2,7 @@
 
 import { use, useEffect, useRef } from "react";
 
-import { LiveRoom, RoomContext } from "@/components/avatar/live-room";
+import { LiveRoom, PetSpace, RoomContext } from "@/components/avatar/live-room";
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import type { PetAvatarHandle } from "@/components/avatar/types";
 import { avatarLabel, usePetState } from "@/components/avatar/use-pet-state";
@@ -35,15 +35,16 @@ function CelebratingPet({ pet }: { pet: Pet }) {
   const state = usePetState({ pet });
 
   useEffect(() => {
-    // While the backyard loads it draws the pet, so this one waits.
+    // While the backyard draws the pet, there's no pet here.
     if (drawsPet) return;
     const timer = window.setTimeout(() => avatar.current?.celebrate(), 400);
     return () => window.clearTimeout(timer);
   }, [drawsPet]);
 
+  if (drawsPet) return <PetSpace className="w-2/5 max-w-52" />;
   return (
     <PetAvatar
-      stage={!drawsPet}
+      stage
       ref={avatar}
       {...state}
       aria-label={avatarLabel(pet.name, state)}

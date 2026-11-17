@@ -32,6 +32,7 @@ import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
 import type { PetAvatarHandle, PetAvatarProps } from "./types";
 import { usePortrait } from "./use-portrait";
+import { useThreeStatus } from "./use-three-status";
 import { canDraw3d } from "./webgl";
 
 // three.js is a large download, so only pages that draw a 3D pet load it.
@@ -49,10 +50,12 @@ const TURN_STEP = Math.PI / 4;
  * medical text.
  *
  * A page's main pet (`stage`) is drawn in 3D when the browser can (see
- * `canDraw3d`) and its species has a model; the SVG pet shows until the
- * 3D pet's first frame is on screen, and stays if the model fails. Every
- * other avatar is the SVG pet: the seated figure or the side view, chosen
- * by the `figure` trait.
+ * `canDraw3d`) and its species has a model. Every other avatar is a still
+ * picture of the 3D pet where the browser can draw one. Until the 3D pet
+ * or its picture is ready the box stays empty, rather than showing the
+ * SVG pet only to swap it out; the SVG pet (the seated figure or the side
+ * view, chosen by the `figure` trait) shows where 3D can't draw, when the
+ * model fails, or when it takes longer than `SLOW_MS`.
  *
  * With `onRegionTap`, taps on the picture report a body region. The
  * picture can't be focused, so a screen using it must also offer its own
@@ -81,9 +84,6 @@ function AvatarBox({
     () => true,
     () => false,
   );
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
-    "loading",
-  );
   const svg = useRef<PetAvatarHandle>(null);
   const three = useRef<PetAvatarHandle>(null);
   // Props arrive as a new object every render; the 3D pet only needs to
@@ -91,14 +91,11 @@ function AvatarBox({
   const key = JSON.stringify(props);
   const avatar = useMemo(() => props, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Tap-to-point stays on the SVG pet until the 3D exam lands.
-  const draw3d =
-    stage &&
-    inBrowser &&
-    status !== "failed" &&
-    MODEL_SPECIES.includes(avatar.species) &&
-    canDraw3d();
-  const ready = draw3d && status === "ready";
+  const hasModel = MODEL_SPECIES.includes(avatar.species);
+  const wants3d = stage && inBrowser && hasModel && canDraw3d();
+  const three3d = useThreeStatus(wants3d);
+  const draw3d = wants3d && three3d.status !== "failed";
+  const ready = draw3d && three3d.status === "ready";
 
   // Every other avatar the screen doesn't tap or animate is a still
   // picture of the 3D pet, so small pets match the main one.
@@ -109,9 +106,17 @@ function AvatarBox({
     !onRegionTap &&
     !ref &&
     inBrowser &&
-    MODEL_SPECIES.includes(avatar.species) &&
+    hasModel &&
     canDraw3d();
-  const portrait = usePortrait(wantsPortrait ? avatar : null, box);
+  const { src: portrait, waiting: portraitPending } = usePortrait(
+    wantsPortrait ? avatar : null,
+    box,
+  );
+  // Before the page knows whether it can draw 3D (on the server, and
+  // until it hydrates), a pet that has a model waits too.
+  const couldBe3d = hasModel && (stage || (!live && !onRegionTap && !ref));
+  const hideSvg =
+    (!inBrowser && couldBe3d) || (draw3d && !ready) || portraitPending;
 
   // An action asked for while the 3D pet loads waits for it, rather than
   // playing on the SVG pet that's about to be replaced.
@@ -186,7 +191,7 @@ function AvatarBox({
           ref={svg}
           onRegionTap={onRegionTap}
           selectedRegion={selectedRegion}
-          className="absolute inset-0 size-full"
+          className={cn("absolute inset-0 size-full", hideSvg && "invisible")}
         />
       )}
       {draw3d && (
@@ -194,13 +199,13 @@ function AvatarBox({
           <ThreePetAvatar
             avatar={avatar}
             still={still}
-            onReady={() => setStatus("ready")}
-            onError={() => setStatus("failed")}
+            onReady={three3d.onReady}
+            onError={three3d.onError}
             ref={three}
             exam={exam}
             className={cn(
               "absolute inset-0 transition-opacity duration-200 reduce-motion:transition-none",
-              // Invisible, and lets taps through to the SVG pet, until ready.
+              // Invisible, and lets taps through, until its first frame.
               ready ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           />
