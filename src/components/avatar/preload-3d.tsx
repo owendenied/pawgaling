@@ -3,20 +3,24 @@
 import { useEffect } from "react";
 
 import { canDraw3d } from "./webgl";
+import { readPreferences } from "@/lib/design/preferences";
 
 /**
  * Downloads the 3D pet's code and every pet and room model in the
  * background while the page is idle, one model per idle moment so
  * reading them never holds up a tap, so the next screen's room is ready
- * the moment it opens. It skips browsers that can't draw 3D and owners
- * who turned on the browser's data saver. Renders nothing.
+ * the moment it opens. It skips browsers that can't draw 3D, owners who
+ * turned on the browser's data saver, and the "Simple pet" setting.
+ * Renders nothing.
  */
 export function Preload3d() {
   useEffect(() => {
     const connection = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection;
-    if (connection?.saveData || !canDraw3d()) return;
+    if (connection?.saveData || readPreferences().simplePet || !canDraw3d()) {
+      return;
+    }
     let cancel = () => {};
     let stopped = false;
     const later = (run: () => void) => {

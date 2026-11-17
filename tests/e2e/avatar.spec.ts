@@ -281,6 +281,22 @@ test.describe("the 3D pet", () => {
     }).toPass({ timeout: 30_000 });
   });
 
+  test("draws a simple pet and room with the Simple pet setting", async ({
+    page,
+  }) => {
+    await page.goto("/settings");
+    await page.getByText("Simple pet", { exact: true }).click();
+    await expect(
+      page.getByRole("switch", { name: /Simple pet/ }),
+    ).toBeChecked();
+
+    await page.goto("/home", { waitUntil: "networkidle" });
+    // The drawn room and pet, never the 3D ones.
+    await expect(page.locator("[data-room]")).toHaveCount(0);
+    await expect(mainPet(page)).toHaveAttribute("data-renderer", "svg");
+    await expect(page.locator("canvas")).toHaveCount(0);
+  });
+
   test("eats at home once a dose is marked as given", async ({ page }) => {
     await page.goto("/recovery", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Mark as given" }).first().click();

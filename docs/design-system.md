@@ -519,6 +519,7 @@ Blurred shadows · gradients, glass or glow · cards with a coloured left border
 
 - **The 3D pet** draws a page's main pet (`stage`), from the Blender model (see "3D model contract" below). Stage pets: Home's room, the landing page hero, the sign-in pet, the onboarding reveal, the Galing! celebration, the check's "Where does it hurt?" step (the 3D exam), the two "examining" waiting screens and the avatar editor in Settings. One per page, because phones can't run many 3D canvases.
 - **Portraits** draw the other avatars a screen doesn't tap or animate through a ref: a still picture of the 3D pet, so small pets match the main one (the records and recovery empty states, the landing page's lower Bantay, the empty state on `/design`). A screen can keep the animated SVG pet with `live`.
+- **Simple pet:** a Settings switch (`simplePet`, saved in this browser) that draws the pet and its rooms flat everywhere: the SVG pet, the drawn rooms, no portraits and no background preload. For older phones, data saving or taste.
 - **The SVG pet** (below, animated with Motion) draws the rest, and stands in for the 3D pet and portraits where they can't draw: if the model or WebGL fails, if the 3D pet or its picture isn't ready within 12 s (`SLOW_MS` in [`use-three-status.ts`](../src/components/avatar/use-three-status.ts)), and for a species without a model. It's the seated figure or the side view, chosen by the `figure` trait.
 
 ### The 3D pet
