@@ -37,6 +37,15 @@ test("records open the pet's vet summary", async ({ page }) => {
   await expect(
     page.getByText(/^At 0:\d\d in the video:/).first(),
   ).toBeVisible();
+  // Where the owner pointed, in words and on the diagram.
+  await expect(page.getByText("Where: Back left leg").first()).toBeVisible();
+  await expect(
+    page
+      .getByRole("img", {
+        name: "Diagram of the pet with the back left leg marked",
+      })
+      .first(),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 2, name: "Questions for the vet" }),
   ).toBeVisible();

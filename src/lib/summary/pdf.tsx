@@ -3,8 +3,10 @@ import "server-only";
 import {
   Document,
   Page,
+  Path,
   renderToBuffer,
   StyleSheet,
+  Svg,
   Text,
   View,
 } from "@react-pdf/renderer";
@@ -24,7 +26,8 @@ import {
   manilaDay,
 } from "@/lib/format/dates";
 import { DISCLAIMER_EN, DISCLAIMER_FIL } from "@/lib/safety/disclaimers";
-import { BODY_REGION_LABELS } from "@/lib/types/body-regions";
+import { DIAGRAM_PARTS, DIAGRAM_VIEWBOX } from "@/lib/summary/region-diagram";
+import { BODY_REGION_LABELS, type BodyRegion } from "@/lib/types/body-regions";
 import type { RecordKind } from "@/lib/types/records";
 import type { VetSummary } from "@/lib/types/summary";
 import { URGENCY_LABELS, type Urgency } from "@/lib/types/urgency";
@@ -32,7 +35,7 @@ import { URGENCY_LABELS, type Urgency } from "@/lib/types/urgency";
 /*
  * The vet summary as a PDF, with the same parts and words as the page.
  * PDFs can't read our CSS, so the brand tokens are written out (ink,
- * muted, ube-ink, line and the urgency colors), and urgency always comes with
+ * muted, ube-ink, ube-tint, line and the urgency colors), and urgency always comes with
  * its label. It uses Helvetica, which PDF readers have built in.
  */
 
@@ -40,6 +43,8 @@ const INK = "#2B2840";
 const MUTED = "#615C76";
 const UBE_INK = "#4C2BB0";
 const LINE = "#E5E1EE";
+const UBE_TINT = "#EFE9FF";
+const SNOW = "#FFFFFF";
 const URGENCY_COLORS: Record<Urgency, string> = {
   go_now: "#E5484D",
   see_vet_soon: "#FF8A3D",
@@ -108,6 +113,36 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <Text style={styles.heading}>{title}</Text>
       {children}
     </View>
+  );
+}
+
+/** The region diagram from the page, drawn with the PDF's own shapes. */
+function RegionDiagram({ region }: { region: BodyRegion }) {
+  const { width, height } = DIAGRAM_VIEWBOX;
+  return (
+    <Svg
+      viewBox={`0 0 ${width} ${height}`}
+      style={{
+        width: 120,
+        height: (120 * height) / width,
+        marginLeft: 12,
+        marginTop: 4,
+      }}
+    >
+      {DIAGRAM_PARTS.map((part, index) => {
+        const picked = part.region === region;
+        return (
+          <Path
+            key={index}
+            d={part.d}
+            fill={picked ? UBE_TINT : part.far ? LINE : SNOW}
+            stroke={picked ? UBE_INK : INK}
+            strokeWidth={picked ? 2.5 : 1.5}
+            strokeLinejoin="round"
+          />
+        );
+      })}
+    </Svg>
   );
 }
 
@@ -206,6 +241,9 @@ export function SummaryPdf({ summary }: { summary: VetSummary }) {
                 )}
                 {check.bodyRegion && (
                   <Bullet>Where: {BODY_REGION_LABELS[check.bodyRegion]}</Bullet>
+                )}
+                {check.bodyRegion && (
+                  <RegionDiagram region={check.bodyRegion} />
                 )}
                 {check.personBitten && <Bullet>The pet bit a person.</Bullet>}
                 {check.redFlags.map((message) => (
