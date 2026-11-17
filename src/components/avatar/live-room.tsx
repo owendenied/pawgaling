@@ -1,6 +1,7 @@
 "use client";
 
 import { useReducedMotionConfig } from "motion/react";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   lazy,
@@ -15,7 +16,7 @@ import {
 
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import { takeMoment, type PetMoment } from "@/components/avatar/pet-moments";
-import type { RoomView } from "@/components/avatar/three-pet-avatar";
+import type { RoomTap, RoomView } from "@/components/avatar/three-pet-avatar";
 import type { PetAvatarHandle } from "@/components/avatar/types";
 import {
   avatarLabel,
@@ -108,6 +109,7 @@ export function LiveRoom({
   sky,
   greet,
   moments = false,
+  taps = false,
   pose,
   children,
   ...input
@@ -118,6 +120,11 @@ export function LiveRoom({
   greet?: "wave" | "celebrate";
   /** Plays the pet's queued moment, if any, when the room opens. */
   moments?: boolean;
+  /**
+   * Lets the room's pieces open their places: the drawer Records, the
+   * scrapbook the Journal, the first-aid box a Check (Home's room).
+   */
+  taps?: boolean;
   /** How the pet rests in the room (lying on the nook's cushion). */
   pose?: RoomView["pose"];
   children: ReactNode;
@@ -150,6 +157,16 @@ export function LiveRoom({
   // the band waits rather than showing the drawn room.
   const drawsPet = draw3d || (!inBrowser && could3d);
   const backdrop = roomBackdrop(name, sky);
+
+  const router = useRouter();
+  const petIdForTaps = input.pet.id;
+  const onRoomTap = useMemo(
+    () =>
+      taps
+        ? (place: RoomTap) => router.push(`/${place}?pet=${petIdForTaps}`)
+        : undefined,
+    [taps, router, petIdForTaps],
+  );
 
   const pet = useRef<PetAvatarHandle>(null);
   // Taken once, when the room is on screen, so it plays exactly once.
@@ -201,6 +218,7 @@ export function LiveRoom({
               onError={three3d.onError}
               ref={pet}
               room={room}
+              onRoomTap={onRoomTap}
               className="size-full"
             />
           </Suspense>

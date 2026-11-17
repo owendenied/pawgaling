@@ -35,7 +35,15 @@ import {
   TURN,
   type Built,
 } from "./pet-model";
-import { buildRoom, frameRoom, paintRoom } from "./room-model";
+import {
+  buildRoom,
+  frameRoom,
+  paintRoom,
+  tapAt,
+  type RoomTap,
+} from "./room-model";
+
+export type { RoomTap } from "./room-model";
 import { blobShadowTexture } from "./toon";
 import type { BodyRegion } from "@/lib/types/body-regions";
 
@@ -674,16 +682,46 @@ function spinFan(fan: THREE.Object3D, dt: number) {
 function RoomStage({
   room,
   still,
+  onTap,
   children,
 }: {
   room: RoomView;
   still: boolean;
+  /** Called when the owner taps a piece that opens a place. */
+  onTap?: (place: RoomTap) => void;
   children: ReactNode;
 }) {
   const gltf = useGLTF(ROOM_FILES[room.name], false, true);
   const built = useMemo(() => buildRoom(gltf.scene), [gltf]);
   const palette = useMemo(() => roomPalette(room.sky), [room.sky]);
-  const { camera, invalidate } = useThree();
+  const { camera, invalidate, gl } = useThree();
+
+  // The drawer, the scrapbook and the first-aid box open their places.
+  // Pointer only: the navigation stays the accessible way there.
+  useEffect(() => {
+    if (!onTap) return;
+    const canvas = gl.domElement;
+    const raycaster = new THREE.Raycaster();
+    const hover = (event: PointerEvent) => {
+      // The pet's own hover clears the cursor first; this only sets it.
+      if (
+        event.pointerType === "mouse" &&
+        tapAt(event, canvas, camera, built.root, raycaster)
+      ) {
+        canvas.style.cursor = "pointer";
+      }
+    };
+    const click = (event: MouseEvent) => {
+      const place = tapAt(event, canvas, camera, built.root, raycaster);
+      if (place) onTap(place);
+    };
+    canvas.addEventListener("pointermove", hover, { passive: true });
+    canvas.addEventListener("click", click);
+    return () => {
+      canvas.removeEventListener("pointermove", hover);
+      canvas.removeEventListener("click", click);
+    };
+  }, [onTap, gl, camera, built]);
 
   useLayoutEffect(() => {
     paintRoom(built, palette);
@@ -793,6 +831,7 @@ export default function ThreePetAvatar({
   ref,
   exam,
   room,
+  onRoomTap,
   className,
 }: {
   avatar: Avatar;
@@ -804,6 +843,8 @@ export default function ThreePetAvatar({
   exam?: Exam;
   /** A room to draw around the pet (Home's living room). */
   room?: RoomView;
+  /** Called when the owner taps a piece of the room that opens a place. */
+  onRoomTap?: (place: RoomTap) => void;
   className?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -852,7 +893,7 @@ export default function ThreePetAvatar({
         <ModelBoundary onError={onError}>
           <Suspense fallback={null}>
             {room ? (
-              <RoomStage room={room} still={still}>
+              <RoomStage room={room} still={still} onTap={onRoomTap}>
                 <Pet
                   avatar={avatar}
                   still={still}
