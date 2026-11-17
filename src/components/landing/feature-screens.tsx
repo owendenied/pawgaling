@@ -91,7 +91,7 @@ const WEEK = ["given", "given", "today", "ahead", "ahead", "ahead", "ahead"];
  * with the pet standing at today, this week's doses, a streak and a
  * reminder. Drawn small for the phone frame, in the timeline's own look.
  */
-export function TimelineScreen() {
+export function TimelineScreen({ pet }: { pet?: PetAvatarTraits }) {
   const along = (share: number) => ({
     left: `calc(14px + (100% - 58px) * ${share})`,
   });
@@ -136,6 +136,7 @@ export function TimelineScreen() {
           <PetPhoto
             species="dog"
             coat="#C68642"
+            traits={pet}
             size={36}
             className="border-ink"
           />

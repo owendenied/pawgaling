@@ -12,7 +12,7 @@ Pawgaling is a web app that helps Filipino pet owners look after their dogs and 
 
 ## Features
 
-- **Living pet avatar:** made from a photo of the real pet; reacts to its health and recovery.
+- **Living pet avatar:** a 3D pet made from a photo of the real pet, at home in its own rooms; it reacts to its health and recovery (a drawn pet stands in on older phones, or with the "Simple pet" setting).
 - **Symptom check:**
   - Inputs: video plus a description (typed or spoken), and a tap on the avatar to show where it hurts.
   - Result: one of three urgency levels, with plain-language reasoning and highlighted moments in the video.
@@ -23,7 +23,7 @@ Pawgaling is a web app that helps Filipino pet owners look after their dogs and 
 
 ## Tech stack
 
-Next.js 16 · TypeScript · Tailwind CSS · shadcn/ui · Motion · Rive · Supabase · Gemini API (Vercel AI SDK) · Inngest · Resend · Vitest · Playwright · promptfoo · Vercel
+Next.js 16 · TypeScript · Tailwind CSS · shadcn/ui · Motion · Supabase · Gemini API (Vercel AI SDK) · Inngest · Resend · Vitest · Playwright · promptfoo · Vercel
 
 ## Getting started
 
@@ -42,23 +42,26 @@ Without the Supabase variables, the app runs on sample data only. To work agains
 
 ## Scripts
 
-| Command             | What it does                                                         |
-| ------------------- | -------------------------------------------------------------------- |
-| `pnpm dev`          | Copy the Rive runtime into `public/rive/`, then start the dev server |
-| `pnpm build`        | Copy the Rive runtime into `public/rive/`, then build for production |
-| `pnpm inngest:dev`  | Start the Inngest dev server for reminders and daily jobs            |
-| `pnpm start`        | Serve the production build                                           |
-| `pnpm lint`         | Lint with ESLint                                                     |
-| `pnpm typecheck`    | Generate route types and check types                                 |
-| `pnpm format`       | Format all files with Prettier                                       |
-| `pnpm format:check` | Check formatting without changing files                              |
-| `pnpm test`         | Run the unit tests once (Vitest)                                     |
-| `pnpm test:watch`   | Re-run the unit tests on every save                                  |
-| `pnpm test:e2e`     | Run the end-to-end tests on phone and desktop size                   |
-| `pnpm test:db`      | Test row-level security on the linked database                       |
-| `pnpm db:push`      | Apply new migrations to the linked database                          |
-| `pnpm db:types`     | Regenerate the database types                                        |
-| `pnpm eval`         | Evaluate the AI prompts with live Gemini calls (promptfoo)           |
+| Command              | What it does                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `pnpm dev`           | Start the dev server                                                                                |
+| `pnpm build`         | Build for production                                                                                |
+| `pnpm inngest:dev`   | Start the Inngest dev server for reminders and daily jobs                                           |
+| `pnpm start`         | Serve the production build                                                                          |
+| `pnpm lint`          | Lint with ESLint                                                                                    |
+| `pnpm typecheck`     | Generate route types and check types                                                                |
+| `pnpm format`        | Format all files with Prettier                                                                      |
+| `pnpm format:check`  | Check formatting without changing files                                                             |
+| `pnpm test`          | Run the unit tests once (Vitest)                                                                    |
+| `pnpm test:watch`    | Re-run the unit tests on every save                                                                 |
+| `pnpm test:e2e`      | Run the end-to-end tests on phone and desktop size                                                  |
+| `pnpm test:db`       | Test row-level security on the linked database                                                      |
+| `pnpm db:push`       | Apply new migrations to the linked database                                                         |
+| `pnpm db:types`      | Regenerate the database types                                                                       |
+| `pnpm eval`          | Evaluate the AI prompts with live Gemini calls (promptfoo)                                          |
+| `pnpm avatar:build`  | Build a 3D pet or room in Blender (`dog`, `cat`, `living-room`…; won't overwrite without `--force`) |
+| `pnpm avatar:export` | Export, compress and check a 3D pet or room (needs Blender 5.3)                                     |
+| `pnpm avatar:sheet`  | Render a 3D pet's or room's review sheets into `art/renders/`                                       |
 
 Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [docs/testing.md](docs/testing.md).
 
@@ -66,16 +69,15 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 
 [`.env.example`](.env.example) lists every variable, with a comment on what each one is for. Copy it to `.env.local` and fill in the values; `.env.local` is never committed. As of October 2026, `pnpm dev` runs without any of them; each one is needed once its feature is built.
 
-| Variables                                                            | Used for                                     |
-| -------------------------------------------------------------------- | -------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                                               | Links in emails and vet summaries            |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`   | Database, sign-in and storage (browser)      |
-| `SUPABASE_SECRET_KEY`                                                | Server-only database access                  |
-| `GOOGLE_GENERATIVE_AI_API_KEY`, `AI_MODE`, `AI_MODELS_*`             | Gemini calls, mock or live mode, models      |
-| `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_DEV`            | Scheduled check-ins and reminders            |
-| `RESEND_API_KEY`, `EMAIL_FROM`                                       | Reminder emails and their sender             |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push notifications                       |
-| `NEXT_PUBLIC_RIVE_PREVIEW`                                           | Local Rive avatar preview (development only) |
+| Variables                                                            | Used for                                |
+| -------------------------------------------------------------------- | --------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                                               | Links in emails and vet summaries       |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`   | Database, sign-in and storage (browser) |
+| `SUPABASE_SECRET_KEY`                                                | Server-only database access             |
+| `GOOGLE_GENERATIVE_AI_API_KEY`, `AI_MODE`, `AI_MODELS_*`             | Gemini calls, mock or live mode, models |
+| `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_DEV`            | Scheduled check-ins and reminders       |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                       | Reminder emails and their sender        |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push notifications                  |
 
 ## Docs
 

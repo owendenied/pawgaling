@@ -2,20 +2,22 @@
 
 import { useEffect, useState } from "react";
 
-import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
+import { LiveRoom, RoomPet } from "@/components/avatar/live-room";
 import { LoadingTips } from "@/components/design/loading-tips";
 import { PawLoader } from "@/components/design/paw-loader";
 import { Tick } from "@/components/ui/option-card";
+import { skyAt } from "@/lib/format/time-of-day";
 import { cn } from "@/lib/utils";
 
 // The demo walks through the steps a real check streams back.
 const STEP_MS = 900;
 
 /**
- * While the check runs: the avatar is examined, the steps tick off with
- * the paw loader on the one in progress, and a product tip (never care
- * advice) changes every four seconds.
+ * While the check runs: the pet is examined in the clinic corner (in 3D
+ * where the browser can), the steps tick off with the paw loader on the
+ * one in progress, and a product tip (never care advice) changes every
+ * four seconds.
  */
 export function WaitingStep({
   petState,
@@ -35,6 +37,8 @@ export function WaitingStep({
 }) {
   const [timed, setTimed] = useState(0);
   const current = reported ?? timed;
+  // The room's light follows the time in Manila when the step opens.
+  const [sky] = useState(() => skyAt(new Date()));
 
   useEffect(() => {
     if (reported !== undefined) return;
@@ -48,11 +52,15 @@ export function WaitingStep({
 
   return (
     <div className="flex flex-col items-center gap-6">
-      <LivePetAvatar
-        {...petState}
-        examining
-        className="mx-auto w-full max-w-60 md:max-w-72"
-      />
+      <div className="relative flex aspect-[6/5] w-full max-w-sm items-center justify-center overflow-hidden rounded-stage">
+        <LiveRoom room="clinic-corner" sky={sky} {...petState} examining>
+          <RoomPet
+            {...petState}
+            examining
+            className="w-full max-w-60 md:max-w-72"
+          />
+        </LiveRoom>
+      </div>
       <ol className="flex w-full flex-col gap-1 rounded-card border-2 border-line bg-snow p-2">
         {steps.map((step, index) => (
           <li

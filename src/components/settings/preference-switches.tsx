@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages, Turtle, Volume2 } from "lucide-react";
+import { Feather, Languages, Turtle, Volume2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition, type ReactNode } from "react";
 
@@ -93,11 +93,11 @@ function LanguageSwitch() {
 }
 
 /**
- * The sound, reduced-motion and language settings, saved in this browser
- * for now.
+ * The sound, reduced-motion, simple-pet and language settings, saved in
+ * this browser for now.
  */
 export function PreferenceSwitches() {
-  const { soundOn, reduceMotion } = usePreferences();
+  const { soundOn, reduceMotion, simplePet } = usePreferences();
   return (
     <>
       <SwitchRow
@@ -113,6 +113,13 @@ export function PreferenceSwitches() {
         description="Turns animations down. Your phone's own setting is always followed too."
         checked={reduceMotion}
         onChange={(on) => updatePreferences({ reduceMotion: on })}
+      />
+      <SwitchRow
+        icon={<Feather />}
+        label="Simple pet"
+        description="A drawn pet and rooms instead of 3D. Lighter for older phones and on data."
+        checked={simplePet}
+        onChange={(on) => updatePreferences({ simplePet: on })}
       />
       <LanguageSwitch />
     </>

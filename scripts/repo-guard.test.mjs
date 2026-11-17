@@ -207,6 +207,23 @@ describe("check", () => {
     expect(problems.map((p) => p.path)).toEqual(["AGENTS.md", ".mcp.json"]);
   });
 
+  it("blocks files over 20 MB, and only those", () => {
+    const { problems } = check(
+      [
+        { path: "art/blender/dog.blend", status: "A", size: 2 * 1024 * 1024 },
+        { path: "art/blender/room.blend", status: "M", size: 25 * 1024 * 1024 },
+        { path: "old.blend", status: "D" },
+      ],
+      [],
+    );
+    expect(problems).toEqual([
+      {
+        path: "art/blender/room.blend",
+        reason: "is 25.0 MB; files over 20 MB are blocked",
+      },
+    ]);
+  });
+
   it("reports secrets and .env.example values by file and line only", () => {
     const { problems } = check(
       [],
@@ -274,7 +291,9 @@ describe("the guard on a real repo", () => {
       },
       { path: "README.md", line: 2, reason: "looks like a Google API key" },
     ]);
-    expect(watched).toEqual([{ path: "package.json", status: "A" }]);
+    expect(watched).toEqual([
+      { path: "package.json", status: "A", size: expect.any(Number) },
+    ]);
   });
 
   it("exits 1 and never prints the secret", () => {

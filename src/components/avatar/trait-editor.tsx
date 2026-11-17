@@ -12,10 +12,13 @@ import {
   type AvatarTraits,
 } from "@/lib/types/pet";
 
+import { ColorPicker, type Swatch } from "./color-picker";
 import {
   BUILD_OPTIONS,
+  COAT_SWATCHES,
   COAT_TYPE_OPTIONS,
   EAR_OPTIONS,
+  EYE_SWATCHES,
   FIGURE_OPTIONS,
   MUZZLE_OPTIONS,
   PATTERN_OPTIONS,
@@ -35,24 +38,26 @@ function ColorField({
   label,
   value,
   fallback,
+  swatches = COAT_SWATCHES,
   onChange,
 }: {
   label: string;
   value: string | null;
   fallback?: string;
+  swatches?: readonly Swatch[];
   onChange: (value: string | null) => void;
 }) {
   return (
     <div className="flex flex-col items-start gap-2">
-      <label className="flex flex-col gap-1 font-extrabold">
+      <span className="font-extrabold" aria-hidden>
         {label}
-        <input
-          type="color"
-          value={value ?? fallback}
-          onChange={(event) => onChange(event.target.value)}
-          className="h-11 w-20 cursor-pointer rounded-xl border-2 border-input bg-card p-1 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
-        />
-      </label>
+      </span>
+      <ColorPicker
+        label={label}
+        value={value ?? fallback ?? COAT_SWATCHES[0].hex}
+        swatches={swatches}
+        onChange={onChange}
+      />
       {fallback && (
         <label className="flex min-h-8 items-center gap-2 text-sm">
           <input
@@ -160,7 +165,7 @@ export function TraitEditor({
         value={appearance.ears}
         onChange={(ears) => set({ ears })}
       />
-      <fieldset className="grid grid-cols-2 gap-4">
+      <fieldset className="flex flex-col gap-4">
         <legend className="mb-2 font-extrabold">Colors</legend>
         <ColorField
           label="Main coat"
@@ -182,12 +187,14 @@ export function TraitEditor({
           label="Left eye"
           value={appearance.eyeColorLeft}
           fallback="#8C6239"
+          swatches={EYE_SWATCHES}
           onChange={(eyeColorLeft) => set({ eyeColorLeft })}
         />
         <ColorField
           label="Right eye"
           value={appearance.eyeColorRight}
           fallback="#8C6239"
+          swatches={EYE_SWATCHES}
           onChange={(eyeColorRight) => set({ eyeColorRight })}
         />
       </fieldset>

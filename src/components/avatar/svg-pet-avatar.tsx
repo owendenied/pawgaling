@@ -66,8 +66,7 @@ function clamp(value: number): number {
 }
 
 /**
- * The avatar drawn in SVG, a vinyl toy of the pet, shown whenever the
- * Rive file can't be: while it loads, if it fails, or before it exists.
+ * The avatar drawn in SVG, a vinyl toy of the pet, from the side.
  * Mirrors the pet's health through the contract props in ./types.ts and
  * idles while the screen allows motion. `PetAvatar` gives it its label
  * and hides it on emergency screens.

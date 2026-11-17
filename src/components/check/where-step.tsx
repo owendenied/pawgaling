@@ -21,7 +21,9 @@ const OPTIONS = [
 /**
  * Tap-to-point on the avatar, with the regions as chips beneath it. The
  * chips are native radios, so they stay the way to choose with a
- * keyboard or screen reader; a tap on the avatar picks the same chip.
+ * keyboard or screen reader; a tap on the avatar picks the same chip,
+ * through the same handler. Where the browser can, the avatar is the 3D
+ * pet, which the owner can turn to reach the region they mean.
  */
 export function WhereStep({
   petState,
@@ -37,6 +39,7 @@ export function WhereStep({
     <div className="flex flex-col gap-6">
       <LivePetAvatar
         {...petState}
+        stage
         onRegionTap={onRegion}
         selectedRegion={region}
         className="mx-auto w-full max-w-72 md:max-w-80"

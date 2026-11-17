@@ -1,5 +1,6 @@
 "use client";
 
+import type { PetAvatarTraits } from "@/components/avatar/types";
 import { Menu } from "@base-ui/react/menu";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +22,8 @@ export interface PetMenuPet {
   coat: string;
   /** A signed link to the pet's photo, when it has one. */
   photoUrl?: string;
+  /** The pet's avatar traits, to show its avatar when there's no photo. */
+  traits?: PetAvatarTraits;
 }
 
 const ITEM =
@@ -63,6 +66,7 @@ export function PetMenu({
             species={current.species}
             photoUrl={current.photoUrl}
             coat={current.coat}
+            traits={current.traits}
             size={36}
           />
         )}
@@ -96,6 +100,7 @@ export function PetMenu({
                     species={pet.species}
                     photoUrl={pet.photoUrl}
                     coat={pet.coat}
+                    traits={pet.traits}
                     size={36}
                   />
                   <span className="min-w-0 flex-1">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { LiveRoom, RoomPet } from "@/components/avatar/live-room";
 import { EmptyState } from "@/components/design/empty-state";
 import { ScreenMood } from "@/components/design/screen-mood";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
@@ -18,9 +19,12 @@ import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { getChecks } from "@/lib/data/checks";
-import { getPetRecovery } from "@/lib/data/recovery";
+import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { healingProgress } from "@/lib/recovery/healing";
 import { formatDay } from "@/lib/format/dates";
+import { skyAt } from "@/lib/format/time-of-day";
 import { journalEntries } from "@/lib/journal";
+import { recentCheck } from "@/lib/types/check";
 import { cn } from "@/lib/utils";
 
 import {
@@ -173,6 +177,15 @@ export default async function JournalPage({
     filter,
   );
   const coat = pet.traits.coatPrimary;
+  // The pet in the nook mirrors how it's doing, as on Home.
+  const { plan, checkIns, latestCheckIn } = activeRecovery(recovery);
+  const petInput = {
+    pet,
+    activePlan: plan,
+    latestCheckIn,
+    healing: healingProgress(plan, checkIns, now),
+    recentCheck: plan ? null : recentCheck(checks, now),
+  };
   const hrefFor = (value: JournalFilter) =>
     value === "all"
       ? `/journal?pet=${pet.id}`
@@ -183,6 +196,20 @@ export default async function JournalPage({
     <ScreenMood mood="petWorld" className="bg-wall">
       <div className="mx-auto w-full max-w-4xl px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:py-10">
         <h1 className="type-title text-ink">Health Journal</h1>
+        {/* The scrapbook nook: the pet resting among its memories, in 3D
+          where the browser can; otherwise just the pet. */}
+        <div className="relative mt-4 flex aspect-[8/5] items-center justify-center overflow-hidden rounded-stage md:aspect-[12/5]">
+          <LiveRoom
+            key={pet.id}
+            room="scrapbook-nook"
+            sky={skyAt(now)}
+            pose="pose_lie"
+            moments
+            {...petInput}
+          >
+            <RoomPet {...petInput} className="w-2/5 max-w-56" />
+          </LiveRoom>
+        </div>
         <div className="mt-4 flex flex-col gap-3">
           <PetSwitcher
             pets={pets}

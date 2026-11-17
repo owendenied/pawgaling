@@ -36,6 +36,7 @@ export function WavingPet({
 
   return (
     <PetAvatar
+      stage
       {...pet}
       ref={avatar}
       health={100}

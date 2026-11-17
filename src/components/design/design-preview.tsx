@@ -1003,6 +1003,8 @@ function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
         />
       </div>
       <PetAvatar
+        // This shows the SVG pet's motion, so it stays the SVG pet.
+        live
         {...dog}
         health={100}
         energy={90}
@@ -1766,7 +1768,7 @@ export function DesignPreview({
           title="This week"
           note="A row per dose time. Given is a ticked calamansi dot, today's is an ube ring to tap, one nobody marked is dashed, one to come is a faint dot."
         >
-          <DoseMarksProvider>
+          <DoseMarksProvider petId="preview">
             <DoseWeek {...doses} saving={false} className="max-w-3xl" />
           </DoseMarksProvider>
         </Sub>

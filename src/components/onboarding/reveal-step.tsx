@@ -197,9 +197,12 @@ function RevealedPet({
       {/* Confetti checks the device's setting only; this also respects the
           in-app reduced motion setting. */}
       {celebrates && <Confetti />}
+      {/* The size switches in one step, not animated: the 3D pet's canvas
+          redraws for each new size, and a size that keeps changing could
+          leave it drawn at an old one, the pet off centre or cut off. */}
       <div
         className={cn(
-          "relative mx-auto w-full transition-[max-width] duration-200 ease-out-strong reduce-motion:transition-none",
+          "relative mx-auto w-full",
           compact ? "max-w-[220px]" : "max-w-[320px] md:max-w-[360px]",
         )}
       >
@@ -232,6 +235,7 @@ function RevealedPet({
           className="relative"
         >
           <PetAvatar
+            stage
             ref={avatar}
             species={species}
             {...traits}

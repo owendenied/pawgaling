@@ -15,12 +15,13 @@ describe("preferences", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("starts with sound on, full motion and Filipino touches", async () => {
+  it("starts with sound on, full motion, the 3D pet and Filipino touches", async () => {
     const { usePreferences } = await loadStore();
     const { result } = renderHook(() => usePreferences());
     expect(result.current).toEqual({
       soundOn: true,
       reduceMotion: false,
+      simplePet: false,
       language: "taglish",
     });
   });
@@ -35,7 +36,12 @@ describe("preferences", () => {
     expect(result.current.soundOn).toBe(true);
     expect(
       JSON.parse(window.localStorage.getItem("pawgaling.preferences") ?? "{}"),
-    ).toEqual({ soundOn: true, reduceMotion: true, language: "taglish" });
+    ).toEqual({
+      soundOn: true,
+      reduceMotion: true,
+      simplePet: false,
+      language: "taglish",
+    });
   });
 
   it("mirrors the language to a cookie the server can read", async () => {
@@ -69,6 +75,7 @@ describe("preferences", () => {
     expect(readPreferences()).toEqual({
       soundOn: true,
       reduceMotion: false,
+      simplePet: false,
       language: "english",
     });
   });
@@ -89,6 +96,7 @@ describe("preferences", () => {
     expect(result.current).toEqual({
       soundOn: true,
       reduceMotion: false,
+      simplePet: false,
       language: "taglish",
     });
   });

@@ -4,8 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
+import { LiveRoom, RoomPet } from "@/components/avatar/live-room";
 import { EmptyState } from "@/components/design/empty-state";
+import { ScreenMood } from "@/components/design/screen-mood";
 import { CalendarIcon } from "@/components/icons/place-icons";
 import { AddRecordSheet } from "@/components/records/add-record-sheet";
 import { DueCalendar } from "@/components/records/due-calendar";
@@ -17,7 +18,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Row, RowGroup, type Tone } from "@/components/ui/row";
 import { Segmented } from "@/components/ui/segmented";
 import { getPetRecords, getPets } from "@/lib/data";
+import { getChecks } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
+import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { healingProgress } from "@/lib/recovery/healing";
+import { skyAt } from "@/lib/format/time-of-day";
+import type { PetStateInput } from "@/components/avatar/use-pet-state";
+import { recentCheck } from "@/lib/types/check";
 import {
   formatDayAndTime,
   formatDueIn,
@@ -61,8 +68,29 @@ export default async function RecordsPage({
   const pets = await getPets();
   const pet = choosePet(pets, params.pet);
   if (!pet) redirect("/onboarding");
-  const [{ healthRecords, reminders: allReminders }, photoUrls] =
-    await Promise.all([getPetRecords(pet.id), getPetPhotoUrls(pets)]);
+  const [
+    { healthRecords, reminders: allReminders },
+    photoUrls,
+    recovery,
+    checks,
+  ] = await Promise.all([
+    getPetRecords(pet.id),
+    getPetPhotoUrls(pets),
+    getPetRecovery(pet.id),
+    getChecks(pet.id),
+  ]);
+  // The pet by the door mirrors how it's doing, as on Home.
+  const { plan, checkIns, latestCheckIn } = activeRecovery(recovery);
+  const petInput: PetStateInput = {
+    pet,
+    activePlan: plan,
+    latestCheckIn,
+    healing: healingProgress(plan, checkIns, now),
+    recentCheck: plan ? null : recentCheck(checks, now),
+  };
+  const banner = (
+    <DoorBanner key={pet.id} sky={skyAt(now)} petInput={petInput} />
+  );
   const view: View =
     params.view === "calendar" || params.view === "history"
       ? params.view
@@ -102,9 +130,9 @@ export default async function RecordsPage({
           path="/records"
           photoUrls={photoUrls}
         />
+        <div className="mt-4">{banner}</div>
         <EmptyState
           className="mt-4"
-          art={<LivePetAvatar pet={pet} className="w-[120px]" />}
           title="No records yet."
           body={`Add vaccines, deworming and vet visits from ${pet.name}'s card.`}
           action={
@@ -130,6 +158,7 @@ export default async function RecordsPage({
           path="/records"
           photoUrls={photoUrls}
         />
+        {banner}
         {next && <NextDueCard reminder={next} now={now} />}
 
         {/* Phones pick one of three views; from 1024px the upcoming list
@@ -331,6 +360,37 @@ function History({
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * The drawer by the door: the pet sitting by the front door, ready for
+ * its next walk or visit, in 3D where the browser can; otherwise just the
+ * pet.
+ */
+function DoorBanner({
+  sky,
+  petInput,
+}: {
+  sky: ReturnType<typeof skyAt>;
+  petInput: PetStateInput;
+}) {
+  return (
+    <div className="relative flex aspect-[8/5] items-center justify-center overflow-hidden rounded-stage md:aspect-[12/5]">
+      {/* The page is calm, but by the door the pet is at home: it idles,
+        blinks and looks around, as in the pet's other rooms. */}
+      <ScreenMood mood="petWorld" className="contents">
+        <LiveRoom
+          room="entryway"
+          sky={sky}
+          pose="pose_sit"
+          moments
+          {...petInput}
+        >
+          <RoomPet {...petInput} className="w-2/5 max-w-56" />
+        </LiveRoom>
+      </ScreenMood>
     </div>
   );
 }

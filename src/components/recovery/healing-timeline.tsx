@@ -1,3 +1,4 @@
+import type { PetAvatarTraits } from "@/components/avatar/types";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
@@ -254,7 +255,13 @@ export function HealingTimeline({
   className,
 }: {
   timeline: Timeline;
-  pet: { species: Species; coat: string; photoUrl?: string };
+  pet: {
+    species: Species;
+    coat: string;
+    photoUrl?: string;
+    /** The pet's avatar traits, to show its avatar when there's no photo. */
+    traits?: PetAvatarTraits;
+  };
   plan: { planId: string; petId: string; petName: string; saving: boolean };
   className?: string;
 }) {
@@ -323,6 +330,7 @@ export function HealingTimeline({
             species={pet.species}
             coat={pet.coat}
             photoUrl={pet.photoUrl}
+            traits={pet.traits}
             size={36}
             className="border-ink"
           />

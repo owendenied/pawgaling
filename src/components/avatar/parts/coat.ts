@@ -1,7 +1,12 @@
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import { AVATAR_PATTERNS, type AvatarTraits } from "@/lib/types/pet";
 
-import type { Rgb } from "../types";
+/** A color as channels, each 0–255. */
+export interface Rgb {
+  r: number;
+  g: number;
+  b: number;
+}
 
 /*
  * Coat color math for the SVG pet. The coat is the owner's data (a hex
