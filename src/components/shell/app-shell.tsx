@@ -1,5 +1,6 @@
 import { Preload3d } from "@/components/avatar/preload-3d";
 import { ServiceWorker } from "@/components/pwa/service-worker";
+import { ROOMS } from "@/lib/rooms/room-contract";
 import type { ReactNode } from "react";
 
 import { MotionPreferences } from "@/components/design/motion-preferences";
@@ -48,7 +49,9 @@ export function AppShell({
         </div>
       </div>
       <BottomNav />
-      <Preload3d />
+      {/* The owner's species only; every room, Home's living room first,
+          since each place in the app draws one. */}
+      <Preload3d species={pets.map((pet) => pet.species)} rooms={ROOMS} />
       <ServiceWorker />
     </MotionPreferences>
   );

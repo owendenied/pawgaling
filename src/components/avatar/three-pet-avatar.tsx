@@ -924,12 +924,6 @@ function BlobShadow({ turn }: { turn: number }) {
   );
 }
 
-/** Every pet and room model, for `Preload3d`. */
-export const MODEL_URLS = [
-  ...Object.values(MODEL_FILES),
-  ...Object.values(ROOM_FILES),
-];
-
 /**
  * Starts loading a model into the same cache the 3D pet reads from, so a
  * screen opened later draws it straight away.
