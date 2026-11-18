@@ -6,6 +6,7 @@ import { modelLook } from "./model-look";
 import { portraitSize } from "./portrait-key";
 import type { PetAvatarState, PetAvatarTraits } from "./types";
 import { SLOW_MS } from "./use-three-status";
+import { visibleTimeout } from "./visible-timeout";
 
 /**
  * The 3D pet as a still picture, for a small avatar. Measures the box,
@@ -18,7 +19,7 @@ import { SLOW_MS } from "./use-three-status";
  * @returns `src`, an image URL or null while there's none; `waiting`,
  *   true until the first picture arrives (show nothing rather than the
  *   SVG pet, which the picture would replace), false once it fails or
- *   takes longer than `SLOW_MS` (show the SVG pet).
+ *   takes longer than `SLOW_MS` of visible time (show the SVG pet).
  */
 export function usePortrait(
   avatar: (PetAvatarTraits & PetAvatarState) | null,
@@ -32,8 +33,7 @@ export function usePortrait(
   const wanted = avatar !== null && !givenUp;
   useEffect(() => {
     if (!wanted || src) return;
-    const timer = setTimeout(() => setGivenUp(true), SLOW_MS);
-    return () => clearTimeout(timer);
+    return visibleTimeout(() => setGivenUp(true), SLOW_MS);
   }, [wanted, src]);
 
   useEffect(() => {
