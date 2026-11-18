@@ -120,7 +120,9 @@ if (command === "export") {
   // and three.js bundles its decoder, so nothing loads from a CDN.
   const { NodeIO } = await import("@gltf-transform/core");
   const { ALL_EXTENSIONS } = await import("@gltf-transform/extensions");
-  const { meshopt, dedup, sparse } = await import("@gltf-transform/functions");
+  const { meshopt, dedup, prune, sparse } =
+    await import("@gltf-transform/functions");
+  const { dropSilentLayers } = await import("./slim-clips.mjs");
   const { PropertyType } = await import("@gltf-transform/core");
   const { MeshoptEncoder, MeshoptDecoder } = await import("meshoptimizer");
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
@@ -131,6 +133,13 @@ if (command === "export") {
       "meshopt.decoder": MeshoptDecoder,
     });
   const document = await io.readBinary(new Uint8Array(readFileSync(raw)));
+  if (!room) {
+    // Most channels in the layered clips repeat the stand pose and add
+    // nothing (slim-clips.mjs); the accessors they leave go next.
+    const dropped = dropSilentLayers(document);
+    console.log(`Dropped ${dropped} animation channels that add nothing`);
+    await document.transform(prune({ propertyTypes: [PropertyType.ACCESSOR] }));
+  }
   // Materials stay separate even when they look alike (the eye whites and
   // a bandage are both white), because the app recolours them by name.
   await document.transform(
@@ -141,8 +150,16 @@ if (command === "export") {
         PropertyType.SKIN,
       ],
     }),
-    // Pattern values only need 8 bits: the shader thresholds them.
-    meshopt({ encoder: MeshoptEncoder, level: "medium", quantizeGeneric: 8 }),
+    // Pattern values only need 8 bits: the shader thresholds them. A pet
+    // quantizes over one volume, so its meshes share one skin instead of a
+    // copy each (per-mesh volumes need their own inverse bind matrices).
+    // Rooms keep per-mesh volumes: their outline width depends on it.
+    meshopt({
+      encoder: MeshoptEncoder,
+      level: "medium",
+      quantizeGeneric: 8,
+      quantizationVolume: room ? "mesh" : "scene",
+    }),
     // Most shape keys move only part of a mesh (the face keys move only the
     // eyes and mouth), so their unmoved vertices are left out. After
     // meshopt, whose quantizing step would write them out in full again.
