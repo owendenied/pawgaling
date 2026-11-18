@@ -318,17 +318,18 @@ flowchart LR
   B["scripts/blender/*.py<br/>(build, export)"] --> G["public/avatar/*.glb<br/>public/rooms/*.glb"]
   G --> C["check-model / check-room<br/>(Vitest, every commit)"]
   G --> SW["Service worker cache<br/>(pawgaling-models-v1)"]
-  SW --> P["Preload3d<br/>(idle, one model at a time)"]
-  P --> R["three-pet-avatar.tsx<br/>(one live canvas per page)"]
+  SW --> L["model-files.ts<br/>(each model read once per page)"]
+  P["Preload3d<br/>(idle, one model at a time)"] --> L
+  L --> R["three-pet-avatar.tsx<br/>(one live canvas per page)"]
   R --> LR["LiveRoom: Home, Check,<br/>Journal, Records, Galing!"]
   R --> PA["PetAvatar stage:<br/>landing, onboarding, exam"]
-  G --> PR["portrait-renderer.ts<br/>(still pictures, cached)"]
+  L --> PR["portrait-renderer.ts<br/>(still pictures, cached)"]
   PR --> S["Small avatars: chips,<br/>sidebar, timeline, frame"]
 ```
 
 - **Built, not hand-made:** [`build_base.py`](../scripts/blender/build_base.py) builds the rigged dog and cat (shape keys for every trait, clips for moods and actions); [`build_room.py`](../scripts/blender/build_room.py) builds each room. `pnpm avatar:export` compresses them (Meshopt) and runs the contract checks; the `.blend` sources are in `art/blender/`.
 - **One live canvas per page:** a page's main pet (or its room with the pet in it) is the only live 3D canvas. Every small avatar is a still picture from [`portrait-renderer.ts`](../src/components/avatar/portrait-renderer.ts), kept in the browser's Cache Storage. Phones allow only a few WebGL contexts.
-- **Loading:** nothing drawn shows first. A room's place holds a still band in its colours, then room and pet fade in together; models load ahead while the page is idle ([`preload-3d.tsx`](../src/components/avatar/preload-3d.tsx)), and the service worker keeps them on the device.
+- **Loading:** nothing drawn shows first. A room's place holds a still band in its colours, then room and pet fade in together; models load ahead while the page is idle ([`preload-3d.tsx`](../src/components/avatar/preload-3d.tsx)), and the service worker keeps them on the device. Every reader (the 3D pet, rooms, portraits and the preload) goes through [`model-files.ts`](../src/components/avatar/model-files.ts), so each model is fetched and decoded once per page; a lint rule blocks drei's `useGLTF`, which would load it a second time.
 - **Fallbacks:** the drawn pet and rooms show where the browser can't draw 3D (no WebGL 2), a model fails or takes longer than 12 s of visible time (a hidden tab draws no frames, so its time doesn't count), a species has no model, or the owner turns on "Simple pet". The canvas draws at a lower pixel ratio on a modest phone or when frames slow ([`quality.ts`](../src/components/avatar/quality.ts)).
 - **Life:** the pet idles, blinks and follows the pointer; it eats after a dose and waves after a good check-in ([`pet-moments.ts`](../src/components/avatar/pet-moments.ts)); its bandage shrinks with the recovery ([`healing.ts`](../src/lib/recovery/healing.ts)); Home's room shows keepsakes ([`keepsakes.ts`](../src/lib/recovery/keepsakes.ts)), the newest photo in a frame and the owner's next pet on the bed. Emergency mode unmounts every canvas.
 

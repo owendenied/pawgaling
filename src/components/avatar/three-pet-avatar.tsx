@@ -1,10 +1,11 @@
 "use client";
 
-import { PerformanceMonitor, useGLTF } from "@react-three/drei";
+import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Component,
   Suspense,
+  use,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -22,6 +23,7 @@ import { roomPalette } from "@/lib/rooms/palettes";
 import { ROOM_FILES, type Room } from "@/lib/rooms/room-contract";
 
 import { panBy, viewCrop, zoomAt, type ExamView } from "./exam-view";
+import { loadModelFile } from "./model-files";
 import { modelLook, type ModelLook } from "./model-look";
 import { approach, Blinker, gazeAt, idleEyes, IdleLife } from "./pet-life";
 import {
@@ -422,7 +424,7 @@ function Pet({
   /** A resting pose the room asks for, instead of the traits' own. */
   pose?: RoomView["pose"];
 }) {
-  const gltf = useGLTF(MODEL_FILES[avatar.species], false, true);
+  const { gltf } = use(loadModelFile(MODEL_FILES[avatar.species]));
   const built = useMemo(() => build(gltf.scene, gltf.animations), [gltf]);
   const mixer = useMemo(() => new THREE.AnimationMixer(built.root), [built]);
   const look = useMemo(() => {
@@ -717,7 +719,7 @@ function GuestPet({
   guest: RoomGuest;
   onTap?: (id: string) => void;
 }) {
-  const gltf = useGLTF(MODEL_FILES[guest.avatar.species], false, true);
+  const { gltf } = use(loadModelFile(MODEL_FILES[guest.avatar.species]));
   const built = useMemo(
     () => build(gltf.scene, gltf.animations, { outline: false }),
     [gltf],
@@ -798,7 +800,7 @@ function RoomStage({
   onGuestTap?: (id: string) => void;
   children: ReactNode;
 }) {
-  const gltf = useGLTF(ROOM_FILES[room.name], false, true);
+  const { gltf } = use(loadModelFile(ROOM_FILES[room.name]));
   const built = useMemo(() => buildRoom(gltf.scene), [gltf]);
   const palette = useMemo(() => roomPalette(room.sky), [room.sky]);
   const { camera, invalidate, gl } = useThree();
@@ -929,7 +931,8 @@ function BlobShadow({ turn }: { turn: number }) {
  * screen opened later draws it straight away.
  */
 export function preloadModel(url: string) {
-  useGLTF.preload(url, false, true);
+  // A failure is retried by the screen that needs the model.
+  loadModelFile(url).catch(() => {});
 }
 
 /** Reports a model that fails to load or draw, so the SVG pet stays. */

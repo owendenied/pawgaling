@@ -6,6 +6,23 @@ import prettier from "eslint-config-prettier/flat";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@react-three/drei",
+              importNames: ["useGLTF", "Gltf"],
+              message:
+                "Load models with loadModelFile (src/components/avatar/model-files.ts): one fetch and decode per model, and drei's loader fetches its Draco decoder from a CDN.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Last, so it switches off any rule that fights Prettier's formatting.
   prettier,
   // Override default ignores of eslint-config-next.

@@ -1,10 +1,9 @@
 import * as THREE from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { MODEL_FILES } from "@/lib/avatar/model-contract";
 import type { Species } from "@/lib/types/common";
 
+import { loadModelFile } from "./model-files";
 import type { ModelLook } from "./model-look";
 import { apply, build, showMouth, STAGE, TURN, type Built } from "./pet-model";
 import { portraitKey } from "./portrait-key";
@@ -37,33 +36,17 @@ let queue: Promise<unknown> = Promise.resolve();
 let renderer: THREE.WebGLRenderer | null = null;
 let idle: ReturnType<typeof setTimeout> | undefined;
 
-async function fingerprint(bytes: ArrayBuffer): Promise<string> {
-  try {
-    const digest = await crypto.subtle.digest("SHA-256", bytes);
-    return [...new Uint8Array(digest).slice(0, 6)]
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-  } catch {
-    // Without crypto.subtle (an insecure origin), the size still changes
-    // with almost every export.
-    return `n${bytes.byteLength}`;
-  }
-}
-
 function loadModel(species: Species): Promise<Model> {
   let model = models.get(species);
   if (!model) {
     model = (async () => {
-      const response = await fetch(MODEL_FILES[species]);
-      if (!response.ok) throw new Error(`Model ${response.status}`);
-      const bytes = await response.arrayBuffer();
-      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      const gltf = await loader.parseAsync(bytes, "");
-      const built = build(gltf.scene, gltf.animations);
+      // The same file the page's 3D pet reads: fetched and decoded once.
+      const file = await loadModelFile(MODEL_FILES[species]);
+      const built = build(file.gltf.scene, file.gltf.animations);
       return {
         built,
         mixer: new THREE.AnimationMixer(built.root),
-        fingerprint: await fingerprint(bytes),
+        fingerprint: await file.fingerprint,
       };
     })();
     // A failed load can be tried again on the next request.
