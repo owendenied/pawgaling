@@ -11,8 +11,9 @@ const TRENDS = { better: "Better", same: "About the same", worse: "Worse" };
 
 /**
  * A check-in's follow-up comparison, on a calm results screen: the
- * urgency and the summary first, what changed, the signs to watch for in
- * their own card, and the disclaimer, always visible. A "Better" trend
+ * urgency and the summary first, what changed, and the disclaimer in the
+ * same card's footer, always visible; then the signs to watch for on a
+ * quiet block of their own. A "Better" trend
  * earns one calamansi tick that pops, and nothing more; the celebration
  * waits for the path. A plain note says so when the urgency went up.
  */
@@ -36,7 +37,7 @@ export function FollowUpResult({
   const trend = result.ai?.trend;
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col items-start gap-4 rounded-card border-2 border-line bg-snow p-5 md:p-6">
+      <section className="flex flex-col items-start gap-4 overflow-hidden rounded-card border-2 border-line bg-snow p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <UrgencyBadge urgency={result.urgency} />
           {trend && (
@@ -66,10 +67,17 @@ export function FollowUpResult({
             </ul>
           </>
         )}
+        {/* Part of the result card, as on a check's result: never a
+            separate block that can be read past. */}
+        <div className="-mx-5 mt-1 -mb-5 self-stretch border-t-2 border-line bg-cloud px-5 py-4 md:-mx-6 md:-mb-6 md:px-6">
+          <ResultDisclaimer disclaimer={result.disclaimer} />
+        </div>
       </section>
 
       {result.ai && (
-        <section className="rounded-card border-2 border-line bg-snow p-5 md:p-6">
+        // Safety content, shown in full on a quiet block, as on a check's
+        // result. Not a bordered card: those read as options to pick.
+        <section className="rounded-card bg-cloud p-5 md:p-6">
           <h2 className="type-section text-ink">
             {result.urgency === "monitor"
               ? "See a vet if:"
@@ -82,8 +90,6 @@ export function FollowUpResult({
           </ul>
         </section>
       )}
-
-      <ResultDisclaimer disclaimer={result.disclaimer} />
 
       <Link
         // Names the check-in, so its stop on the timeline can pop in.
