@@ -1,6 +1,39 @@
 import { describe, expect, it } from "vitest";
 
-import { startingDpr } from "./quality";
+import { LOW_DPR, MAX_SWINGS, nextSharpness, startingDpr } from "./quality";
+
+describe("nextSharpness", () => {
+  const sharp = { dpr: 2, swings: 0 };
+
+  it("ignores a smooth device that is already as sharp as it gets", () => {
+    let current = sharp;
+    for (let report = 0; report < 20; report++) {
+      current = nextSharpness(current, "incline", 2);
+    }
+    expect(current).toBe(sharp);
+  });
+
+  it("steps down when frames slow and back up when they recover", () => {
+    const low = nextSharpness(sharp, "decline", 2);
+    expect(low).toEqual({ dpr: LOW_DPR, swings: 1 });
+    expect(nextSharpness(low, "incline", 2)).toEqual({ dpr: 2, swings: 2 });
+  });
+
+  it("settles low after a few real swings", () => {
+    let current = sharp;
+    for (let swing = 0; swing < 10; swing++) {
+      current = nextSharpness(current, "decline", 2);
+      current = nextSharpness(current, "incline", 2);
+    }
+    expect(current).toEqual({ dpr: LOW_DPR, swings: MAX_SWINGS });
+  });
+
+  it("never changes a device that starts at plain pixels", () => {
+    const plain = { dpr: LOW_DPR, swings: 0 };
+    expect(nextSharpness(plain, "decline", LOW_DPR)).toBe(plain);
+    expect(nextSharpness(plain, "incline", LOW_DPR)).toBe(plain);
+  });
+});
 
 describe("startingDpr", () => {
   it("starts a modest phone at its plain pixels", () => {

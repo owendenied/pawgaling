@@ -46,7 +46,7 @@ import {
 } from "./room-model";
 
 export type { RoomTap } from "./room-model";
-import { browserDpr, LOW_DPR } from "./quality";
+import { browserDpr, nextSharpness, type Sharpness } from "./quality";
 import { blobShadowTexture } from "./toon";
 import type { BodyRegion } from "@/lib/types/body-regions";
 
@@ -996,7 +996,10 @@ export default function ThreePetAvatar({
   // How sharp the canvas draws: lower on a modest phone, and lower still
   // while frames are slow (see quality.ts).
   const [best] = useState(browserDpr);
-  const [dpr, setDpr] = useState(best);
+  const [sharpness, setSharpness] = useState<Sharpness>(() => ({
+    dpr: best,
+    swings: 0,
+  }));
 
   useEffect(() => {
     const element = box.current;
@@ -1012,7 +1015,7 @@ export default function ThreePetAvatar({
     <div ref={box} aria-hidden className={className}>
       <Canvas
         frameloop={!onScreen ? "never" : still ? "demand" : "always"}
-        dpr={dpr}
+        dpr={sharpness.dpr}
         camera={{ fov: STAGE.fov, position: STAGE.camera, near: 0.1, far: 20 }}
         gl={{
           alpha: true,
@@ -1032,13 +1035,22 @@ export default function ThreePetAvatar({
         }}
       >
         {/* Steps the canvas down to plain pixels when frames slow, and back
-            up when there's room again; after a few swings it stays low. */}
-        <PerformanceMonitor
-          onDecline={() => setDpr(LOW_DPR)}
-          onIncline={() => setDpr(best)}
-          onFallback={() => setDpr(LOW_DPR)}
-          flipflops={3}
-        />
+            up when there's room again; after a few swings it stays low.
+            Only while the pet moves: a still canvas draws on demand, and
+            its sparse frames would read as a slow device. drei's own
+            flip-flop limit counts every "faster" report, so it's off and
+            nextSharpness counts real changes instead. */}
+        {!still && (
+          <PerformanceMonitor
+            flipflops={Infinity}
+            onDecline={() =>
+              setSharpness((current) => nextSharpness(current, "decline", best))
+            }
+            onIncline={() =>
+              setSharpness((current) => nextSharpness(current, "incline", best))
+            }
+          />
+        )}
         {/* At π, the lit band shows a colour exactly; the ramp does the rest. */}
         {!room && (
           <directionalLight
