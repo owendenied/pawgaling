@@ -13,9 +13,10 @@ const TRENDS = { better: "Better", same: "About the same", worse: "Worse" };
  * A check-in's follow-up comparison, on a calm results screen: the
  * urgency and the summary first, what changed, and the disclaimer in the
  * same card's footer, always visible; then the signs to watch for on a
- * quiet block of their own. A "Better" trend
- * earns one calamansi tick that pops, and nothing more; the celebration
- * waits for the path. A plain note says so when the urgency went up.
+ * quiet block of their own. A "Better" trend earns one calamansi tick
+ * that fades in (results never bounce), and nothing more; the
+ * celebration waits for the path. A plain note says so when the urgency
+ * went up.
  */
 export function FollowUpResult({
   name,
@@ -43,7 +44,7 @@ export function FollowUpResult({
           {trend && (
             <span className="inline-flex items-center gap-2 text-[17px] font-extrabold text-ink">
               {trend === "better" && (
-                <span className="flex size-8 animate-pop-in items-center justify-center rounded-full bg-calamansi text-ink reduce-motion:animate-fade-in">
+                <span className="flex size-8 animate-fade-in items-center justify-center rounded-full bg-calamansi text-ink">
                   <Tick className="size-5" />
                 </span>
               )}
