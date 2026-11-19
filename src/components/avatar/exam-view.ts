@@ -1,3 +1,5 @@
+import type { BodyRegion } from "@/lib/types/body-regions";
+
 /*
  * The 3D exam's zoom: a crop of the full picture, like zooming into a
  * photo. Kept free of three.js so the maths is tested on its own; the
@@ -87,4 +89,48 @@ export function viewCrop(
     width: width / zoom,
     height: height / zoom,
   };
+}
+
+/*
+ * The exam's turn: which way the pet faces so a picked region shows. The
+ * pet faces the owner at 0; a quarter turn either way shows a side, and a
+ * half turn its back. The pet's left side shows at -π/2.
+ */
+const REGION_TURNS: Record<BodyRegion, number> = {
+  head: 0,
+  eyes: 0,
+  ears: 0,
+  mouth: 0,
+  chest: 0,
+  belly: -Math.PI / 2,
+  back: -Math.PI / 2,
+  front_left_leg: -Math.PI / 4,
+  front_right_leg: Math.PI / 4,
+  back_left_leg: (-3 * Math.PI) / 4,
+  back_right_leg: (3 * Math.PI) / 4,
+  tail: Math.PI,
+};
+
+/**
+ * The turn that shows a body region best, so its highlight is never
+ * hidden behind the body.
+ *
+ * @param region - A region from the "Where does it hurt?" list.
+ * @returns The turn in radians (0 faces the owner).
+ */
+export function regionTurn(region: BodyRegion): number {
+  return REGION_TURNS[region];
+}
+
+/**
+ * The equivalent of `target` closest to `current`, so a turn goes the
+ * short way round however far the owner has spun the pet.
+ *
+ * @param current - The pet's turn now, in radians (any number of turns).
+ * @param target - The turn wanted, in radians.
+ * @returns `target` plus whole turns, within half a turn of `current`.
+ */
+export function nearestTurn(current: number, target: number): number {
+  const full = Math.PI * 2;
+  return target + Math.round((current - target) / full) * full;
 }

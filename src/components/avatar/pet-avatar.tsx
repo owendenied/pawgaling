@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 import {
   FULL_VIEW,
   MAX_ZOOM,
+  nearestTurn,
+  regionTurn,
   ZOOM_STEP,
   zoomAt,
   type ExamView,
@@ -142,11 +144,28 @@ function AvatarBox({
   // and zoom the pet to reach the region they mean.
   const [turn, setTurn] = useState(0);
   const [view, setView] = useState<ExamView>(FULL_VIEW);
+  // A region picked from the screen's list turns to face the owner, so
+  // its highlight is never hidden behind the body. A tap on the pet itself
+  // leaves the view where the owner put it: they're already looking.
+  const [tapped, setTapped] = useState<BodyRegion | null>(null);
+  const [shown, setShown] = useState(selectedRegion ?? null);
+  if ((selectedRegion ?? null) !== shown) {
+    // Adjusted while rendering, as React suggests for a changed prop.
+    setShown(selectedRegion ?? null);
+    if (selectedRegion && selectedRegion !== tapped) {
+      setTurn((current) => nearestTurn(current, regionTurn(selectedRegion)));
+    }
+    // Forget the tap, so picking the same region from the list later turns.
+    setTapped(null);
+  }
   const exam = useMemo(
     () =>
       onRegionTap
         ? {
-            onRegionTap,
+            onRegionTap: (region: BodyRegion) => {
+              setTapped(region);
+              onRegionTap(region);
+            },
             selectedRegion: selectedRegion ?? null,
             turn,
             onTurn: (delta: number) => setTurn((current) => current + delta),

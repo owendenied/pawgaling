@@ -4,7 +4,9 @@ import {
   clampView,
   FULL_VIEW,
   MAX_ZOOM,
+  nearestTurn,
   panBy,
+  regionTurn,
   viewCrop,
   zoomAt,
 } from "./exam-view";
@@ -65,5 +67,43 @@ describe("viewCrop", () => {
       x: 0.25,
       y: 0.75,
     });
+  });
+});
+
+describe("regionTurn", () => {
+  it("faces the owner for the head and chest", () => {
+    for (const region of ["head", "eyes", "ears", "mouth", "chest"] as const) {
+      expect(regionTurn(region)).toBe(0);
+    }
+  });
+
+  it("shows each leg from its own side, and the tail from behind", () => {
+    expect(regionTurn("front_left_leg")).toBeLessThan(0);
+    expect(regionTurn("front_right_leg")).toBeGreaterThan(0);
+    expect(Math.abs(regionTurn("back_left_leg"))).toBeGreaterThan(Math.PI / 2);
+    expect(Math.sign(regionTurn("back_left_leg"))).toBe(
+      Math.sign(regionTurn("front_left_leg")),
+    );
+    expect(Math.abs(regionTurn("tail"))).toBeCloseTo(Math.PI);
+  });
+});
+
+describe("nearestTurn", () => {
+  it("goes the short way round", () => {
+    expect(nearestTurn(0, Math.PI / 4)).toBeCloseTo(Math.PI / 4);
+    expect(nearestTurn(2 * Math.PI, Math.PI / 4)).toBeCloseTo(
+      2 * Math.PI + Math.PI / 4,
+    );
+    expect(nearestTurn(-2 * Math.PI, 0)).toBeCloseTo(-2 * Math.PI);
+  });
+
+  it("is never more than half a turn from where the pet is", () => {
+    for (const current of [-7, -3.2, 0, 1, 4.5, 13]) {
+      for (const target of [0, Math.PI / 4, Math.PI, -Math.PI / 2]) {
+        expect(
+          Math.abs(nearestTurn(current, target) - current),
+        ).toBeLessThanOrEqual(Math.PI + 1e-9);
+      }
+    }
   });
 });
