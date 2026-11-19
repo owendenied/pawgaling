@@ -1,11 +1,15 @@
 import {
   getBounds,
+  type Accessor,
   type Document,
   type mat4,
   type Node,
+  type Primitive,
 } from "@gltf-transform/core";
 
+import { BODY_REGIONS } from "@/lib/types/body-regions";
 import type { Species } from "@/lib/types/common";
+import { AVATAR_MARKINGS } from "@/lib/types/pet";
 
 import {
   ACCESSORIES,
@@ -38,6 +42,35 @@ function triangles(node: Node | undefined): number {
 function shapeKeys(node: Node): string[] {
   const names = node.getMesh()?.getExtras().targetNames;
   return Array.isArray(names) ? names.map(String) : [];
+}
+
+/** Whether any vertex of these primitives has `channel` of `attribute` over 0.5. */
+function painted(
+  primitives: readonly Primitive[],
+  attribute: string,
+  channel: number,
+): boolean {
+  const element: number[] = [];
+  return primitives.some((primitive) => {
+    const accessor = primitive.getAttribute(attribute);
+    if (!accessor) return false;
+    for (let i = 0; i < accessor.getCount(); i++) {
+      accessor.getElement(i, element);
+      if ((element[channel] ?? 0) > 0.5) return true;
+    }
+    return false;
+  });
+}
+
+/** Whether a shape key's position offsets move any vertex at all. */
+function moves(offsets: Accessor | null | undefined): boolean {
+  if (!offsets) return false;
+  const element: number[] = [];
+  for (let i = 0; i < offsets.getCount(); i++) {
+    offsets.getElement(i, element);
+    if (element.some((value) => Math.abs(value) > 1e-6)) return true;
+  }
+  return false;
 }
 
 // Column-major 4×4 matrices, as glTF stores them.
@@ -183,6 +216,56 @@ export function checkModel(
     if (noRegions.length) {
       problems.push(
         `"${name}" is missing region attributes: ${noRegions.join(", ")}`,
+      );
+    }
+  }
+
+  // The values must be there too, not just the names: compression once
+  // wrote some out as zeros, which looks right in Blender and silently
+  // breaks the app (no muzzle shapes, no markings, no leg highlight).
+  const bodyPrimitives =
+    nodes.get(BODY_MESH)?.getMesh()?.listPrimitives() ?? [];
+  const everyPrimitive = root
+    .listMeshes()
+    .flatMap((mesh) => mesh.listPrimitives());
+  const unpainted = BODY_REGIONS.filter(
+    (_, index) =>
+      !painted(everyPrimitive, `_REGIONS${Math.floor(index / 4)}`, index % 4),
+  );
+  if (unpainted.length) {
+    problems.push(`Body regions painted nowhere: ${unpainted.join(", ")}`);
+  }
+  const unmarked = AVATAR_MARKINGS.filter(
+    (marking, index) =>
+      // Eyebrows aren't painted on the 3D pets yet (Nov 2026): the trait
+      // only shows on the drawn pet. Drop this exception once they are.
+      marking !== "eyebrows" && !painted(bodyPrimitives, "_MARKINGS", index),
+  );
+  if (bodyPrimitives.length && unmarked.length) {
+    problems.push(
+      `Markings painted nowhere on the body: ${unmarked.join(", ")}`,
+    );
+  }
+  // Every trait shape (build, figure, muzzle, coat) reshapes the coat
+  // itself; the face keys and the blink only move the eyes and mouth.
+  const bodyNode = nodes.get(BODY_MESH);
+  const coatPart = bodyPrimitives.find(
+    (primitive) => primitive.getMaterial()?.getName() === "Coat",
+  );
+  if (bodyNode && coatPart) {
+    const keys = shapeKeys(bodyNode);
+    const still = SHAPE_KEYS.filter((key) => {
+      const index = keys.indexOf(key);
+      return (
+        !key.startsWith("face_") &&
+        key !== "blink" &&
+        index >= 0 &&
+        !moves(coatPart.listTargets()[index]?.getAttribute("POSITION"))
+      );
+    });
+    if (still.length) {
+      problems.push(
+        `Body shape keys that don't reshape the coat: ${still.join(", ")}`,
       );
     }
   }

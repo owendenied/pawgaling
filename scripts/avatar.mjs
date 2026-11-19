@@ -120,8 +120,7 @@ if (command === "export") {
   // and three.js bundles its decoder, so nothing loads from a CDN.
   const { NodeIO } = await import("@gltf-transform/core");
   const { ALL_EXTENSIONS } = await import("@gltf-transform/extensions");
-  const { meshopt, dedup, prune, sparse } =
-    await import("@gltf-transform/functions");
+  const { meshopt, dedup, prune } = await import("@gltf-transform/functions");
   const { dropSilentLayers } = await import("./slim-clips.mjs");
   const { PropertyType } = await import("@gltf-transform/core");
   const { MeshoptEncoder, MeshoptDecoder } = await import("meshoptimizer");
@@ -160,10 +159,10 @@ if (command === "export") {
       quantizeGeneric: 8,
       quantizationVolume: room ? "mesh" : "scene",
     }),
-    // Most shape keys move only part of a mesh (the face keys move only the
-    // eyes and mouth), so their unmoved vertices are left out. After
-    // meshopt, whose quantizing step would write them out in full again.
-    sparse({ ratio: 1 / 3 }),
+    // No sparse() step: written after meshopt, every sparse accessor that
+    // held data came out as zeros (the muzzle and worried-face shape keys,
+    // the body's markings, and the chest, belly, back and leg regions).
+    // check-model.test.ts now fails a model whose values went missing.
   );
   const folder = room ? "rooms" : "avatar";
   const target = resolve("public", folder, `${species}.glb`);

@@ -59,7 +59,8 @@ function contractModel(species: Species) {
             document
               .createAccessor()
               .setType("VEC4")
-              .setArray(new Float32Array(12))
+              // The body carries every region and marking somewhere.
+              .setArray(new Float32Array(12).fill(name === BODY_MESH ? 1 : 0))
               .setBuffer(buffer),
           );
         }
@@ -167,6 +168,32 @@ describe("checkModel", () => {
       .setAttribute("_REGIONS1", null);
     expect(checkModel(document, "dog", 300_000)).toContain(
       '"Ears_2" is missing region attributes: _REGIONS1',
+    );
+  });
+
+  it("names body regions and markings whose values went missing", () => {
+    const { nodes, document } = contractModel("dog");
+    const body = nodes.get(BODY_MESH)!.getMesh()!.listPrimitives()[0];
+    body.getAttribute("_REGIONS1")!.setArray(new Float32Array(12));
+    body.getAttribute("_MARKINGS")!.setArray(new Float32Array(12));
+    const problems = checkModel(document, "dog", 300_000);
+    expect(problems).toContain(
+      "Body regions painted nowhere: chest, belly, back, front_left_leg",
+    );
+    expect(problems).toContain(
+      "Markings painted nowhere on the body: muzzleMask, blaze, socks",
+    );
+  });
+
+  it("names a trait shape key that doesn't reshape the coat", () => {
+    const { nodes, document } = contractModel("dog");
+    const body = nodes.get(BODY_MESH)!.getMesh()!.listPrimitives()[0];
+    body
+      .listTargets()
+      [SHAPE_KEYS.indexOf("muzzle_long")].getAttribute("POSITION")!
+      .setArray(new Float32Array(9));
+    expect(checkModel(document, "dog", 300_000)).toContain(
+      "Body shape keys that don't reshape the coat: muzzle_long",
     );
   });
 
