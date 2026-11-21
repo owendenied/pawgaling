@@ -65,10 +65,18 @@ test("a check goes from photo to a result with the disclaimer", async ({
   await expect(page.getByText(/Ang resultang ito ay gawa ng AI/)).toBeVisible();
   // Someone was bitten, so the result points to a bite center too.
   await expect(page.getByText(/Animal Bite Treatment Center/)).toBeVisible();
+  // "See a vet within 24–48 hours" leads with the vet summary. Bantay
+  // already has a recovery plan, so the result links to it rather than
+  // offering a second one.
+  await expect(
+    page.getByRole("link", { name: "Make a vet summary" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "See Bantay's plan" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Start a recovery plan" }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Vet summary" })).toBeVisible();
+  ).toHaveCount(0);
   // Back in the app shell, the navigation returns.
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -99,10 +107,14 @@ test("an urgent sign goes straight to emergency mode", async ({ page }) => {
   ).toBeVisible();
   // Emergency mode is never inside the flow shell: the navigation is back.
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  // Nothing was saved in the demo, so there's no summary to make.
+  // Nothing was saved in the demo, so there's no summary of this check to
+  // make; the pet's own summary is still one tap away.
   await expect(
     page.getByRole("link", { name: "Make a vet summary" }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Open Bantay's vet summary" }),
+  ).toHaveAttribute("href", `/summary/${MOCK_IDS.pets.bantay}`);
 });
 
 test("emergency mode is still, with one clear action", async ({ page }) => {
