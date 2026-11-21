@@ -4,10 +4,8 @@ import { useEffect } from "react";
 
 /**
  * Registers the app's service worker on every visit (production only, so
- * the dev server never serves stale files). It keeps the 3D models, so
- * rooms draw at once on later visits, and shows reminders when push is
- * on.
- * Registering asks nothing of the owner. Renders nothing.
+ * the dev server never serves stale files) to show reminders when push is
+ * on. Registering asks nothing of the owner. Renders nothing.
  */
 export function ServiceWorker() {
   useEffect(() => {
