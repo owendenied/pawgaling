@@ -56,8 +56,7 @@ const WATCHED = [
 ];
 
 const KEY_FILE = /\.(pem|key|p12|pfx)$/i;
-// Big files bloat every clone for good. The largest expected ones are the
-// Blender sources in art/blender/, which stay compressed and under this.
+// Big files bloat every clone for good. Keep committed assets well under this.
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 /*

@@ -1,66 +1,26 @@
 /*
  * Pawgaling's service worker. It shows reminder push notifications and
  * opens the app when one is tapped (messages come from
- * src/lib/notifications/push.ts as { title, body, url, tag }), and it
- * keeps the 3D pet and room models, so rooms draw at once on later visits
- * and keep drawing if the connection drops while the app is open.
+ * src/lib/notifications/push.ts as { title, body, url, tag }).
  */
 
-// The 3D models: public files, the same for everyone. Nothing personal is
-// kept: pages and signed photo links always go to the network.
-const MODELS = "pawgaling-models-v1";
-const MODEL_PATH = /^\/(avatar|rooms)\/[a-z-]+\.glb$/;
-
-// Old caches from an earlier version of this worker are let go.
+// Remove any legacy cached asset buckets from older worker versions and
+// claim open tabs so a reminder tap can focus or navigate them right away.
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter(
-              (key) => key.startsWith("pawgaling-models-") && key !== MODELS,
-            )
-            .map((key) => caches.delete(key)),
+    Promise.all([
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter((key) => key.startsWith("pawgaling-models-"))
+              .map((key) => caches.delete(key)),
+          ),
         ),
-      ),
+      self.clients.claim(),
+    ]),
   );
-});
-
-// A model is served from the cache straight away and refreshed in the
-// background, so a new export reaches the next visit (stale while
-// revalidate). Without a connection, the cached copy is all there is.
-self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !MODEL_PATH.test(url.pathname)) {
-    return;
-  }
-  event.respondWith(
-    caches.open(MODELS).then(async (cache) => {
-      const cached = await cache.match(request);
-      const fresh = fetch(request)
-        .then((response) => {
-          if (response.ok) void cache.put(request, response.clone());
-          return response;
-        })
-        .catch(() => cached);
-      if (cached) {
-        event.waitUntil(fresh);
-        return cached;
-      }
-      return fresh;
-    }),
-  );
-});
-
-// Settings registers this worker when push is turned on, so pages that
-// were already open aren't its own until they reload. Claiming them lets
-// a tap on a reminder move one of those windows to the reminder's page.
-self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener("push", (event) => {

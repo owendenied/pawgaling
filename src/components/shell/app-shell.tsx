@@ -1,4 +1,3 @@
-import { Preload3d } from "@/components/avatar/preload-3d";
 import { ServiceWorker } from "@/components/pwa/service-worker";
 import type { ReactNode } from "react";
 
@@ -48,7 +47,6 @@ export function AppShell({
         </div>
       </div>
       <BottomNav />
-      <Preload3d />
       <ServiceWorker />
     </MotionPreferences>
   );

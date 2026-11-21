@@ -90,12 +90,11 @@ export default function PrivacyPage() {
         <Section title="On your device">
           <p>
             So it works faster, Pawgaling keeps a few things in your browser:
-            your settings (sound, motion, the simple pet and language), pictures
-            of your pets&apos; avatars, and the 3D files for the pets and their
-            rooms. Your photos, videos, voice notes and what you write
-            aren&apos;t kept there; they load through private links that expire
-            within an hour. Clearing this site&apos;s data in your browser
-            removes everything it kept.
+            your settings (sound, motion, the simple pet and language) and
+            cached avatar assets. Your photos, videos, voice notes and what you
+            write aren&apos;t kept there; they load through private links that
+            expire within an hour. Clearing this site&apos;s data in your
+            browser removes everything it kept.
           </p>
         </Section>
 

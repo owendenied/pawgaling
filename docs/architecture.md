@@ -4,34 +4,31 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 
 ## Code layout
 
-| Folder                   | What's in it                                                                     |
-| ------------------------ | -------------------------------------------------------------------------------- |
-| `src/app/(marketing)/`   | The landing page                                                                 |
-| `src/app/(app)/`         | The app's screens, inside the app shell                                          |
-| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                  |
-| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                 |
-| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                          |
-| `src/components/avatar/` | `<PetAvatar />` (3D and SVG), the rooms, portraits and the data-to-props mapping |
-| `src/lib/avatar/`        | The 3D model contract and its checker                                            |
-| `src/lib/rooms/`         | The 3D room contract, its checker and the time-of-day palettes                   |
-| `scripts/blender/`       | The Blender scripts that build, export and render the pets and rooms             |
-| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings      |
-| `src/lib/ai/`            | Prompts, schemas, pipelines, model routing and cache; mock-mode fixtures         |
-| `src/lib/mock/`          | Sample data for building screens before the backend exists                       |
-| `src/lib/design/`        | Motion presets, mood rules, the preferences store                                |
-| `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types       |
-| `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules        |
-| `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise           |
-| `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage              |
-| `src/lib/pets/`          | Breed choices and the pet details form rules                                     |
-| `src/lib/records/`       | The record form's rules; scanned card photos                                     |
-| `src/lib/reminders/`     | Planning reminders from records, scheduling and sending them                     |
-| `src/lib/inngest/`       | The Inngest client, the reminder event and the background jobs                   |
-| `src/lib/notifications/` | Reminder emails (Resend) and push notifications                                  |
-| `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in            |
-| `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens         |
-| `supabase/`              | CLI config and migrations (see [database.md](database.md))                       |
-| `evals/`                 | promptfoo AI evaluations (see [testing.md](testing.md#ai-evaluations-promptfoo)) |
+| Folder                   | What's in it                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `src/app/(marketing)/`   | The landing page                                                                    |
+| `src/app/(app)/`         | The app's screens, inside the app shell                                             |
+| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                     |
+| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                    |
+| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                             |
+| `src/components/avatar/` | `<PetAvatar />`, `<LiveRoom />`, SVG fallback artwork and the data-to-props mapping |
+| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings         |
+| `src/lib/ai/`            | Prompts, schemas, pipelines, model routing and cache; mock-mode fixtures            |
+| `src/lib/mock/`          | Sample data for building screens before the backend exists                          |
+| `src/lib/design/`        | Motion presets, mood rules, the preferences store                                   |
+| `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types          |
+| `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules           |
+| `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise              |
+| `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage                 |
+| `src/lib/pets/`          | Breed choices and the pet details form rules                                        |
+| `src/lib/records/`       | The record form's rules; scanned card photos                                        |
+| `src/lib/reminders/`     | Planning reminders from records, scheduling and sending them                        |
+| `src/lib/inngest/`       | The Inngest client, the reminder event and the background jobs                      |
+| `src/lib/notifications/` | Reminder emails (Resend) and push notifications                                     |
+| `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in               |
+| `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens            |
+| `supabase/`              | CLI config and migrations (see [database.md](database.md))                          |
+| `evals/`                 | promptfoo AI evaluations (see [testing.md](testing.md#ai-evaluations-promptfoo))    |
 
 ## Supabase clients
 
@@ -309,30 +306,13 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
 
-## The 3D pet and rooms
+## The pet avatar and rooms
 
-The pets and rooms are built in Blender by scripts, checked against their contracts, and drawn in the browser with three.js (React Three Fiber). Everything 3D has a drawn (SVG) fallback.
+`<PetAvatar />` and `<LiveRoom />` wrap the pet and its five rooms (living room, clinic corner, scrapbook nook, entryway, and backyard). They currently render the lightweight SVG pet and drawn 2D rooms while full Rive scenes (pet + room together in `.riv`) are being built.
 
-```mermaid
-flowchart LR
-  B["scripts/blender/*.py<br/>(build, export)"] --> G["public/avatar/*.glb<br/>public/rooms/*.glb"]
-  G --> C["check-model / check-room<br/>(Vitest, every commit)"]
-  G --> SW["Service worker cache<br/>(pawgaling-models-v1)"]
-  SW --> P["Preload3d<br/>(idle, one model at a time)"]
-  P --> R["three-pet-avatar.tsx<br/>(one live canvas per page)"]
-  R --> LR["LiveRoom: Home, Check,<br/>Journal, Records, Galing!"]
-  R --> PA["PetAvatar stage:<br/>landing, onboarding, exam"]
-  G --> PR["portrait-renderer.ts<br/>(still pictures, cached)"]
-  PR --> S["Small avatars: chips,<br/>sidebar, timeline, frame"]
-```
-
-- **Built, not hand-made:** [`build_base.py`](../scripts/blender/build_base.py) builds the rigged dog and cat (shape keys for every trait, clips for moods and actions); [`build_room.py`](../scripts/blender/build_room.py) builds each room. `pnpm avatar:export` compresses them (Meshopt) and runs the contract checks; the `.blend` sources are in `art/blender/`.
-- **One live canvas per page:** a page's main pet (or its room with the pet in it) is the only live 3D canvas. Every small avatar is a still picture from [`portrait-renderer.ts`](../src/components/avatar/portrait-renderer.ts), kept in the browser's Cache Storage. Phones allow only a few WebGL contexts.
-- **Loading:** nothing drawn shows first. A room's place holds a still band in its colours, then room and pet fade in together; models load ahead while the page is idle ([`preload-3d.tsx`](../src/components/avatar/preload-3d.tsx)), and the service worker keeps them on the device.
-- **Fallbacks:** the drawn pet and rooms show where the browser can't draw 3D (no WebGL 2), a model fails or takes longer than 12 s, a species has no model, or the owner turns on "Simple pet". The canvas draws at a lower pixel ratio on a modest phone or when frames slow ([`quality.ts`](../src/components/avatar/quality.ts)).
-- **Life:** the pet idles, blinks and follows the pointer; it eats after a dose and waves after a good check-in ([`pet-moments.ts`](../src/components/avatar/pet-moments.ts)); its bandage shrinks with the recovery ([`healing.ts`](../src/lib/recovery/healing.ts)); Home's room shows keepsakes ([`keepsakes.ts`](../src/lib/recovery/keepsakes.ts)), the newest photo in a frame and the owner's next pet on the bed. Emergency mode unmounts every canvas.
-
-The contracts (every node, shape key, clip and budget) are in [design-system.md](design-system.md#3d-model-contract).
+- **Single state contract:** screens pass pet data to `LivePetAvatar` / `LiveRoom`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to `PetAvatarProps`.
+- **Fallbacks & safety:** the SVG pet and drawn rooms stay available for reduced motion and the "Simple pet" setting. Emergency mode hides the avatar completely.
+- **Life & moments:** [`pet-moments.ts`](../src/components/avatar/pet-moments.ts) queues one-off moments (eating after a dose, waving after a good check-in); [`healing.ts`](../src/lib/recovery/healing.ts) scales recovery state; [`keepsakes.ts`](../src/lib/recovery/keepsakes.ts) derives earned keepsakes.
 
 ## Vet summary
 
