@@ -27,6 +27,11 @@ interface ViewProps {
   when: string;
   /** Signed links to the check's files; none in the demo. */
   media?: Partial<Record<MediaKind, string>>;
+  /**
+   * Whether the pet already has an active recovery plan. A pet has one
+   * at a time, so the result links to it instead of offering a new one.
+   */
+  hasActivePlan?: boolean;
 }
 
 function Part({
@@ -75,9 +80,13 @@ function BiteNotice({ pet }: { pet: Pet }) {
 /**
  * A result in the calm results mood, laid out to scan: the urgency badge
  * and summary on top with the disclaimer under them, then the signs to
- * watch for (never folded away) and what's next with the one main action,
- * start a recovery plan; then why, what we noticed and what the owner
- * told us.
+ * watch for (never folded away) and what's next with the one main action;
+ * then why, what we noticed and what the owner told us.
+ *
+ * The main action follows the urgency. "See a vet within 24–48 hours"
+ * leads with the vet summary, since the next step is the vet; "Monitor at
+ * home" leads with a recovery plan. A pet with a plan already gets a link
+ * to it, because it can only have one at a time.
  *
  * On desktop the signs to watch for, what's next and the actions sit in
  * a rail beside the result, so they stay in view while the owner reads.
@@ -90,8 +99,20 @@ export function ResultView({
   bitten,
   when,
   media = {},
+  hasActivePlan = false,
 }: ViewProps) {
   const ai = result.ai;
+  const vetFirst = result.urgency === "see_vet_soon";
+  const summary = {
+    href: `/summary/${check.id}`,
+    label: vetFirst ? "Make a vet summary" : "Vet summary",
+  };
+  const plan = hasActivePlan
+    ? { href: `/recovery?pet=${pet.id}`, label: `See ${pet.name}'s plan` }
+    : {
+        href: `/recovery/new?check=${check.id}`,
+        label: "Start a recovery plan",
+      };
   const video = check.media.find((item) => item.kind === "video");
   return (
     <Page mood="results" title={`${pet.name}'s check`} description={when} wide>
@@ -190,23 +211,27 @@ export function ResultView({
           <Part title="Next">
             {ai && (
               <p className="type-body">
-                Check in again in {ai.followUp.checkInAfterHours} hours.
+                {vetFirst
+                  ? `Take the vet summary to ${pet.name}'s visit. Until then, check in again in ${ai.followUp.checkInAfterHours} hours.`
+                  : `Check in again in ${ai.followUp.checkInAfterHours} hours.`}
               </p>
             )}
-            {/* The screen's one main action, then the vet summary. */}
+            {/* The screen's one main action, then the other. */}
             <div className="flex flex-col gap-3">
-              <Link
-                href={`/recovery/new?check=${check.id}`}
-                className={buttonVariants({ size: "lg" })}
-              >
-                Start a recovery plan
-              </Link>
-              <Link
-                href={`/summary/${check.id}`}
-                className={buttonVariants({ size: "lg", variant: "secondary" })}
-              >
-                Vet summary
-              </Link>
+              {(vetFirst ? [summary, plan] : [plan, summary]).map(
+                (action, index) => (
+                  <Link
+                    key={action.href}
+                    href={action.href}
+                    className={buttonVariants({
+                      size: "lg",
+                      variant: index === 0 ? "default" : "secondary",
+                    })}
+                  >
+                    {action.label}
+                  </Link>
+                ),
+              )}
             </div>
           </Part>
         </div>
@@ -298,18 +323,18 @@ export function EmergencyView({
           Go to a vet now
           <span className="sr-only"> (opens a map of nearby vets)</span>
         </a>
-        {check && (
-          <Link
-            href={`/summary/${check.id}`}
-            className={buttonVariants({
-              size: "lg",
-              variant: "secondary",
-              className: "w-full",
-            })}
-          >
-            Make a vet summary
-          </Link>
-        )}
+        {/* With nothing saved (the demo, or a save that failed), the pet's
+            own summary still gives the vet its history and medicines. */}
+        <Link
+          href={`/summary/${check ? check.id : pet.id}`}
+          className={buttonVariants({
+            size: "lg",
+            variant: "secondary",
+            className: "w-full",
+          })}
+        >
+          {check ? "Make a vet summary" : `Open ${pet.name}'s vet summary`}
+        </Link>
         {result.ai && <ResultDisclaimer disclaimer={result.disclaimer} />}
       </div>
     </Page>

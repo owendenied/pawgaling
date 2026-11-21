@@ -8,10 +8,11 @@ Pawgaling is a companion to veterinary care, not a replacement for it. These rul
 2. **No medication, doses or treatments.** No schema has a field for them, prompts forbid them, and results are filtered for them. The app only records medicine exactly as the owner's vet prescribed it.
 3. **Red flags override the AI.** Rule-based checks run before the AI call and again after it. Any match means "Go to a vet now", whatever the AI said.
 4. **No AI result reaches the screen unprocessed.** Every result goes through the one finalize step (below).
-5. **Every AI result shows the disclaimer**, in English and Filipino, built into the result card ([`disclaimers.ts`](../src/lib/safety/disclaimers.ts)).
+5. **Every AI result shows the disclaimer**, in English and Filipino, built into the result card ([`disclaimers.ts`](../src/lib/safety/disclaimers.ts)): the footer of a check's result card and of a check-in's result card alike.
 6. **The avatar never delivers medical results.** Results are written in the app's neutral voice.
-7. **Emergency mode is calm and still:** no avatar, motion or sound, and one clear action, "Go to a vet now".
-8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center.
+7. **Emergency mode is calm and still:** no avatar, motion or sound, and one clear action, "Go to a vet now", plus a vet summary: the check's own, or the pet's when nothing could be saved (the demo, or a save that failed).
+
+A result's main action follows its urgency. "See a vet within 24–48 hours" leads with "Make a vet summary", because the next step is the vet; "Monitor at home" leads with a recovery plan. A pet that already has a plan gets a link to it instead of a second one. 8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center.
 
 ## Red-flag rules
 

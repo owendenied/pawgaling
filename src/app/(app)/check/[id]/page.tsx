@@ -8,6 +8,7 @@ import { Page } from "@/components/shell/page";
 import { buttonVariants } from "@/components/ui/button";
 import { getPets } from "@/lib/data";
 import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
+import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime } from "@/lib/format/dates";
 import { buildCheckResult } from "@/lib/safety/finalize";
@@ -78,6 +79,10 @@ export default async function CheckResultPage({
     );
   }
 
+  const [media, recovery] = await Promise.all([
+    getCheckMediaUrls(check),
+    getPetRecovery(pet.id),
+  ]);
   const props = {
     pet,
     check,
@@ -85,7 +90,8 @@ export default async function CheckResultPage({
     // The demo's bite answer comes in the URL, since nothing is saved.
     bitten: check.personBitten || (await searchParams).bitten === "1",
     when: formatDayAndTime(check.createdAt, now),
-    media: await getCheckMediaUrls(check),
+    media,
+    hasActivePlan: activeRecovery(recovery).plan !== null,
   };
   return check.result.urgency === "go_now" ? (
     <EmergencyView {...props} />

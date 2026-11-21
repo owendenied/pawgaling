@@ -8,11 +8,11 @@ Pawgaling is a web app that helps Filipino pet owners look after their dogs and 
 
 ## Status
 
-🚧 In development: an 8-week final project, October – November 2026.
+🚧 In development: a 9-week final project, October 5 – December 4, 2026.
 
 ## Features
 
-- **Living pet avatar:** a 3D pet made from a photo of the real pet, at home in its own rooms; it reacts to its health and recovery (a drawn pet stands in on older phones, or with the "Simple pet" setting).
+- **Living pet avatar:** an animated pet made from a photo of the real pet, at home in its own rooms; it reacts to its health and recovery (with a lightweight SVG fallback and "Simple pet" setting).
 - **Symptom check:**
   - Inputs: video plus a description (typed or spoken), and a tap on the avatar to show where it hurts.
   - Result: one of three urgency levels, with plain-language reasoning and highlighted moments in the video.

@@ -117,7 +117,7 @@ export function PreferenceSwitches() {
       <SwitchRow
         icon={<Feather />}
         label="Simple pet"
-        description="A drawn pet and rooms instead of 3D. Lighter for older phones and on data."
+        description="A simpler drawn pet and rooms. Lighter for older phones and on data."
         checked={simplePet}
         onChange={(on) => updatePreferences({ simplePet: on })}
       />
