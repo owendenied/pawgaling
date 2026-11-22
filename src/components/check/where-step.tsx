@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { CHIP, CHIP_IDLE } from "@/components/ui/chip";
@@ -20,12 +18,11 @@ const OPTIONS = [
   { value: "unsure", label: "Not sure" },
 ];
 
-type ExamAngle = "front" | "side";
-
 /**
- * Tap-to-point on the avatar, with Front / Side angle switching and synced
- * accessible region chips underneath. Ready to swap directly onto the
- * `ExamPet` Rive artboard's Front and Side views.
+ * Tap-to-point on the pet, with the same areas as chips underneath (the
+ * accessible way in, wired to the same handler). The picked area is
+ * outlined on the pet itself. "Not sure" is a real answer, so it starts
+ * picked.
  */
 export function WhereStep({
   petState,
@@ -36,47 +33,12 @@ export function WhereStep({
   region: BodyRegion | null;
   onRegion: (region: BodyRegion | null) => void;
 }) {
-  const [angle, setAngle] = useState<ExamAngle>("front");
   const picked = region ?? "unsure";
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col items-center rounded-card border-2 border-line bg-cloud/60 p-5">
-        {/* Front / Side exam angle switcher */}
-        <div
-          role="group"
-          aria-label="Pet exam angle"
-          className="mb-4 inline-flex rounded-2xl border-2 border-line bg-snow p-1"
-        >
-          {(["front", "side"] as const).map((view) => {
-            const active = angle === view;
-            return (
-              <button
-                key={view}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setAngle(view)}
-                className={cn(
-                  "rounded-xl px-4 py-1.5 text-xs font-extrabold tracking-[0.06em] uppercase outline-hidden transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
-                  active
-                    ? "bg-sky-tint text-sky-ink"
-                    : "text-muted hover:text-ink",
-                )}
-              >
-                {view === "front" ? "Front view" : "Side view"}
-              </button>
-            );
-          })}
-        </div>
-
-        <div
-          key={angle}
-          data-exam-angle={angle}
-          className={cn(
-            "w-full max-w-72 transition-transform duration-200 ease-out-strong md:max-w-80 reduce-motion:transition-none",
-            angle === "side" && "-scale-x-100",
-          )}
-        >
+      <div className="flex flex-col items-center rounded-card bg-cloud px-5 pt-4 pb-5">
+        <div className="w-full max-w-72 md:max-w-80">
           <LivePetAvatar
             {...petState}
             stage
@@ -85,18 +47,15 @@ export function WhereStep({
             className="mx-auto w-full"
           />
         </div>
-
-        <p className="mt-2 text-xs font-bold text-muted">
+        <p className="mt-1 type-caption text-muted">
           {region
-            ? `Selected area: ${BODY_REGION_LABELS[region]}`
-            : `Tap on ${petState.pet.name} or pick an area below`}
+            ? BODY_REGION_LABELS[region]
+            : `Tap ${petState.pet.name}, or pick below`}
         </p>
       </div>
 
       <p aria-live="polite" className="sr-only">
-        {region
-          ? `Picked: ${BODY_REGION_LABELS[region]}`
-          : "Nothing picked yet"}
+        {region ? `Picked: ${BODY_REGION_LABELS[region]}` : "Not sure"}
       </p>
 
       <fieldset>
