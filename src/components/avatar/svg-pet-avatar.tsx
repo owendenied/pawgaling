@@ -427,26 +427,37 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
       </g>
 
       {examined && (
-        // A slow, light scanning ring while the AI looks at the check.
-        <motion.circle
-          data-examined
-          cx="124"
-          cy="110"
-          r="104"
-          fill="none"
-          className="stroke-sky-ink"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray="10 14"
-          opacity="0.6"
-          style={{ originX: 0.5, originY: 0.5 }}
-          animate={idle ? { rotate: 360 } : { rotate: 0 }}
-          transition={
-            idle
-              ? { duration: 10, ease: "linear", repeat: Infinity }
-              : undefined
-          }
-        />
+        // While the AI looks at the check: a faint ube ring with one arc
+        // travelling round it, slowly. Still with reduced motion.
+        <g data-examined>
+          <circle
+            cx="124"
+            cy="110"
+            r="104"
+            fill="none"
+            className="stroke-ube"
+            strokeWidth="3"
+            opacity="0.15"
+          />
+          <motion.circle
+            cx="124"
+            cy="110"
+            r="104"
+            fill="none"
+            className="stroke-ube"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeDasharray="120 534"
+            opacity="0.7"
+            style={{ originX: 0.5, originY: 0.5 }}
+            animate={idle ? { rotate: 360 } : { rotate: 0 }}
+            transition={
+              idle
+                ? { duration: 2.4, ease: "linear", repeat: Infinity }
+                : undefined
+            }
+          />
+        </g>
       )}
     </svg>
   );

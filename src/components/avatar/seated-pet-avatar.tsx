@@ -618,12 +618,10 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
           cy="695"
           rx="537"
           ry="553"
-          className="stroke-sky-ink"
+          className="stroke-ube"
           strokeWidth="16"
-          strokeLinecap="round"
-          strokeDasharray="47 64"
           fill="none"
-          opacity=".55"
+          opacity=".2"
         />
       )}
     </svg>
