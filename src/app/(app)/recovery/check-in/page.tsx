@@ -12,6 +12,7 @@ import { requireViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
+import { formatDayAndTime } from "@/lib/format/dates";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { healingProgress } from "@/lib/recovery/healing";
 import { getRedFlagRules } from "@/lib/data/red-flags";
@@ -49,7 +50,9 @@ export default async function CheckInPage({
     activeRecovery(recovery);
   if (!plan) redirect(`/recovery?pet=${pet.id}`);
 
-  // Owners answer the next open check-in, early or late.
+  const now = new Date();
+  // Owners answer scheduled check-ins once they open; urgent signs can always
+  // be checked immediately via a new symptom check.
   if (viewer.kind === "owner" && !nextCheckIn) {
     return (
       <Page
@@ -66,6 +69,41 @@ export default async function CheckInPage({
         >
           Back to the recovery plan
         </Link>
+      </Page>
+    );
+  }
+
+  if (
+    viewer.kind === "owner" &&
+    nextCheckIn &&
+    Date.parse(nextCheckIn.dueAt) > now.getTime()
+  ) {
+    return (
+      <Page
+        mood="results"
+        title={`Next check-in opens ${formatDayAndTime(nextCheckIn.dueAt, now)}`}
+      >
+        <div className="rounded-card border-2 border-line bg-snow p-6">
+          <p className="type-body">
+            Scheduled recovery check-ins unlock at their planned time so{" "}
+            {pet.name}&apos;s progress stays on track. If {pet.name} seems worse
+            or shows any urgent signs right now, run an immediate symptom check.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href={`/check?pet=${pet.id}`}
+              className={buttonVariants({ size: "lg" })}
+            >
+              Run a symptom check now
+            </Link>
+            <Link
+              href={`/recovery?pet=${pet.id}`}
+              className={buttonVariants({ variant: "secondary", size: "lg" })}
+            >
+              Back to recovery plan
+            </Link>
+          </div>
+        </div>
       </Page>
     );
   }
