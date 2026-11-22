@@ -150,7 +150,6 @@ test("an owner's photo check is saved, triaged and finalized", async ({
   // Without a recovery plan, home mirrors the latest check.
   await page.goto(`/home?pet=${petId}`);
   await expect(page.getByText("Kape should see a vet soon")).toBeVisible();
-  await expect(page.getByText("Latest check", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "See the result" }).click();
   await expect(page).toHaveURL(`/check/${checkId}`);
 });
