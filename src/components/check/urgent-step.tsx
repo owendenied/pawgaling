@@ -15,13 +15,9 @@ export type UrgentAnswer = string[] | "none" | null;
  * The red-flag questions, asked first so an emergency never waits for a
  * video. Any ticked sign sends the owner straight to "Go to a vet now".
  *
- * Each sign is a neutral option card on its native checkbox: a ticked
- * card turns ube like any other answer, never gumamela, because the
- * emergency colour belongs to the emergency screen alone.
- *
- * Pass `formId` when the Continue button lives elsewhere (the flow
- * shell's footer, with `form={formId}`); without it the step draws its
- * own button below the list.
+ * Styled in Duolingo's crisp lesson multiple-choice pattern: a clean bordered
+ * prompt callout above a scannable 2-column grid of tactile cards with
+ * numbered keycap badges, and a clear full-width "None of these" option.
  */
 export function UrgentStep({
   name,
@@ -50,33 +46,44 @@ export function UrgentStep({
   return (
     <form
       id={formId}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         if (value !== null) onContinue();
       }}
     >
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 type-body">
-          Is any of this happening to {name} right now? Tick all that apply.
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-3 w-full rounded-2xl border-2 border-line bg-cloud px-4 py-3 text-[15px] font-bold text-ink-soft">
+          Is any of this happening to <span className="text-ink">{name}</span>{" "}
+          right now? Tick all that apply.
         </legend>
-        {questions.map((item) => (
-          <OptionCard
-            key={item.code}
-            name="urgent"
-            value={item.code}
-            checked={ticked.includes(item.code)}
-            onChange={(on) => toggle(item.code, on)}
-            label={item.question}
-          />
-        ))}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {questions.map((item, idx) => (
+            <OptionCard
+              key={item.code}
+              name="urgent"
+              value={item.code}
+              checked={ticked.includes(item.code)}
+              onChange={(on) => toggle(item.code, on)}
+              label={item.question}
+              media={
+                <span className="flex size-7 items-center justify-center rounded-lg border-2 border-line bg-snow text-xs font-extrabold text-muted tabular-nums">
+                  {idx + 1}
+                </span>
+              }
+            />
+          ))}
+        </div>
+
         <OptionCard
           name="urgent"
           value="none"
           checked={value === "none"}
           onChange={(on) => onChange(on ? "none" : null)}
           label="None of these"
-          className="mt-2"
+          description={`${name} isn't showing any of the urgent signs above`}
+          className="mt-1"
         />
       </fieldset>
       {!formId && (
