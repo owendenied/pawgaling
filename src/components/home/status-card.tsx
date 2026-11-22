@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { touches, type Language } from "@/lib/copy/touches";
 import { formatDayAndTime } from "@/lib/format/dates";
 import {
   checkedOn,
@@ -23,17 +22,11 @@ const AFTER_CHECK: Record<Urgency, (name: string) => string> = {
  * Home's words are the app's own. The AI's summary of a check only shows
  * on the result, where its disclaimer is; Home points there instead.
  */
-function copyFor(
-  status: HomeStatus,
-  name: string,
-  now: Date,
-  language: Language,
-) {
+function copyFor(status: HomeStatus, name: string, now: Date) {
   switch (status.kind) {
     case "recovering": {
       const next = status.nextCheckIn;
       return {
-        eyebrow: touches.getWell(language, name),
         headline: `Recovering: ${status.plan.title}`,
         // A missed check-in gets a gentle nudge, never a scolding.
         detail: next
@@ -45,14 +38,12 @@ function copyFor(
     }
     case "check":
       return {
-        eyebrow: "Latest check",
         headline: AFTER_CHECK[status.urgency](name),
         detail: `Checked ${checkedOn(status.check.createdAt, now)}. The result says what to watch for.`,
       };
     case "calm":
       return {
-        eyebrow: `How ${name} is doing`,
-        headline: "Feeling good",
+        headline: `All quiet for ${name}`,
         detail: status.lastCheck
           ? `Last check: ${checkedOn(status.lastCheck.createdAt, now)}.`
           : "No checks yet.",
@@ -61,52 +52,49 @@ function copyFor(
 }
 
 /**
- * How the pet is doing, said once: an active recovery, the latest check,
- * or a calm day, with the urgency's badge when there is one. On phones it
- * opens the sheet under the room, whose own sticky button is the main
- * action; from 768px it's the panel's first card and carries that one
- * button itself.
+ * How the pet is doing when no recovery plan is running: the latest
+ * check (with its urgency badge: icon, label and colour) or a calm day,
+ * said once, with Home's one button. A running plan gets RecoveryCard
+ * instead.
  */
 export function StatusCard({
   status,
   action,
   name,
   now,
-  language,
 }: {
   status: HomeStatus;
   action: HomeAction;
   name: string;
   now: Date;
-  /** With Filipino touches, or plain English. */
-  language: Language;
 }) {
-  const { eyebrow, headline, detail } = copyFor(status, name, now, language);
+  const { headline, detail } = copyFor(status, name, now);
   const urgency = statusUrgency(status);
 
   return (
     <section
       aria-labelledby="home-status"
-      className="rounded-card border-2 border-line bg-snow p-5"
+      className="rounded-card border-2 border-line bg-snow p-5 lg:p-6"
     >
-      <p className="type-caption font-bold text-muted">{eyebrow}</p>
-      <h2 id="home-status" className="mt-0.5 type-section text-ink">
-        {headline}
-      </h2>
       {urgency && (
-        // Urgency the only allowed way: icon, exact label and colour.
-        <div className="mt-2.5">
+        <div className="mb-3">
           <UrgencyBadge urgency={urgency} />
         </div>
       )}
-      {detail && <p className="mt-2.5 type-body">{detail}</p>}
+      <h2 id="home-status" className="type-section text-ink">
+        {headline}
+      </h2>
+      {detail && <p className="mt-2 type-body">{detail}</p>}
       {status.kind === "calm" && (
-        <p className="mt-4 hidden type-body md:block">Something seems off?</p>
+        <p className="mt-1 type-body">
+          Something seems off? A check takes a few minutes.
+        </p>
       )}
       <Link
         href={action.href}
         className={buttonVariants({
-          className: "mt-4 hidden w-full md:flex",
+          size: "lg",
+          className: "mt-5 w-full sm:w-auto sm:min-w-48",
         })}
       >
         {action.label}

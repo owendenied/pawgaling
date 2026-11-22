@@ -307,3 +307,12 @@ export function RecoveryPlaceIcon({
     </Icon>
   );
 }
+
+/** The care streak: a flame, for days in a row of care given. */
+export function StreakIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3c.4 2.8 4.8 5.2 4.8 10a4.8 4.8 0 0 1-9.6 0c0-2.5 1.4-4 2.5-5.2.2 1.8 1.1 2.8 2.2 3-.5-2.6-.4-5.4.1-7.8z" />
+    </Icon>
+  );
+}
