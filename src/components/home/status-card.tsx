@@ -87,7 +87,7 @@ export function StatusCard({
   return (
     <section
       aria-labelledby="home-status"
-      className="md:rounded-card md:border-2 md:border-line md:bg-snow md:p-6"
+      className="rounded-card border-2 border-line bg-snow p-5"
     >
       <p className="type-caption font-bold text-muted">{eyebrow}</p>
       <h2 id="home-status" className="mt-0.5 type-section text-ink">
