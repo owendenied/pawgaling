@@ -16,6 +16,12 @@ interface OptionCardProps {
   /** An optional picture before the label, such as a drawn face. */
   media?: ReactNode;
   disabled?: boolean;
+  /**
+   * "alert" for a sign that means emergency: picked, it turns a calm
+   * gumamela tint (ink text) instead of the brand's ube, which would read
+   * as a good answer.
+   */
+  tone?: "brand" | "alert";
   className?: string;
 }
 
@@ -36,6 +42,7 @@ export function OptionCard({
   description,
   media,
   disabled = false,
+  tone = "brand",
   className,
 }: OptionCardProps) {
   return (
@@ -59,7 +66,9 @@ export function OptionCard({
       <span
         className={cn(
           "flex min-h-14 edge items-center gap-3.5 rounded-2xl border-2 border-line bg-snow px-4 py-3 text-ink [--edge:var(--color-line-edge)]",
-          "peer-checked:border-ube peer-checked:bg-ube-tint peer-checked:text-ube-ink peer-checked:[--edge:var(--color-ube)]",
+          tone === "alert"
+            ? "peer-checked:border-gumamela peer-checked:bg-gumamela-tint peer-checked:[--edge:var(--color-gumamela-edge)]"
+            : "peer-checked:border-ube peer-checked:bg-ube-tint peer-checked:text-ube-ink peer-checked:[--edge:var(--color-ube)]",
           "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
           // The input lies on top of the card, so the edge's own :active
           // never fires; the card sinks when the input is pressed instead.
@@ -80,7 +89,7 @@ export function OptionCard({
             </span>
           )}
         </span>
-        <OptionBox type={type} checked={checked} />
+        <OptionBox type={type} checked={checked} tone={tone} />
       </span>
     </label>
   );
@@ -90,9 +99,11 @@ export function OptionCard({
 function OptionBox({
   type,
   checked,
+  tone,
 }: {
   type: "checkbox" | "radio";
   checked: boolean;
+  tone: "brand" | "alert";
 }) {
   return (
     <span
@@ -100,7 +111,11 @@ function OptionBox({
       className={cn(
         "flex size-7 shrink-0 items-center justify-center border-2",
         type === "radio" ? "rounded-full" : "rounded-lg",
-        checked ? "border-ube bg-ube text-white" : "border-input bg-snow",
+        !checked
+          ? "border-input bg-snow"
+          : tone === "alert"
+            ? "border-gumamela bg-gumamela text-white"
+            : "border-ube bg-ube text-white",
       )}
     >
       {checked && (

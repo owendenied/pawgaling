@@ -1,5 +1,7 @@
 "use client";
 
+import { Siren } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { OptionCard } from "@/components/ui/option-card";
 
@@ -15,9 +17,11 @@ export type UrgentAnswer = string[] | "none" | null;
  * The red-flag questions, asked first so an emergency never waits for a
  * video. Any ticked sign sends the owner straight to "Go to a vet now".
  *
- * Styled in Duolingo's crisp lesson multiple-choice pattern: a clean bordered
- * prompt callout above a scannable 2-column grid of tactile cards with
- * numbered keycap badges, and a clear full-width "None of these" option.
+ * One column, so the signs scan top to bottom on every screen. A ticked
+ * sign turns a calm gumamela tint (never the brand's ube, which reads as
+ * a good answer), and a line under the list says what happens next. The
+ * number beside each sign is its keyboard shortcut, shown only where
+ * there's a keyboard to use it.
  */
 export function UrgentStep({
   name,
@@ -52,29 +56,27 @@ export function UrgentStep({
         if (value !== null) onContinue();
       }}
     >
-      <fieldset className="flex flex-col gap-4">
-        <legend className="mb-3 w-full rounded-2xl border-2 border-line bg-cloud px-4 py-3 text-[15px] font-bold text-ink-soft">
-          Is any of this happening to <span className="text-ink">{name}</span>{" "}
-          right now? Tick all that apply.
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 type-body">
+          Is any of this happening to {name} right now? Tick all that apply.
         </legend>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {questions.map((item, idx) => (
-            <OptionCard
-              key={item.code}
-              name="urgent"
-              value={item.code}
-              checked={ticked.includes(item.code)}
-              onChange={(on) => toggle(item.code, on)}
-              label={item.question}
-              media={
-                <span className="flex size-7 items-center justify-center rounded-lg border-2 border-line bg-snow text-xs font-extrabold text-muted tabular-nums">
-                  {idx + 1}
-                </span>
-              }
-            />
-          ))}
-        </div>
+        {questions.map((item, index) => (
+          <OptionCard
+            key={item.code}
+            name="urgent"
+            value={item.code}
+            tone="alert"
+            checked={ticked.includes(item.code)}
+            onChange={(on) => toggle(item.code, on)}
+            label={item.question}
+            media={
+              <span className="hidden size-7 items-center justify-center rounded-lg border-2 border-line bg-snow text-[13px] font-extrabold text-muted tabular-nums pointer-fine:flex">
+                {index + 1}
+              </span>
+            }
+          />
+        ))}
 
         <OptionCard
           name="urgent"
@@ -82,10 +84,20 @@ export function UrgentStep({
           checked={value === "none"}
           onChange={(on) => onChange(on ? "none" : null)}
           label="None of these"
-          description={`${name} isn't showing any of the urgent signs above`}
-          className="mt-1"
+          className="mt-2"
         />
       </fieldset>
+
+      {ticked.length > 0 && (
+        <p
+          aria-live="polite"
+          className="flex items-start gap-2.5 rounded-2xl bg-gumamela-tint px-4 py-3 font-semibold text-ink"
+        >
+          <Siren aria-hidden className="mt-0.5 size-5 shrink-0" />
+          This needs a vet now. Continue to see what to do.
+        </p>
+      )}
+
       {!formId && (
         <Button type="submit" size="lg" disabled={value === null}>
           Continue
