@@ -51,6 +51,11 @@ interface FlowShellProps {
   progress?: { value: number; max: number; label?: string };
   /** A small thing at the end of the top bar, such as the pet's name. */
   aside?: ReactNode;
+  /**
+   * Goes back a step. Shown as an arrow beside the close button, so the
+   * bottom bar keeps one main button where the thumb rests.
+   */
+  onBack?: () => void;
   /** The bottom bar's buttons: Back and the one main action. */
   footer?: ReactNode;
   /** "flow" for questions; "petWorld" for the reveal and celebrations. */
@@ -71,6 +76,7 @@ export function FlowShell({
   confirmClose,
   progress,
   aside,
+  onBack,
   footer,
   mood = "flow",
   children,
@@ -95,6 +101,30 @@ export function FlowShell({
               label={closeLabel}
               confirm={confirmClose}
             />
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon" }),
+                  "-ml-2 shrink-0 text-muted hover:text-ink",
+                )}
+              >
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="size-7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+              </button>
+            )}
             {progress ? (
               <Progress
                 value={progress.value}
@@ -126,7 +156,7 @@ export function FlowShell({
 export function FlowFooter({ children }: { children: ReactNode }) {
   return (
     <div className="sticky bottom-0 z-30 border-t-2 border-line bg-snow pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:px-6 md:py-5 md:[&_[data-slot=button]]:min-w-40 [&>*]:w-full md:[&>*]:w-auto md:[&>*:only-child]:ml-auto">
+      <div className="mx-auto flex w-full max-w-[632px] flex-col-reverse gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:py-5 md:[&_[data-slot=button]]:min-w-40 [&>*]:w-full md:[&>*]:w-auto md:[&>*:only-child]:ml-auto">
         {children}
       </div>
     </div>
@@ -137,7 +167,8 @@ export function FlowFooter({ children }: { children: ReactNode }) {
  * One question: its heading (Fredoka 26/32), an optional line under it,
  * and its answers. A new `stepKey` slides the question in from the side
  * the owner is heading (mirrored going back; a fade with reduced motion)
- * and moves focus to its heading.
+ * and moves focus to its heading. Inside an `AnimatePresence`
+ * (mode "wait") the old question slides out first, in 150ms.
  */
 export function FlowQuestion({
   stepKey,
@@ -171,6 +202,13 @@ export function FlowQuestion({
           : { ...enter.stepIn.hidden, x: enter.stepIn.hidden.x * direction }
       }
       animate={enter.stepIn.shown}
+      // Leaves faster than the next question arrives, towards where the
+      // owner came from; needs an AnimatePresence around the steps.
+      exit={{
+        ...enter.stepIn.gone,
+        x: enter.stepIn.gone.x * (direction || 1),
+        transition: { duration: 0.15, ease: [0.23, 1, 0.32, 1] },
+      }}
       transition={transition}
       className={cn("flex flex-col gap-6", className)}
     >
