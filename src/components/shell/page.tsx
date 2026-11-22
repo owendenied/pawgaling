@@ -53,7 +53,7 @@ export function Page({
     <ScreenMood mood={mood}>
       <div
         className={cn(
-          "mx-auto w-full px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:py-10",
+          "mx-auto w-full px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 lg:py-10",
           COLUMN[column],
         )}
       >

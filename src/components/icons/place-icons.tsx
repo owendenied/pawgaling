@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 /*
  * The app's own line icons: 24px, a 2px stroke with round caps and
@@ -81,8 +81,11 @@ export type PlaceIconProps = IconProps & {
 
 /**
  * Draws one place icon. The filled weight keeps the line weight's stroke
- * around its solid shape, so both have exactly the same outline, and
- * cuts its details out with a mask so they show whatever is behind.
+ * around its solid shape, so both have exactly the same outline, then
+ * paints its details on top in `--icon-knockout` (the colour behind the
+ * icon, snow unless the holder sets it), so they read as cut out. An SVG
+ * mask would be the textbook way, but it silently drew nothing in our
+ * target browsers, leaving every filled icon a plain silhouette.
  */
 function PlaceIcon({
   filled = false,
@@ -95,25 +98,17 @@ function PlaceIcon({
   solid: ReactNode;
   cutout: ReactNode;
 }) {
-  const mask = useId();
   return (
     <Icon {...props}>
       {filled ? (
         <>
-          <mask
-            id={mask}
-            maskUnits="userSpaceOnUse"
-            x={0}
-            y={0}
-            width={24}
-            height={24}
+          <g fill="currentColor">{solid}</g>
+          <g
+            fill="currentColor"
             stroke="none"
+            style={{ color: "var(--icon-knockout, var(--color-snow))" }}
           >
-            <rect width={24} height={24} fill="#fff" />
-            <g fill="#000">{cutout}</g>
-          </mask>
-          <g fill="currentColor" mask={`url(#${mask})`}>
-            {solid}
+            {cutout}
           </g>
         </>
       ) : (
@@ -203,7 +198,12 @@ export function JournalPlaceIcon(props: PlaceIconProps) {
       cutout={
         <>
           <path d="M11.2 2v8.4l2.3-1.7 2.3 1.7V2z" />
-          <path d="M7.6 16.6H20" fill="none" stroke="#000" strokeWidth={1.6} />
+          <path
+            d="M7.6 16.6H20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.6}
+          />
         </>
       }
     />
@@ -225,7 +225,14 @@ export function RecordsPlaceIcon(props: PlaceIconProps) {
         </>
       }
       solid={<path d={FOLDER} />}
-      cutout={<path d="M2 11h20" fill="none" stroke="#000" strokeWidth={1.6} />}
+      cutout={
+        <path
+          d="M2 11h20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.6}
+        />
+      }
     />
   );
 }
@@ -248,5 +255,55 @@ export function SettingsPlaceIcon(props: PlaceIconProps) {
       solid={<path d={GEAR} />}
       cutout={<circle cx="12" cy="12" r="2.4" />}
     />
+  );
+}
+
+// A bandage lying corner to corner, drawn upright and turned 45°: a long
+// slim strip with its pad marked by two lines and two holes.
+const STRIP =
+  "M12 2a4.5 4.5 0 0 1 4.5 4.5v11a4.5 4.5 0 0 1-9 0v-11A4.5 4.5 0 0 1 12 2z";
+const PAD_LINES = "M7.5 8.8h9M7.5 15.2h9";
+const HOLES = (
+  <>
+    <circle cx="10.4" cy="12" r="1.15" />
+    <circle cx="13.6" cy="12" r="1.15" />
+  </>
+);
+// The filled weight is one even-odd path: the strip grown by half a
+// stroke (so it matches the line weight's outline), with the pad's two
+// slots and two holes punched through it.
+const SOLID_BANDAGE = [
+  "M12 1a5.5 5.5 0 0 1 5.5 5.5v11a5.5 5.5 0 0 1-11 0v-11A5.5 5.5 0 0 1 12 1z",
+  "M6.5 8h11v1.6h-11zM6.5 14.4h11v1.6h-11z",
+  "M9.25 12a1.15 1.15 0 1 0 2.3 0a1.15 1.15 0 1 0-2.3 0z",
+  "M12.45 12a1.15 1.15 0 1 0 2.3 0a1.15 1.15 0 1 0-2.3 0z",
+].join("");
+
+/** Recovery: a bandage, for getting better. */
+export function RecoveryPlaceIcon({
+  filled = false,
+  ...props
+}: PlaceIconProps) {
+  return (
+    <Icon {...props}>
+      <g transform="rotate(45 12 12)">
+        {filled ? (
+          <path
+            d={SOLID_BANDAGE}
+            fill="currentColor"
+            fillRule="evenodd"
+            stroke="none"
+          />
+        ) : (
+          <>
+            <path d={STRIP} />
+            <path d={PAD_LINES} />
+            <g fill="currentColor" stroke="none">
+              {HOLES}
+            </g>
+          </>
+        )}
+      </g>
+    </Icon>
   );
 }

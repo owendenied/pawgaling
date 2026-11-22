@@ -1,61 +1,61 @@
 import type { ComponentType } from "react";
 
 import {
-  DuoCheckIcon,
-  DuoHomeIcon,
-  DuoJournalIcon,
-  DuoRecordsIcon,
-  DuoSettingsIcon,
-  type DuoIconProps,
-} from "@/components/icons/duolingo-icons";
+  CheckPlaceIcon,
+  HomePlaceIcon,
+  JournalPlaceIcon,
+  RecordsPlaceIcon,
+  RecoveryPlaceIcon,
+  SettingsPlaceIcon,
+  type PlaceIconProps,
+} from "@/components/icons/place-icons";
 
 export interface NavItem {
   href: string;
   label: string;
-  /** Full-color Duolingo-inspired geometric place icon. */
-  icon: ComponentType<DuoIconProps>;
-  /** Other sections that count as this place, e.g. Recovery as Home. */
+  /** A place icon: a 2px line, or `filled` for the current place. */
+  icon: ComponentType<PlaceIconProps>;
+  /** Other sections that count as this place, e.g. the summary as Records. */
   also?: readonly string[];
 }
 
-const HOME: NavItem = {
-  href: "/home",
-  label: "Home",
-  icon: DuoHomeIcon,
-  // A recovery is followed from Home.
-  also: ["/recovery"],
-};
+const HOME: NavItem = { href: "/home", label: "Home", icon: HomePlaceIcon };
 const CHECK: NavItem = {
   href: "/check",
   label: "Check",
-  icon: DuoCheckIcon,
+  icon: CheckPlaceIcon,
+};
+const RECOVERY: NavItem = {
+  href: "/recovery",
+  label: "Recovery",
+  icon: RecoveryPlaceIcon,
 };
 const JOURNAL: NavItem = {
   href: "/journal",
   label: "Journal",
-  icon: DuoJournalIcon,
+  icon: JournalPlaceIcon,
 };
 const RECORDS: NavItem = {
   href: "/records",
   label: "Records",
-  icon: DuoRecordsIcon,
+  icon: RecordsPlaceIcon,
   // The vet summary is made from the records.
   also: ["/summary"],
 };
-const SETTINGS: NavItem = {
+export const SETTINGS: NavItem = {
   href: "/settings",
   label: "Settings",
-  icon: DuoSettingsIcon,
+  icon: SettingsPlaceIcon,
 };
 
 /**
- * The sidebar and the tablet top bar, in reading order: the places, then
- * Settings. Recovery is reached from Home and the journal while a plan is
- * active, so it isn't a nav item of its own.
+ * The sidebar and the tablet top bar, in the order of the care loop:
+ * home, check, follow the recovery, look back, keep records.
  */
 export const DESKTOP_NAV: readonly NavItem[] = [
   HOME,
   CHECK,
+  RECOVERY,
   JOURNAL,
   RECORDS,
   SETTINGS,
@@ -63,13 +63,13 @@ export const DESKTOP_NAV: readonly NavItem[] = [
 
 /**
  * The phone's bottom bar: Check sits raised in the middle, within reach
- * of the thumb, as a white line icon on an ube disc. Settings has the
- * same name as on desktop.
+ * of the thumb. Settings is the gear in the top bar, so the five slots
+ * stay for the places an owner visits every day.
  */
 export const PHONE_NAV = {
-  start: [HOME, JOURNAL],
+  start: [HOME, RECORDS],
   raised: CHECK,
-  end: [RECORDS, SETTINGS],
+  end: [RECOVERY, JOURNAL],
 } as const satisfies {
   start: readonly NavItem[];
   raised: NavItem;
