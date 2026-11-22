@@ -128,7 +128,7 @@ function Silhouette({ species, coat }: { species: Species; coat: string }) {
  */
 function PetFace({ traits }: { traits: PetAvatarTraits }) {
   return (
-    <span aria-hidden className="relative block size-full">
+    <span aria-hidden className="relative block size-full overflow-hidden">
       <PetAvatar
         {...traits}
         health={100}
@@ -137,7 +137,7 @@ function PetFace({ traits }: { traits: PetAvatarTraits }) {
         bandage={0}
         examined={false}
         aria-label=""
-        className="absolute top-[-14%] left-1/2 w-[250%] -translate-x-1/2"
+        className="absolute top-[2%] left-1/2 w-[170%] -translate-x-1/2"
       />
     </span>
   );

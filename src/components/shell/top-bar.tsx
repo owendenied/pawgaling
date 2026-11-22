@@ -1,32 +1,37 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Wordmark } from "@/components/brand/wordmark";
+import { leaveDemo, signOut } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 
+import type { ShellViewer } from "./app-shell";
 import { DESKTOP_NAV, isCurrentSection } from "./nav-items";
 
 /**
- * The tablet's navigation, from 768 to 1023px: the sidebar laid out as a
- * bar across the top, with the same places in the same order. Like the
- * sidebar, it hides during a guided flow and steps back on an emergency
- * screen.
+ * Top navigation bar:
+ * - phones (< 768px): slim brand strip with 1-click Sign Out / Leave Demo
+ *   so account exit is never buried inside Settings
+ * - tablets (768–1023px): Duolingo-style top nav with full-color icons + sign out
+ * - desktop (1024px+): hidden (left sidebar takes over)
  */
-export function TopBar() {
+export function TopBar({ viewer }: { viewer?: ShellViewer }) {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 hidden items-center gap-4 border-b-2 border-line bg-snow px-6 py-3 md:flex lg:hidden print:hidden in-flow:hidden">
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b-2 border-line bg-snow px-4 py-2.5 md:px-6 md:py-3 lg:hidden print:hidden in-flow:hidden">
       <Link
         href="/home"
         aria-label="pawgaling, home"
         className="shrink-0 rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
       >
-        <Wordmark className="text-[26px]" />
+        <Wordmark className="text-[24px] md:text-[26px]" />
       </Link>
-      <nav aria-label="Main" className="ml-auto">
+
+      <nav aria-label="Main" className="ml-auto hidden md:block">
         <ul className="flex items-center gap-1">
           {DESKTOP_NAV.map((item) => {
             const { href, label, icon: Icon } = item;
@@ -37,16 +42,13 @@ export function TopBar() {
                   href={href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "flex h-11 items-center gap-2 rounded-2xl border-2 px-2.5 text-[15px] font-extrabold outline-hidden transition-transform duration-90 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
+                    "flex h-11 items-center gap-2 rounded-2xl border-2 px-3 text-[13px] font-extrabold tracking-[0.05em] uppercase outline-hidden transition-transform duration-90 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
                     current
-                      ? "border-ube bg-ube-tint text-ube-ink emergency:border-line emergency:bg-cloud emergency:text-ink"
+                      ? "border-sky bg-sky-tint text-sky-ink emergency:border-line emergency:bg-cloud emergency:text-ink"
                       : "border-transparent text-ink-soft hover:bg-cloud",
                   )}
                 >
-                  <Icon
-                    filled={current}
-                    className={cn("size-6 shrink-0", !current && "text-muted")}
-                  />
+                  <Icon filled={current} className="size-6 shrink-0" />
                   {label}
                 </Link>
               </li>
@@ -54,6 +56,21 @@ export function TopBar() {
           })}
         </ul>
       </nav>
+
+      {viewer?.canSignOut && (
+        <form
+          action={viewer.kind === "owner" ? signOut : leaveDemo}
+          className="shrink-0"
+        >
+          <button
+            type="submit"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border-2 border-line bg-snow px-3 text-xs font-extrabold tracking-[0.05em] text-ink-soft uppercase outline-hidden hover:bg-cloud hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97]"
+          >
+            <LogOut aria-hidden className="size-3.5 shrink-0" />
+            {viewer.kind === "owner" ? "Sign out" : "Leave demo"}
+          </button>
+        </form>
+      )}
     </header>
   );
 }

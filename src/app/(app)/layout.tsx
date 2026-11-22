@@ -24,11 +24,22 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     photoUrl: photoUrls[pet.id],
     traits: { species: pet.species, ...pet.traits },
   }));
+  const shellViewer = {
+    kind: viewer.kind,
+    email: viewer.kind === "owner" ? (viewer.email ?? null) : null,
+    canSignOut:
+      viewer.kind === "owner" ||
+      (viewer.kind === "demo" && viewer.reason === "chosen"),
+  } as const;
   return (
     // Client components read the language the server rendered with, so
     // their first render matches the page.
     <LanguageProvider language={await getLanguage()}>
-      <AppShell pets={pets} banner={chosenDemo ? <DemoBanner /> : null}>
+      <AppShell
+        pets={pets}
+        viewer={shellViewer}
+        banner={chosenDemo ? <DemoBanner /> : null}
+      >
         {children}
       </AppShell>
     </LanguageProvider>

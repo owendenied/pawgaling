@@ -3,17 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { CheckPlaceIcon } from "@/components/icons/place-icons";
 import { cn } from "@/lib/utils";
 
 import { isCurrentSection, PHONE_NAV, type NavItem } from "./nav-items";
 
-// Taps only press, with no motion between sections: people switch
-// between them all day. Every icon is drawn in the tab's own text colour.
-// The current tab's icon is the filled weight in a tinted, bordered
-// rounded square and its label turns ube-ink, so it doesn't rely on
-// colour alone.
 const TAB =
-  "group flex h-full w-full flex-col items-center justify-center gap-1 text-[13px] font-bold text-muted outline-hidden focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ube aria-[current=page]:font-extrabold aria-[current=page]:text-ube-ink emergency:aria-[current=page]:text-ink";
+  "group flex h-full w-full flex-col items-center justify-center gap-1 text-[12px] font-extrabold tracking-[0.02em] text-muted outline-hidden focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ube aria-[current=page]:text-sky-ink emergency:aria-[current=page]:text-ink";
 
 function Tab({ item, current }: { item: NavItem; current: boolean }) {
   const Icon = item.icon;
@@ -26,13 +22,13 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
       >
         <span
           className={cn(
-            "flex h-9 w-12 items-center justify-center rounded-xl border-2 transition-transform duration-90 ease-out-strong group-active:scale-[0.94] reduce-motion:transition-none",
+            "flex h-10 w-12 items-center justify-center rounded-xl border-2 transition-transform duration-90 ease-out-strong group-active:scale-[0.94] reduce-motion:transition-none",
             current
-              ? "border-ube bg-ube-tint emergency:border-line emergency:bg-cloud"
+              ? "border-sky bg-sky-tint emergency:border-line emergency:bg-cloud"
               : "border-transparent",
           )}
         >
-          <Icon filled={current} className="size-[26px]" />
+          <Icon filled={current} className="size-7" />
         </span>
         {item.label}
       </Link>
@@ -41,18 +37,13 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
 }
 
 /**
- * The phone's navigation: five places along the bottom with labels on
- * white, and Check raised in the middle on its own 5px solid edge, where
- * the thumb rests: it's the "something is wrong" button, so it's the
- * most tactile thing on the phone. It hides during a guided flow. On an
- * emergency screen the raised Check lies flat like the other tabs, so
- * "Go to a vet now" stays the one clear action. Hidden from the tablet
- * size up, where the top bar and the sidebar take over.
+ * Duolingo-style phone bottom bar: full-color geometric icons in crisp
+ * sky-bordered active pills, with Pawgaling's tactile raised `ube` Check disc
+ * centered for 1-thumb triage access.
  */
 export function BottomNav() {
   const pathname = usePathname();
   const { start, raised, end } = PHONE_NAV;
-  const Raised = raised.icon;
   const raisedCurrent = isCurrentSection(pathname, raised);
 
   return (
@@ -72,8 +63,7 @@ export function BottomNav() {
           <Link
             href={raised.href}
             aria-current={raisedCurrent ? "page" : undefined}
-            // The ring goes around the disc, not the whole column.
-            className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-extrabold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:font-bold emergency:text-muted emergency:aria-[current=page]:text-ink"
+            className="group -mt-6 flex flex-col items-center gap-1 text-[12px] font-extrabold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:font-bold emergency:text-muted emergency:aria-[current=page]:text-ink"
           >
             <span
               className={cn(
@@ -82,7 +72,10 @@ export function BottomNav() {
                 "emergency:size-9 emergency:bg-transparent emergency:text-current emergency:[--edge:transparent]",
               )}
             >
-              <Raised className="size-7 emergency:size-6" strokeWidth={2.4} />
+              <CheckPlaceIcon
+                className="size-7 emergency:size-6"
+                strokeWidth={2.4}
+              />
             </span>
             {raised.label}
           </Link>

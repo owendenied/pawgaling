@@ -1,22 +1,19 @@
 import type { ComponentType } from "react";
 
 import {
-  CheckPlaceIcon,
-  HomePlaceIcon,
-  JournalPlaceIcon,
-  RecordsPlaceIcon,
-  SettingsPlaceIcon,
-  type PlaceIconProps,
-} from "@/components/icons/place-icons";
+  DuoCheckIcon,
+  DuoHomeIcon,
+  DuoJournalIcon,
+  DuoRecordsIcon,
+  DuoSettingsIcon,
+  type DuoIconProps,
+} from "@/components/icons/duolingo-icons";
 
 export interface NavItem {
   href: string;
   label: string;
-  /**
-   * The place's icon, in the current text colour: a line for places you
-   * aren't in, `filled` for the one you are.
-   */
-  icon: ComponentType<PlaceIconProps>;
+  /** Full-color Duolingo-inspired geometric place icon. */
+  icon: ComponentType<DuoIconProps>;
   /** Other sections that count as this place, e.g. Recovery as Home. */
   also?: readonly string[];
 }
@@ -24,31 +21,31 @@ export interface NavItem {
 const HOME: NavItem = {
   href: "/home",
   label: "Home",
-  icon: HomePlaceIcon,
+  icon: DuoHomeIcon,
   // A recovery is followed from Home.
   also: ["/recovery"],
 };
 const CHECK: NavItem = {
   href: "/check",
   label: "Check",
-  icon: CheckPlaceIcon,
+  icon: DuoCheckIcon,
 };
 const JOURNAL: NavItem = {
   href: "/journal",
   label: "Journal",
-  icon: JournalPlaceIcon,
+  icon: DuoJournalIcon,
 };
 const RECORDS: NavItem = {
   href: "/records",
   label: "Records",
-  icon: RecordsPlaceIcon,
+  icon: DuoRecordsIcon,
   // The vet summary is made from the records.
   also: ["/summary"],
 };
 const SETTINGS: NavItem = {
   href: "/settings",
   label: "Settings",
-  icon: SettingsPlaceIcon,
+  icon: DuoSettingsIcon,
 };
 
 /**
@@ -81,11 +78,6 @@ export const PHONE_NAV = {
 
 /**
  * Whether a nav item is the place the viewer is in.
- *
- * @param pathname - The current path.
- * @param item - The nav item.
- * @returns True on the item's section, the sections it also covers, and
- *   every page under them.
  */
 export function isCurrentSection(pathname: string, item: NavItem): boolean {
   return [item.href, ...(item.also ?? [])].some(
