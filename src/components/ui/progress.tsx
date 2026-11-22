@@ -52,7 +52,7 @@ export function Progress({
     >
       <div
         className={cn(
-          "absolute inset-0 rounded-full transition-transform duration-500 ease-out-strong reduce-motion:transition-none",
+          "absolute inset-0 rounded-full transition-transform duration-250 ease-out-strong reduce-motion:transition-none",
           FILL[tone],
         )}
         style={{ transform: `translateX(${(share - 1) * 100}%)` }}
