@@ -100,7 +100,7 @@ export default async function SettingsPage() {
                   !emailReady ? (
                     // Honest about the state of email without alarming:
                     // until sending is verified, push is the way in.
-                    "Email reminders are almost ready. Until then, turn on push below to get reminders on this device."
+                    "For now, reminders come as notifications on this device. Turn on push below."
                   ) : email ? (
                     <>
                       This is how reminders always reach you, at{" "}
