@@ -1,9 +1,7 @@
 "use client";
 
-import { PawPrint } from "lucide-react";
 import type { FormEvent } from "react";
 
-import { SpeechBubble } from "@/components/design/speech-bubble";
 import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
 import { FIELD } from "@/components/ui/field";
@@ -58,19 +56,12 @@ export function NameStep({
           onSubmit={submit}
           noValidate
         >
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-4">
-              <span
-                aria-hidden
-                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ube-tint text-ube-ink"
-              >
-                <PawPrint className="size-7" />
-              </span>
-              <SpeechBubble tail="left">
-                <span id="name-prompt">What&apos;s your pet&apos;s name?</span>
-              </SpeechBubble>
-            </div>
-            <label htmlFor="pet-name" className="sr-only">
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor="pet-name"
+              id="name-prompt"
+              className="text-[15px] font-extrabold text-ink"
+            >
               Your pet&apos;s name
             </label>
             <input

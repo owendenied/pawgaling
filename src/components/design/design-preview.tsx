@@ -32,7 +32,6 @@ import { EmptyState } from "@/components/design/empty-state";
 import { PawLoader } from "@/components/design/paw-loader";
 import { Araw, Trophy } from "@/components/design/reward-art";
 import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
-import { SpeechBubble } from "@/components/design/speech-bubble";
 import { StreakBadge } from "@/components/design/streak-badge";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import {
@@ -717,7 +716,6 @@ const ENTRANCES = [
   { name: "pop", spring: "bouncy", use: "Badges, ticks, tiles" },
   { name: "stepIn", spring: "gentle", use: "A flow's next question" },
   { name: "banner", spring: "snappy", use: "The footer confirmation" },
-  { name: "drop", spring: "bouncy", use: "Speech bubbles" },
 ] as const satisfies readonly {
   name: keyof typeof enter;
   spring: SpringName;
@@ -725,17 +723,14 @@ const ENTRANCES = [
 }[];
 
 function EntranceDemo({ name, spring, use }: (typeof ENTRANCES)[number]) {
-  const language = useLanguage();
   const [plays, setPlays] = useState(0);
   const transition = useMoodTransition(spring);
   const shape =
     name === "banner"
       ? "absolute inset-x-0 bottom-0 flex h-12 items-center gap-2 border-t-2 border-calamansi bg-calamansi-tint px-4 font-heading text-lg font-bold text-calamansi-ink"
-      : name === "drop"
-        ? "rounded-2xl border-2 border-line bg-snow px-4 py-2 font-bold text-ink"
-        : name === "pop"
-          ? "flex size-12 items-center justify-center rounded-full bg-calamansi text-ink"
-          : "h-12 w-40 rounded-2xl border-2 border-line bg-snow";
+      : name === "pop"
+        ? "flex size-12 items-center justify-center rounded-full bg-calamansi text-ink"
+        : "h-12 w-40 rounded-2xl border-2 border-line bg-snow";
   return (
     <MotionDemo
       name={name}
@@ -756,7 +751,6 @@ function EntranceDemo({ name, spring, use }: (typeof ENTRANCES)[number]) {
               <Tick className="size-5" /> Saved!
             </>
           )}
-          {name === "drop" && `${touches.greeting(language, "afternoon")}!`}
           {name === "pop" && <Tick className="size-6" />}
         </motion.div>
       </div>
@@ -1714,20 +1708,6 @@ export function DesignPreview({
               href="#surfaces"
             />
           </RowGroup>
-        </Sub>
-        <Sub
-          title="Speech bubble"
-          note="Greetings, prompts and product tips only. Never health information."
-        >
-          <div className="flex flex-wrap items-start gap-6">
-            <SpeechBubble tail="left">
-              {touches.greeting(language, "afternoon")}!
-            </SpeechBubble>
-            <SpeechBubble tail="bottom">
-              What&apos;s your pet&apos;s name?
-            </SpeechBubble>
-            <SpeechBubble tail="right">Ready when you are.</SpeechBubble>
-          </div>
         </Sub>
       </Section>
 

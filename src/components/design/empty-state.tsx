@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Nothing here yet: a picture (usually the pet, through its own avatar
- * props, or a drawn icon), one short line in a speech-bubble voice and
+ * props, or a drawn icon), one short line in the app's own warm voice and
  * one action. The line is a prompt, never health information.
  */
 export function EmptyState({
