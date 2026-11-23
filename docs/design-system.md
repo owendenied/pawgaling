@@ -262,7 +262,7 @@ For things that move before React is ready, or that loop. Each has a `reduce-mot
 | `animate-track-fill` | The healing timeline's fill sliding in from its start, 500ms, once | None (it is simply there) |
 | `animate-bean`       | The paw loader's beans, in turn                                    | None (beans hold still)   |
 | `animate-shimmer`    | A skeleton's highlight sliding across                              | Highlight hidden          |
-| `animate-pulse-once` | The araw when a streak grows; the timeline's next stop on load     | None                      |
+| `animate-pulse-once` | The flame when a streak grows; the timeline's next stop on load    | None                      |
 
 ### The catalogue
 
@@ -353,16 +353,16 @@ With reduced motion: fades only. No loops, no confetti, no step slides; the prog
 
 ### Rewards
 
-- **Streak badge** ([`streak-badge.tsx`](../src/components/design/streak-badge.tsx)): the araw and "3 araw" ("3-day streak" with Filipino touches off) in a `mango-tint` pill with a `mango` border; screen readers hear what the streak counts ("3 days of doses given"). The sun pulses once when the number grows. Never shown at zero, and a broken streak is never mentioned.
+- **Streak badge** ([`streak-badge.tsx`](../src/components/design/streak-badge.tsx)): the one care streak, said the same way everywhere (Home's recovery card and the recovery plan): a flame and "3-day care streak" in a `mango-tint` pill. It counts days in a row with every dose given; screen readers hear what it counts ("3 days of doses given"). The flame pulses once when the number grows. Never shown at zero, and a broken streak is never mentioned.
 - **Araw and trophy** ([`reward-art.tsx`](../src/components/design/reward-art.tsx)): flat inline SVG from the tokens. The araw ("sun" and "day") stands for a streak; the trophy belongs to the Galing! celebration. Decorative: the text beside them carries the meaning.
 - **Confetti** ([`confetti.tsx`](../src/components/design/confetti.tsx)): forty flat pieces in the five job colours, falling for about 1.2s with the Web Animations API (`transform` and `opacity` only), `aria-hidden`, drawn once and removed. Bump `fire` to play it again. It only plays in `petWorld` without reduced motion; the headline carries the moment otherwise.
-- **Confirm banner** ([`confirm-banner.tsx`](../src/components/ui/confirm-banner.tsx)): the footer confirmation, a `calamansi-tint` bar rising from the bottom with a tick and two words ("Saved!", "Given!"), announced politely. It only says something went through; it never judges.
+- **Confirm banner** ([`confirm-banner.tsx`](../src/components/ui/confirm-banner.tsx)): the footer confirmation, a `calamansi-tint` bar rising from the bottom with a tick and two words ("Saved!"), announced politely. It only says something went through; it never judges.
 
 ### Recovery
 
 A recovery is time passing: check-ins on fixed days, doses every day and a hoped-for end. The screen shows that as a calendar of healing, not a path of lessons.
 
-- **Next up** ([`next-up-card.tsx`](../src/components/recovery/next-up-card.tsx)): the screen's one primary button on an `ube-tint` card with no border. It names the open check-in and when it's due, with **Check in** (early is fine; a late one "was due", never "missed"). When every check-in is answered it offers **All better** (`success`), which opens "Mark the recovery as done?".
+- **Next up** ([`next-up-card.tsx`](../src/components/recovery/next-up-card.tsx)): the screen's one primary button on an `ube-tint` card with no border. Its heading is the check-in itself ("Day 4 check-in"), with when it's due and **Check in** (a late one "was due", never "missed"). An owner's check-in that hasn't opened yet says "Opens Tomorrow, 9:00 AM" with a quiet "Worried now? Start a check" link instead, since scheduled check-ins stay locked until their time; the demo can check in any time. When every check-in is answered it offers **All better** (`success`), which opens "Mark the recovery as done?".
 - **Healing timeline** ([`healing-timeline.tsx`](../src/components/recovery/healing-timeline.tsx), [`timeline-model.ts`](../src/components/recovery/timeline-model.ts)): one 8px track across the whole column, from the day the plan started to its last check-in, with the **All better** flag after it. Its scale is days, so check-ins on days 2, 5 and 11 sit at true distances; only neighbours too close for their labels are nudged apart.
   - The part behind today is solid `calamansi`; the part ahead is a dotted `line-edge`.
   - **Stops** are 28px. Done: `calamansi` with the trend's arrow (better up, about the same right, worse down, never red) or a tick. Next: `ube` with an `ube-tint` ring, the one stop that pulses once. Upcoming: white with a `line-edge` ring. Skipped: a dashed ring, labelled "Skipped". The day sits under each in Fredoka with tabular numbers, then a caption.
@@ -370,8 +370,8 @@ A recovery is time passing: check-ins on fixed days, doses every day and a hoped
   - **Long plans.** A phone draws at most three check-ins full size and a wide track seven; past that only the start, the newest answer, the next check-in and the last are full size and the rest are small dots (6px on a phone, 10px where there's room), so the track never scrolls sideways. The track's own width picks the layout (a container query at 36rem).
   - A full-size stop with somewhere to go is a link (done to its result, next to the check-in) that presses to 96%; dots aren't links, since every check-in is in the Journal too. The flag is a 44px pressable chip on a 2px `mango-edge`.
   - **One moment a load.** The solid part fills once and the next stop pulses once. Coming back from a check-in's result, that check-in's stop pops in instead, and nothing pulses.
-- **This week** ([`dose-week.tsx`](../src/components/recovery/dose-week.tsx), [`dose-week-model.ts`](../src/components/recovery/dose-week-model.ts)): a table with a row per dose time and a column per day, Monday to Sunday, today's letter on an `ube-tint` disc. Given: a `calamansi` dot with a tick. Today's: an `ube` ring on a 2px edge, the one cell that can be tapped; tapping marks it as given and tapping again undoes it. An earlier one nobody marked: a dashed `input` ring ("Not marked", never "missed"). Still to come: a faint dot. A key under the table names the three shapes. Each button's name carries the medicine, the day and the time, since two medicines can share a time. "Given!" rises once, whichever place marked the dose, and the streak's araw pulses.
-- **The rail** (from 1024px): the watch-for list on a `cloud` block, always in full; **Medicines from your vet**, exactly as entered, with today's doses as rows; **For the vet**; and a quiet "Stop the plan". On phones the order is Next up, the timeline, the watch-for list, this week, medicines, the vet summary. A dose can be marked on today's circle in the grid or by its labelled **Mark as given** button under the medicine.
+- **This week** ([`dose-week.tsx`](../src/components/recovery/dose-week.tsx), [`dose-week-model.ts`](../src/components/recovery/dose-week-model.ts)): a table with a row per dose time and a column per day, Monday to Sunday, today's letter on an `ube-tint` disc. Given: a `calamansi` dot with a tick. Today's: an `ube` ring on a 2px edge, the one cell that can be tapped; tapping marks it as given and tapping again undoes it. An earlier one nobody marked: a dashed `input` ring ("Not marked", never "missed"). Still to come: a faint dot. A key under the table names the three shapes. Each button's name carries the medicine, the day and the time, since two medicines can share a time. The reward happens where the dose was marked (the tick pops, the row's araw and the streak's flame pulse once) and screen readers hear "Given"; nothing covers the screen.
+- **The rail** (from 1024px): the watch-for list on a `cloud` block, always in full; **Medicines from your vet**, exactly as entered, with today's doses as rows; **For the vet**; and a quiet "Stop the plan". On phones the order is Next up, the timeline, the watch-for list, this week, medicines, the vet summary. A dose can be marked on today's circle in the grid or by its labelled **Mark as given** button under the medicine, a quiet secondary button so it never competes with **Check in**.
 
 ### Loading and empty
 
@@ -468,7 +468,7 @@ Pawgaling's voice is English with Filipino touches, and that is the default. Own
 | Touch                    | With Filipino touches           | Plain English                       |
 | ------------------------ | ------------------------------- | ----------------------------------- |
 | Home's greeting          | Magandang umaga / hapon / gabi  | Good morning / afternoon / evening  |
-| A streak, on its badge   | 3 araw                          | 3-day streak                        |
+| A streak, on its badge   | 3-day care streak               | 3-day care streak                   |
 | The wish over a recovery | Pagaling ka, Bantay!            | Get well soon, Bantay!              |
 | A finished recovery      | Galing! · Bantay is all better. | All better! · Bantay is well again. |
 | Praise by name           | Galing, Bantay!                 | Well done, Bantay!                  |
