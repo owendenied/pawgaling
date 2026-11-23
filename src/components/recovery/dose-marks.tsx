@@ -13,7 +13,6 @@ import {
 import { logDose, undoDose } from "@/app/(app)/recovery/medicine-actions";
 import { queueMoment } from "@/components/avatar/pet-moments";
 import { StreakBadge } from "@/components/design/streak-badge";
-import { ConfirmBanner } from "@/components/ui/confirm-banner";
 import { doseStreak, manilaDay } from "@/lib/format/dates";
 import type { Medication } from "@/lib/types/recovery";
 
@@ -49,7 +48,7 @@ const DoseMarksContext = createContext<Marks>({
   setSaving: () => {},
 });
 
-// How long "Given!" stays up before it slides away.
+// How long a dose counts as just given (its tick and araw play once).
 const BANNER_MS = 2000;
 
 /** The key of one dose: its medicine and its time. */
@@ -89,7 +88,10 @@ export function DoseMarksProvider({
       value={{ marked, setMarked, justGiven, announce, saving, setSaving }}
     >
       {children}
-      <ConfirmBanner message={justGiven ? "Given!" : null} />
+      {/* The tick pops where the owner tapped; screen readers hear it. */}
+      <p aria-live="polite" className="sr-only">
+        {justGiven ? "Given" : ""}
+      </p>
     </DoseMarksContext>
   );
 }
