@@ -1012,6 +1012,109 @@ function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
   );
 }
 
+// The base dog the Rive scene draws: floppy ears, straight tail, standard
+// muzzle, smooth coat, in the colours of the approved art.
+const RIVE_PATTERNS = [
+  "None",
+  "Patches",
+  "Tabby",
+  "Brindle",
+  "Merle",
+  "Tuxedo",
+  "Pointed",
+  "Calico",
+  "Saddle",
+  "Spotted",
+  "Mask",
+  "Custom",
+];
+
+/**
+ * The Rive dog, as the page's main pet: mood, coat pattern and the three
+ * actions. Shows the drawn pet if the scene can't load or motion is
+ * reduced, as PetAvatar does everywhere.
+ */
+function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
+  const [mood, setMood] = useState<number>(AVATAR_MOODS.happy);
+  const [pattern, setPattern] = useState(0);
+  const avatar = useRef<PetAvatarHandle>(null);
+  return (
+    <Sub
+      title="Rive dog"
+      note="The stage pet for dogs the scene draws exactly; everything else stays the drawn pet."
+    >
+      <div className="grid gap-6 md:grid-cols-[1fr_16rem]">
+        <PetAvatar
+          ref={avatar}
+          {...dog}
+          ears={0}
+          tail={0}
+          muzzle={0}
+          coatType={0}
+          figure={0}
+          pattern={pattern}
+          coatPrimary="#e8944f"
+          coatSecondary="#7a4a2a"
+          coatTertiary={null}
+          customSkin={{ bandana: false, charm: "tag", recoveryCone: false }}
+          health={100}
+          energy={90}
+          mood={mood}
+          bandage={0}
+          examined={false}
+          stage
+          aria-label="Rive dog sample"
+          className="mx-auto max-w-sm"
+        />
+        <div className="flex flex-col gap-4">
+          <ChoicePills
+            legend="Mood"
+            name="rive-mood"
+            options={[
+              { value: AVATAR_MOODS.happy, label: "Happy" },
+              { value: AVATAR_MOODS.neutral, label: "Neutral" },
+              { value: AVATAR_MOODS.worried, label: "Worried" },
+              { value: AVATAR_MOODS.unwell, label: "Unwell" },
+            ]}
+            value={mood}
+            onChange={setMood}
+          />
+          <ChoicePills
+            legend="Coat pattern"
+            name="rive-pattern"
+            options={RIVE_PATTERNS.map((label, value) => ({ value, label }))}
+            value={pattern}
+            onChange={setPattern}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => avatar.current?.celebrate()}
+            >
+              Celebrate
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => avatar.current?.eat()}
+            >
+              Eat
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => avatar.current?.wave()}
+            >
+              Wave
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Sub>
+  );
+}
+
 function AvatarPlayground({
   dog,
   cat,
@@ -1831,6 +1934,7 @@ export function DesignPreview({
 
       <Section title="Avatar">
         <AvatarPlayground dog={dog} cat={cat} />
+        <RiveDogSample dog={dog} />
       </Section>
     </div>
   );
