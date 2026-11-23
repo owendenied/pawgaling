@@ -6,13 +6,7 @@ import {
   useAnimationControls,
   useReducedMotionConfig,
 } from "motion/react";
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { useMoodTransition } from "@/components/design/screen-mood";
@@ -24,8 +18,6 @@ import { HomePet } from "./home-pet";
 
 // How long a speech bubble stays up.
 const BUBBLE_MS = 2600;
-// The greeting waits for the pet's wave (HomePet waves at 600ms).
-const GREETING_DELAY_MS = 900;
 
 /*
  * What the pet says when tapped. Only hellos and thanks: the pet never
@@ -58,7 +50,8 @@ const STARS = [
  * Home's stage: the pet, big, in a flat scene whose sky follows the time
  * of day. The pet answers a tap at once: it squishes on press, hops on a
  * spring when released, and says a short hello in a real-text speech
- * bubble (announced politely). It greets the owner once when Home opens.
+ * bubble (announced politely). Its greeting is already showing when Home
+ * opens and stays until the first tap.
  * With reduced motion it doesn't hop; the bubble only fades.
  *
  * `topLeft` and `topRight` sit over the sky: the pet chip and the care
@@ -86,9 +79,13 @@ export function PetStage({
   const body = useAnimationControls();
   const lift = useMoodTransition("snappy");
   const settle = useMoodTransition("bouncy");
-  const [bubble, setBubble] = useState<{ key: number; text: string } | null>(
-    null,
-  );
+  // The greeting is there from the first render (no flash, and in the
+  // server's HTML) and stays until the owner taps the pet; tap lines then
+  // come and go.
+  const [bubble, setBubble] = useState<{ key: number; text: string } | null>({
+    key: 0,
+    text: greetingLine,
+  });
   const said = useRef(0);
   const hide = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -98,15 +95,7 @@ export function PetStage({
     hide.current = setTimeout(() => setBubble(null), BUBBLE_MS);
   }
 
-  const greet = useEffectEvent(() => say(greetingLine));
-
-  useEffect(() => {
-    const timer = setTimeout(greet, GREETING_DELAY_MS);
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(hide.current);
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(hide.current), []);
 
   async function hop() {
     say(lines[said.current % lines.length]);
@@ -164,7 +153,7 @@ export function PetStage({
       <div className="absolute inset-x-0 bottom-[12%] flex flex-col items-center">
         {/* The bubble: real text, read out politely. */}
         <div aria-live="polite" className="h-14 lg:h-16">
-          <AnimatePresence>
+          <AnimatePresence initial={false}>
             {bubble && (
               <motion.p
                 key={bubble.key}
