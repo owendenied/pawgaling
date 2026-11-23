@@ -469,6 +469,15 @@
     font-weight: 600;
     text-wrap: balance;
   }
+  /*
+   * In a guided flow the top bar and the bottom bar are sticky, so
+   * anything scrolled into view (a focused answer, a jump link) stops
+   * clear of them instead of hiding underneath (WCAG 2.4.11).
+   */
+  :root:has([data-flow-shell]:not([data-preview] *)) {
+    scroll-padding-top: 6rem;
+    scroll-padding-bottom: 8rem;
+  }
   /* No single word left alone on the last line of a paragraph. */
   p {
     text-wrap: pretty;
