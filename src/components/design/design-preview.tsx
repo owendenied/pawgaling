@@ -1620,7 +1620,7 @@ export function DesignPreview({
             options={[
               {
                 value: "upcoming",
-                label: "Upcoming",
+                label: "Coming up",
                 href: "/design?view=upcoming",
               },
               {

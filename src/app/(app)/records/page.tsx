@@ -136,7 +136,7 @@ export default async function RecordsPage({
             className="lg:hidden"
             value={view}
             options={[
-              { value: "upcoming", label: "Upcoming", href: href("upcoming") },
+              { value: "upcoming", label: "Coming up", href: href("upcoming") },
               { value: "calendar", label: "Calendar", href: href("calendar") },
               { value: "history", label: "History", href: href("history") },
             ]}
