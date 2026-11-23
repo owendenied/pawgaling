@@ -74,7 +74,7 @@ export function StatusCard({
   return (
     <section
       aria-labelledby="home-status"
-      className="rounded-card border-2 border-line bg-snow p-5 lg:p-6"
+      className="md:rounded-card md:border-2 md:border-line md:bg-snow md:p-5 lg:p-6"
     >
       {urgency && (
         <div className="mb-3">

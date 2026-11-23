@@ -6,185 +6,172 @@ import {
   useAnimationControls,
   useReducedMotionConfig,
 } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { useMoodTransition } from "@/components/design/screen-mood";
-import { enter } from "@/lib/design/motion";
 import type { Sky } from "@/lib/format/time-of-day";
 import { cn } from "@/lib/utils";
 
 import { HomePet } from "./home-pet";
+import { BanigMat, CapizWindow, Floor, Plant, WallPolaroid } from "./room-art";
 
-// How long a speech bubble stays up.
-const BUBBLE_MS = 2600;
+// Every third tap the pet jumps for joy instead of a small hop.
+const CHEER_EVERY = 3;
 
-/*
- * What the pet says when tapped. Only hellos and thanks: the pet never
- * says anything about its health (results are written in the app's own
- * neutral voice, on the screens that carry the disclaimer).
- */
-const LINES = {
-  dog: ["Arf! Hi!", "Laro tayo?", "Salamat sa alaga!"],
-  cat: ["Meow!", "Prrr…", "Salamat sa alaga!"],
-} as const;
-
-/*
- * The stage's sky follows Manila time, in flat bands of colour, never a
- * gradient. Night gets a few stars; day gets the sun.
- */
-const SKIES: Record<Sky, { sky: string; floor: string; orb: string }> = {
-  morning: { sky: "bg-sky-tint", floor: "bg-snow", orb: "bg-mango" },
-  golden: { sky: "bg-mango-tint", floor: "bg-snow", orb: "bg-papaya" },
-  night: { sky: "bg-ube-tint", floor: "bg-snow", orb: "bg-snow" },
-};
-
-const STARS = [
-  { left: "14%", top: "18%", size: "size-1.5" },
-  { left: "30%", top: "9%", size: "size-1" },
-  { left: "62%", top: "14%", size: "size-1.5" },
-  { left: "86%", top: "30%", size: "size-1" },
-];
+/** A small drawn heart, in the place icons' rounded style. */
+function Heart({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      focusable="false"
+      className={className}
+    >
+      <path
+        d="M12 20.5s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.6-7.5 10-7.5 10z"
+        className="fill-papaya"
+      />
+      <path
+        d="M8.2 9.6a2 2 0 0 1 1.9-1.4"
+        fill="none"
+        className="stroke-white"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.6"
+      />
+    </svg>
+  );
+}
 
 /**
- * Home's stage: the pet, big, in a flat scene whose sky follows the time
- * of day. The pet answers a tap at once: it squishes on press, hops on a
- * spring when released, and says a short hello in a real-text speech
- * bubble (announced politely). Its greeting is already showing when Home
- * opens and stays until the first tap.
- * With reduced motion it doesn't hop; the bubble only fades.
+ * Home's stage: the pet's own room, drawn flat from the room pieces (a
+ * capiz window whose sky follows Manila time, the floor, a banig mat to
+ * stand on, a plant and a polaroid on the wall), sized by the stage's own
+ * width so it reads the same on a phone and on desktop.
  *
- * `topLeft` and `topRight` sit over the sky: the pet chip and the care
- * streak.
+ * The pet never talks. A tap answers at once with its body: it squashes
+ * on press and hops on springs when released, a couple of drawn hearts
+ * rise and fade, and every third tap it jumps for joy. With reduced
+ * motion it doesn't hop and the hearts only fade. The greeting belongs
+ * to the app, on the plate.
+ *
+ * `topLeft` (the pet chip on phones), `plate` (the greeting and the
+ * room's name) and `topRight` (the araw streak) sit over the room.
  */
 export function PetStage({
   sky,
-  greetingLine,
+  plate,
   topLeft,
   topRight,
   className,
   ...input
 }: PetStateInput & {
   sky: Sky;
-  /** Said once when the stage opens, e.g. "Magandang gabi!". */
-  greetingLine: string;
+  /** The greeting and the room's title, on a snow plate. */
+  plate?: ReactNode;
   topLeft?: ReactNode;
   topRight?: ReactNode;
   className?: string;
 }) {
-  const scene = SKIES[sky];
   const name = input.pet.name;
-  const lines = LINES[input.pet.species === "cat" ? "cat" : "dog"];
   const reduce = useReducedMotionConfig() ?? false;
   const body = useAnimationControls();
   const lift = useMoodTransition("snappy");
   const settle = useMoodTransition("bouncy");
-  // The greeting is there from the first render (no flash, and in the
-  // server's HTML) and stays until the owner taps the pet; tap lines then
-  // come and go.
-  const [bubble, setBubble] = useState<{ key: number; text: string } | null>({
-    key: 0,
-    text: greetingLine,
-  });
-  const said = useRef(0);
-  const hide = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const taps = useRef(0);
+  const [cheer, setCheer] = useState(0);
+  const [hearts, setHearts] = useState<number[]>([]);
 
-  function say(text: string) {
-    clearTimeout(hide.current);
-    setBubble({ key: Date.now(), text });
-    hide.current = setTimeout(() => setBubble(null), BUBBLE_MS);
-  }
-
-  useEffect(() => () => clearTimeout(hide.current), []);
-
-  async function hop() {
-    say(lines[said.current % lines.length]);
-    said.current += 1;
+  async function pet() {
+    taps.current += 1;
+    const key = Date.now();
+    setHearts((current) => [...current.slice(-3), key]);
+    if (taps.current % CHEER_EVERY === 0) {
+      void body.start({ scaleX: 1, scaleY: 1, transition: settle });
+      setCheer((count) => count + 1);
+      return;
+    }
     if (reduce) return;
     // Up with a slight stretch, down with a squash, then a springy settle:
     // springs keep their speed if the owner taps again mid-hop.
-    await body.start({ y: -26, scaleX: 0.96, scaleY: 1.05, transition: lift });
+    await body.start({ y: -22, scaleX: 0.96, scaleY: 1.05, transition: lift });
     await body.start({ y: 0, scaleX: 1.06, scaleY: 0.93, transition: lift });
     await body.start({ scaleX: 1, scaleY: 1, transition: settle });
   }
 
   return (
     <section
-      aria-label={`${name}'s corner`}
+      aria-label={`${name}'s room`}
       className={cn(
-        "relative isolate overflow-hidden rounded-stage border-2 border-line",
-        scene.sky,
+        "@container relative isolate overflow-hidden bg-wall-light",
         className,
       )}
     >
-      {/* The scene: sun or moon, a few stars at night, the floor. */}
+      {/* The room. Decoration only: the plate names the place. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <span
-          className={cn(
-            "absolute top-[16%] right-[14%] size-14 rounded-full lg:size-20",
-            scene.orb,
-            sky === "night" &&
-              "shadow-[inset_-10px_-4px_0_var(--color-ube-tint)]",
-          )}
+        <CapizWindow
+          sky={sky}
+          className="absolute top-[11.5rem] left-[7cqw] w-[34cqw] max-w-[260px] md:top-[max(6rem,15cqw)]"
         />
-        {sky === "night" &&
-          STARS.map((star) => (
-            <span
-              key={`${star.left}-${star.top}`}
-              className={cn("absolute rounded-full bg-snow", star.size)}
-              style={{ left: star.left, top: star.top }}
-            />
-          ))}
-        <span
-          className={cn(
-            "absolute inset-x-0 bottom-0 h-[30%] rounded-t-[50%_24px]",
-            scene.floor,
-          )}
+        <WallPolaroid
+          coat={input.pet.traits.coatPrimary}
+          caption={name}
+          scene="portrait"
+          className="absolute top-[7rem] right-[9cqw] w-[17cqw] max-w-[130px] rotate-[5deg] md:top-[max(7rem,17cqw)] [&_p]:text-[clamp(12px,2.2cqw,14px)]"
         />
+        <Plant className="absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px]" />
+        <Floor className="absolute inset-x-0 bottom-0 h-[26cqw] w-full" />
+        <BanigMat className="absolute bottom-[4cqw] left-1/2 w-[70cqw] max-w-[540px] -translate-x-1/2" />
       </div>
 
-      {(topLeft || topRight) && (
-        <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 md:p-4">
-          <div className="min-w-0">{topLeft}</div>
-          <div className="shrink-0">{topRight}</div>
+      <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 md:p-4">
+        <div className="flex min-w-0 flex-col items-start gap-2.5">
+          {topLeft}
+          {plate}
         </div>
-      )}
+        {topRight && <div className="shrink-0">{topRight}</div>}
+      </div>
 
-      <div className="absolute inset-x-0 bottom-[12%] flex flex-col items-center">
-        {/* The bubble: real text, read out politely. */}
-        <div aria-live="polite" className="h-14 lg:h-16">
-          <AnimatePresence initial={false}>
-            {bubble && (
-              <motion.p
-                key={bubble.key}
-                variants={enter.drop}
-                initial="hidden"
-                animate="shown"
-                exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                transition={lift}
-                className="relative rounded-2xl border-2 border-line bg-snow px-4 py-2 font-heading text-[17px] font-semibold text-ink after:absolute after:-bottom-[7px] after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:border-r-2 after:border-b-2 after:border-line after:bg-snow lg:text-[19px]"
-              >
-                {bubble.text}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-
+      <div className="absolute inset-x-0 bottom-[6cqw] flex justify-center">
         <motion.button
           type="button"
-          onClick={hop}
-          whileTap={reduce ? undefined : { scale: 0.97 }}
+          onClick={() => void pet()}
+          onPointerDown={() => {
+            if (!reduce) {
+              void body.start({ scaleX: 1.03, scaleY: 0.96, transition: lift });
+            }
+          }}
           animate={body}
-          aria-label={`Say hi to ${name}`}
-          className="relative w-[64%] max-w-[460px] origin-bottom cursor-pointer rounded-[40%] outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid md:w-[52%] lg:w-[60%]"
+          aria-label={`Pet ${name}`}
+          className="relative w-[50cqw] max-w-[420px] origin-bottom cursor-pointer rounded-[40%] outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
         >
-          <HomePet {...input} className="w-full" />
+          <HomePet {...input} cheer={cheer} className="w-full" />
+          {/* Hearts rise from the pet's back and fade: a reaction, never
+              words. */}
+          <AnimatePresence>
+            {hearts.map((key, index) => (
+              <motion.span
+                key={key}
+                aria-hidden
+                initial={{ opacity: 0, y: 0, scale: 0.6 }}
+                animate={{
+                  opacity: [0, 1, 0],
+                  y: reduce ? 0 : -48,
+                  scale: 1,
+                }}
+                transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+                onAnimationComplete={() =>
+                  setHearts((current) => current.filter((item) => item !== key))
+                }
+                className="pointer-events-none absolute top-[18%] w-[9cqw] max-w-[52px]"
+                style={{ left: `${index % 2 === 0 ? 32 : 50}%` }}
+              >
+                <Heart className="w-full" />
+              </motion.span>
+            ))}
+          </AnimatePresence>
         </motion.button>
-        {/* The pet's shadow stays on the floor while it hops. */}
-        <span
-          aria-hidden
-          className="-mt-[4%] h-3 w-[40%] max-w-[280px] rounded-full bg-ink/8 md:w-[32%] lg:h-4 lg:w-[36%]"
-        />
       </div>
     </section>
   );

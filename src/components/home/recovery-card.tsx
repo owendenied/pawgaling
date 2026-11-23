@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { UrgencyBadge } from "@/components/design/urgency-badge";
-import { StreakBadge } from "@/components/design/streak-badge";
 import {
   healingTimeline,
   type TimelineStop,
@@ -23,8 +22,9 @@ const DOT: Record<TimelineStop["state"], string> = {
  * Home's state card while a recovery plan is running: the plan itself,
  * so it is never hidden behind a link. It says what the plan is for (with
  * its urgency, the only allowed way: icon, label and colour), where it
- * stands ("Day 3 of 4" with a row of the plan's days), what's next, and
- * the care streak, labelled in words. One button: the check-in when it's
+ * stands ("Day 3 of 4" with a row of the plan's days) and what's next.
+ * (The care streak lives in the pet's room above, not on this card.) One
+ * button: the check-in when it's
  * due, otherwise the plan.
  */
 export function RecoveryCard({
@@ -32,15 +32,12 @@ export function RecoveryCard({
   checkIns,
   petId,
   action,
-  streak,
   now,
 }: {
   plan: RecoveryPlan;
   checkIns: readonly CheckIn[];
   petId: string;
   action: HomeAction;
-  /** Days in a row with every dose given. */
-  streak: number;
   now: Date;
 }) {
   const timeline = healingTimeline({ plan, checkIns, petId, now });
@@ -50,11 +47,10 @@ export function RecoveryCard({
   return (
     <section
       aria-labelledby="home-recovery"
-      className="rounded-card border-2 border-line bg-snow p-5 lg:p-6"
+      className="md:rounded-card md:border-2 md:border-line md:bg-snow md:p-5 lg:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <UrgencyBadge urgency={plan.urgency} />
-        <StreakBadge days={streak} label="in a row with every dose given" />
       </div>
 
       <h2 id="home-recovery" className="mt-3 type-section text-ink">

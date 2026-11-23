@@ -7,6 +7,7 @@ import { ComingUp } from "@/components/home/coming-up";
 import { PetMenu } from "@/components/home/pet-menu";
 import { PetStage } from "@/components/home/pet-stage";
 import { RecoveryCard } from "@/components/home/recovery-card";
+import { StreakBadge } from "@/components/design/streak-badge";
 import { StatusCard } from "@/components/home/status-card";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { getViewer } from "@/lib/auth/viewer";
@@ -102,7 +103,10 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
 
   return (
     <ScreenMood mood="petWorld">
-      <div className="mx-auto grid w-full max-w-[1200px] gap-4 px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-8 md:pt-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8 lg:py-8">
+      {/* Phones: the room runs edge to edge and the sheet below rises
+          over its floor, rounded, with the one soft shadow. From 768px
+          the room is a framed stage and the panel sits beside or below. */}
+      <div className="mx-auto grid w-full max-w-[1200px] pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-8 md:pt-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8 lg:py-8">
         <LiveRoom
           key={pet.id}
           sky={sky}
@@ -122,7 +126,6 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
           <PetStage
             key={pet.id}
             sky={sky}
-            greetingLine={greeting(now, firstName, language)}
             topLeft={
               <PetMenu
                 pets={menuPets}
@@ -131,26 +134,35 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 className="lg:hidden"
               />
             }
+            plate={
+              // The app greets the owner; the pet never talks.
+              <div className="rounded-2xl bg-snow/90 px-3.5 py-2">
+                <p className="type-caption text-muted">
+                  {greeting(now, firstName, language)}
+                </p>
+                <h1 className="font-heading text-[22px] leading-tight font-semibold text-ink md:text-[26px] lg:text-[32px]">
+                  {pet.name}&apos;s room
+                </h1>
+              </div>
+            }
+            topRight={
+              <StreakBadge
+                days={streak}
+                label="in a row with every dose given"
+              />
+            }
             {...petInput}
-            className="aspect-[5/4] md:aspect-[16/10] lg:sticky lg:top-8 lg:aspect-auto lg:h-[min(calc(100dvh-4rem),760px)] lg:min-h-[520px]"
+            className="aspect-[39/46] md:aspect-[16/10] md:rounded-stage md:border-2 md:border-line lg:sticky lg:top-8 lg:aspect-auto lg:h-[min(calc(100dvh-4rem),760px)] lg:min-h-[520px]"
           />
         </LiveRoom>
 
-        <div className="flex min-w-0 flex-col gap-4 md:gap-6">
-          {/* On phones the pet chip on the stage names the pet. */}
-          <div className="sr-only lg:not-sr-only">
-            <h1 className="type-title text-ink">{pet.name}</h1>
-            <p className="mt-0.5 type-body text-muted">
-              {pet.breed} · {formatAge(pet.birthDate, now)}
-            </p>
-          </div>
+        <div className="relative z-10 -mt-7 flex min-w-0 flex-col gap-5 rounded-t-[28px] bg-snow px-4 pt-6 shadow-[0_-8px_24px_rgba(43,40,64,0.08)] md:mt-0 md:gap-6 md:rounded-none md:px-0 md:pt-0 md:shadow-none">
           {status.kind === "recovering" ? (
             <RecoveryCard
               plan={status.plan}
               checkIns={checkIns}
               petId={pet.id}
               action={action}
-              streak={streak}
               now={now}
             />
           ) : (

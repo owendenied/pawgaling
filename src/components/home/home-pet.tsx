@@ -26,8 +26,13 @@ const WAVE_DELAY_MS = 600;
  */
 export function HomePet({
   className,
+  cheer = 0,
   ...input
-}: PetStateInput & { className?: string }) {
+}: PetStateInput & {
+  className?: string;
+  /** Bump this to make the pet celebrate (a happy jump) once. */
+  cheer?: number;
+}) {
   const state = usePetState(input);
   const avatar = useRef<PetAvatarHandle>(null);
   const reduceMotion = useReducedMotionConfig() ?? false;
@@ -42,6 +47,10 @@ export function HomePet({
     }, WAVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [reduceMotion, drawsPet]);
+
+  useEffect(() => {
+    if (cheer > 0 && !reduceMotion) avatar.current?.celebrate();
+  }, [cheer, reduceMotion]);
 
   if (drawsPet) return <PetSpace className={className} />;
   return (
