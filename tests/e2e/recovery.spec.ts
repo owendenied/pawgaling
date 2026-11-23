@@ -17,12 +17,12 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
 
   // Today's circle in the week grid marks the dose, and the care streak
   // grows from one day to two.
-  await expect(page.getByText("1-day care streak")).toBeVisible();
+  await expect(page.getByText("1 day of doses given")).toBeVisible();
   await page
     .getByRole("button", { name: /^Mark as given: / })
     .first()
     .click();
-  await expect(page.getByText("2-day care streak")).toBeVisible();
+  await expect(page.getByText("2 days of doses given")).toBeVisible();
   // The same circle undoes it.
   await expect(
     page.getByRole("button", { name: /^Given: .* Undo$/ }),
