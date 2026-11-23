@@ -375,3 +375,96 @@ export function HealingTimeline({
     </section>
   );
 }
+
+/*
+ * The compact track's geometry: half a 24px marker inside the left edge,
+ * and 40px kept on the right for the flag.
+ */
+const ALONG_COMPACT = "left-[calc(12px_+_(100%_-_52px)_*_var(--at))]";
+const FILLED_COMPACT = "translate-x-[calc((var(--at)_-_1)_*_100%)]";
+
+/**
+ * The same healing timeline, small, for Home's recovery card: the track
+ * solid up to today and dotted after, the stops drawn as on Recovery
+ * (trend arrows on done check-ins, the next one ube) and the flag at the
+ * end, so the plan looks the same wherever it shows. It only shows:
+ * nothing in it is a link or a button (the card's button and the
+ * Recovery screen do that), and every stop carries its name for screen
+ * readers. No labels under it; the card says the day in words.
+ */
+export function HealingTrack({
+  timeline,
+  className,
+}: {
+  timeline: Timeline;
+  className?: string;
+}) {
+  const { stops, today } = timeline;
+  const todayAt = places(today.position, today.positionWide);
+  return (
+    <div className={cn("relative h-7", className)}>
+      <div
+        aria-hidden
+        className="absolute top-1/2 right-[40px] left-[12px] h-1.5 -translate-y-1/2"
+      >
+        <svg className="absolute top-0 left-0 h-1.5 w-[calc(100%_+_28px)] overflow-visible">
+          <line
+            x1="3"
+            y1="3"
+            x2="100%"
+            y2="3"
+            stroke="var(--color-line-edge)"
+            strokeWidth={4}
+            strokeLinecap="round"
+            strokeDasharray="0.1 9"
+          />
+        </svg>
+        <div className="absolute inset-0 overflow-hidden rounded-full">
+          <div
+            className={cn(
+              "size-full animate-track-fill rounded-full bg-calamansi reduce-motion:animate-none",
+              FILLED_COMPACT,
+            )}
+            style={todayAt}
+          />
+        </div>
+      </div>
+
+      <ol role="list" aria-label="Recovery timeline">
+        {stops.map((stop) => (
+          <li
+            key={stop.key}
+            className={cn(
+              "absolute top-1/2 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center",
+              ALONG_COMPACT,
+              stop.state === "next" && "z-10",
+            )}
+            style={places(stop.position, stop.positionWide)}
+          >
+            {stop.prominent ? (
+              <span
+                aria-hidden
+                className={cn(
+                  "flex size-6 items-center justify-center rounded-full shadow-[0_0_0_2px_var(--color-snow)] [&_svg]:size-3.5",
+                  LOOK[stop.state],
+                  stop.state === "next" &&
+                    "shadow-[0_0_0_3px_var(--color-ube-tint)] [&>span]:size-2",
+                )}
+              >
+                <Glyph stop={stop} />
+              </span>
+            ) : (
+              <span
+                aria-hidden
+                className={cn("size-1.5 rounded-full", DOT[stop.state])}
+              />
+            )}
+            <span className="sr-only">{stop.name}</span>
+          </li>
+        ))}
+      </ol>
+
+      <Flag className="absolute top-1/2 right-0 size-5 -translate-y-1/2 text-mango-ink" />
+    </div>
+  );
+}

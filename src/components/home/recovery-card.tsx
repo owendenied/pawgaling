@@ -1,28 +1,18 @@
 import Link from "next/link";
 
 import { UrgencyBadge } from "@/components/design/urgency-badge";
-import {
-  healingTimeline,
-  type TimelineStop,
-} from "@/components/recovery/timeline-model";
+import { HealingTrack } from "@/components/recovery/healing-timeline";
+import { healingTimeline } from "@/components/recovery/timeline-model";
 import { buttonVariants } from "@/components/ui/button";
-import { Tick } from "@/components/ui/option-card";
 import type { HomeAction } from "@/lib/home/status";
 import type { CheckIn, RecoveryPlan } from "@/lib/types/recovery";
-import { cn } from "@/lib/utils";
-
-const DOT: Record<TimelineStop["state"], string> = {
-  done: "border-calamansi bg-calamansi text-ink",
-  next: "border-ube bg-snow",
-  upcoming: "border-line-edge bg-snow",
-  skipped: "border-line bg-cloud",
-};
 
 /**
  * Home's state card while a recovery plan is running: the plan itself,
  * so it is never hidden behind a link. It says what the plan is for (with
  * its urgency, the only allowed way: icon, label and colour), where it
- * stands ("Day 3 of 4" with a row of the plan's days) and what's next.
+ * stands ("Day 3 of 4" beside the same healing track the Recovery
+ * screen draws, small) and what's next.
  * (The care streak lives in the pet's room above, not on this card.) One
  * button: the check-in when it's
  * due, otherwise the plan.
@@ -57,29 +47,9 @@ export function RecoveryCard({
         {plan.title}
       </h2>
 
-      {/* The plan's days, as a row of stops; "Day 3 of 4" is real text. */}
-      <div className="mt-4 flex items-center gap-3">
-        <ol
-          aria-label="Check-ins"
-          className="relative flex flex-1 items-center justify-between"
-        >
-          <span
-            aria-hidden
-            className="absolute inset-x-2 top-1/2 h-1 -translate-y-1/2 rounded-full bg-line"
-          />
-          {timeline.stops.map((stop) => (
-            <li
-              key={stop.key}
-              className={cn(
-                "relative flex size-6 items-center justify-center rounded-full border-[3px]",
-                DOT[stop.state],
-              )}
-            >
-              {stop.state === "done" && <Tick className="size-3.5" />}
-              <span className="sr-only">{stop.name}</span>
-            </li>
-          ))}
-        </ol>
+      {/* The plan as Recovery draws it, small; "Day 3 of 4" is real text. */}
+      <div className="mt-4 flex items-center gap-4">
+        <HealingTrack timeline={timeline} className="flex-1" />
         <p className="shrink-0 font-heading text-[16px] font-semibold text-ink tabular-nums">
           {timeline.summary}
         </p>
