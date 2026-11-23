@@ -78,7 +78,15 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const streak = careStreak({ medications, doseLogs: recovery.doseLogs }, now);
   const upcoming = reminders
     .filter((reminder) => new Date(reminder.dueAt) >= now)
-    .filter((reminder) => !(plan && reminder.kind === "check_in"))
+    // While a plan runs, its check-ins and doses are the card's and the
+    // dose rows' own, so they aren't listed again as reminders.
+    .filter(
+      (reminder) =>
+        !(
+          plan &&
+          (reminder.kind === "check_in" || reminder.kind === "medication")
+        ),
+    )
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
 
   const firstName = viewer?.kind === "owner" ? viewer.firstName : null;
