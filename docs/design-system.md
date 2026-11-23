@@ -19,7 +19,7 @@ All colours are `@theme` tokens in `globals.css`, and the default Tailwind palet
 
 ### White chrome and neutrals
 
-Every page and card is white. Saturated colour appears only where it means something; the warm wall survives inside room scenes and the Journal's scrapbook.
+Every page and card is white. Saturated colour appears only where it means something. No section has a coloured header band of its own: Home, Records, the Journal and Settings share one plain header (a `type-title` heading, a line under it, the pet chip), so they read as one app.
 
 | Token       | Hex       | Use                                                                                |
 | ----------- | --------- | ---------------------------------------------------------------------------------- |
@@ -328,7 +328,7 @@ With reduced motion: fades only. No loops, no confetti, no step slides; the prog
 - **Chip** ([`chip.ts`](../src/components/ui/chip.ts): `CHIP`, `CHIP_IDLE`, `CHIP_PICKED`, `CHIP_INTERACTIVE`): 40px, round, 2px border on a 2px edge. Picked like an option card. For filters, the pet switcher and toggles; compose with `peer-checked:`, `aria-pressed:` or `aria-current`.
 - **Choice pills** ([`choice-pills.tsx`](../src/components/ui/choice-pills.tsx)): chips on native radios, for picking one of a few short options inside a form.
 - **Switch** ([`switch.tsx`](../src/components/ui/switch.tsx), `SwitchTrack`): drawn after a native `<input type="checkbox" role="switch" className="peer sr-only">` in the same label. A 52 × 32 track; off is `cloud` with an `input` border and a `muted` knob, on is `ube` with a white knob carrying a tick. The knob slides on a quick ease-out, without overshoot.
-- **Segmented control** ([`segmented.tsx`](../src/components/ui/segmented.tsx)): two to four views in one bordered `cloud` pill; the picked one is a raised white tile on a 2px edge with `ube-ink` text. Each option is a link that sets a search parameter, so it works without JavaScript and survives a reload. Views swap without sliding.
+- **Segmented control** ([`segmented.tsx`](../src/components/ui/segmented.tsx)): two to four views in one `cloud` pill; the picked one sits on a white tile on a 2px edge with `ube-ink` text. Each option is a link that sets a search parameter, so it works without JavaScript and survives a reload. The tile slides to the option pressed at once (`layoutId`, the `snappy` spring), before the next view has loaded. Used for Records' views and the Journal's filters.
 
 ### Fields
 
@@ -349,7 +349,8 @@ With reduced motion: fades only. No loops, no confetti, no step slides; the prog
 - **Colour picker** ([`color-picker.tsx`](../src/components/avatar/color-picker.tsx)): the avatar editor's colours, never the browser's colour dialog. A chunky swatch button (the colour, its name or "Custom", a chevron) opens a panel in place, not a pop-up: natural swatches (coat or eye colours, each named for screen readers, the picked one with an ube ring and a check) and two sliders, Shade and Colour, with a white thumb ringed in ube on a track that shows the colours it runs through.
 - **Home's stage** ([`pet-stage.tsx`](../src/components/home/pet-stage.tsx)): the pet, big, in a flat scene with a 2px `line` frame (`rounded-stage`). The sky follows Manila time in flat colour: `sky-tint` with a mango sun in the morning, `mango-tint` with a papaya sun at golden hour, `ube-tint` with a moon and four stars at night, over a `snow` floor. The pet chip sits on the sky. The pet is a button ("Say hi to Bantay"): it sinks to 97% on press, hops on a spring when released (a stretch up, a squash on landing, then the `bouncy` settle), and says a short hello in a real-text speech bubble read out politely. It greets the owner once when Home opens ("Magandang gabi"). The pet only ever says hellos and thanks, never anything about its health. With reduced motion it doesn't hop and the bubble only fades. Phones show it at 5:4, tablets at 16:10, and desktop gives it the main column at the screen's height, sticky beside the panel.
 - **Home's state card:** right under the stage on phones, first in the panel on desktop. While a recovery plan runs it is the plan itself ([`recovery-card.tsx`](../src/components/home/recovery-card.tsx)): the urgency badge, the care streak in words ("2-day care streak", `mango-tint`, only when above zero), the plan's title, a row of its check-ins (done in `calamansi` with a tick, the next as an `ube` ring) beside "Day 3 of 4" in text, what's next, and one button: "Check in" once it's due, otherwise "See the plan" (with "See the plan" as a text link beside "Check in"). Otherwise [`status-card.tsx`](../src/components/home/status-card.tsx) says the latest check or a quiet day once, with one button. Then today's doses and the next reminders as one plain list.
-- **Polaroid and slip:** the scrapbook's white frame with a slight tilt on `shadow-polaroid`. An entry with a clip or a photo carries a small pinned picture; the rest are slips of words (the date, a Fredoka title, a line). The Journal is the one place with handmade touches.
+- **Journal entries:** plain rows under a `type-section` month heading, split by hairlines: a tinted icon tile for the kind (the kind is also read out), the title, the date as a caption, the urgency badge when there is one, and a line that never repeats the title. Checks open their result, done check-ins their comparison, records their details; a recovery's start and end open nothing of their own.
+- **Records:** what's due next leads, as a `sky-tint` card whose heading is the reminder itself beside a tear-off date; then Coming up or History (a third view, Calendar, on phones). Records lists only record reminders (vaccines, deworming, wellness visits); a recovery's check-ins and doses stay with the recovery. From 1024px the side panel holds the calendar, scanning a card and the vet summary.
 
 ### Rewards
 
@@ -401,7 +402,7 @@ There are two shells. The **app shell** frames every signed-in screen; the **flo
 - **Switching answers the tap at once.** [`use-current-nav.ts`](../src/components/shell/use-current-nav.ts) marks the pressed place as current until the pathname changes, so the indicator moves on press, not when the next page has loaded. On phones the pill slides to the new tab (`layoutId`, the `snappy` spring, instant in an emergency and with reduced motion); the sidebar swaps at once.
 - **The sidebar hides at once** with its toggle (remembered in `localStorage`); animating its width would re-lay the page out every frame.
 - **On an emergency screen the navigation steps back** (the `emergency:` variant): the raised Check lies flat like the other tabs, the current place turns `cloud`, and the demo banner hides. It stays on screen as the way out, while "Go to a vet now" is the one clear action.
-- **Your pets** ([`sidebar-pets.tsx`](../src/components/shell/sidebar-pets.tsx)) on desktop lists the pets with their photo, breed and age, then "Add a pet". The pet on screen is picked quietly, with a `line` border on `cloud` and an ube tick, so the current place stays the sidebar's one ube marker. The pet chips tick the picked pet too. Switching keeps the section, through the `pet` search parameter, as the pet chips ([`pet-switcher.tsx`](../src/components/shell/pet-switcher.tsx)) do on smaller screens.
+- **Your pets** ([`sidebar-pets.tsx`](../src/components/shell/sidebar-pets.tsx)) on desktop lists the pets with their photo, breed and age, then "Add a pet". The pet on screen is picked quietly, with a `line` border on `cloud` and an ube tick, so the current place stays the sidebar's one ube marker. Switching keeps the section, through the `pet` search parameter. On smaller screens every section uses the same pet chip and menu ([`pet-switcher.tsx`](../src/components/shell/pet-switcher.tsx) renders Home's `PetMenu`), so there is one way to switch pets.
 - **The demo banner** ([`demo-banner.tsx`](../src/components/shell/demo-banner.tsx)) is a slim `mango-tint` strip: "Sample pets: nothing is saved." with "Create an account".
 
 ### The page
@@ -492,7 +493,7 @@ The habits that make a screen look assembled rather than designed. Each is a rul
 7. **Motion answers an action, marks progress or celebrates a real moment.** Nothing plays just because a screen opened: Home's sheet doesn't rise, a finished quest's tick doesn't pop on every visit, and a dose's tick pops only when it has just been marked.
 8. **Type has rhythm.** Use the whole `type-*` scale. Numbers that matter (dates, days, doses, times) are Fredoka or carry `tabular-nums`. Captions are `muted`, body copy `ink-soft`, labels `ink`.
 
-And one about pictures: **no stand-in art where a photo would be.** A journal entry shows a little picture only when it has a clip or a photo; the rest are slips of words. A pet without a photo gets a silhouette that says "a dog" or "a cat", not a fake portrait.
+And one about pictures: **no stand-in art where a photo would be.** A pet without a photo gets a silhouette that says "a dog" or "a cat", not a fake portrait.
 
 ## Guardrails
 
