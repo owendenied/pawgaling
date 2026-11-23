@@ -5,6 +5,7 @@ import { vetSummaryOutputSchema } from "@/lib/ai/schemas/writing";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPetRecords, getPets } from "@/lib/data";
 import { MOCK_IDS } from "@/lib/mock";
+import { manilaDate } from "@/lib/mock/dates";
 import { buildVetSummary } from "@/lib/summary/build";
 import { createClient } from "@/lib/supabase/server";
 import type { Pet } from "@/lib/types/pet";
@@ -13,20 +14,56 @@ import type { SummaryWritten, VetSummary } from "@/lib/types/summary";
 import { getCheck, getChecks } from "./checks";
 import { getPetRecovery, getPlan } from "./recovery";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The recorded summary for the demo's sample pet, with its timeline moved
+ * onto the sample data's days. The recording has fixed dates, while the
+ * sample pet's limp check is always two days ago, so without this the
+ * summary told the vet about the wrong month.
+ *
+ * @param now - When the summary is prepared.
+ * @returns The recorded summary, dated like the sample data.
+ */
+export function datedSampleSummary(now: Date): SummaryWritten {
+  const sample = sampleVetSummary();
+  const first = sample.timeline[0]?.date;
+  // The sample limp check is made two days ago (see src/lib/mock/checks).
+  const shift = first
+    ? Math.round(
+        (Date.parse(`${manilaDate(now, -2)}T00:00:00Z`) -
+          Date.parse(`${first}T00:00:00Z`)) /
+          DAY_MS,
+      )
+    : 0;
+  return {
+    ...sample,
+    timeline: sample.timeline.map((item) => ({
+      ...item,
+      date: new Date(Date.parse(`${item.date}T00:00:00Z`) + shift * DAY_MS)
+        .toISOString()
+        .slice(0, 10),
+    })),
+    model: "sample",
+    edited: false,
+  };
+}
+
 /**
  * The written part of a pet's summary, as the owner last saved it. The
- * demo's sample pet has the recorded one.
+ * demo's sample pet has the recorded one, dated like the sample data.
  *
  * @param petId - The pet.
  * @returns The written part, or null when there is none yet.
  * @throws Error when the database can't be read.
  */
-async function getWritten(petId: string): Promise<SummaryWritten | null> {
+async function getWritten(
+  petId: string,
+  now: Date,
+): Promise<SummaryWritten | null> {
   const viewer = await requireViewer();
   if (viewer.kind === "demo") {
-    return petId === MOCK_IDS.pets.bantay
-      ? { ...sampleVetSummary(), model: "sample", edited: false }
-      : null;
+    return petId === MOCK_IDS.pets.bantay ? datedSampleSummary(now) : null;
   }
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -82,7 +119,7 @@ export async function getVetSummary(
     getChecks(pet.id),
     getPetRecovery(pet.id),
     getPetRecords(pet.id),
-    getWritten(pet.id),
+    getWritten(pet.id, now),
   ]);
   const summary = buildVetSummary(
     {
