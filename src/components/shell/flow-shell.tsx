@@ -130,6 +130,7 @@ export function FlowShell({
                 value={progress.value}
                 max={progress.max}
                 label={progress.label ?? "Progress"}
+                startSliver
                 valueText={`Step ${Math.min(progress.value + 1, progress.max)} of ${progress.max}`}
                 className="flex-1"
               />
