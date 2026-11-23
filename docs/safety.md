@@ -30,7 +30,7 @@ How matching works ([`red-flags.ts`](../src/lib/safety/red-flags.ts)):
 - A keyword right after a negation within three words doesn't count: "hindi siya hirap huminga" and "no chocolate in the house" don't match. Further back still matches, to stay on the safe side.
 - Rules can be for dogs, cats or both.
 
-When a rule matches the owner's answers or description, the check is finalized as `go_now` and **no AI call is made**. If saving that result fails, the owner still sees emergency mode: the result page runs the same rules on any unfinished check. When nothing is saved (the demo, or a failed save), the flow opens `/check/urgent` with the ticked signs' codes. That screen shows emergency mode for any code it's given, even one it can't match to a rule (then without a reason box); opened with no code at all, it starts a new check instead.
+When a rule matches the owner's answers or description, the check is finalized as `go_now` and **no AI call is made**. If saving that result fails, the owner still sees emergency mode: the result page runs the same rules on any unfinished check. When nothing is saved (the demo, or a failed save), the flow opens `/check/urgent` with the ticked signs' codes. That screen shows emergency mode for any code it's given, even one it can't match to a rule (then without a reason box); opened with no code at all, it starts a new check instead. While that screen loads, the flow shows only "One moment" and "Getting the next steps ready…": no pet, no steps, no tips, in the symptom check and the recovery check-in alike.
 
 ### Changing a rule
 
