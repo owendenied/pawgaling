@@ -1,5 +1,10 @@
-import Link from "next/link";
+"use client";
 
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useId, useState } from "react";
+
+import { useMoodTransition } from "@/components/design/screen-mood";
 import { cn } from "@/lib/utils";
 
 interface SegmentedProps {
@@ -11,10 +16,10 @@ interface SegmentedProps {
 }
 
 /**
- * Two to four views in one bordered pill; the picked one is a raised
- * white tile on a 2px edge. Each option is a link that sets a search
- * parameter, so it works without JavaScript and survives a reload. Views
- * swap without sliding: people switch these often.
+ * Two to four views in one `cloud` pill; the picked one sits on a white
+ * tile that slides to the option pressed. Each option is a link that sets
+ * a search parameter, so it works without JavaScript and survives a
+ * reload, but the tile moves on press, before the next view has loaded.
  */
 export function Segmented({
   label,
@@ -22,30 +27,43 @@ export function Segmented({
   value,
   className,
 }: SegmentedProps) {
+  const pill = useId();
+  const slide = useMoodTransition("snappy");
+  // The pressed option, until the page catches up with it.
+  const [pressed, setPressed] = useState<{ to: string; from: string }>();
+  const shown = pressed && pressed.from === value ? pressed.to : value;
+
   return (
     <nav
       aria-label={label}
-      className={cn(
-        "flex gap-1 rounded-2xl border-2 border-line bg-cloud p-1",
-        className,
-      )}
+      className={cn("flex gap-1 rounded-2xl bg-cloud p-1", className)}
     >
       {options.map((option) => {
-        const current = option.value === value;
+        const current = option.value === shown;
         return (
           <Link
             key={option.value}
             href={option.href}
             scroll={false}
-            aria-current={current ? "page" : undefined}
+            aria-current={option.value === value ? "page" : undefined}
+            onClick={() =>
+              option.value !== value &&
+              setPressed({ to: option.value, from: value })
+            }
             className={cn(
-              "flex h-10 flex-1 items-center justify-center rounded-xl border-2 px-3 text-[15px] font-extrabold outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
-              current
-                ? "border-line bg-snow text-ube-ink shadow-[0_2px_0_var(--color-line-edge)]"
-                : "border-transparent text-muted hover:text-ink",
+              "relative flex h-10 flex-1 items-center justify-center rounded-xl px-3 text-[15px] font-bold outline-hidden transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+              current ? "text-ube-ink" : "text-muted hover:text-ink",
             )}
           >
-            {option.label}
+            {current && (
+              <motion.span
+                layoutId={pill}
+                transition={slide}
+                aria-hidden
+                className="absolute inset-0 rounded-xl bg-snow shadow-[0_2px_0_var(--color-line-edge)]"
+              />
+            )}
+            <span className="relative">{option.label}</span>
           </Link>
         );
       })}
