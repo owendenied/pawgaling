@@ -30,8 +30,6 @@ describe("riveDogSupports", () => {
 
   it("leaves cats and traits the scene doesn't draw to the SVG pet", () => {
     expect(riveDogSupports({ ...BASE, species: "cat" })).toBe(false);
-    expect(riveDogSupports({ ...BASE, ears: 1 })).toBe(false);
-    expect(riveDogSupports({ ...BASE, tail: 1 })).toBe(false);
     expect(riveDogSupports({ ...BASE, muzzle: 1 })).toBe(false);
     expect(riveDogSupports({ ...BASE, coatType: 1 })).toBe(false);
     expect(riveDogSupports({ ...BASE, figure: AVATAR_FIGURES.seated })).toBe(
@@ -44,6 +42,16 @@ describe("riveDogSupports", () => {
     expect(
       riveDogSupports({ ...BASE, customSkin: { ...skin, recoveryCone: true } }),
     ).toBe(false);
+  });
+
+  it("draws every dog ear and tail shape", () => {
+    for (let ears = 0; ears <= 7; ears++) {
+      expect(riveDogSupports({ ...BASE, ears })).toBe(true);
+    }
+    for (let tail = 0; tail <= 5; tail++) {
+      expect(riveDogSupports({ ...BASE, tail })).toBe(true);
+    }
+    expect(riveDogSupports({ ...BASE, ears: 8 })).toBe(false);
   });
 
   it("draws the figures it has", () => {
@@ -66,6 +74,8 @@ describe("riveDogValues", () => {
       bandage: 10,
       healing: 0.4,
       pattern: AVATAR_PATTERNS.spotted,
+      ears: 0,
+      tail: 0,
       charm: 0,
       build: 1,
       figure: AVATAR_FIGURES.side,

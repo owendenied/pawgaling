@@ -22,9 +22,9 @@ export const RIVE_DOG = {
 } as const;
 
 /**
- * Whether the Rive dog can draw this pet exactly. The scene has the base
- * dog's floppy ears, straight tail, standard muzzle and smooth coat, and
- * no sitting pose, bandana or cone yet; any other choice keeps the drawn
+ * Whether the Rive dog can draw this pet exactly. The scene has every dog
+ * ear and tail shape, the standard muzzle and the smooth coat, and no
+ * sitting pose, bandana or cone yet; any other choice keeps the drawn
  * (SVG) pet, so a pet never changes look when the renderer does.
  *
  * @param traits - The pet's avatar traits, species included.
@@ -34,8 +34,8 @@ export function riveDogSupports(traits: PetAvatarTraits): boolean {
   const skin = traits.customSkin ?? DEFAULT_AVATAR_SKIN;
   return (
     traits.species === "dog" &&
-    traits.ears === AVATAR_EARS.dog.floppy &&
-    traits.tail === AVATAR_TAILS.dog.straight &&
+    DOG_EARS.has(traits.ears) &&
+    DOG_TAILS.has(traits.tail) &&
     (traits.muzzle ?? AVATAR_MUZZLES.standard) === AVATAR_MUZZLES.standard &&
     (traits.coatType ?? AVATAR_COAT_TYPES.smooth) ===
       AVATAR_COAT_TYPES.smooth &&
@@ -44,6 +44,10 @@ export function riveDogSupports(traits: PetAvatarTraits): boolean {
     !skin.recoveryCone
   );
 }
+
+// The scene's ear and tail Solos follow these orders exactly.
+const DOG_EARS = new Set<number>(Object.values(AVATAR_EARS.dog));
+const DOG_TAILS = new Set<number>(Object.values(AVATAR_TAILS.dog));
 
 /** Values for the scene's `Pet` view model: colours as #rrggbb. */
 export interface RiveDogValues {
@@ -119,6 +123,8 @@ export function riveDogValues(
       bandage: state.bandage,
       healing: state.healing ?? 0,
       pattern: traits.pattern,
+      ears: traits.ears,
+      tail: traits.tail,
       charm: Math.max(0, AVATAR_CHARMS.indexOf(skin.charm ?? "tag")),
       build: traits.build,
       figure: traits.figure ?? AVATAR_FIGURES.side,
