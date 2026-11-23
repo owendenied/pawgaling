@@ -144,7 +144,12 @@ export function CheckInFlow({
   const recoveryHref = `/recovery?pet=${pet.id}`;
 
   // Urgent signs don't wait for the rest of the check-in.
+  // An urgent sign was ticked: while emergency mode loads, the screen is
+  // still and plain, never the cheerful comparison.
+  const [urgentSent, setUrgentSent] = useState(false);
+
   async function reportUrgent(ticked: string[]) {
+    setUrgentSent(true);
     setStep("waiting");
     if (!checkInId) {
       router.push(emergency(ticked));
@@ -286,7 +291,15 @@ export function CheckInFlow({
 
   let body;
   let bar = null;
-  if (step === "waiting" && checkInId) {
+  if (step === "waiting" && urgentSent) {
+    body = (
+      <FlowQuestion stepKey="urgent-sent" title="One moment">
+        <p role="status" className="type-body">
+          Getting the next steps ready…
+        </p>
+      </FlowQuestion>
+    );
+  } else if (step === "waiting" && checkInId) {
     body =
       saved && followUp.problem ? (
         <TriageProblem

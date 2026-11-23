@@ -89,6 +89,9 @@ export function CheckFlow({
   });
   const [region, setRegion] = useState<BodyRegion | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // An urgent sign was ticked: while emergency mode loads, the screen is
+  // still and plain (no pet, no steps, no tips), never the cheerful check.
+  const [urgentSent, setUrgentSent] = useState(false);
   // The saved check that triage runs on; a retry never uploads again.
   const [savedId, setSavedId] = useState<string | null>(null);
   const triage = useTriage();
@@ -195,6 +198,7 @@ export function CheckFlow({
   }
 
   function submit(from: Step) {
+    setUrgentSent(ticked.length > 0);
     submittedFrom.current = from;
     emergencyFallback.current = ticked.length > 0 ? urgentHref(ticked) : null;
     setProblem(null);
@@ -307,7 +311,13 @@ export function CheckFlow({
           key={step}
           stepKey={step}
           focusOnMount={moved}
-          title={step === "waiting" ? `Checking ${pet.name}…` : TITLES[step]}
+          title={
+            step === "waiting"
+              ? urgentSent
+                ? "One moment"
+                : `Checking ${pet.name}…`
+              : TITLES[step]
+          }
         >
           {problem && (
             <p
@@ -369,7 +379,13 @@ export function CheckFlow({
               onRegion={setRegion}
             />
           )}
+          {step === "waiting" && urgentSent && (
+            <p role="status" className="type-body">
+              Getting the next steps ready…
+            </p>
+          )}
           {step === "waiting" &&
+            !urgentSent &&
             (savedId && triage.problem ? (
               <TriageProblem
                 problem={triage.problem}
