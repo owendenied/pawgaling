@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { UrgencyBadge } from "@/components/design/urgency-badge";
-import { StreakIcon } from "@/components/icons/place-icons";
+import { StreakBadge } from "@/components/design/streak-badge";
 import {
   healingTimeline,
   type TimelineStop,
@@ -54,12 +54,7 @@ export function RecoveryCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <UrgencyBadge urgency={plan.urgency} />
-        {streak > 0 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-mango-tint px-3 py-1 text-[14px] font-bold text-mango-ink tabular-nums">
-            <StreakIcon aria-hidden className="size-4" strokeWidth={2.4} />
-            {streak}-day care streak
-          </span>
-        )}
+        <StreakBadge days={streak} label="in a row with every dose given" />
       </div>
 
       <h2 id="home-recovery" className="mt-3 type-section text-ink">
