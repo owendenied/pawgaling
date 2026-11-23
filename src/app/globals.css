@@ -445,7 +445,11 @@
     /* The parts the browser draws follow the palette too. */
     accent-color: var(--color-ube);
     caret-color: var(--color-ube);
-    scrollbar-color: var(--color-line) transparent;
+    scrollbar-color: var(--color-line-edge) transparent;
+    /* A thin bar, and room kept for it, so pages with and without a
+       scrollbar line up instead of jumping sideways. */
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
     /* Buttons and nav give their own press feedback, so phones don't
        flash their grey tap highlight on top of it. */
     -webkit-tap-highlight-color: transparent;
