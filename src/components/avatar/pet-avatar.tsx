@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { seatedBody } from "./parts/seated-anatomy";
 import { riveDogSupports, riveDogValues } from "./rive/dog-view-model";
+import { RiveBoundary } from "./rive/rive-boundary";
 import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
 import type { PetAvatarHandle, PetAvatarProps } from "./types";
@@ -56,6 +57,8 @@ export function PetAvatar({
   const svg = useRef<PetAvatarHandle>(null);
   const rive = useRef<PetAvatarHandle>(null);
   const [riveReady, setRiveReady] = useState(false);
+  // A crash (no WebGL2, a runtime error) keeps the drawn pet for good.
+  const [riveFailed, setRiveFailed] = useState(false);
 
   const riveDog =
     stage &&
@@ -63,6 +66,7 @@ export function PetAvatar({
     !reduceMotion &&
     !simplePet &&
     !onRegionTap &&
+    !riveFailed &&
     riveDogSupports(avatar);
   const showingRive = riveDog && riveReady;
 
@@ -98,15 +102,25 @@ export function PetAvatar({
         className={cn("absolute inset-0 size-full", showingRive && "invisible")}
       />
       {riveDog && (
-        <RiveDog
-          handleRef={rive}
-          values={riveDogValues(avatar, avatar)}
-          onReady={setRiveReady}
-          className={cn(
-            "absolute inset-0 size-full",
-            !riveReady && "invisible",
-          )}
-        />
+        <RiveBoundary
+          onError={() => {
+            setRiveReady(false);
+            setRiveFailed(true);
+          }}
+        >
+          <RiveDog
+            handleRef={rive}
+            values={riveDogValues(avatar, avatar)}
+            onReady={setRiveReady}
+            // The scene keeps headroom for the celebrate jump, so its canvas
+            // reaches 23% above the box: the resting dog then fills the box
+            // as the drawn pet does (90% of its height, feet near the floor).
+            className={cn(
+              "absolute right-[-10%] bottom-[-4%] left-[-20%] h-[123%]",
+              !riveReady && "invisible",
+            )}
+          />
+        </RiveBoundary>
       )}
     </div>
   );

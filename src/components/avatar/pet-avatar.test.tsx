@@ -288,3 +288,21 @@ describe("PetAvatar", () => {
     );
   });
 });
+
+describe("the Rive dog", () => {
+  it("falls back to the drawn pet when the scene can't run", async () => {
+    // The test browser has no WebGL2, so the Rive scene throws as it
+    // starts: the drawn pet stays and the rest of the screen is unaffected.
+    render(
+      <div>
+        <PetAvatar {...props} stage />
+        <p>After the pet</p>
+      </div>,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const avatar = screen.getByRole("img", { name: "Bantay, looking happy" });
+    expect(avatar.dataset.renderer).toBe("svg");
+    expect(avatar.querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("After the pet")).toBeDefined();
+  });
+});

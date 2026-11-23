@@ -64,7 +64,7 @@ export default function RiveDog({
   const { rive, RiveComponent } = useRive({
     src: RIVE_DOG.src,
     artboard: RIVE_DOG.artboard,
-    stateMachines: RIVE_DOG.stateMachine,
+    stateMachine: RIVE_DOG.stateMachine,
     autoplay: true,
     autoBind: false,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.BottomCenter }),
