@@ -15,23 +15,22 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
   ).toBeVisible();
   await expect(page.getByText(/never changes a dose/)).toBeVisible();
 
-  // Today's circle in the week grid marks the dose: the streak badge
-  // grows from one araw to two, and "Given!" rises.
-  await expect(page.getByText("1 araw")).toBeVisible();
+  // Today's circle in the week grid marks the dose, and the care streak
+  // grows from one day to two.
+  await expect(page.getByText("1-day care streak")).toBeVisible();
   await page
     .getByRole("button", { name: /^Mark as given: / })
     .first()
     .click();
-  await expect(page.getByText("Given!")).toBeVisible();
-  await expect(page.getByText("2 araw")).toBeVisible();
+  await expect(page.getByText("2-day care streak")).toBeVisible();
   // The same circle undoes it.
   await expect(
     page.getByRole("button", { name: /^Given: .* Undo$/ }),
   ).toBeVisible();
 
-  // The Next up card holds the screen's one main action.
+  // The next check-in's card holds the screen's one main action.
   await expect(
-    page.getByRole("heading", { level: 2, name: "Next up" }),
+    page.getByRole("heading", { level: 2, name: "Day 4 check-in" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Check in", exact: true }).click();
   // Urgent signs come first, as in a symptom check; one question a screen.
