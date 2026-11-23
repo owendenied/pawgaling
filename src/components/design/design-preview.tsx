@@ -20,6 +20,7 @@ import {
 } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { riveDogSupports } from "@/components/avatar/rive/dog-view-model";
 import {
   AVATAR_MOODS,
   type PetAvatarHandle,
@@ -86,6 +87,15 @@ import {
   bodyRegionNumber,
   type BodyRegion,
 } from "@/lib/types/body-regions";
+import {
+  AVATAR_BUILDS,
+  AVATAR_COAT_TYPES,
+  AVATAR_EARS,
+  AVATAR_FIGURES,
+  AVATAR_MUZZLES,
+  AVATAR_PATTERNS,
+  AVATAR_TAILS,
+} from "@/lib/types/pet";
 import type { Medication } from "@/lib/types/recovery";
 import { cn } from "@/lib/utils";
 
@@ -1012,81 +1022,99 @@ function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
   );
 }
 
-// The base dog the Rive scene draws: floppy ears, straight tail, standard
-// muzzle, smooth coat, in the colours of the approved art.
-const RIVE_PATTERNS = [
-  "None",
-  "Patches",
-  "Tabby",
-  "Brindle",
-  "Merle",
-  "Tuxedo",
-  "Pointed",
-  "Calico",
-  "Saddle",
-  "Spotted",
-  "Mask",
-  "Custom",
+// Choices for the Rive dog tester, in the trait lists' own order.
+const words = (key: string) =>
+  key.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+const choices = (list: Record<string, number>) =>
+  Object.entries(list)
+    .sort((a, b) => a[1] - b[1])
+    .map(([key, value]) => ({ value, label: words(key) }));
+const COAT_COLOURS = [
+  { label: "Tan", primary: "#e8944f", secondary: "#7a4a2a" },
+  { label: "Black and white", primary: "#2e2a28", secondary: "#f6f2ee" },
+  { label: "Cream", primary: "#f1ddb8", secondary: "#8a5a3a" },
+  { label: "Brown", primary: "#8b5a3c", secondary: "#f3e3c7" },
+  { label: "Grey", primary: "#9a9aa2", secondary: "#f4f1ee" },
+] as const;
+const OFF_ON = [
+  { value: 0, label: "Off" },
+  { value: 1, label: "On" },
 ];
+const MARKS = ["eyebrows", "blaze", "muzzleMask", "socks"] as const;
+const CHARMS = ["tag", "heart", "star", "none"] as const;
 
 /**
- * The Rive dog, as the page's main pet: mood, coat pattern and the three
- * actions. Shows the drawn pet if the scene can't load or motion is
- * reduced, as PetAvatar does everywhere.
+ * The Rive dog with every trait and state the app can give it: pick any
+ * combination and see it drawn as the page's main pet. A line under the
+ * pet says whether the Rive scene draws it or the drawn pet stands in.
  */
 function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
   const [mood, setMood] = useState<number>(AVATAR_MOODS.happy);
-  const [pattern, setPattern] = useState(0);
+  const [energy, setEnergy] = useState(90);
+  const [examined, setExamined] = useState(0);
+  const [ears, setEars] = useState<number>(AVATAR_EARS.dog.floppy);
+  const [tail, setTail] = useState<number>(AVATAR_TAILS.dog.straight);
+  const [muzzle, setMuzzle] = useState<number>(AVATAR_MUZZLES.standard);
+  const [coatType, setCoatType] = useState<number>(AVATAR_COAT_TYPES.smooth);
+  const [figure, setFigure] = useState<number>(AVATAR_FIGURES.side);
+  const [build, setBuild] = useState<number>(AVATAR_BUILDS.medium);
+  const [pattern, setPattern] = useState<number>(AVATAR_PATTERNS.solid);
+  const [colour, setColour] = useState(0);
+  const [marks, setMarks] = useState<Record<string, number>>({});
+  const [neckwear, setNeckwear] = useState(0);
+  const [charm, setCharm] = useState(0);
+  const [bandage, setBandage] = useState(0);
+  const [healing, setHealing] = useState(0);
   const avatar = useRef<PetAvatarHandle>(null);
+
+  const traits: PetAvatarTraits = {
+    ...dog,
+    species: "dog",
+    ears,
+    tail,
+    muzzle,
+    coatType,
+    figure,
+    build,
+    pattern,
+    coatPrimary: COAT_COLOURS[colour].primary,
+    coatSecondary: COAT_COLOURS[colour].secondary,
+    coatTertiary: null,
+    markings: MARKS.filter((mark) => marks[mark]),
+    customSkin: {
+      bandana: neckwear === 1 || neckwear === 3,
+      recoveryCone: neckwear === 2 || neckwear === 3,
+      charm: CHARMS[charm],
+    },
+  };
+  const rive = riveDogSupports(traits, bandage);
+
   return (
     <Sub
       title="Rive dog"
-      note="The stage pet for dogs the scene draws exactly; everything else stays the drawn pet."
+      note="Every trait and state, drawn as the page's main pet. Combinations the scene doesn't draw keep the drawn pet."
     >
-      <div className="grid gap-6 md:grid-cols-[1fr_16rem]">
-        <PetAvatar
-          ref={avatar}
-          {...dog}
-          ears={0}
-          tail={0}
-          muzzle={0}
-          coatType={0}
-          figure={0}
-          pattern={pattern}
-          coatPrimary="#e8944f"
-          coatSecondary="#7a4a2a"
-          coatTertiary={null}
-          customSkin={{ bandana: false, charm: "tag", recoveryCone: false }}
-          health={100}
-          energy={90}
-          mood={mood}
-          bandage={0}
-          examined={false}
-          stage
-          aria-label="Rive dog sample"
-          className="mx-auto max-w-sm"
-        />
-        <div className="flex flex-col gap-4">
-          <ChoicePills
-            legend="Mood"
-            name="rive-mood"
-            options={[
-              { value: AVATAR_MOODS.happy, label: "Happy" },
-              { value: AVATAR_MOODS.neutral, label: "Neutral" },
-              { value: AVATAR_MOODS.worried, label: "Worried" },
-              { value: AVATAR_MOODS.unwell, label: "Unwell" },
-            ]}
-            value={mood}
-            onChange={setMood}
+      <div className="grid gap-6 md:grid-cols-[1fr_22rem]">
+        <div className="sticky top-14 z-10 -mx-4 bg-snow px-4 pt-8 pb-3 md:top-8 md:mx-0 md:self-start md:px-0 md:pt-0">
+          <PetAvatar
+            ref={avatar}
+            {...traits}
+            health={100}
+            energy={energy}
+            mood={mood}
+            bandage={bandage}
+            healing={healing}
+            examined={examined === 1}
+            stage
+            aria-label="Rive dog sample"
+            className="mx-auto max-w-56 md:max-w-sm"
           />
-          <ChoicePills
-            legend="Coat pattern"
-            name="rive-pattern"
-            options={RIVE_PATTERNS.map((label, value) => ({ value, label }))}
-            value={pattern}
-            onChange={setPattern}
-          />
-          <div className="flex flex-wrap gap-2">
+          <p className="mt-3 text-center type-caption text-muted">
+            {rive
+              ? "Drawn with Rive."
+              : "Drawn pet: this combination isn't in the Rive scene."}
+          </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
             <Button
               size="sm"
               variant="secondary"
@@ -1109,6 +1137,143 @@ function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
               Wave
             </Button>
           </div>
+        </div>
+        <div className="flex flex-col gap-4">
+          <ChoicePills
+            legend="Mood"
+            name="rive-mood"
+            options={choices(AVATAR_MOODS)}
+            value={mood}
+            onChange={setMood}
+          />
+          <ChoicePills
+            legend="Energy"
+            name="rive-energy"
+            options={[
+              { value: 90, label: "Rested" },
+              { value: 20, label: "Sleepy" },
+            ]}
+            value={energy}
+            onChange={setEnergy}
+          />
+          <ChoicePills
+            legend="Being examined"
+            name="rive-examined"
+            options={OFF_ON}
+            value={examined}
+            onChange={setExamined}
+          />
+          <ChoicePills
+            legend="Ears"
+            name="rive-ears"
+            options={choices(AVATAR_EARS.dog)}
+            value={ears}
+            onChange={setEars}
+          />
+          <ChoicePills
+            legend="Tail"
+            name="rive-tail"
+            options={choices(AVATAR_TAILS.dog)}
+            value={tail}
+            onChange={setTail}
+          />
+          <ChoicePills
+            legend="Muzzle"
+            name="rive-muzzle"
+            options={choices(AVATAR_MUZZLES)}
+            value={muzzle}
+            onChange={setMuzzle}
+          />
+          <ChoicePills
+            legend="Coat"
+            name="rive-coat"
+            options={choices(AVATAR_COAT_TYPES)}
+            value={coatType}
+            onChange={setCoatType}
+          />
+          <ChoicePills
+            legend="Figure"
+            name="rive-figure"
+            options={choices(AVATAR_FIGURES)}
+            value={figure}
+            onChange={setFigure}
+          />
+          <ChoicePills
+            legend="Size"
+            name="rive-build"
+            options={choices(AVATAR_BUILDS)}
+            value={build}
+            onChange={setBuild}
+          />
+          <ChoicePills
+            legend="Colours"
+            name="rive-colour"
+            options={COAT_COLOURS.map(({ label }, value) => ({ value, label }))}
+            value={colour}
+            onChange={setColour}
+          />
+          <ChoicePills
+            legend="Pattern"
+            name="rive-pattern"
+            options={choices(AVATAR_PATTERNS)}
+            value={pattern}
+            onChange={setPattern}
+          />
+          {MARKS.map((mark) => (
+            <ChoicePills
+              key={mark}
+              legend={words(mark)}
+              name={`rive-${mark}`}
+              options={OFF_ON}
+              value={marks[mark] ?? 0}
+              onChange={(on) =>
+                setMarks((current) => ({ ...current, [mark]: on }))
+              }
+            />
+          ))}
+          <ChoicePills
+            legend="Neckwear"
+            name="rive-neckwear"
+            options={["Collar", "Bandana", "Cone", "Bandana and cone"].map(
+              (label, value) => ({ value, label }),
+            )}
+            value={neckwear}
+            onChange={setNeckwear}
+          />
+          <ChoicePills
+            legend="Charm"
+            name="rive-charm"
+            options={CHARMS.map((name, value) => ({
+              value,
+              label: words(name),
+            }))}
+            value={charm}
+            onChange={setCharm}
+          />
+          <ChoicePills
+            legend="Bandage"
+            name="rive-bandage"
+            options={[
+              { value: 0, label: "None" },
+              ...BODY_REGIONS.map((region) => ({
+                value: bodyRegionNumber(region),
+                label: BODY_REGION_LABELS[region],
+              })),
+            ]}
+            value={bandage}
+            onChange={setBandage}
+          />
+          <ChoicePills
+            legend="Healing"
+            name="rive-healing"
+            options={[
+              { value: 0, label: "Just started" },
+              { value: 0.5, label: "Halfway" },
+              { value: 1, label: "Nearly done" },
+            ]}
+            value={healing}
+            onChange={setHealing}
+          />
         </div>
       </div>
     </Sub>
