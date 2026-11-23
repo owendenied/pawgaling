@@ -19,10 +19,11 @@ test("Filipino touches are on by default and can be turned off", async ({
   });
   page.on("pageerror", (error) => note(error.message));
 
-  // The product's own voice first: a Filipino greeting and a streak in araw.
+  // The product's own voice first: a Filipino greeting. The care streak
+  // says the same words in both languages.
   await page.goto("/home");
   await expect(page.getByText(TAGLISH_GREETING)).toBeVisible();
-  await expect(page.getByText("1 araw")).toBeVisible();
+  await expect(page.getByText("1-day care streak")).toBeVisible();
 
   await page.goto("/settings");
   const touches = page.getByRole("switch", { name: /^Filipino touches/ });
@@ -46,7 +47,7 @@ test("Filipino touches are on by default and can be turned off", async ({
 
   await page.goto("/home");
   await expect(page.getByText(ENGLISH_GREETING)).toBeVisible();
-  await expect(page.getByText("1-day streak")).toBeVisible();
+  await expect(page.getByText("1-day care streak")).toBeVisible();
   await expect(page.getByText(TAGLISH_GREETING)).toHaveCount(0);
   await expect(page.getByText(/araw/)).toHaveCount(0);
 
@@ -54,7 +55,7 @@ test("Filipino touches are on by default and can be turned off", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Get well soon, Bantay!" }),
   ).toBeVisible();
-  await expect(page.getByText("1-day streak")).toBeVisible();
+  await expect(page.getByText("1-day care streak")).toBeVisible();
 
   await page.goto(
     `/recovery/galing?pet=${MOCK_IDS.pets.bantay}&plan=${MOCK_IDS.plans.bantayLimp}`,
@@ -82,7 +83,7 @@ test("Filipino touches are on by default and can be turned off", async ({
   await page.waitForLoadState("networkidle");
   await page.goto("/home");
   await expect(page.getByText(TAGLISH_GREETING)).toBeVisible();
-  await expect(page.getByText("1 araw")).toBeVisible();
+  await expect(page.getByText("1-day care streak")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -103,6 +104,6 @@ test("the first render already matches the setting, with no flash", async ({
   await page.route("**/*.js", (route) => route.abort());
   await page.goto("/home");
   await expect(page.getByText(ENGLISH_GREETING)).toBeVisible();
-  await expect(page.getByText("1-day streak")).toBeVisible();
+  await expect(page.getByText("1-day care streak")).toBeVisible();
   await expect(page.getByText(/araw/)).toHaveCount(0);
 });
