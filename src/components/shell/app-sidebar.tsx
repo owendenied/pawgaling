@@ -1,10 +1,14 @@
 "use client";
 
-import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 
+import { PawMark } from "@/components/brand/paw-mark";
 import { Wordmark } from "@/components/brand/wordmark";
+import { useMoodTransition } from "@/components/design/screen-mood";
+import { ChevronLeftIcon, LeaveIcon } from "@/components/icons/place-icons";
+import { buttonVariants } from "@/components/ui/button";
 import { leaveDemo, signOut } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 
@@ -13,14 +17,25 @@ import { DESKTOP_NAV } from "./nav-items";
 import { SidebarPets, type SidebarPet } from "./sidebar-pets";
 import { useCurrentNav } from "./use-current-nav";
 
-const SIDEBAR_KEY = "pawgaling-sidebar-hidden";
+const SIDEBAR_KEY = "pawgaling-sidebar-collapsed";
+
+const FOCUS =
+  "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
+
+// Labels fade out quickly as the rail narrows, and back in once it has
+// room again, so text never squeezes or wraps mid-slide.
+const LABEL =
+  "whitespace-nowrap transition-opacity duration-150 ease-out-strong group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:opacity-0 reduce-motion:transition-none";
 
 /**
- * The desktop sidebar (1024px and up): the wordmark, the places with the
- * current one on an ube-tint pill, the owner's pets, and Sign out at the
- * foot. It can be hidden (remembered in localStorage); it hides at once
- * rather than animating its width, which would re-lay the page out on
- * every frame.
+ * The desktop sidebar (1024px and up): the wordmark, the places, the
+ * owner's pets, and the account at the foot. It folds into an 80px rail
+ * of icons and pet faces with the round tab on its edge (remembered in
+ * this browser). The rail slides in 240ms with the strong ease-out while
+ * labels fade in 150ms; with reduced motion it switches at once. The
+ * current place sits on one ube-tint pill that slides between places.
+ * Its own scrollbar is hidden: the places never scroll, and a long pet
+ * list scrolls on its own.
  */
 export function AppSidebar({
   pets,
@@ -30,21 +45,23 @@ export function AppSidebar({
   viewer?: ShellViewer;
 }) {
   const { isCurrent, press } = useCurrentNav();
-  const [hidden, setHidden] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const slide = useMoodTransition("snappy");
 
   useEffect(() => {
     try {
       if (window.localStorage.getItem(SIDEBAR_KEY) === "1") {
-        const frame = window.requestAnimationFrame(() => setHidden(true));
+        const frame = window.requestAnimationFrame(() => setCollapsed(true));
         return () => window.cancelAnimationFrame(frame);
       }
     } catch {
-      // Private browsing / blocked storage: stay visible.
+      // Private browsing or blocked storage: stay open.
     }
   }, []);
 
-  function toggleHidden(next: boolean) {
-    setHidden(next);
+  function toggle() {
+    const next = !collapsed;
+    setCollapsed(next);
     try {
       window.localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
     } catch {
@@ -52,98 +69,164 @@ export function AppSidebar({
     }
   }
 
-  return (
-    <>
-      {hidden && (
-        <button
-          type="button"
-          onClick={() => toggleHidden(false)}
-          aria-label="Show navigation menu"
-          className="fixed top-4 left-4 z-40 hidden h-11 edge items-center gap-2 rounded-full border-2 border-line bg-snow px-4 text-[15px] font-bold text-ink outline-hidden depth-1 hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid lg:inline-flex print:hidden in-flow:hidden"
-        >
-          <PanelLeftOpen aria-hidden className="size-4 text-ube" />
-          Menu
-        </button>
-      )}
+  const demo = viewer?.kind === "demo";
 
-      <div
-        data-sidebar-hidden={hidden ? "true" : "false"}
+  return (
+    <div
+      data-collapsed={collapsed}
+      className={cn(
+        "group/sidebar sticky top-0 z-30 hidden h-dvh shrink-0 border-r-2 border-line bg-snow transition-[width] duration-240 ease-out-strong lg:block print:hidden reduce-motion:transition-none in-flow:hidden",
+        collapsed ? "w-20" : "w-64",
+      )}
+    >
+      {/* The tab on the edge: always there when folded, and on hover or
+          focus when open, so it never competes with the places. */}
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={collapsed ? "Show the sidebar" : "Fold the sidebar"}
+        aria-expanded={!collapsed}
         className={cn(
-          "sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r-2 border-line bg-snow print:hidden in-flow:hidden",
-          !hidden && "lg:flex",
+          "absolute top-9 -right-4 z-10 flex size-8 edge items-center justify-center rounded-full border-2 border-line bg-snow text-muted transition-opacity duration-150 depth-1 hover:text-ink",
+          FOCUS,
+          collapsed
+            ? "opacity-100"
+            : "opacity-0 group-focus-within/sidebar:opacity-100 group-hover/sidebar:opacity-100",
         )}
       >
-        <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 py-6">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <Link
-              href="/home"
-              aria-label="pawgaling, home"
-              className="rounded-lg px-1 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
-            >
-              <Wordmark className="text-[28px]" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => toggleHidden(true)}
-              aria-label="Hide sidebar"
-              title="Hide sidebar"
-              className="flex size-9 items-center justify-center rounded-xl border-2 border-transparent text-muted outline-hidden hover:border-line hover:bg-cloud hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
-            >
-              <PanelLeftClose aria-hidden className="size-5" />
-            </button>
-          </div>
-
-          <nav aria-label="Main">
-            <ul className="flex flex-col gap-1">
-              {DESKTOP_NAV.map((item) => {
-                const { href, label, icon: Icon } = item;
-                const current = isCurrent(item);
-                return (
-                  <li key={href}>
-                    <Link
-                      href={href}
-                      aria-current={current ? "page" : undefined}
-                      onClick={() => press(item)}
-                      className={cn(
-                        "flex h-12 items-center gap-3.5 rounded-2xl px-3.5 text-[16px] font-bold outline-hidden transition-transform duration-100 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.98] reduce-motion:transition-none",
-                        current
-                          ? "bg-ube-tint text-ube-ink [--icon-knockout:var(--color-ube-tint)] emergency:bg-cloud emergency:text-ink emergency:[--icon-knockout:var(--color-cloud)]"
-                          : "text-ink-soft hover:bg-cloud hover:text-ink",
-                      )}
-                    >
-                      <Icon filled={current} className="size-6 shrink-0" />
-                      {label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-
-          <Suspense fallback={null}>
-            <SidebarPets pets={pets} />
-          </Suspense>
-
-          {viewer?.canSignOut && (
-            <div className="mt-auto border-t-2 border-line pt-4">
-              {viewer.email && (
-                <p className="mb-2 truncate px-2 text-[13px] font-semibold text-muted">
-                  {viewer.email}
-                </p>
-              )}
-              <form action={viewer.kind === "owner" ? signOut : leaveDemo}>
-                <button
-                  type="submit"
-                  className="flex h-11 w-full items-center gap-3 rounded-2xl px-3.5 text-[15px] font-bold text-muted outline-hidden transition-transform duration-100 ease-out-strong hover:bg-cloud hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.98]"
-                >
-                  <LogOut aria-hidden className="size-5 shrink-0" />
-                  {viewer.kind === "owner" ? "Sign out" : "Leave demo"}
-                </button>
-              </form>
-            </div>
+        <ChevronLeftIcon
+          className={cn(
+            "size-4 transition-transform duration-200 ease-out-strong reduce-motion:transition-none",
+            collapsed && "rotate-180",
           )}
-        </div>
+          strokeWidth={2.6}
+        />
+      </button>
+
+      <div className="flex h-full [scrollbar-width:none] flex-col gap-6 overflow-x-hidden overflow-y-auto px-3 py-6 [&::-webkit-scrollbar]:hidden">
+        <Link
+          href="/home"
+          aria-label="pawgaling, home"
+          className={cn(
+            "relative flex h-10 items-center rounded-lg px-2.5",
+            FOCUS,
+          )}
+        >
+          <Wordmark className={cn("text-[28px]", LABEL)} />
+          {/* Folded, the w-paw alone stands for the wordmark. */}
+          <PawMark
+            className={cn(
+              "absolute left-3 h-7 w-9 text-ube transition-opacity duration-150 ease-out-strong reduce-motion:transition-none",
+              collapsed ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+          />
+        </Link>
+
+        <nav aria-label="Main">
+          <ul className="flex flex-col gap-1">
+            {DESKTOP_NAV.map((item) => {
+              const { href, label, icon: Icon } = item;
+              const current = isCurrent(item);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => press(item)}
+                    title={collapsed ? label : undefined}
+                    className={cn(
+                      "relative flex h-12 items-center gap-3.5 rounded-2xl px-4 text-[16px] font-bold transition-transform duration-100 ease-out-strong active:scale-[0.97] reduce-motion:transition-none",
+                      FOCUS,
+                      current
+                        ? "text-ube-ink [--icon-knockout:var(--color-ube-tint)] emergency:text-ink emergency:[--icon-knockout:var(--color-cloud)]"
+                        : "text-ink-soft hover:bg-cloud hover:text-ink",
+                    )}
+                  >
+                    {current && (
+                      <motion.span
+                        layoutId="sidebar-pill"
+                        transition={slide}
+                        aria-hidden
+                        className="absolute inset-0 rounded-2xl bg-ube-tint emergency:bg-cloud"
+                      />
+                    )}
+                    <Icon
+                      filled={current}
+                      className="relative size-6 shrink-0"
+                    />
+                    <span className={cn("relative", LABEL)}>{label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <Suspense fallback={null}>
+          <SidebarPets pets={pets} collapsed={collapsed} />
+        </Suspense>
+
+        {viewer?.canSignOut && (
+          <div className="mt-auto flex flex-col gap-2">
+            {demo && (
+              // How the demo says it's a demo: one quiet card here, not a
+              // banner across every screen.
+              <section
+                role="region"
+                aria-label="Demo"
+                className={cn(
+                  "rounded-2xl bg-cloud p-3.5 transition-opacity duration-150 ease-out-strong reduce-motion:transition-none",
+                  collapsed && "pointer-events-none opacity-0",
+                )}
+              >
+                <p className="text-[15px] font-bold whitespace-nowrap text-ink">
+                  Sample pets
+                </p>
+                <p className="mt-0.5 type-caption text-muted">
+                  Nothing you do here is saved.
+                </p>
+                <Link
+                  href="/sign-up"
+                  tabIndex={collapsed ? -1 : undefined}
+                  className={buttonVariants({
+                    size: "sm",
+                    className: "mt-3 w-full",
+                  })}
+                >
+                  Create an account
+                </Link>
+              </section>
+            )}
+            {viewer.email && (
+              <p
+                className={cn(
+                  "truncate px-2.5 text-[13px] font-semibold text-muted",
+                  LABEL,
+                )}
+              >
+                {viewer.email}
+              </p>
+            )}
+            <form action={viewer.kind === "owner" ? signOut : leaveDemo}>
+              <button
+                type="submit"
+                title={
+                  collapsed ? (demo ? "Leave demo" : "Sign out") : undefined
+                }
+                className={cn(
+                  "flex h-11 w-full items-center gap-3.5 rounded-2xl px-4 text-[15px] font-bold text-muted transition-transform duration-100 ease-out-strong hover:bg-cloud hover:text-ink active:scale-[0.97] reduce-motion:transition-none",
+                  FOCUS,
+                )}
+              >
+                <LeaveIcon className="size-5 shrink-0" />
+                <span className={LABEL}>
+                  {demo ? "Leave demo" : "Sign out"}
+                </span>
+              </button>
+            </form>
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }

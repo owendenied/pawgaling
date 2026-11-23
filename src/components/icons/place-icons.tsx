@@ -316,3 +316,22 @@ export function StreakIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Leaving: an arrow stepping out of a door, for signing out. */
+export function LeaveIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M10 4.5H7a2.5 2.5 0 0 0-2.5 2.5v10A2.5 2.5 0 0 0 7 19.5h3" />
+      <path d="M14 8l4 4-4 4M18 12H9.5" />
+    </Icon>
+  );
+}
+
+/** A chevron pointing left, for folding a panel away. */
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14.5 6.5 9 12l5.5 5.5" />
+    </Icon>
+  );
+}
