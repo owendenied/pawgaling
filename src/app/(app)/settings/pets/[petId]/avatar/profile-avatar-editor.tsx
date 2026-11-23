@@ -116,21 +116,6 @@ export function ProfileAvatarEditor({
             className="mx-auto max-w-40 lg:max-w-xs"
           />
         </div>
-        {saving ? (
-          <Button
-            type="button"
-            size="lg"
-            className="hidden lg:flex"
-            disabled={pending !== null}
-            onClick={() => void save()}
-          >
-            {pending === "save" ? "Saving avatar…" : "Save avatar"}
-          </Button>
-        ) : (
-          <p className="hidden type-caption text-muted lg:block">
-            Avatar changes in the demo are temporary.
-          </p>
-        )}
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         {canReadPhoto && (
@@ -163,14 +148,14 @@ export function ProfileAvatarEditor({
           <Button
             type="button"
             size="lg"
-            className="w-full lg:hidden"
+            className="w-full sm:w-auto sm:self-start"
             disabled={pending !== null}
             onClick={() => void save()}
           >
             {pending === "save" ? "Saving avatar…" : "Save avatar"}
           </Button>
         ) : (
-          <p className="type-caption text-muted lg:hidden">
+          <p className="type-caption text-muted">
             Avatar changes in the demo are temporary.
           </p>
         )}
