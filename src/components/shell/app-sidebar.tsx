@@ -112,12 +112,22 @@ export function AppSidebar({
             FOCUS,
           )}
         >
-          <Wordmark className={cn("text-[28px]", LABEL)} />
-          {/* Folded, the w-paw alone stands for the wordmark. */}
+          {/* Folded, the w-paw alone stands for the wordmark. One leaves
+              before the other arrives, so they never overlap mid-fold. */}
+          <Wordmark
+            className={cn(
+              "text-[28px] whitespace-nowrap transition-opacity ease-out-strong reduce-motion:transition-none",
+              collapsed
+                ? "pointer-events-none opacity-0 duration-100"
+                : "opacity-100 [transition-delay:100ms] duration-150",
+            )}
+          />
           <PawMark
             className={cn(
-              "absolute left-3 h-7 w-9 text-ube transition-opacity duration-150 ease-out-strong reduce-motion:transition-none",
-              collapsed ? "opacity-100" : "pointer-events-none opacity-0",
+              "absolute left-3 h-7 w-9 text-ube transition-opacity ease-out-strong reduce-motion:transition-none",
+              collapsed
+                ? "opacity-100 [transition-delay:100ms] duration-150"
+                : "pointer-events-none opacity-0 duration-100",
             )}
           />
         </Link>
@@ -168,16 +178,29 @@ export function AppSidebar({
 
         {viewer?.canSignOut && (
           <div className="mt-auto flex flex-col gap-2">
-            {demo && (
+            {demo && collapsed && (
+              // Folded, a small marker keeps the demo visible.
+              <Link
+                href="/sign-up"
+                title="Sample pets: nothing is saved. Create an account"
+                aria-label="Sample pets: nothing is saved. Create an account"
+                className={cn(
+                  "mx-auto flex h-8 items-center gap-1 rounded-full bg-ube-tint px-2.5 text-[12px] font-extrabold text-ube-ink emergency:hidden",
+                  FOCUS,
+                )}
+              >
+                <span aria-hidden className="size-1.5 rounded-full bg-ube" />
+                Demo
+              </Link>
+            )}
+            {demo && !collapsed && (
               // How the demo says it's a demo: one quiet card here, not a
-              // banner across every screen.
+              // banner across every screen. It steps aside in an emergency,
+              // where "Go to a vet now" is the one action.
               <section
                 role="region"
                 aria-label="Demo"
-                className={cn(
-                  "rounded-2xl bg-cloud p-3.5 transition-opacity duration-150 ease-out-strong reduce-motion:transition-none",
-                  collapsed && "pointer-events-none opacity-0",
-                )}
+                className="rounded-2xl bg-cloud p-3.5 emergency:hidden"
               >
                 <p className="text-[15px] font-bold whitespace-nowrap text-ink">
                   Sample pets
@@ -187,7 +210,6 @@ export function AppSidebar({
                 </p>
                 <Link
                   href="/sign-up"
-                  tabIndex={collapsed ? -1 : undefined}
                   className={buttonVariants({
                     size: "sm",
                     className: "mt-3 w-full",
