@@ -89,6 +89,9 @@ export function PetMenu({
               {pets.map((pet) => (
                 <Menu.LinkItem
                   key={pet.id}
+                  // Switching stays on the same screen, so the menu has
+                  // to close itself; nothing else would unmount it.
+                  closeOnClick
                   render={<Link href={`${path}?pet=${pet.id}`} />}
                   aria-current={pet.id === currentId ? "true" : undefined}
                   className={cn(
