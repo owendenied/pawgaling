@@ -6,10 +6,15 @@ const PNG = Buffer.from(
   "base64",
 );
 
-// The agreements are option cards: the real checkbox covers the whole
-// card, so it is ticked through its label.
-async function agreeToConsent(page: Page) {
+// The pet comes first, then the two agreements, then the photo. The
+// agreements are option cards: the real checkbox covers the whole card,
+// so it is ticked through its label.
+async function startOnboarding(page: Page) {
   await page.goto("/onboarding");
+  await page.getByLabel("Your pet's name").fill("Kape");
+  await page.getByLabel("Dog", { exact: true }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+
   await expect(
     page.getByRole("heading", { level: 1, name: "A companion, not a vet" }),
   ).toBeVisible();
@@ -25,18 +30,13 @@ async function agreeToConsent(page: Page) {
   await expect(next).toBeDisabled();
   await page.getByLabel(/^I.m 18 or older/).check();
   await next.click();
-}
 
-async function nameAndSpecies(page: Page) {
-  await page.getByLabel("Your pet's name").fill("Kape");
-  await page.getByLabel("Dog", { exact: true }).check();
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Add a photo of Kape" }),
   ).toBeVisible();
 }
 
-test("a new owner goes from consent to their pet's avatar", async ({
+test("a new owner goes from their pet's name to its avatar", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -45,8 +45,7 @@ test("a new owner goes from consent to their pet's avatar", async ({
   });
   page.on("pageerror", (error) => errors.push(error.message));
 
-  await agreeToConsent(page);
-  await nameAndSpecies(page);
+  await startOnboarding(page);
 
   await page.locator("#photo").setInputFiles({
     name: "kape.png",
@@ -85,8 +84,7 @@ test("a new owner goes from consent to their pet's avatar", async ({
 });
 
 test("a file that isn't a photo gets a clear message", async ({ page }) => {
-  await agreeToConsent(page);
-  await nameAndSpecies(page);
+  await startOnboarding(page);
   await page.locator("#photo").setInputFiles({
     name: "notes.txt",
     mimeType: "text/plain",

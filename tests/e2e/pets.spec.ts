@@ -38,14 +38,14 @@ test("an owner's onboarding pet is saved and shown at home", async ({
   await signIn(page, owner);
   await expect(page).toHaveURL("/onboarding");
 
-  // One agreement per screen, each under the text it refers to.
+  // The pet first, then one agreement per screen, each under the text
+  // it refers to, before the photo.
+  await page.getByLabel("Your pet's name").fill("Kape");
+  await page.getByLabel("Dog", { exact: true }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel(/supports, but does not replace/).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel(/^I.m 18 or older/).check();
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  await page.getByLabel("Your pet's name").fill("Kape");
-  await page.getByLabel("Dog", { exact: true }).check();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.locator("#photo").setInputFiles({
     name: "kape.png",
