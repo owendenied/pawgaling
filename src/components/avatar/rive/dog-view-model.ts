@@ -23,15 +23,20 @@ export const RIVE_DOG = {
 
 /**
  * Whether the Rive dog can draw this pet exactly. The scene has every dog
- * ear, tail and muzzle shape, the bandana and the recovery cone, and the
- * smooth coat only, with no sitting pose yet; any other choice keeps the
- * drawn (SVG) pet, so a pet never changes look when the renderer does.
- * The muzzle-mask marking is drawn for the standard muzzle only.
+ * ear, tail and muzzle shape, every coat type and figure, the bandana and
+ * the recovery cone. Two pairings keep the drawn (SVG) pet, so a pet never
+ * changes look when the renderer does: the muzzle-mask marking on a
+ * non-standard muzzle, and a sitting dog with a bandage below the head
+ * (body and leg bandages are drawn on the standing parts).
+ *
+ * @param traits - The pet's avatar traits, species included.
+ * @param bandage - The bandage's body region number (0 none).
+ * @returns True when the Rive dog matches every trait.
  *
  * @param traits - The pet's avatar traits, species included.
  * @returns True when the Rive dog matches every trait.
  */
-export function riveDogSupports(traits: PetAvatarTraits): boolean {
+export function riveDogSupports(traits: PetAvatarTraits, bandage = 0): boolean {
   const muzzle = traits.muzzle ?? AVATAR_MUZZLES.standard;
   return (
     traits.species === "dog" &&
@@ -40,9 +45,10 @@ export function riveDogSupports(traits: PetAvatarTraits): boolean {
     DOG_MUZZLES.has(muzzle) &&
     (muzzle === AVATAR_MUZZLES.standard ||
       !(traits.markings ?? []).includes("muzzleMask")) &&
-    (traits.coatType ?? AVATAR_COAT_TYPES.smooth) ===
-      AVATAR_COAT_TYPES.smooth &&
-    (traits.figure ?? AVATAR_FIGURES.side) !== AVATAR_FIGURES.seated
+    DOG_COATS.has(traits.coatType ?? AVATAR_COAT_TYPES.smooth) &&
+    DOG_FIGURES.has(traits.figure ?? AVATAR_FIGURES.side) &&
+    ((traits.figure ?? AVATAR_FIGURES.side) !== AVATAR_FIGURES.seated ||
+      bandage <= HEAD_BANDAGES)
   );
 }
 
@@ -50,6 +56,10 @@ export function riveDogSupports(traits: PetAvatarTraits): boolean {
 const DOG_EARS = new Set<number>(Object.values(AVATAR_EARS.dog));
 const DOG_TAILS = new Set<number>(Object.values(AVATAR_TAILS.dog));
 const DOG_MUZZLES = new Set<number>(Object.values(AVATAR_MUZZLES));
+const DOG_COATS = new Set<number>(Object.values(AVATAR_COAT_TYPES));
+const DOG_FIGURES = new Set<number>(Object.values(AVATAR_FIGURES));
+// Head, eyes, ears and mouth: the first four body regions.
+const HEAD_BANDAGES = 4;
 
 /** Values for the scene's `Pet` view model: colours as #rrggbb. */
 export interface RiveDogValues {
@@ -129,6 +139,7 @@ export function riveDogValues(
       ears: traits.ears,
       tail: traits.tail,
       muzzle: traits.muzzle ?? AVATAR_MUZZLES.standard,
+      coatType: traits.coatType ?? AVATAR_COAT_TYPES.smooth,
       // 0 collar, 1 bandana, 2 cone, 3 both.
       neckwear: (skin.bandana ? 1 : 0) + (skin.recoveryCone ? 2 : 0),
       charm: Math.max(0, AVATAR_CHARMS.indexOf(skin.charm ?? "tag")),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
+import { bodyRegionNumber } from "@/lib/types/body-regions";
 import { AVATAR_FIGURES, AVATAR_PATTERNS } from "@/lib/types/pet";
 
 import type { PetAvatarState, PetAvatarTraits } from "../types";
@@ -30,8 +31,8 @@ describe("riveDogSupports", () => {
 
   it("leaves cats and traits the scene doesn't draw to the SVG pet", () => {
     expect(riveDogSupports({ ...BASE, species: "cat" })).toBe(false);
-    expect(riveDogSupports({ ...BASE, coatType: 1 })).toBe(false);
-    expect(riveDogSupports({ ...BASE, figure: AVATAR_FIGURES.seated })).toBe(
+    const seated = { ...BASE, figure: AVATAR_FIGURES.seated };
+    expect(riveDogSupports(seated, bodyRegionNumber("back_left_leg"))).toBe(
       false,
     );
     expect(
@@ -55,6 +56,15 @@ describe("riveDogSupports", () => {
     }
     const skin = { bandana: true, charm: "tag", recoveryCone: true } as const;
     expect(riveDogSupports({ ...BASE, customSkin: skin })).toBe(true);
+  });
+
+  it("draws every coat type and the sitting pose", () => {
+    for (let coatType = 0; coatType <= 3; coatType++) {
+      expect(riveDogSupports({ ...BASE, coatType })).toBe(true);
+    }
+    const seated = { ...BASE, figure: AVATAR_FIGURES.seated };
+    expect(riveDogSupports(seated)).toBe(true);
+    expect(riveDogSupports(seated, bodyRegionNumber("ears"))).toBe(true);
   });
 
   it("draws the figures it has", () => {
