@@ -51,15 +51,6 @@ function Part({
   );
 }
 
-/** A clip moment's timestamp, as a flat chip. */
-function TimeChip({ time }: { time: string }) {
-  return (
-    <span className="inline-flex h-7 shrink-0 items-center rounded-full border-2 border-line bg-cloud px-2.5 text-sm font-extrabold text-ink tabular-nums">
-      {time}
-    </span>
-  );
-}
-
 /** Safety rule: a person who was bitten goes to an Animal Bite Treatment Center too. */
 function BiteNotice({ pet }: { pet: Pet }) {
   return (
@@ -161,16 +152,18 @@ export function ResultView({
                 />
               </Part>
             ) : (
+              // No clip to play (the demo, or one that's gone): the moments
+              // are a plain list, with the time as a quiet note rather
+              // than a chip that looks like it would jump somewhere.
               ai.moments.length > 0 && (
                 <Part title="What we noticed" className="order-4">
-                  <ul className="flex flex-col gap-3">
+                  <ul className="flex list-disc flex-col gap-1.5 pl-5 type-body marker:text-muted">
                     {ai.moments.map((moment) => (
-                      <li
-                        key={moment.time}
-                        className="flex items-start gap-3 type-body"
-                      >
-                        <TimeChip time={moment.time} />
-                        <span className="pt-0.5">{moment.observation}</span>
+                      <li key={moment.time}>
+                        {moment.observation}{" "}
+                        <span className="text-muted tabular-nums">
+                          (at {moment.time} in the video)
+                        </span>
                       </li>
                     ))}
                   </ul>
