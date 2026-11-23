@@ -153,7 +153,9 @@ export default async function RecoveryPage({
         }
       >
         {/*
-         * One column on phones, in the order below. From 1024px the two
+         * One column on phones: what's next, today's medicine, the signs
+         * to watch for, then the timeline and the week, so the day's
+         * jobs come before the history. From 1024px the two
          * groups become the main column and the rail, each in its own
          * order.
          */}
@@ -173,14 +175,14 @@ export default async function RecoveryPage({
                 traits: { species: pet.species, ...pet.traits },
               }}
               plan={ending}
-              className="order-2"
+              className="order-4"
             />
             <DoseWeek
               medications={medications}
               logs={logs}
               nowIso={nowIso}
               saving={saving}
-              className="order-4"
+              className="order-5"
             />
           </div>
 
@@ -204,7 +206,7 @@ export default async function RecoveryPage({
 
             <section
               aria-labelledby="medicines"
-              className="order-5 flex flex-col gap-5"
+              className="order-2 flex flex-col gap-5 lg:order-6"
             >
               <h2 id="medicines" className="type-section text-ink">
                 Medicines from your vet
@@ -241,7 +243,7 @@ export default async function RecoveryPage({
 
             <section
               aria-labelledby="for-the-vet"
-              className="order-6 border-t-2 border-line pt-6"
+              className="order-7 border-t-2 border-line pt-6"
             >
               <h2 id="for-the-vet" className="type-section text-ink">
                 For the vet
@@ -261,7 +263,7 @@ export default async function RecoveryPage({
             </section>
 
             {saving && (
-              <div className="order-7 flex">
+              <div className="order-8 flex">
                 <StopPlanButton {...ending} />
               </div>
             )}
