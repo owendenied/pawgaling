@@ -30,17 +30,12 @@ describe("riveDogSupports", () => {
 
   it("leaves cats and traits the scene doesn't draw to the SVG pet", () => {
     expect(riveDogSupports({ ...BASE, species: "cat" })).toBe(false);
-    expect(riveDogSupports({ ...BASE, muzzle: 1 })).toBe(false);
     expect(riveDogSupports({ ...BASE, coatType: 1 })).toBe(false);
     expect(riveDogSupports({ ...BASE, figure: AVATAR_FIGURES.seated })).toBe(
       false,
     );
-    const skin = { bandana: false, charm: "tag", recoveryCone: false } as const;
     expect(
-      riveDogSupports({ ...BASE, customSkin: { ...skin, bandana: true } }),
-    ).toBe(false);
-    expect(
-      riveDogSupports({ ...BASE, customSkin: { ...skin, recoveryCone: true } }),
+      riveDogSupports({ ...BASE, muzzle: 2, markings: ["muzzleMask"] }),
     ).toBe(false);
   });
 
@@ -52,6 +47,14 @@ describe("riveDogSupports", () => {
       expect(riveDogSupports({ ...BASE, tail })).toBe(true);
     }
     expect(riveDogSupports({ ...BASE, ears: 8 })).toBe(false);
+  });
+
+  it("draws every muzzle, the bandana and the cone", () => {
+    for (let muzzle = 0; muzzle <= 4; muzzle++) {
+      expect(riveDogSupports({ ...BASE, muzzle })).toBe(true);
+    }
+    const skin = { bandana: true, charm: "tag", recoveryCone: true } as const;
+    expect(riveDogSupports({ ...BASE, customSkin: skin })).toBe(true);
   });
 
   it("draws the figures it has", () => {
@@ -105,6 +108,16 @@ describe("riveDogValues", () => {
       WELL,
     );
     expect(values.colors.ear).toBe(values.colors.patternColor);
+  });
+
+  it("sends the muzzle and neckwear", () => {
+    const skin = { charm: "tag", bandana: true, recoveryCone: true } as const;
+    const values = riveDogValues(
+      { ...BASE, muzzle: 3, customSkin: skin },
+      WELL,
+    );
+    expect(values.numbers).toMatchObject({ muzzle: 3, neckwear: 3 });
+    expect(values.colors.bandanaColor).toBe(BRAND_COLORS.ube);
   });
 
   it("uses the charm's index, defaulting to the tag", () => {

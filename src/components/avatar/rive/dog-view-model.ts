@@ -23,31 +23,33 @@ export const RIVE_DOG = {
 
 /**
  * Whether the Rive dog can draw this pet exactly. The scene has every dog
- * ear and tail shape, the standard muzzle and the smooth coat, and no
- * sitting pose, bandana or cone yet; any other choice keeps the drawn
- * (SVG) pet, so a pet never changes look when the renderer does.
+ * ear, tail and muzzle shape, the bandana and the recovery cone, and the
+ * smooth coat only, with no sitting pose yet; any other choice keeps the
+ * drawn (SVG) pet, so a pet never changes look when the renderer does.
+ * The muzzle-mask marking is drawn for the standard muzzle only.
  *
  * @param traits - The pet's avatar traits, species included.
  * @returns True when the Rive dog matches every trait.
  */
 export function riveDogSupports(traits: PetAvatarTraits): boolean {
-  const skin = traits.customSkin ?? DEFAULT_AVATAR_SKIN;
+  const muzzle = traits.muzzle ?? AVATAR_MUZZLES.standard;
   return (
     traits.species === "dog" &&
     DOG_EARS.has(traits.ears) &&
     DOG_TAILS.has(traits.tail) &&
-    (traits.muzzle ?? AVATAR_MUZZLES.standard) === AVATAR_MUZZLES.standard &&
+    DOG_MUZZLES.has(muzzle) &&
+    (muzzle === AVATAR_MUZZLES.standard ||
+      !(traits.markings ?? []).includes("muzzleMask")) &&
     (traits.coatType ?? AVATAR_COAT_TYPES.smooth) ===
       AVATAR_COAT_TYPES.smooth &&
-    (traits.figure ?? AVATAR_FIGURES.side) !== AVATAR_FIGURES.seated &&
-    !skin.bandana &&
-    !skin.recoveryCone
+    (traits.figure ?? AVATAR_FIGURES.side) !== AVATAR_FIGURES.seated
   );
 }
 
 // The scene's ear and tail Solos follow these orders exactly.
 const DOG_EARS = new Set<number>(Object.values(AVATAR_EARS.dog));
 const DOG_TAILS = new Set<number>(Object.values(AVATAR_TAILS.dog));
+const DOG_MUZZLES = new Set<number>(Object.values(AVATAR_MUZZLES));
 
 /** Values for the scene's `Pet` view model: colours as #rrggbb. */
 export interface RiveDogValues {
@@ -72,7 +74,7 @@ export function riveDogValues(
   traits: PetAvatarTraits,
   state: PetAvatarState,
 ): RiveDogValues {
-  const { primary, secondary, accent, tone } = coatPalette(
+  const { primary, secondary, accent, accessory, tone } = coatPalette(
     traits,
     state.health,
   );
@@ -112,6 +114,7 @@ export function riveDogValues(
         BRAND_COLORS.white,
         0.42,
       ),
+      bandanaColor: accessory,
       socksColor:
         hasTertiary && coatTone(accent) !== "dark"
           ? accent
@@ -125,6 +128,9 @@ export function riveDogValues(
       pattern: traits.pattern,
       ears: traits.ears,
       tail: traits.tail,
+      muzzle: traits.muzzle ?? AVATAR_MUZZLES.standard,
+      // 0 collar, 1 bandana, 2 cone, 3 both.
+      neckwear: (skin.bandana ? 1 : 0) + (skin.recoveryCone ? 2 : 0),
       charm: Math.max(0, AVATAR_CHARMS.indexOf(skin.charm ?? "tag")),
       build: traits.build,
       figure: traits.figure ?? AVATAR_FIGURES.side,
