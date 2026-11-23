@@ -234,7 +234,7 @@ The server picks the path, so a browser can't write outside its owner's folder, 
 
 The result page (`/check/[id]`) reads a finalized result, never raw AI output. It shows the saved files through signed links that last 15 minutes (`getCheckMediaUrls` in [`checks.ts`](../src/lib/data/checks.ts)):
 
-- **The clip**, with each moment the AI pointed out as a still frame from that point. Tapping one plays the clip from there ([`clip-moments.tsx`](../src/components/check/clip-moments.tsx)). The browser draws each still itself from the `#t=` time in the link, so nothing extra is stored.
+- **The clip**, with each moment the AI pointed out as a still frame from that point. Tapping one plays the clip from there ([`clip-moments.tsx`](../src/components/check/clip-moments.tsx)). The browser draws each still itself from the `#t=` time in the link, so nothing extra is stored. With no clip to play (the demo, or a clip that's gone), the moments are a plain list with the time as a quiet note, "(at 0:04 in the video)", never a chip that looks tappable.
 - The photo, the typed description, and the voice note with a player, its transcript and its English summary.
 - The disclaimer saved with the result.
 
