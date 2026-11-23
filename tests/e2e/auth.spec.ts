@@ -74,7 +74,8 @@ test.describe("with accounts set up", () => {
 
     await page.goto("/settings");
     await page.getByRole("button", { name: "Leave the demo" }).click();
-    await expect(page).toHaveURL("/");
+    // Leaving runs a server action, then redirects: slower on a dev server.
+    await expect(page).toHaveURL("/", { timeout: 15_000 });
     await page.goto("/home");
     await expect(page).toHaveURL("/sign-in?next=%2Fhome");
   });
