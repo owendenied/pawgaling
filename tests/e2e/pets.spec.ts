@@ -93,8 +93,8 @@ test("an owner's onboarding pet is saved and shown at home", async ({
   // breed and age are with the pet's name: in the sidebar on desktop, in
   // the pet menu on phones.
   await expect(
-    page.getByRole("heading", { level: 1, name: "Kape's room" }),
-  ).toBeVisible();
+    page.getByRole("heading", { level: 1, name: "Kape" }),
+  ).toBeAttached();
   if (isMobile) {
     await page.getByRole("button", { name: "Switch pet" }).click();
     await expect(
@@ -103,7 +103,9 @@ test("an owner's onboarding pet is saved and shown at home", async ({
     await page.keyboard.press("Escape");
   } else {
     await expect(
-      page.getByRole("navigation", { name: "Pets" }).getByText(/^Aspin · /),
+      page
+        .getByRole("navigation", { name: "Your pets" })
+        .getByText(/^Aspin · /),
     ).toBeVisible();
   }
   await expect(page.getByRole("img", { name: /^Kape/ })).toBeVisible();

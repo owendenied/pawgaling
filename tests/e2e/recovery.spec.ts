@@ -34,21 +34,28 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Check in", exact: true }).click();
   // Urgent signs come first, as in a symptom check; one question a screen.
-  const next = () => page.getByRole("button", { name: "Continue" }).click();
+  // Each answer waits for its own question: the step before slides out
+  // first.
+  const next = async (question: RegExp) => {
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: question }),
+    ).toBeVisible();
+  };
   await page.getByLabel("None of these", { exact: true }).check();
-  await next();
+  await next(/Compared with the last check-in/);
   await page.getByLabel("Worse", { exact: true }).check();
-  await next();
+  await next(/eating/);
   await page.getByLabel("Less than usual", { exact: true }).check();
-  await next();
+  await next(/energy/);
   await page.getByLabel("Lower", { exact: true }).check();
-  await next();
+  await next(/noticed any of these/);
   // The watch question lists the plan's "See a vet if…" signs.
   await expect(
     page.getByText("Not putting any weight on the leg at all"),
   ).toBeVisible();
   await page.getByLabel("No", { exact: true }).check();
-  await next();
+  await next(/clip or photo/);
 
   await expect(
     page.getByRole("heading", { name: "A new short clip or photo" }),
@@ -68,10 +75,10 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
 test("the journal and the vet summary show the recovery", async ({ page }) => {
   await page.goto("/journal");
   await expect(
-    page.getByRole("heading", { level: 2, name: "Recovery started" }),
+    page.getByRole("heading", { level: 3, name: /Recovery started/ }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 2, name: "Check-in: better" }),
+    page.getByRole("heading", { level: 3, name: /Check-in: better/ }),
   ).toBeVisible();
 
   await page.goto("/recovery");
