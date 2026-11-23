@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useIsPresent } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -187,6 +187,9 @@ export function FlowQuestion({
 }) {
   const direction = useContext(DirectionContext);
   const transition = useMoodTransition("gentle");
+  // While it slides out, the old question can't be tapped or read: a
+  // quick tap would otherwise answer the step that's leaving.
+  const present = useIsPresent();
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -196,6 +199,8 @@ export function FlowQuestion({
   return (
     <motion.section
       key={stepKey}
+      inert={!present}
+      aria-hidden={!present || undefined}
       initial={
         direction === 0
           ? false
