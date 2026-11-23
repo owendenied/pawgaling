@@ -1,16 +1,23 @@
 "use client";
 
-import { useImperativeHandle, useRef } from "react";
+import { useReducedMotionConfig } from "motion/react";
+import dynamic from "next/dynamic";
+import { useImperativeHandle, useRef, useState } from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
 import { MOOD_RULES } from "@/lib/design/moods";
+import { usePreferences } from "@/lib/design/preferences";
 import type { BodyRegion } from "@/lib/types/body-regions";
 import { cn } from "@/lib/utils";
 
 import { seatedBody } from "./parts/seated-anatomy";
+import { riveDogSupports, riveDogValues } from "./rive/dog-view-model";
 import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
 import type { PetAvatarHandle, PetAvatarProps } from "./types";
+
+// The Rive runtime (WASM and all) loads only when a Rive dog is shown.
+const RiveDog = dynamic(() => import("./rive/rive-dog"), { ssr: false });
 
 type AvatarProps = PetAvatarProps & { selectedRegion?: BodyRegion | null };
 
@@ -19,10 +26,14 @@ type AvatarProps = PetAvatarProps & { selectedRegion?: BodyRegion | null };
  * in ./types.ts, and steps aside on emergency screens. It never shows
  * medical text.
  *
- * Currently renders the layered SVG avatar as the baseline renderer
- * while the Rive scenes are prepared; `stage`, `live`, `ref`, and
- * `onRegionTap` stay on the contract so consumers don't change when
- * Rive plugs in.
+ * Two renderers, one contract:
+ * - The Rive dog (public/rive/dog.riv) for the page's main pet (`stage`)
+ *   when it is a dog the scene draws exactly (see `riveDogSupports`), on
+ *   a full-motion screen, with reduced motion and "Simple pet" off, and
+ *   no tap-to-point. The drawn pet shows until the scene is ready, and
+ *   stays if it fails to load.
+ * - The layered SVG pet everywhere else: cats, small avatars, calm and
+ *   reduced-motion screens, and traits the scene doesn't draw yet.
  *
  * With `onRegionTap`, taps on the picture report a body region. The
  * picture can't be focused, so a screen using it must also offer its own
@@ -34,24 +45,35 @@ export function PetAvatar({
   selectedRegion,
   ref,
   className,
-  stage: _stage = false,
+  stage = false,
   live: _live = false,
   ...avatar
 }: AvatarProps) {
-  void _stage;
   void _live;
   const rules = MOOD_RULES[useScreenMood()];
+  const reduceMotion = useReducedMotionConfig() ?? false;
+  const { simplePet } = usePreferences();
   const svg = useRef<PetAvatarHandle>(null);
+  const rive = useRef<PetAvatarHandle>(null);
+  const [riveReady, setRiveReady] = useState(false);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      celebrate: () => svg.current?.celebrate(),
-      eat: () => svg.current?.eat(),
-      wave: () => svg.current?.wave(),
-    }),
-    [],
-  );
+  const riveDog =
+    stage &&
+    rules.motion === "full" &&
+    !reduceMotion &&
+    !simplePet &&
+    !onRegionTap &&
+    riveDogSupports(avatar);
+  const showingRive = riveDog && riveReady;
+
+  useImperativeHandle(ref, () => {
+    const current = () => (showingRive ? rive.current : svg.current);
+    return {
+      celebrate: () => current()?.celebrate(),
+      eat: () => current()?.eat(),
+      wave: () => current()?.wave(),
+    };
+  }, [showingRive]);
 
   if (!rules.avatar) return null;
 
@@ -64,7 +86,7 @@ export function PetAvatar({
     <div
       role="img"
       aria-label={label}
-      data-renderer="svg"
+      data-renderer={showingRive ? "rive" : "svg"}
       // Its content is absolutely placed, so the box needs its own width.
       className={cn("relative aspect-[6/5] w-full", className)}
     >
@@ -73,8 +95,19 @@ export function PetAvatar({
         ref={svg}
         onRegionTap={onRegionTap}
         selectedRegion={selectedRegion}
-        className="absolute inset-0 size-full"
+        className={cn("absolute inset-0 size-full", showingRive && "invisible")}
       />
+      {riveDog && (
+        <RiveDog
+          handleRef={rive}
+          values={riveDogValues(avatar, avatar)}
+          onReady={setRiveReady}
+          className={cn(
+            "absolute inset-0 size-full",
+            !riveReady && "invisible",
+          )}
+        />
+      )}
     </div>
   );
 }

@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+
+import { BRAND_COLORS } from "@/lib/design/brand-colors";
+import { AVATAR_FIGURES, AVATAR_PATTERNS } from "@/lib/types/pet";
+
+import type { PetAvatarState, PetAvatarTraits } from "../types";
+import { riveDogSupports, riveDogValues } from "./dog-view-model";
+
+const BASE: PetAvatarTraits = {
+  species: "dog",
+  coatPrimary: "#e8944f",
+  coatSecondary: "#7a4a2a",
+  pattern: AVATAR_PATTERNS.solid,
+  ears: 0,
+  tail: 0,
+  build: 1,
+};
+const WELL: PetAvatarState = {
+  health: 100,
+  energy: 90,
+  mood: 0,
+  bandage: 0,
+  examined: false,
+};
+
+describe("riveDogSupports", () => {
+  it("draws the base dog", () => {
+    expect(riveDogSupports(BASE)).toBe(true);
+  });
+
+  it("leaves cats and traits the scene doesn't draw to the SVG pet", () => {
+    expect(riveDogSupports({ ...BASE, species: "cat" })).toBe(false);
+    expect(riveDogSupports({ ...BASE, ears: 1 })).toBe(false);
+    expect(riveDogSupports({ ...BASE, tail: 1 })).toBe(false);
+    expect(riveDogSupports({ ...BASE, muzzle: 1 })).toBe(false);
+    expect(riveDogSupports({ ...BASE, coatType: 1 })).toBe(false);
+    expect(riveDogSupports({ ...BASE, figure: AVATAR_FIGURES.seated })).toBe(
+      false,
+    );
+    const skin = { bandana: false, charm: "tag", recoveryCone: false } as const;
+    expect(
+      riveDogSupports({ ...BASE, customSkin: { ...skin, bandana: true } }),
+    ).toBe(false);
+    expect(
+      riveDogSupports({ ...BASE, customSkin: { ...skin, recoveryCone: true } }),
+    ).toBe(false);
+  });
+
+  it("draws the figures it has", () => {
+    expect(riveDogSupports({ ...BASE, figure: AVATAR_FIGURES.shortLegs })).toBe(
+      true,
+    );
+  });
+});
+
+describe("riveDogValues", () => {
+  it("passes the coat, state and contract numbers through", () => {
+    const values = riveDogValues(
+      { ...BASE, pattern: AVATAR_PATTERNS.spotted, markings: ["socks"] },
+      { ...WELL, mood: 3, bandage: 10, healing: 0.4, examined: true },
+    );
+    expect(values.colors.coat).toBe("#e8944f");
+    expect(values.colors.patternColor).toBe("#7a4a2a");
+    expect(values.numbers).toMatchObject({
+      mood: 3,
+      bandage: 10,
+      healing: 0.4,
+      pattern: AVATAR_PATTERNS.spotted,
+      charm: 0,
+      build: 1,
+      figure: AVATAR_FIGURES.side,
+    });
+    expect(values.booleans).toMatchObject({
+      examined: true,
+      socks: true,
+      blaze: false,
+    });
+  });
+
+  it("pales the coat as health drops, like the drawn pet", () => {
+    const well = riveDogValues(BASE, WELL).colors.coat;
+    const sick = riveDogValues(BASE, { ...WELL, health: 20 }).colors.coat;
+    expect(sick).not.toBe(well);
+  });
+
+  it("keeps the muzzle and chest light on a light coat", () => {
+    const cream = riveDogValues({ ...BASE, coatPrimary: "#f8f4ee" }, WELL)
+      .colors.cream;
+    expect(cream).toBe(BRAND_COLORS.white);
+  });
+
+  it("gives a pointed coat its point colour on the ears", () => {
+    const values = riveDogValues(
+      { ...BASE, pattern: AVATAR_PATTERNS.pointed },
+      WELL,
+    );
+    expect(values.colors.ear).toBe(values.colors.patternColor);
+  });
+
+  it("uses the charm's index, defaulting to the tag", () => {
+    const skin = { bandana: false, recoveryCone: false } as const;
+    expect(
+      riveDogValues({ ...BASE, customSkin: { ...skin, charm: "star" } }, WELL)
+        .numbers.charm,
+    ).toBe(2);
+    expect(
+      riveDogValues({ ...BASE, customSkin: { ...skin, charm: "none" } }, WELL)
+        .numbers.charm,
+    ).toBe(3);
+  });
+});
