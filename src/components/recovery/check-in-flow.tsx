@@ -1,6 +1,7 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CircleAlert, Minus } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
@@ -27,6 +28,7 @@ import { FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
 import { OptionCard, OptionList } from "@/components/ui/option-card";
 import { mediaDuration } from "@/lib/media/duration";
 import { uploadCheckMedia } from "@/lib/media/upload-media";
+import { cn } from "@/lib/utils";
 import type {
   CheckInAnswers,
   CheckInResult,
@@ -38,10 +40,27 @@ import { FollowUpResult } from "./follow-up-result";
 
 type Answers = { [K in keyof CheckInAnswers]: CheckInAnswers[K] | null };
 
+// Each trend carries a direction, so the three read at a glance; the
+// words still say it (never colour or icon alone).
 const TREND = [
-  { value: "better", label: "Better" },
-  { value: "same", label: "About the same" },
-  { value: "worse", label: "Worse" },
+  {
+    value: "better",
+    label: "Better",
+    icon: ArrowUpRight,
+    tone: "bg-calamansi-tint text-calamansi-ink",
+  },
+  {
+    value: "same",
+    label: "About the same",
+    icon: Minus,
+    tone: "bg-cloud text-ink-soft",
+  },
+  {
+    value: "worse",
+    label: "Worse",
+    icon: ArrowDownRight,
+    tone: "bg-papaya-tint text-papaya-ink",
+  },
 ] as const;
 const EATING = [
   { value: "normal", label: "Normal" },
@@ -81,10 +100,13 @@ export function CheckInFlow({
   plan,
   questions,
   checkInId,
+  label,
   results,
 }: {
   petState: PetStateInput;
-  plan: Pick<RecoveryPlan, "urgency" | "watchFor" | "bodyRegion">;
+  plan: Pick<RecoveryPlan, "urgency" | "watchFor" | "bodyRegion" | "title">;
+  /** Which check-in this is, such as "Day 4 check-in". */
+  label: string;
   /** The urgent-sign questions for this pet's species. */
   questions: readonly UrgentQuestion[];
   /** The open check-in to answer; null in the demo, which saves nothing. */
@@ -207,15 +229,9 @@ export function CheckInFlow({
   const touched =
     urgent !== null || Object.values(answers).some((item) => item !== null);
 
+  // Back is the arrow in the header, so the bar keeps one main button.
   const footer = (ready: boolean, form?: string) => (
     <>
-      {position > 0 ? (
-        <Button variant="secondary" size="lg" onClick={back}>
-          Back
-        </Button>
-      ) : (
-        <span className="hidden md:block" />
-      )}
       <Button
         size="lg"
         type={form ? "submit" : "button"}
@@ -232,7 +248,12 @@ export function CheckInFlow({
   const choose = <K extends "trend" | "eating" | "energy">(
     key: K,
     title: string,
-    options: readonly { value: NonNullable<Answers[K]>; label: string }[],
+    options: readonly {
+      value: NonNullable<Answers[K]>;
+      label: string;
+      icon?: typeof Minus;
+      tone?: string;
+    }[],
   ) => (
     <FlowQuestion stepKey={key} title={title}>
       <OptionList legend={title} hideLegend>
@@ -245,6 +266,18 @@ export function CheckInFlow({
             checked={answers[key] === option.value}
             onChange={() => set(key)(option.value)}
             label={option.label}
+            media={
+              option.icon && (
+                <span
+                  className={cn(
+                    "flex size-9 items-center justify-center rounded-xl",
+                    option.tone,
+                  )}
+                >
+                  <option.icon className="size-5" strokeWidth={2.6} />
+                </span>
+              )
+            }
           />
         ))}
       </OptionList>
@@ -287,7 +320,11 @@ export function CheckInFlow({
     );
   } else if (step === "urgent") {
     body = (
-      <FlowQuestion stepKey="urgent" title="Any urgent signs?">
+      <FlowQuestion
+        stepKey="urgent"
+        title="Any urgent signs?"
+        description={`${label} · ${plan.title}`}
+      >
         <UrgentStep
           name={pet.name}
           questions={questions}
@@ -374,8 +411,8 @@ export function CheckInFlow({
     // Skipping is fine, so it's a quiet button beside the main one.
     bar = (
       <>
-        <Button variant="secondary" size="lg" onClick={() => void submit()}>
-          Skip the clip
+        <Button variant="ghost" size="lg" onClick={() => void submit()}>
+          Skip
         </Button>
         <Button size="lg" disabled={!media} onClick={() => void submit()}>
           Continue
@@ -401,9 +438,19 @@ export function CheckInFlow({
         max: STEPS.length,
         label: "Check-in progress",
       }}
+      aside={
+        <span className="block max-w-28 truncate font-heading text-[17px] font-semibold text-ink md:max-w-48">
+          {pet.name}
+        </span>
+      }
+      onBack={position > 0 && step !== "waiting" ? back : undefined}
       footer={bar}
     >
-      {body}
+      <AnimatePresence mode="wait" initial={false}>
+        <div key={step} className="flex flex-col">
+          {body}
+        </div>
+      </AnimatePresence>
     </FlowShell>
   );
 }
