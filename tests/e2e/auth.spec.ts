@@ -66,9 +66,11 @@ test.describe("with accounts set up", () => {
     await page.getByRole("button", { name: "Try with a sample pet" }).click();
 
     await expect(page).toHaveURL("/home");
+    // The demo says so once: a card in the sidebar on desktop, a chip in
+    // the top bar on phones.
     await expect(
-      page.getByText("Sample pets: nothing is saved."),
-    ).toBeVisible();
+      page.getByRole("region", { name: "Demo" }).filter({ visible: true }),
+    ).toHaveCount(1);
 
     await page.goto("/settings");
     await page.getByRole("button", { name: "Leave the demo" }).click();

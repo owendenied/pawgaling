@@ -15,22 +15,20 @@ export interface ShellViewer {
 }
 
 /**
- * The frame of the signed-in app, modeled after Duolingo's crisp 3-breakpoint
- * shell:
- * - phones (< 768px): slim top bar with accessible sign-out + 5-item bottom bar
- * - tablets (768–1023px): top bar with full-color nav icons + sign-out
- * - desktop (1024px+): full-hideable left sidebar (`256px`) with uppercase
- *   Duolingo nav pills, pet switcher, and 1-click sign-out footer
+ * The frame of the signed-in app:
+ * - phones and tablets (< 1024px): a slim top bar (wordmark, Settings,
+ *   and Sign out or the demo's "Sample pets" chip) and the bottom bar;
+ * - desktop (1024px+): the sidebar, which folds into an icon rail and
+ *   carries the demo's card at its foot.
+ * The demo never gets a banner across the screen.
  */
 export function AppShell({
   pets,
   viewer,
-  banner,
   children,
 }: {
   pets: readonly SidebarPet[];
   viewer?: ShellViewer;
-  banner?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -45,7 +43,6 @@ export function AppShell({
         <AppSidebar pets={pets} viewer={viewer} />
         <div className="flex min-h-dvh min-w-0 flex-1 flex-col bg-snow">
           <TopBar viewer={viewer} />
-          {banner}
           <main id="main" className="flex flex-1 flex-col">
             {children}
           </main>

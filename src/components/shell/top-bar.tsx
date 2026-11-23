@@ -4,11 +4,12 @@ import Link from "next/link";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { SettingsPlaceIcon } from "@/components/icons/place-icons";
-import { leaveDemo, signOut } from "@/lib/auth/actions";
+import { signOut } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 
 import type { ShellViewer } from "./app-shell";
 import { SETTINGS } from "./nav-items";
+import { DemoChip } from "./demo-chip";
 import { useCurrentNav } from "./use-current-nav";
 
 const FOCUS =
@@ -17,7 +18,8 @@ const FOCUS =
 /**
  * The bar above the content on phones and tablets (below 1024px): the
  * wordmark, then Settings (a gear, since the bottom bar keeps its five
- * slots for the daily places) and Sign out, one tap each. Desktop has
+ * slots for the daily places) and Sign out, one tap each; in the demo,
+ * the "Sample pets" chip in place of Sign out. Desktop has
  * the sidebar instead.
  */
 export function TopBar({ viewer }: { viewer?: ShellViewer }) {
@@ -47,22 +49,22 @@ export function TopBar({ viewer }: { viewer?: ShellViewer }) {
         <SettingsPlaceIcon filled={settingsCurrent} className="size-6" />
       </Link>
 
-      {viewer?.canSignOut && (
-        <form
-          action={viewer.kind === "owner" ? signOut : leaveDemo}
-          className="shrink-0"
-        >
-          <button
-            type="submit"
-            className={cn(
-              "inline-flex h-10 items-center rounded-full border-2 border-line bg-snow px-3.5 text-[14px] font-bold text-ink-soft transition-transform duration-100 ease-out-strong hover:bg-cloud hover:text-ink active:scale-[0.97] reduce-motion:transition-none",
-              FOCUS,
-            )}
-          >
-            {viewer.kind === "owner" ? "Sign out" : "Leave demo"}
-          </button>
-        </form>
-      )}
+      {viewer?.canSignOut &&
+        (viewer.kind === "owner" ? (
+          <form action={signOut} className="shrink-0">
+            <button
+              type="submit"
+              className={cn(
+                "inline-flex h-10 items-center rounded-full border-2 border-line bg-snow px-3.5 text-[14px] font-bold text-ink-soft transition-transform duration-100 ease-out-strong hover:bg-cloud hover:text-ink active:scale-[0.97] reduce-motion:transition-none",
+                FOCUS,
+              )}
+            >
+              Sign out
+            </button>
+          </form>
+        ) : (
+          <DemoChip />
+        ))}
     </header>
   );
 }
