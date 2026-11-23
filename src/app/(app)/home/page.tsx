@@ -134,23 +134,27 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
           <PetStage
             key={pet.id}
             sky={sky}
-            topLeft={
-              <PetMenu
-                pets={menuPets}
-                currentId={pet.id}
-                path="/home"
-                className="lg:hidden"
-              />
-            }
             plate={
-              // The app greets the owner; the pet never talks.
-              <div className="rounded-2xl bg-snow/90 px-3.5 py-2">
-                <p className="type-caption text-muted">
-                  {greeting(now, firstName, language)}
-                </p>
-                <h1 className="font-heading text-[22px] leading-tight font-semibold text-ink md:text-[26px] lg:text-[32px]">
-                  {pet.name}&apos;s room
-                </h1>
+              // The app greets the owner; the pet never talks. Below
+              // 1024px the plate is also the pet switch: the chevron's tap
+              // area covers it, so one block holds what a chip and a plate
+              // used to. The whole plate gives a little on press.
+              <div className="relative flex max-w-full items-center gap-2.5 rounded-2xl bg-snow/90 py-2 pr-2 pl-3.5 transition-transform duration-100 ease-out-strong active:scale-[0.98] lg:pr-3.5 lg:active:scale-100 reduce-motion:transition-none">
+                <div className="min-w-0">
+                  <p className="type-caption text-muted">
+                    {greeting(now, firstName, language)}
+                  </p>
+                  <h1 className="truncate font-heading text-[22px] leading-tight font-semibold text-ink md:text-[26px] lg:text-[32px]">
+                    {pet.name}&apos;s room
+                  </h1>
+                </div>
+                <PetMenu
+                  pets={menuPets}
+                  currentId={pet.id}
+                  path="/home"
+                  variant="plate"
+                  className="lg:hidden"
+                />
               </div>
             }
             topRight={

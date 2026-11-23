@@ -57,13 +57,12 @@ function Heart({ className }: { className?: string }) {
  * motion it doesn't hop and the hearts only fade. The greeting belongs
  * to the app, on the plate.
  *
- * `topLeft` (the pet chip on phones), `plate` (the greeting and the
- * room's name) and `topRight` (the araw streak) sit over the room.
+ * `plate` (the greeting and the room's name, which is also the pet
+ * switch on phones) and `topRight` (the araw streak) sit over the room.
  */
 export function PetStage({
   sky,
   plate,
-  topLeft,
   topRight,
   className,
   ...input
@@ -71,7 +70,6 @@ export function PetStage({
   sky: Sky;
   /** The greeting and the room's title, on a snow plate. */
   plate?: ReactNode;
-  topLeft?: ReactNode;
   topRight?: ReactNode;
   className?: string;
 }) {
@@ -141,7 +139,7 @@ export function PetStage({
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <CapizWindow
           sky={sky}
-          className="absolute top-[11.5rem] left-[7cqw] w-[34cqw] max-w-[260px] md:top-[max(6rem,15cqw)]"
+          className="absolute top-[8rem] left-[7cqw] w-[34cqw] max-w-[260px] md:top-[max(6rem,15cqw)]"
         />
         <WallPolaroid
           coat={input.pet.traits.coatPrimary}
@@ -155,10 +153,7 @@ export function PetStage({
       </div>
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 md:p-4">
-        <div className="flex min-w-0 flex-col items-start gap-2.5">
-          {topLeft}
-          {plate}
-        </div>
+        <div className="min-w-0">{plate}</div>
         {topRight && <div className="shrink-0">{topRight}</div>}
       </div>
 

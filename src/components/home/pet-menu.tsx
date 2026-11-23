@@ -30,9 +30,11 @@ const ITEM =
   "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[15px] outline-hidden data-highlighted:bg-ube-tint";
 
 /**
- * The pet chip at the top of the room on phones and tablets, as
- * Duolingo's top bar holds the course: the pet's photo and name, opening
- * a menu to switch to another pet or add one. The pet on screen is ticked. Settings is in the nav. On
+ * The pet switcher on phones and tablets: the pet's photo and name in a
+ * chip (`variant="chip"`, Records and Journal), or a chevron on Home's
+ * greeting plate (`variant="plate"`) whose tap area covers the whole
+ * plate, so the room's title is the switch. Either opens a menu to
+ * switch to another pet or add one; the pet on screen is ticked. On
  * desktop the sidebar lists the pets, so it's hidden there. It opens
  * from the button itself, scaling up from 97% in 200ms, and closes a
  * little faster, in 150ms, both inside the 150–250ms the app's UI moves
@@ -42,12 +44,19 @@ export function PetMenu({
   pets,
   currentId,
   path = "/home",
+  variant = "chip",
   className,
 }: {
   pets: readonly PetMenuPet[];
   currentId: string;
   /** The screen to stay on when switching pets. */
   path?: string;
+  /**
+   * `plate`: only a chevron, for the end of a title. Its tap area (an
+   * `::after`) fills the nearest positioned ancestor, so put it inside a
+   * `relative` plate.
+   */
+  variant?: "chip" | "plate";
   className?: string;
 }) {
   const current = pets.find((pet) => pet.id === currentId);
@@ -57,27 +66,35 @@ export function PetMenu({
         // The visible name starts the label, so voice control finds it.
         aria-label={`${current?.name ?? "Pet"}, switch pet`}
         className={cn(
-          "flex h-11 max-w-full min-w-0 shrink edge items-center gap-2 rounded-full border-2 border-line bg-snow pr-2.5 pl-0.5 text-ink outline-hidden [--edge:var(--color-line-edge)] depth-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+          variant === "chip"
+            ? "flex h-11 max-w-full min-w-0 shrink edge items-center gap-2 rounded-full border-2 border-line bg-snow pr-2.5 pl-0.5 text-ink outline-hidden [--edge:var(--color-line-edge)] depth-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+            : "flex size-8 shrink-0 items-center justify-center rounded-full bg-cloud text-ink outline-hidden after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ube focus-visible:after:outline-solid",
           className,
         )}
       >
-        {current && (
-          <PetPhoto
-            species={current.species}
-            photoUrl={current.photoUrl}
-            coat={current.coat}
-            traits={current.traits}
-            size={36}
-          />
+        {variant === "plate" ? (
+          <ChevronDown aria-hidden className="size-4" strokeWidth={2.8} />
+        ) : (
+          <>
+            {current && (
+              <PetPhoto
+                species={current.species}
+                photoUrl={current.photoUrl}
+                coat={current.coat}
+                traits={current.traits}
+                size={36}
+              />
+            )}
+            <span className="truncate font-heading text-[17px] font-semibold">
+              {current?.name}
+            </span>
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-muted"
+              strokeWidth={2.5}
+            />
+          </>
         )}
-        <span className="truncate font-heading text-[17px] font-semibold">
-          {current?.name}
-        </span>
-        <ChevronDown
-          aria-hidden
-          className="size-4 shrink-0 text-muted"
-          strokeWidth={2.5}
-        />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={8} align="start" className="z-50">
