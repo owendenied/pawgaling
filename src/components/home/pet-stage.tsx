@@ -139,17 +139,17 @@ export function PetStage({
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <CapizWindow
           sky={sky}
-          className="absolute top-[8rem] left-[7cqw] w-[34cqw] max-w-[260px] md:top-[max(6rem,15cqw)]"
+          className="absolute top-[8rem] left-[7cqw] w-[34cqw] max-w-[260px] md:top-[max(6rem,15cqw)] md:w-[20cqw] xl:w-[34cqw]"
         />
         <WallPolaroid
           coat={input.pet.traits.coatPrimary}
           caption={name}
           scene="portrait"
-          className="absolute top-[7rem] right-[9cqw] w-[17cqw] max-w-[130px] rotate-[5deg] md:top-[max(7rem,17cqw)] [&_p]:text-[clamp(12px,2.2cqw,14px)]"
+          className="absolute top-[7rem] right-[9cqw] w-[17cqw] max-w-[130px] rotate-[5deg] md:top-[max(7rem,17cqw)] md:w-[13cqw] xl:w-[17cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]"
         />
-        <Plant className="absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px]" />
-        <Floor className="absolute inset-x-0 bottom-0 h-[26cqw] w-full" />
-        <BanigMat className="absolute bottom-[4cqw] left-1/2 w-[70cqw] max-w-[540px] -translate-x-1/2" />
+        <Plant className="absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px] md:bottom-[15cqw] md:w-[8cqw] xl:bottom-[21cqw] xl:w-[11cqw]" />
+        <Floor className="absolute inset-x-0 bottom-0 h-[26cqw] w-full md:h-[19cqw] xl:h-[26cqw]" />
+        <BanigMat className="absolute bottom-[4cqw] left-1/2 w-[70cqw] max-w-[540px] -translate-x-1/2 md:bottom-[3cqw] md:w-[52cqw] xl:bottom-[4cqw] xl:w-[70cqw]" />
       </div>
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 md:p-4">
@@ -157,7 +157,7 @@ export function PetStage({
         {topRight && <div className="shrink-0">{topRight}</div>}
       </div>
 
-      <div className="absolute inset-x-0 bottom-[6cqw] flex justify-center">
+      <div className="absolute inset-x-0 bottom-[6cqw] flex justify-center md:bottom-[4cqw] xl:bottom-[6cqw]">
         <motion.button
           type="button"
           onClick={() => void pet()}
@@ -173,7 +173,7 @@ export function PetStage({
           }}
           animate={body}
           aria-label={`Pet ${name}`}
-          className="relative w-[50cqw] max-w-[420px] origin-bottom cursor-pointer rounded-[40%] outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
+          className="relative w-[50cqw] max-w-[420px] origin-bottom cursor-pointer rounded-[40%] outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid md:w-[30cqw] xl:w-[50cqw]"
         >
           <HomePet {...input} cheer={cheer} className="w-full" />
         </motion.button>
@@ -181,7 +181,7 @@ export function PetStage({
             Their own layer, so they don't squash and hop with the body. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute bottom-[22cqw] left-1/2 h-[12cqw] w-[40cqw] -translate-x-1/2"
+          className="pointer-events-none absolute bottom-[22cqw] left-1/2 h-[12cqw] w-[40cqw] -translate-x-1/2 md:bottom-[14cqw] md:h-[8cqw] md:w-[26cqw] xl:bottom-[22cqw] xl:h-[12cqw] xl:w-[40cqw]"
         >
           <AnimatePresence>
             {hearts.map(({ key, side }) => (
@@ -199,7 +199,7 @@ export function PetStage({
                     current.filter((item) => item.key !== key),
                   )
                 }
-                className="absolute bottom-0 w-[11cqw] max-w-[60px]"
+                className="absolute bottom-0 w-[11cqw] max-w-[60px] md:w-[7cqw] xl:w-[11cqw]"
                 style={{ left: side === 0 ? "18%" : "56%" }}
               >
                 <Heart className="w-full" />

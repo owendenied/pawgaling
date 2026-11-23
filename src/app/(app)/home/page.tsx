@@ -114,7 +114,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
       {/* Phones: the room runs edge to edge and the sheet below rises
           over its floor, rounded, with the one soft shadow. From 768px
           the room is a framed stage and the panel sits beside or below. */}
-      <div className="mx-auto grid w-full max-w-[1200px] pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-8 md:pt-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8 lg:py-8">
+      <div className="mx-auto grid w-full max-w-[1200px] pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-8 md:pt-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start xl:gap-8">
         <LiveRoom
           key={pet.id}
           sky={sky}
@@ -164,7 +164,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               />
             }
             {...petInput}
-            className="aspect-[39/46] md:aspect-[16/10] md:rounded-stage md:border-2 md:border-line lg:sticky lg:top-8 lg:aspect-auto lg:h-[min(calc(100dvh-4rem),760px)] lg:min-h-[520px]"
+            className="aspect-[39/46] md:aspect-[16/10] md:rounded-stage md:border-2 md:border-line xl:sticky xl:top-8 xl:aspect-auto xl:h-[min(calc(100dvh-4rem),760px)] xl:min-h-[520px]"
           />
         </LiveRoom>
 
