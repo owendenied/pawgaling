@@ -1,25 +1,10 @@
-import {
-  Camera,
-  FileText,
-  Pencil,
-  Pill,
-  Stethoscope,
-  Syringe,
-} from "lucide-react";
+import { Camera, Pill, Stethoscope, Syringe } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { EmptyState } from "@/components/design/empty-state";
-import {
-  DuoBoltIcon,
-  DuoRecordsIcon,
-  DuoShieldIcon,
-  DuoStreakIcon,
-} from "@/components/icons/duolingo-icons";
-import { CalendarIcon } from "@/components/icons/place-icons";
-import { PetPhoto } from "@/components/pets/pet-photo";
 import { AddRecordSheet } from "@/components/records/add-record-sheet";
 import { DueCalendar } from "@/components/records/due-calendar";
 import { NextDueCard } from "@/components/records/next-due-card";
@@ -30,17 +15,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Row, RowGroup, type Tone } from "@/components/ui/row";
 import { Segmented } from "@/components/ui/segmented";
 import { getPetRecords, getPets } from "@/lib/data";
-import { getChecks } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
-import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import {
-  formatAge,
   formatDayAndTime,
   formatDueIn,
   formatFullDate,
   manilaDay,
 } from "@/lib/format/dates";
-import { careStreak } from "@/lib/home/streak";
 import { emailInTesting } from "@/lib/notifications/email";
 import type { RecordKind, Reminder } from "@/lib/types/records";
 import { cn } from "@/lib/utils";
@@ -56,24 +37,29 @@ const KINDS: Record<
   vet_visit: { heading: "Vet visits", tone: "ube", icon: <Stethoscope /> },
 };
 
-const REMINDER_ICONS: Record<Reminder["kind"], ReactNode> = {
+// Records keeps the reminders that come from records. A recovery's
+// check-ins and doses are the recovery plan's, shown there and on Home.
+const RECORD_REMINDERS = ["vaccine", "deworming", "wellness_visit"] as const;
+type RecordReminderKind = (typeof RECORD_REMINDERS)[number];
+const REMINDER_ICONS: Record<RecordReminderKind, ReactNode> = {
   vaccine: <Syringe />,
   deworming: <Pill />,
   wellness_visit: <Stethoscope />,
-  check_in: <CalendarIcon />,
-  medication: <Pill />,
 };
+const isRecordReminder = (
+  reminder: Reminder,
+): reminder is Reminder & { kind: RecordReminderKind } =>
+  (RECORD_REMINDERS as readonly string[]).includes(reminder.kind);
 
 type View = "upcoming" | "calendar" | "history";
 
 const DONE: Record<string, string> = { saved: "Saved!", deleted: "Deleted" };
 
 /**
- * Duolingo Profile & Statistics inspired Records screen:
- * - Zero 300px blank DoorBanner void
- * - Compact illustrated Pet Profile Header Card + 2x2 Statistics Grid
- * - Clean 2-column layout: Next Due + Coming up/History on the left,
- *   Vet Summary / Scan Card / Calendar rail on the right.
+ * Records: what's due next first, then everything coming up or the
+ * history, one tap apart. "Add a record" is the screen's one main
+ * action. From 1024px a side panel holds the calendar, scanning a card
+ * and the vet summary; on phones the calendar is a third view.
  */
 export default async function RecordsPage({
   searchParams,
@@ -84,20 +70,8 @@ export default async function RecordsPage({
   const pet = choosePet(pets, params.pet);
   if (!pet) redirect("/onboarding");
 
-  const [
-    { healthRecords, reminders: allReminders },
-    photoUrls,
-    recovery,
-    checks,
-  ] = await Promise.all([
-    getPetRecords(pet.id),
-    getPetPhotoUrls(pets),
-    getPetRecovery(pet.id),
-    getChecks(pet.id),
-  ]);
-
-  const { medications } = activeRecovery(recovery);
-  const streak = careStreak({ medications, doseLogs: recovery.doseLogs }, now);
+  const [{ healthRecords, reminders: allReminders }, photoUrls] =
+    await Promise.all([getPetRecords(pet.id), getPetPhotoUrls(pets)]);
 
   const view: View =
     params.view === "calendar" || params.view === "history"
@@ -106,128 +80,30 @@ export default async function RecordsPage({
   const done = typeof params.done === "string" ? DONE[params.done] : undefined;
 
   const reminders = allReminders
+    .filter(isRecordReminder)
     .filter((item) => new Date(item.dueAt) >= now)
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
   const records = healthRecords.toSorted((a, b) =>
     b.givenOn.localeCompare(a.givenOn),
   );
-  const vaccineCount = records.filter((item) => item.kind === "vaccine").length;
   const [next, ...later] = reminders;
   const href = (to: View) => `/records?pet=${pet.id}&view=${to}`;
 
-  const petHeader = (
-    <section
-      aria-label={`${pet.name}'s profile summary`}
-      className="flex flex-wrap items-center justify-between gap-4 rounded-card border-2 border-sky/40 bg-sky-tint p-5"
-    >
-      <div className="flex min-w-0 items-center gap-4">
-        <PetPhoto
-          species={pet.species}
-          photoUrl={photoUrls[pet.id]}
-          coat={pet.traits.coatPrimary}
-          traits={{ species: pet.species, ...pet.traits }}
-          size={64}
-          className="border-white bg-snow"
-        />
-        <div className="min-w-0">
-          <p className="text-xs font-extrabold tracking-[0.08em] text-sky-ink uppercase">
-            Health passport
-          </p>
-          <h2 className="truncate font-heading text-[24px] leading-tight font-bold text-ink">
-            {pet.name}
-          </h2>
-          <p className="truncate text-sm font-bold text-ink-soft">
-            {pet.breed} · {formatAge(pet.birthDate, now)}
-          </p>
-        </div>
-      </div>
-
-      <Link
-        href={`/settings/pets/${pet.id}/avatar`}
-        aria-label={`Edit ${pet.name}'s avatar`}
-        className="inline-flex size-10 items-center justify-center rounded-xl border-2 border-sky/35 bg-snow text-sky-ink outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
-      >
-        <Pencil aria-hidden className="size-4" />
-      </Link>
-    </section>
-  );
-
-  const statsGrid = (
-    <section aria-label="Health statistics">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex items-center gap-3 rounded-2xl border-2 border-line bg-snow p-4">
-          <DuoShieldIcon className="size-9 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-heading text-xl leading-none font-bold text-ink tabular-nums">
-              {vaccineCount}
-            </p>
-            <p className="mt-1 truncate text-xs font-bold text-muted">
-              Vaccines
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 rounded-2xl border-2 border-line bg-snow p-4">
-          <DuoBoltIcon className="size-9 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-heading text-xl leading-none font-bold text-ink tabular-nums">
-              {reminders.length}
-            </p>
-            <p className="mt-1 truncate text-xs font-bold text-muted">
-              Upcoming due
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 rounded-2xl border-2 border-line bg-snow p-4">
-          <DuoRecordsIcon className="size-9 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-heading text-xl leading-none font-bold text-ink tabular-nums">
-              {records.length}
-            </p>
-            <p className="mt-1 truncate text-xs font-bold text-muted">
-              Total records
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 rounded-2xl border-2 border-line bg-snow p-4">
-          <DuoStreakIcon className="size-9 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-heading text-xl leading-none font-bold text-ink tabular-nums">
-              {streak > 0 ? streak : checks.length}
-            </p>
-            <p className="mt-1 truncate text-xs font-bold text-muted">
-              {streak > 0 ? "Day streak" : "Checks logged"}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-
-  const actions = (
-    <div className="flex w-full gap-3 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
-      <Link
-        href={`/summary/${pet.id}`}
-        className={buttonVariants({ variant: "secondary" })}
-      >
-        <FileText aria-hidden />
-        Vet summary
-      </Link>
-      <AddRecordSheet petId={pet.id} petName={pet.name} />
-    </div>
+  const actions = <AddRecordSheet petId={pet.id} petName={pet.name} />;
+  const switcher = (
+    <PetSwitcher
+      pets={pets}
+      currentId={pet.id}
+      path="/records"
+      photoUrls={photoUrls}
+    />
   );
 
   if (records.length === 0 && reminders.length === 0) {
     return (
       <Page mood="results" title="Records" action={actions} wide>
         <div className="flex flex-col gap-5">
-          <PetSwitcher
-            pets={pets}
-            currentId={pet.id}
-            path="/records"
-            photoUrls={photoUrls}
-          />
-          {petHeader}
-          {statsGrid}
+          {switcher}
           <EmptyState
             title="No records yet."
             body={`Add vaccines, deworming and vet visits from ${pet.name}'s card.`}
@@ -252,14 +128,7 @@ export default async function RecordsPage({
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
         {/* LEFT MAIN COLUMN */}
         <div className="flex min-w-0 flex-col gap-5">
-          <PetSwitcher
-            pets={pets}
-            currentId={pet.id}
-            path="/records"
-            photoUrls={photoUrls}
-          />
-          {petHeader}
-          {statsGrid}
+          {switcher}
           {next && <NextDueCard reminder={next} now={now} />}
 
           <Segmented
@@ -305,38 +174,24 @@ export default async function RecordsPage({
               />
             </section>
           )}
+          <Link
+            href={`/summary/${pet.id}`}
+            className={buttonVariants({
+              variant: "secondary",
+              className: "self-start lg:hidden",
+            })}
+          >
+            Vet summary
+          </Link>
         </div>
 
-        {/* RIGHT RAIL: Scan Card CTA + Due Calendar */}
+        {/* The side panel from 1024px; on phones only the calendar view. */}
         <aside
           className={cn(
-            "flex flex-col gap-5",
+            "flex flex-col gap-7",
             view !== "calendar" && "hidden lg:flex",
           )}
         >
-          <section
-            aria-labelledby="scan-card-heading"
-            className="rounded-card border-2 border-line bg-snow p-5"
-          >
-            <h2 id="scan-card-heading" className="type-section text-ink">
-              Scan vaccine card
-            </h2>
-            <p className="mt-1 text-sm font-semibold text-muted">
-              Snap {pet.name}&apos;s booklet and we&apos;ll pull dates and next
-              due reminders automatically.
-            </p>
-            <Link
-              href={`/records/scan?pet=${pet.id}`}
-              className={buttonVariants({
-                variant: "secondary",
-                className: "mt-4 w-full",
-              })}
-            >
-              <Camera aria-hidden className="size-4" />
-              Scan card photo
-            </Link>
-          </section>
-
           <section aria-labelledby="calendar">
             <h2 id="calendar" className="mb-3 type-section text-ink">
               Calendar
@@ -348,6 +203,50 @@ export default async function RecordsPage({
                 label: reminder.title,
               }))}
             />
+          </section>
+
+          <section
+            aria-labelledby="scan-card-heading"
+            className="hidden border-t-2 border-line pt-6 lg:block"
+          >
+            <h2 id="scan-card-heading" className="type-section text-ink">
+              Scan a vaccine card
+            </h2>
+            <p className="mt-1 type-body">
+              Take a photo of {pet.name}&apos;s card. Pawgaling reads the dates,
+              and you check them before anything is saved.
+            </p>
+            <Link
+              href={`/records/scan?pet=${pet.id}`}
+              className={buttonVariants({
+                variant: "secondary",
+                className: "mt-4",
+              })}
+            >
+              <Camera aria-hidden className="size-4" />
+              Take a photo of the card
+            </Link>
+          </section>
+
+          <section
+            aria-labelledby="for-the-vet"
+            className="hidden border-t-2 border-line pt-6 lg:block"
+          >
+            <h2 id="for-the-vet" className="type-section text-ink">
+              For the vet
+            </h2>
+            <p className="mt-1 type-body">
+              {pet.name}&apos;s records, checks and recoveries on one page.
+            </p>
+            <Link
+              href={`/summary/${pet.id}`}
+              className={buttonVariants({
+                variant: "secondary",
+                className: "mt-4",
+              })}
+            >
+              Vet summary
+            </Link>
           </section>
         </aside>
       </div>
@@ -365,7 +264,7 @@ function Upcoming({
   historyHref,
   delivering,
 }: {
-  reminders: readonly Reminder[];
+  reminders: readonly (Reminder & { kind: RecordReminderKind })[];
   hadNext: boolean;
   petName: string;
   now: Date;
