@@ -268,10 +268,15 @@ describe("PetAvatar", () => {
       );
     }
     render(<Editor />);
+    // The look is in tabs: the preset is under Coat, ears under Shape and
+    // accessories under Extras.
+    fireEvent.click(screen.getByRole("tab", { name: "Coat" }));
     fireEvent.change(screen.getByLabelText("Breed preset"), {
       target: { value: "Poodle" },
     });
+    fireEvent.click(screen.getByRole("tab", { name: "Shape" }));
     fireEvent.click(screen.getByRole("radio", { name: "Ear-tipped" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Extras" }));
     fireEvent.click(screen.getByLabelText("Bandana"));
     fireEvent.click(screen.getByLabelText("Recovery cone"));
     expect(onChange).toHaveBeenLastCalledWith(
