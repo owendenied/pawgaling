@@ -12,15 +12,21 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("StreakBadge", () => {
-  it("says the same words in every language", () => {
-    const taglish = render(<StreakBadge days={3} label="of doses given" />);
-    expect(taglish.container.textContent).toContain("3-day care streak");
-    const english = render(
+  it("counts in araw by default", () => {
+    const { container } = render(
+      <StreakBadge days={3} label="of doses given" />,
+    );
+    expect(container.textContent).toContain("3araw");
+  });
+
+  it("counts in days with Filipino touches off", () => {
+    const { container } = render(
       <LanguageProvider language="english">
         <StreakBadge days={3} label="of doses given" />
       </LanguageProvider>,
     );
-    expect(english.container.textContent).toContain("3-day care streak");
+    expect(container.textContent).toContain("3-day streak");
+    expect(container.textContent).not.toContain("araw");
   });
 
   it("tells screen readers what it counts, with the right plural", () => {
