@@ -309,10 +309,10 @@ Screens never set avatar props by hand. They pass the pet's data to `LivePetAvat
 
 ## The pet avatar and rooms
 
-`<PetAvatar />` and `<LiveRoom />` wrap the pet and its five rooms (living room, clinic corner, scrapbook nook, entryway, and backyard). They currently render the lightweight SVG pet and drawn 2D rooms while full Rive scenes (pet + room together in `.riv`) are being built.
+`<PetAvatar />` and `<LiveRoom />` wrap the pet and its five rooms (living room, clinic corner, scrapbook nook, entryway, and backyard). The page's main pet is drawn by the Rive dog scene (`public/rive/dog.riv`) when it is a dog the scene supports; every other pet, and every room, is the lightweight SVG pet and drawn 2D art. See [design-system.md](design-system.md#avatar) for when each renderer is used.
 
 - **Single state contract:** screens pass pet data to `LivePetAvatar` / `LiveRoom`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to `PetAvatarProps`.
-- **Fallbacks & safety:** the SVG pet and drawn rooms stay available for reduced motion and the "Simple pet" setting. Emergency mode hides the avatar completely.
+- **Fallbacks & safety:** the SVG pet and drawn rooms stay available for reduced motion, the "Simple pet" setting, calm screens, and while (or if) the Rive file loads. Emergency mode hides the avatar completely, unmounting the Rive canvas.
 - **Life & moments:** [`pet-moments.ts`](../src/components/avatar/pet-moments.ts) queues one-off moments (eating after a dose, waving after a good check-in); [`healing.ts`](../src/lib/recovery/healing.ts) scales recovery state; [`keepsakes.ts`](../src/lib/recovery/keepsakes.ts) derives earned keepsakes.
 
 ## Vet summary
