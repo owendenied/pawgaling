@@ -35,7 +35,9 @@ export function Progress({
   tone = "ube",
   className,
 }: ProgressProps) {
-  const share = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;
+  // A sliver at the start, so a first step already reads as begun.
+  const share =
+    max > 0 ? Math.min(Math.max(value / max, value === 0 ? 0.04 : 0), 1) : 0;
   return (
     <div
       role="progressbar"
