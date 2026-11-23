@@ -156,7 +156,7 @@ export default async function JournalPage({
 
   return (
     <ScreenMood mood="petWorld">
-      <div className="mx-auto w-full max-w-[1056px] px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 lg:py-10">
+      <div className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 lg:py-10">
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12">
           <div className="flex min-w-0 flex-col gap-5">
             <PetSwitcher
