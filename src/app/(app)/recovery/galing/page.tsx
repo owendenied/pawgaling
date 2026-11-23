@@ -143,15 +143,23 @@ export default async function GalingPage({
           )}
         </article>
 
-        <Link
-          href={`/journal?pet=${pet.id}`}
-          className={buttonVariants({
-            size: "lg",
-            className: "mt-6 w-full md:w-auto",
-          })}
-        >
-          See {pet.name}&apos;s journal
-        </Link>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Link
+            href={`/home?pet=${pet.id}`}
+            className={buttonVariants({
+              size: "lg",
+              className: "w-full sm:w-auto sm:min-w-48",
+            })}
+          >
+            Back to {pet.name}
+          </Link>
+          <Link
+            href={`/journal?pet=${pet.id}`}
+            className="self-center rounded-lg px-2 py-2 text-[15px] font-bold text-ube-ink underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+          >
+            See {pet.name}&apos;s journal
+          </Link>
+        </div>
       </div>
     </ScreenMood>
   );
