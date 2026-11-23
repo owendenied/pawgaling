@@ -24,9 +24,30 @@ function instant(at: string): Date {
   return new Date(/^\d{4}-\d{2}-\d{2}$/.test(at) ? `${at}T12:00:00+08:00` : at);
 }
 
+/**
+ * Where an entry opens: a check its result, a done check-in its
+ * comparison, a record its details. A recovery's start and end open
+ * nothing of their own; the plan lives on the recovery screen.
+ */
+function hrefFor(
+  entry: JournalEntry,
+  checkIds: ReadonlySet<string>,
+): string | null {
+  switch (entry.kind) {
+    case "check":
+      return checkIds.has(entry.id) ? `/check/${entry.id}` : null;
+    case "check-in":
+      return `/recovery/check-in/${entry.id}`;
+    case "record":
+      return `/records/${entry.id}/edit`;
+    default:
+      return null;
+  }
+}
+
 /** A page of the Journal: an entry and where it opens, if anywhere. */
 export type JournalItem = JournalEntry & {
-  /** A check opens its result, or the check itself to finish it. */
+  /** Where it opens (see `hrefFor`); an unfinished check opens to finish. */
   href: string | null;
   /** A check saved before its result came back. */
   unfinished: boolean;
@@ -73,10 +94,7 @@ export function journalItems(
   const items: JournalItem[] = [
     ...entries.map((entry) => ({
       ...entry,
-      href:
-        entry.kind === "check" && checkIds.has(entry.id)
-          ? `/check/${entry.id}`
-          : null,
+      href: hrefFor(entry, checkIds),
       unfinished: false,
     })),
     ...unfinished,

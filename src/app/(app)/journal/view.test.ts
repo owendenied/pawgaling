@@ -67,6 +67,21 @@ describe("journalItems", () => {
     });
   });
 
+  it("opens check-ins and records, but not a plan's start", () => {
+    const items = journalItems(
+      [
+        ...ENTRIES,
+        entry("check-in-1", "check-in", "2026-11-13T09:00:00+08:00"),
+      ],
+      [finished],
+      "all",
+    );
+    const href = (id: string) => items.find((item) => item.id === id)?.href;
+    expect(href("check-in-1")).toBe("/recovery/check-in/check-in-1");
+    expect(href("record-1")).toBe("/records/record-1/edit");
+    expect(href("plan-1")).toBeNull();
+  });
+
   it("filters recovery and records, newest first", () => {
     expect(
       journalItems(ENTRIES, [finished], "recovery").map((item) => item.id),
