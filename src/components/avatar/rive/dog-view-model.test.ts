@@ -5,7 +5,11 @@ import { bodyRegionNumber } from "@/lib/types/body-regions";
 import { AVATAR_FIGURES, AVATAR_PATTERNS } from "@/lib/types/pet";
 
 import type { PetAvatarState, PetAvatarTraits } from "../types";
-import { riveDogSupports, riveDogValues } from "./dog-view-model";
+import {
+  riveDogSceneSupports,
+  riveDogSupports,
+  riveDogValues,
+} from "./dog-view-model";
 
 const BASE: PetAvatarTraits = {
   species: "dog",
@@ -25,52 +29,72 @@ const WELL: PetAvatarState = {
 };
 
 describe("riveDogSupports", () => {
+  it("keeps every pet on the drawn SVG pet while gated off", () => {
+    expect(riveDogSupports(BASE)).toBe(false);
+    expect(
+      riveDogSupports({
+        ...BASE,
+        ears: 3,
+        tail: 2,
+        muzzle: 1,
+        coatType: 2,
+        customSkin: { bandana: true, charm: "tag", recoveryCone: true },
+      }),
+    ).toBe(false);
+    expect(riveDogSupports({ ...BASE, figure: AVATAR_FIGURES.seated })).toBe(
+      false,
+    );
+    expect(riveDogSupports({ ...BASE, species: "cat" })).toBe(false);
+  });
+});
+
+describe("riveDogSceneSupports", () => {
   it("draws the base dog", () => {
-    expect(riveDogSupports(BASE)).toBe(true);
+    expect(riveDogSceneSupports(BASE)).toBe(true);
   });
 
   it("leaves cats and traits the scene doesn't draw to the SVG pet", () => {
-    expect(riveDogSupports({ ...BASE, species: "cat" })).toBe(false);
+    expect(riveDogSceneSupports({ ...BASE, species: "cat" })).toBe(false);
     const seated = { ...BASE, figure: AVATAR_FIGURES.seated };
-    expect(riveDogSupports(seated, bodyRegionNumber("back_left_leg"))).toBe(
-      false,
-    );
     expect(
-      riveDogSupports({ ...BASE, muzzle: 2, markings: ["muzzleMask"] }),
+      riveDogSceneSupports(seated, bodyRegionNumber("back_left_leg")),
+    ).toBe(false);
+    expect(
+      riveDogSceneSupports({ ...BASE, muzzle: 2, markings: ["muzzleMask"] }),
     ).toBe(false);
   });
 
   it("draws every dog ear and tail shape", () => {
     for (let ears = 0; ears <= 7; ears++) {
-      expect(riveDogSupports({ ...BASE, ears })).toBe(true);
+      expect(riveDogSceneSupports({ ...BASE, ears })).toBe(true);
     }
     for (let tail = 0; tail <= 5; tail++) {
-      expect(riveDogSupports({ ...BASE, tail })).toBe(true);
+      expect(riveDogSceneSupports({ ...BASE, tail })).toBe(true);
     }
-    expect(riveDogSupports({ ...BASE, ears: 8 })).toBe(false);
+    expect(riveDogSceneSupports({ ...BASE, ears: 8 })).toBe(false);
   });
 
   it("draws every muzzle, the bandana and the cone", () => {
     for (let muzzle = 0; muzzle <= 4; muzzle++) {
-      expect(riveDogSupports({ ...BASE, muzzle })).toBe(true);
+      expect(riveDogSceneSupports({ ...BASE, muzzle })).toBe(true);
     }
     const skin = { bandana: true, charm: "tag", recoveryCone: true } as const;
-    expect(riveDogSupports({ ...BASE, customSkin: skin })).toBe(true);
+    expect(riveDogSceneSupports({ ...BASE, customSkin: skin })).toBe(true);
   });
 
   it("draws every coat type and the sitting pose", () => {
     for (let coatType = 0; coatType <= 3; coatType++) {
-      expect(riveDogSupports({ ...BASE, coatType })).toBe(true);
+      expect(riveDogSceneSupports({ ...BASE, coatType })).toBe(true);
     }
     const seated = { ...BASE, figure: AVATAR_FIGURES.seated };
-    expect(riveDogSupports(seated)).toBe(true);
-    expect(riveDogSupports(seated, bodyRegionNumber("ears"))).toBe(true);
+    expect(riveDogSceneSupports(seated)).toBe(true);
+    expect(riveDogSceneSupports(seated, bodyRegionNumber("ears"))).toBe(true);
   });
 
   it("draws the figures it has", () => {
-    expect(riveDogSupports({ ...BASE, figure: AVATAR_FIGURES.shortLegs })).toBe(
-      true,
-    );
+    expect(
+      riveDogSceneSupports({ ...BASE, figure: AVATAR_FIGURES.shortLegs }),
+    ).toBe(true);
   });
 });
 

@@ -22,21 +22,42 @@ export const RIVE_DOG = {
 } as const;
 
 /**
- * Whether the Rive dog can draw this pet exactly. The scene has every dog
- * ear, tail and muzzle shape, every coat type and figure, the bandana and
- * the recovery cone. Two pairings keep the drawn (SVG) pet, so a pet never
- * changes look when the renderer does: the muzzle-mask marking on a
+ * Gate for the Rive dog scene. Stays off until the rebuilt dog parts kit
+ * is approved and published.
+ */
+const RIVE_DOG_READY = false;
+
+/**
+ * Whether the Rive dog is enabled and can draw this pet. Every pet uses
+ * the drawn SVG pet until the rebuilt scene is ready (`RIVE_DOG_READY`).
+ *
+ * @param traits - The pet's avatar traits, species included.
+ * @param bandage - The bandage's body region number (0 none).
+ * @returns True when the Rive scene is ready and matches every trait.
+ */
+export function riveDogSupports(traits: PetAvatarTraits, bandage = 0): boolean {
+  if (!RIVE_DOG_READY) {
+    return false;
+  }
+  return riveDogSceneSupports(traits, bandage);
+}
+
+/**
+ * Whether the Rive dog scene can draw this pet exactly. The scene has every
+ * dog ear, tail and muzzle shape, every coat type and figure, the bandana
+ * and the recovery cone. Two pairings keep the drawn (SVG) pet, so a pet
+ * never changes look when the renderer does: the muzzle-mask marking on a
  * non-standard muzzle, and a sitting dog with a bandage below the head
  * (body and leg bandages are drawn on the standing parts).
  *
  * @param traits - The pet's avatar traits, species included.
  * @param bandage - The bandage's body region number (0 none).
  * @returns True when the Rive dog matches every trait.
- *
- * @param traits - The pet's avatar traits, species included.
- * @returns True when the Rive dog matches every trait.
  */
-export function riveDogSupports(traits: PetAvatarTraits, bandage = 0): boolean {
+export function riveDogSceneSupports(
+  traits: PetAvatarTraits,
+  bandage = 0,
+): boolean {
   const muzzle = traits.muzzle ?? AVATAR_MUZZLES.standard;
   return (
     traits.species === "dog" &&
