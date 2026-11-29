@@ -12,6 +12,7 @@ import {
   bodyRegionNumber,
 } from "./body-regions";
 import {
+  AVATAR_CHARMS,
   AVATAR_COAT_TYPES,
   AVATAR_EARS,
   AVATAR_FIGURES,
@@ -96,6 +97,17 @@ describe("avatarTraitsSchema", () => {
     });
   });
 
+  it("preserves charm indices 0–3 and appends cat-exclusive charms at 4–6", () => {
+    expect(AVATAR_CHARMS.slice(0, 4)).toEqual(["tag", "heart", "star", "none"]);
+    expect(AVATAR_CHARMS.slice(4)).toEqual(["bell", "fish", "bow"]);
+    for (const charm of ["bell", "fish", "bow"] as const) {
+      expect(
+        avatarTraitsSchema.parse({ ...traits, customSkin: { charm } })
+          .customSkin.charm,
+      ).toBe(charm);
+    }
+  });
+
   it.each([
     { coatType: 0.5 },
     { coatTertiary: "#abc" },
@@ -139,6 +151,13 @@ describe("avatar breed presets", () => {
         "British Shorthair",
         "Maine Coon",
         "Ragdoll",
+        "Munchkin",
+        "Abyssinian",
+        "Russian Blue",
+        "Turkish Van",
+        "Japanese Bobtail",
+        "Devon Rex",
+        "Sphynx",
       ],
     ],
   ] as const)("covers common %s breeds", (species, breeds) => {
@@ -151,6 +170,18 @@ describe("avatar breed presets", () => {
         breed,
       ).toBe(true);
     }
+  });
+
+  it("matches dog preset parity for cats and includes odd-eyed Turkish Van", () => {
+    expect(avatarPresetNames("cat")).toHaveLength(
+      avatarPresetNames("dog").length,
+    );
+    const van = getAvatarPreset("cat", "Turkish Van")!;
+    expect(van.eyeColorLeft).toBe("#8FD3F4");
+    expect(van.eyeColorRight).toBe("#C98A2C");
+    expect(getAvatarPreset("cat", "Munchkin")!.figure).toBe(
+      AVATAR_FIGURES.shortLegs,
+    );
   });
 
   it("gives local breeds characteristic starting shapes and keeps unknown breeds editable", () => {

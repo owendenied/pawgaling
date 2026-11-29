@@ -287,6 +287,73 @@ describe("PetAvatar", () => {
       }),
     );
   });
+
+  it("shows cat-exclusive trait labels and charms in TraitEditor without changing dog labels", () => {
+    const onCatChange = vi.fn();
+    render(
+      <TraitEditor
+        species="cat"
+        traits={defaultAvatarTraits("cat")}
+        onChange={onCatChange}
+      />,
+    );
+    expect(
+      screen.getByRole("radio", { name: "Classic pointed" }),
+    ).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Curled-back" })).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "Wide / Oriental" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "Fluffy feathered" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "Question-mark upright" }),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Coat" }));
+    expect(screen.getByRole("radio", { name: "Mackerel tabby" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Tortoiseshell" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Turkish Van" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Plush / dense" })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Face" }));
+    expect(screen.getByRole("radio", { name: "Flat / Persian" })).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "Cheek ruff / mane" }),
+    ).toBeDefined();
+    expect(screen.getByLabelText("Forehead M / brow pips")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Extras" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Bell" }));
+    expect(onCatChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        customSkin: expect.objectContaining({ charm: "bell" }),
+      }),
+    );
+    expect(screen.getByRole("radio", { name: "Fish tag" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Bow tie" })).toBeDefined();
+  });
+
+  it.each(["bell", "fish", "bow"] as const)(
+    "renders cat-exclusive SVG charm %s in side and seated figures",
+    (charm) => {
+      for (const figure of [AVATAR_FIGURES.side, AVATAR_FIGURES.seated]) {
+        const { container } = renderStill(
+          <PetAvatar
+            {...props}
+            species="cat"
+            figure={figure}
+            customSkin={{ bandana: false, recoveryCone: false, charm }}
+          />,
+        );
+        expect(
+          container.querySelector(`[data-charm="${charm}"]`),
+          `${charm} on figure ${figure}`,
+        ).not.toBeNull();
+      }
+    },
+  );
 });
 
 describe("the Rive pet", () => {

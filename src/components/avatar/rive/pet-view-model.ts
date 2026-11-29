@@ -237,6 +237,8 @@ export function rivePetValues(
     : EYE;
 
   const hasTertiary = Boolean(traits.coatTertiary);
+  const eyeLeft = traits.eyeColorLeft ?? EYE;
+  const eyeRight = traits.eyeColorRight ?? eyeLeft;
 
   return {
     colors: {
@@ -245,7 +247,10 @@ export function rivePetValues(
       cream,
       creamShade,
       ear,
-      eye: traits.eyeColorLeft ?? EYE,
+      eye: eyeLeft,
+      // Optional right-eye colour for heterochromia; scenes without `eyeRight`
+      // ignore it safely in `RivePet.apply`.
+      eyeRight,
       eyeWhite: "#fbe8dd",
       nose,
       collar: BRAND_COLORS.ube,

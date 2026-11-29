@@ -162,6 +162,35 @@ export function Collar({
           {charm === "star" && (
             <path d="M72 135 L74.5 140 L80 141 L76 145 L77 151 L72 148 L67 151 L68 145 L64 141 L69.5 140 Z" />
           )}
+          {charm === "bell" && (
+            <>
+              <circle cx="72" cy="143" r="6.5" />
+              <path
+                d="M66.5 144.5 H77.5"
+                className="stroke-ink"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                opacity="0.35"
+              />
+              <circle
+                cx="72"
+                cy="146.5"
+                r="1.4"
+                className="fill-ink"
+                opacity="0.45"
+              />
+            </>
+          )}
+          {charm === "fish" && (
+            <path d="M64 143 Q69 138 75 141 L80 138.5 L78.5 143 L80 147.5 L75 145 Q69 148 64 143 Z" />
+          )}
+          {charm === "bow" && (
+            <g fill={accent}>
+              <path d="M72 142 L62.5 137.5 Q60.5 142.5 62.5 147.5 Z" />
+              <path d="M72 142 L81.5 137.5 Q83.5 142.5 81.5 147.5 Z" />
+              <circle cx="72" cy="142.5" r="2.7" className="fill-mango" />
+            </g>
+          )}
           <circle
             cx="70"
             cy="141"
@@ -330,24 +359,33 @@ export function Face({
           fill={accent ?? "var(--color-muzzle)"}
         />
       )}
-      {markings.includes("eyebrows") && (
-        <g data-marking="eyebrows" fill={accent ?? "var(--color-mango)"}>
-          <ellipse
-            cx="54"
-            cy="63"
-            rx="6"
-            ry="3.5"
-            transform="rotate(-14 54 63)"
-          />
-          <ellipse
-            cx="90"
-            cy="63"
-            rx="6"
-            ry="3.5"
-            transform="rotate(14 90 63)"
-          />
-        </g>
-      )}
+      {markings.includes("eyebrows") &&
+        (species === "cat" ? (
+          <g
+            data-marking="eyebrows"
+            fill={accent ?? "var(--color-ink)"}
+            opacity={accent ? 0.85 : 0.42}
+          >
+            <path d="M62 63 L65 53 L69 60 L72 52 L75 60 L79 53 L82 63 L78.5 63 L77 58 L73.5 64 L72 58 L70.5 64 L67 58 L65.5 63 Z" />
+          </g>
+        ) : (
+          <g data-marking="eyebrows" fill={accent ?? "var(--color-mango)"}>
+            <ellipse
+              cx="54"
+              cy="63"
+              rx="6"
+              ry="3.5"
+              transform="rotate(-14 54 63)"
+            />
+            <ellipse
+              cx="90"
+              cy="63"
+              rx="6"
+              ry="3.5"
+              transform="rotate(14 90 63)"
+            />
+          </g>
+        ))}
       <clipPath id={`${clipId}-muzzle`}>{outline}</clipPath>
       <g
         data-marking={
@@ -357,9 +395,12 @@ export function Face({
           muzzleColor ?? (tone === "light" ? "white" : "var(--color-muzzle)")
         }
       >
-        {beard && (
-          <path d="M46 100 Q50 92 64 94 H81 Q96 94 98 105 Q98 116 89 124 L84 119 L80 129 L72 123 L64 129 L59 119 L54 124 Q46 117 46 100 Z" />
-        )}
+        {beard &&
+          (species === "cat" ? (
+            <path d="M40 96 Q36 111 49 120 Q58 128 72 126 Q86 128 95 120 Q108 111 104 96 Q98 106 88 104 H56 Q46 106 40 96 Z" />
+          ) : (
+            <path d="M46 100 Q50 92 64 94 H81 Q96 94 98 105 Q98 116 89 124 L84 119 L80 129 L72 123 L64 129 L59 119 L54 124 Q46 117 46 100 Z" />
+          ))}
         {outline}
       </g>
       <ellipse

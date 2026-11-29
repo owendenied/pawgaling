@@ -22,6 +22,15 @@ import {
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import { rivePetSupports } from "@/components/avatar/rive/pet-view-model";
 import {
+  CHARM_OPTIONS,
+  COAT_TYPE_OPTIONS,
+  EAR_OPTIONS,
+  MARKING_LABELS,
+  MUZZLE_OPTIONS,
+  PATTERN_OPTIONS,
+  TAIL_OPTIONS,
+} from "@/components/avatar/trait-options";
+import {
   AVATAR_MOODS,
   type PetAvatarHandle,
   type PetAvatarTraits,
@@ -89,6 +98,7 @@ import {
 } from "@/lib/types/body-regions";
 import {
   AVATAR_BUILDS,
+  AVATAR_CHARMS,
   AVATAR_COAT_TYPES,
   AVATAR_EARS,
   AVATAR_FIGURES,
@@ -1041,7 +1051,6 @@ const OFF_ON = [
   { value: 1, label: "On" },
 ];
 const MARKS = ["eyebrows", "blaze", "muzzleMask", "socks"] as const;
-const CHARMS = ["tag", "heart", "star", "none"] as const;
 
 /**
  * The Rive pet (dog or cat) with every trait and state the app can give
@@ -1095,7 +1104,7 @@ function RivePetSample({
     customSkin: {
       bandana: neckwear === 1 || neckwear === 3,
       recoveryCone: neckwear === 2 || neckwear === 3,
-      charm: CHARMS[charm],
+      charm: AVATAR_CHARMS[charm] ?? "tag",
     },
   };
   const rive = rivePetSupports(traits, bandage);
@@ -1158,7 +1167,10 @@ function RivePetSample({
               { value: 1, label: "Cat" },
             ]}
             value={species}
-            onChange={setSpecies}
+            onChange={(next) => {
+              setSpecies(next);
+              if (next === 0 && charm >= 4) setCharm(0);
+            }}
           />
           <ChoicePills
             legend="Mood"
@@ -1187,28 +1199,28 @@ function RivePetSample({
           <ChoicePills
             legend="Ears"
             name="rive-ears"
-            options={choices(AVATAR_EARS[activeSpecies])}
+            options={EAR_OPTIONS[activeSpecies]}
             value={ears}
             onChange={setEars}
           />
           <ChoicePills
             legend="Tail"
             name="rive-tail"
-            options={choices(AVATAR_TAILS[activeSpecies])}
+            options={TAIL_OPTIONS[activeSpecies]}
             value={tail}
             onChange={setTail}
           />
           <ChoicePills
             legend="Muzzle"
             name="rive-muzzle"
-            options={choices(AVATAR_MUZZLES)}
+            options={MUZZLE_OPTIONS[activeSpecies]}
             value={muzzle}
             onChange={setMuzzle}
           />
           <ChoicePills
             legend="Coat"
             name="rive-coat"
-            options={choices(AVATAR_COAT_TYPES)}
+            options={COAT_TYPE_OPTIONS[activeSpecies]}
             value={coatType}
             onChange={setCoatType}
           />
@@ -1236,14 +1248,14 @@ function RivePetSample({
           <ChoicePills
             legend="Pattern"
             name="rive-pattern"
-            options={choices(AVATAR_PATTERNS)}
+            options={PATTERN_OPTIONS[activeSpecies]}
             value={pattern}
             onChange={setPattern}
           />
           {MARKS.map((mark) => (
             <ChoicePills
               key={mark}
-              legend={words(mark)}
+              legend={MARKING_LABELS[activeSpecies][mark]}
               name={`rive-${mark}`}
               options={OFF_ON}
               value={marks[mark] ?? 0}
@@ -1264,9 +1276,9 @@ function RivePetSample({
           <ChoicePills
             legend="Charm"
             name="rive-charm"
-            options={CHARMS.map((name, value) => ({
-              value,
-              label: words(name),
+            options={CHARM_OPTIONS[activeSpecies].map(({ value, label }) => ({
+              value: AVATAR_CHARMS.indexOf(value),
+              label,
             }))}
             value={charm}
             onChange={setCharm}

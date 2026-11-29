@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 import { avatarPresetNames, getAvatarPreset } from "@/lib/pets/avatar-presets";
 import type { Species } from "@/lib/types/common";
 import {
-  AVATAR_CHARMS,
   AVATAR_MARKINGS,
   avatarTraitsSchema,
   type AvatarTraits,
@@ -20,11 +19,13 @@ import {
 import { ColorPicker, type Swatch } from "./color-picker";
 import {
   BUILD_OPTIONS,
+  CHARM_OPTIONS,
   COAT_SWATCHES,
   COAT_TYPE_OPTIONS,
   EAR_OPTIONS,
   EYE_SWATCHES,
   FIGURE_OPTIONS,
+  MARKING_LABELS,
   MUZZLE_OPTIONS,
   PATTERN_OPTIONS,
   TAIL_OPTIONS,
@@ -42,12 +43,6 @@ const GROUPS = [
   { key: "extras", label: "Extras" },
 ] as const;
 type Group = (typeof GROUPS)[number]["key"];
-const MARKING_LABELS = {
-  eyebrows: "Eyebrow pips",
-  muzzleMask: "Muzzle mask",
-  blaze: "Blaze",
-  socks: "Socks / boots",
-} satisfies Record<(typeof AVATAR_MARKINGS)[number], string>;
 
 function ColorField({
   label,
@@ -221,8 +216,8 @@ export function TraitEditor({
             ))}
           </select>
         </label>
-        {pills("pattern", "Coat pattern", PATTERN_OPTIONS)}
-        {pills("coatType", "Coat texture", COAT_TYPE_OPTIONS)}
+        {pills("pattern", "Coat pattern", PATTERN_OPTIONS[species])}
+        {pills("coatType", "Coat texture", COAT_TYPE_OPTIONS[species])}
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-2 font-extrabold">Colors</legend>
           <ColorField
@@ -245,7 +240,7 @@ export function TraitEditor({
       </div>
 
       <div {...panel("face")}>
-        {pills("muzzle", "Muzzle", MUZZLE_OPTIONS)}
+        {pills("muzzle", "Muzzle", MUZZLE_OPTIONS[species])}
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-2 font-extrabold">Eyes</legend>
           <ColorField
@@ -281,7 +276,7 @@ export function TraitEditor({
                   })
                 }
               />
-              {MARKING_LABELS[marking]}
+              {MARKING_LABELS[species][marking]}
             </label>
           ))}
         </fieldset>
@@ -312,10 +307,7 @@ export function TraitEditor({
         <ChoicePills
           legend="Collar charm"
           name={`${heading}-charm`}
-          options={AVATAR_CHARMS.map((charm) => ({
-            value: charm,
-            label: charm.charAt(0).toUpperCase() + charm.slice(1),
-          }))}
+          options={CHARM_OPTIONS[species]}
           value={skin.charm}
           onChange={(charm) => set({ customSkin: { ...skin, charm } })}
         />

@@ -139,7 +139,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
   const ear = earShape(species, ears);
   const tailArt = tailShape(species, tail);
   const snout = muzzleShape(species, muzzle);
-  const fur = furShape(coatType);
+  const fur = furShape(coatType, species);
   const patched = pattern === AVATAR_PATTERNS.patches;
   const pointed = pattern === AVATAR_PATTERNS.pointed;
   const bandageRegion = bodyRegionFromNumber(props.bandage);
@@ -160,7 +160,8 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
   const light = tone === "light";
   const dark = tone === "dark";
   const patternTone = coatTone(secondary);
-  const fullMask = pointed || pattern === AVATAR_PATTERNS.mask;
+  const fullMask =
+    pointed || (species === "dog" && pattern === AVATAR_PATTERNS.mask);
   const faceTone = fullMask ? patternTone : tone;
   const rims = [
     faceTone === "dark",
@@ -272,6 +273,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
                 pattern={pattern}
                 color={secondary}
                 accent={accent}
+                species={species}
               />
               {patched && (
                 // A light belly, like the muzzle and socks.
@@ -366,6 +368,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
                     pattern={pattern}
                     color={secondary}
                     accent={accent}
+                    species={species}
                   />
                   {/* The light comes from the top left, so the lower right
                       of the head is a little darker; more on a light coat,

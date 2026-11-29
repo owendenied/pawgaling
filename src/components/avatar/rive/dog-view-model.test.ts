@@ -339,7 +339,47 @@ describe("rivePetValues (Cat)", () => {
       WELL,
     );
     expect(values.colors.eye).toBe("#65ABC1");
+    expect(values.colors.eyeRight).toBe("#65ABC1");
     expect(values.colors.nose).toBe("#EA8E9A");
     expect(values.colors.coatShade).not.toBe("#65ABC1");
+  });
+
+  it("maps independent eyeRight colour for heterochromia and falls back when omitted", () => {
+    const oddEyed = rivePetValues(
+      {
+        ...CAT_BASE,
+        eyeColorLeft: "#8FD3F4",
+        eyeColorRight: "#C98A2C",
+      },
+      WELL,
+    );
+    expect(oddEyed.colors.eye).toBe("#8FD3F4");
+    expect(oddEyed.colors.eyeRight).toBe("#C98A2C");
+
+    const defaultEyes = rivePetValues(CAT_BASE, WELL);
+    expect(defaultEyes.colors.eye).toBe("#4f2822");
+    expect(defaultEyes.colors.eyeRight).toBe("#4f2822");
+  });
+
+  it("maps cat-exclusive charms bell, fish and bow to indices 4, 5 and 6", () => {
+    const skin = { bandana: false, recoveryCone: false } as const;
+    expect(
+      rivePetValues(
+        { ...CAT_BASE, customSkin: { ...skin, charm: "bell" } },
+        WELL,
+      ).numbers.charm,
+    ).toBe(4);
+    expect(
+      rivePetValues(
+        { ...CAT_BASE, customSkin: { ...skin, charm: "fish" } },
+        WELL,
+      ).numbers.charm,
+    ).toBe(5);
+    expect(
+      rivePetValues(
+        { ...CAT_BASE, customSkin: { ...skin, charm: "bow" } },
+        WELL,
+      ).numbers.charm,
+    ).toBe(6);
   });
 });

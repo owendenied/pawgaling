@@ -25,6 +25,8 @@ RuntimeLoader.setWasmUrl(
 );
 
 function apply(instance: ViewModelInstance, values: RivePetValues) {
+  // Properties not declared by an older `.riv` scene (such as `eyeRight`
+  // before heterochromia binding lands) safely no-op via optional chaining.
   for (const [name, hex] of Object.entries(values.colors)) {
     const rgb = parseHex(hex);
     if (rgb) instance.color(name)?.argb(255, rgb.r, rgb.g, rgb.b);
