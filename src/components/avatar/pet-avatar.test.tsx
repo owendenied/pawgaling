@@ -289,20 +289,44 @@ describe("PetAvatar", () => {
   });
 });
 
-describe("the Rive dog", () => {
-  it("falls back to the drawn pet when the scene can't run", async () => {
-    // The test browser has no WebGL2, so the Rive scene throws as it
-    // starts: the drawn pet stays and the rest of the screen is unaffected.
-    render(
-      <div>
-        <PetAvatar {...props} stage />
-        <p>After the pet</p>
-      </div>,
+describe("the Rive pet", () => {
+  it.each([
+    ["dog", "Bantay, looking happy"],
+    ["cat", "Mingming, looking happy"],
+  ] as const)(
+    "falls back to the drawn %s when the scene can't run",
+    async (species, label) => {
+      // The test browser has no WebGL2, so the Rive scene throws as it
+      // starts: the drawn pet stays and the rest of the screen is unaffected.
+      render(
+        <div>
+          <PetAvatar {...props} species={species} aria-label={label} stage />
+          <p>After the pet</p>
+        </div>,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const avatar = screen.getByRole("img", { name: label });
+      expect(avatar.dataset.renderer).toBe("svg");
+      expect(avatar.querySelector("svg")).not.toBeNull();
+      expect(screen.getByText("After the pet")).toBeDefined();
+    },
+  );
+
+  it("switches cleanly between dog and cat on the stage", async () => {
+    const { rerender } = render(
+      <PetAvatar {...props} species="dog" aria-label="Bantay" stage />,
     );
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const avatar = screen.getByRole("img", { name: "Bantay, looking happy" });
-    expect(avatar.dataset.renderer).toBe("svg");
-    expect(avatar.querySelector("svg")).not.toBeNull();
-    expect(screen.getByText("After the pet")).toBeDefined();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(screen.getByRole("img", { name: "Bantay" }).dataset.renderer).toBe(
+      "svg",
+    );
+
+    rerender(
+      <PetAvatar {...props} species="cat" aria-label="Mingming" stage />,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const catAvatar = screen.getByRole("img", { name: "Mingming" });
+    expect(catAvatar.dataset.renderer).toBe("svg");
+    expect(catAvatar.querySelector("svg")).not.toBeNull();
   });
 });

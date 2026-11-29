@@ -1,17 +1,33 @@
 import { describe, expect, it } from "vitest";
 
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
-import { bodyRegionNumber } from "@/lib/types/body-regions";
-import { AVATAR_FIGURES, AVATAR_PATTERNS } from "@/lib/types/pet";
+import { BODY_REGIONS, bodyRegionNumber } from "@/lib/types/body-regions";
+import {
+  AVATAR_COAT_TYPES,
+  AVATAR_EARS,
+  AVATAR_FIGURES,
+  AVATAR_MUZZLES,
+  AVATAR_PATTERNS,
+  AVATAR_TAILS,
+} from "@/lib/types/pet";
 
+import { relativeLuminance } from "../parts/coat";
 import type { PetAvatarState, PetAvatarTraits } from "../types";
 import {
+  RIVE_CAT,
+  RIVE_CAT_READY,
+  RIVE_DOG,
+  RIVE_DOG_READY,
   riveDogSceneSupports,
   riveDogSupports,
   riveDogValues,
+  rivePetConfig,
+  rivePetSceneSupports,
+  rivePetSupports,
+  rivePetValues,
 } from "./dog-view-model";
 
-const BASE: PetAvatarTraits = {
+const DOG_BASE: PetAvatarTraits = {
   species: "dog",
   coatPrimary: "#e8944f",
   coatSecondary: "#7a4a2a",
@@ -20,6 +36,17 @@ const BASE: PetAvatarTraits = {
   tail: 0,
   build: 1,
 };
+
+const CAT_BASE: PetAvatarTraits = {
+  species: "cat",
+  coatPrimary: "#e8944f",
+  coatSecondary: "#7a4a2a",
+  pattern: AVATAR_PATTERNS.solid,
+  ears: 0,
+  tail: 0,
+  build: 1,
+};
+
 const WELL: PetAvatarState = {
   health: 100,
   energy: 90,
@@ -28,84 +55,151 @@ const WELL: PetAvatarState = {
   examined: false,
 };
 
+describe("rivePetConfig & rollout gates", () => {
+  it("enables both dog and cat live Rive gates", () => {
+    expect(RIVE_DOG_READY).toBe(true);
+    expect(RIVE_CAT_READY).toBe(true);
+  });
+
+  it("maps species to its published .riv artboard config", () => {
+    expect(rivePetConfig("dog")).toEqual(RIVE_DOG);
+    expect(rivePetConfig("cat")).toEqual(RIVE_CAT);
+    expect(RIVE_CAT).toEqual({
+      src: "/rive/cat.riv",
+      artboard: "Cat",
+      stateMachine: "Pet",
+      viewModel: "Pet",
+    });
+  });
+});
+
 describe("riveDogSupports", () => {
-  it("keeps every pet on the drawn SVG pet while gated off", () => {
-    expect(riveDogSupports(BASE)).toBe(false);
+  it("enables supported dogs and keeps cats scoped to rivePetSupports", () => {
+    expect(riveDogSupports(DOG_BASE)).toBe(true);
     expect(
       riveDogSupports({
-        ...BASE,
+        ...DOG_BASE,
         ears: 3,
         tail: 2,
         muzzle: 1,
         coatType: 2,
         customSkin: { bandana: true, charm: "tag", recoveryCone: true },
       }),
-    ).toBe(false);
-    expect(riveDogSupports({ ...BASE, figure: AVATAR_FIGURES.seated })).toBe(
-      false,
-    );
-    expect(riveDogSupports({ ...BASE, species: "cat" })).toBe(false);
+    ).toBe(true);
+    expect(
+      riveDogSupports({ ...DOG_BASE, figure: AVATAR_FIGURES.seated }),
+    ).toBe(true);
+    expect(riveDogSupports(CAT_BASE)).toBe(false);
   });
 });
 
 describe("riveDogSceneSupports", () => {
   it("draws the base dog", () => {
-    expect(riveDogSceneSupports(BASE)).toBe(true);
+    expect(riveDogSceneSupports(DOG_BASE)).toBe(true);
   });
 
-  it("leaves cats and traits the scene doesn't draw to the SVG pet", () => {
-    expect(riveDogSceneSupports({ ...BASE, species: "cat" })).toBe(false);
-    const seated = { ...BASE, figure: AVATAR_FIGURES.seated };
+  it("leaves cats and unsupported dog pairings to the SVG pet", () => {
+    expect(riveDogSceneSupports(CAT_BASE)).toBe(false);
+    const seated = { ...DOG_BASE, figure: AVATAR_FIGURES.seated };
     expect(
       riveDogSceneSupports(seated, bodyRegionNumber("back_left_leg")),
     ).toBe(false);
     expect(
-      riveDogSceneSupports({ ...BASE, muzzle: 2, markings: ["muzzleMask"] }),
+      riveDogSceneSupports({
+        ...DOG_BASE,
+        muzzle: AVATAR_MUZZLES.long,
+        markings: ["muzzleMask"],
+      }),
     ).toBe(false);
   });
 
   it("draws every dog ear and tail shape", () => {
-    for (let ears = 0; ears <= 7; ears++) {
-      expect(riveDogSceneSupports({ ...BASE, ears })).toBe(true);
+    for (const ears of Object.values(AVATAR_EARS.dog)) {
+      expect(riveDogSceneSupports({ ...DOG_BASE, ears })).toBe(true);
     }
-    for (let tail = 0; tail <= 5; tail++) {
-      expect(riveDogSceneSupports({ ...BASE, tail })).toBe(true);
+    for (const tail of Object.values(AVATAR_TAILS.dog)) {
+      expect(riveDogSceneSupports({ ...DOG_BASE, tail })).toBe(true);
     }
-    expect(riveDogSceneSupports({ ...BASE, ears: 8 })).toBe(false);
+    expect(riveDogSceneSupports({ ...DOG_BASE, ears: 8 })).toBe(false);
   });
 
-  it("draws every muzzle, the bandana and the cone", () => {
-    for (let muzzle = 0; muzzle <= 4; muzzle++) {
-      expect(riveDogSceneSupports({ ...BASE, muzzle })).toBe(true);
+  it("draws every muzzle, coat type, figure, bandana and cone", () => {
+    for (const muzzle of Object.values(AVATAR_MUZZLES)) {
+      expect(riveDogSceneSupports({ ...DOG_BASE, muzzle })).toBe(true);
+    }
+    for (const coatType of Object.values(AVATAR_COAT_TYPES)) {
+      expect(riveDogSceneSupports({ ...DOG_BASE, coatType })).toBe(true);
+    }
+    for (const figure of Object.values(AVATAR_FIGURES)) {
+      expect(riveDogSceneSupports({ ...DOG_BASE, figure })).toBe(true);
     }
     const skin = { bandana: true, charm: "tag", recoveryCone: true } as const;
-    expect(riveDogSceneSupports({ ...BASE, customSkin: skin })).toBe(true);
-  });
-
-  it("draws every coat type and the sitting pose", () => {
-    for (let coatType = 0; coatType <= 3; coatType++) {
-      expect(riveDogSceneSupports({ ...BASE, coatType })).toBe(true);
-    }
-    const seated = { ...BASE, figure: AVATAR_FIGURES.seated };
-    expect(riveDogSceneSupports(seated)).toBe(true);
-    expect(riveDogSceneSupports(seated, bodyRegionNumber("ears"))).toBe(true);
-  });
-
-  it("draws the figures it has", () => {
+    expect(riveDogSceneSupports({ ...DOG_BASE, customSkin: skin })).toBe(true);
     expect(
-      riveDogSceneSupports({ ...BASE, figure: AVATAR_FIGURES.shortLegs }),
+      riveDogSceneSupports(
+        { ...DOG_BASE, figure: AVATAR_FIGURES.seated },
+        bodyRegionNumber("ears"),
+      ),
     ).toBe(true);
   });
 });
 
-describe("riveDogValues", () => {
+describe("rivePetSupports & rivePetSceneSupports", () => {
+  it("supports both dogs and cats when live gates are enabled", () => {
+    expect(rivePetSupports(DOG_BASE)).toBe(true);
+    expect(rivePetSupports(CAT_BASE)).toBe(true);
+  });
+
+  it("supports every cat ear, tail, muzzle, coat type and figure", () => {
+    for (const ears of Object.values(AVATAR_EARS.cat)) {
+      expect(rivePetSupports({ ...CAT_BASE, ears })).toBe(true);
+    }
+    for (const tail of Object.values(AVATAR_TAILS.cat)) {
+      expect(rivePetSupports({ ...CAT_BASE, tail })).toBe(true);
+    }
+    for (const muzzle of Object.values(AVATAR_MUZZLES)) {
+      expect(rivePetSupports({ ...CAT_BASE, muzzle })).toBe(true);
+    }
+    for (const coatType of Object.values(AVATAR_COAT_TYPES)) {
+      expect(rivePetSupports({ ...CAT_BASE, coatType })).toBe(true);
+    }
+    for (const figure of Object.values(AVATAR_FIGURES)) {
+      expect(rivePetSupports({ ...CAT_BASE, figure })).toBe(true);
+    }
+    expect(rivePetSceneSupports({ ...CAT_BASE, ears: 99 })).toBe(false);
+    expect(rivePetSceneSupports({ ...CAT_BASE, tail: 99 })).toBe(false);
+  });
+
+  it("supports muzzleMask on all 5 cat muzzles", () => {
+    for (const muzzle of Object.values(AVATAR_MUZZLES)) {
+      expect(
+        rivePetSupports({
+          ...CAT_BASE,
+          muzzle,
+          markings: ["muzzleMask"],
+        }),
+      ).toBe(true);
+    }
+  });
+
+  it("supports all 12 body-region bandages on seated cats", () => {
+    const seatedCat = { ...CAT_BASE, figure: AVATAR_FIGURES.seated };
+    for (const region of BODY_REGIONS) {
+      expect(rivePetSupports(seatedCat, bodyRegionNumber(region))).toBe(true);
+    }
+  });
+});
+
+describe("riveDogValues / rivePetValues (Dog)", () => {
   it("passes the coat, state and contract numbers through", () => {
     const values = riveDogValues(
-      { ...BASE, pattern: AVATAR_PATTERNS.spotted, markings: ["socks"] },
+      { ...DOG_BASE, pattern: AVATAR_PATTERNS.spotted, markings: ["socks"] },
       { ...WELL, mood: 3, bandage: 10, healing: 0.4, examined: true },
     );
     expect(values.colors.coat).toBe("#e8944f");
     expect(values.colors.patternColor).toBe("#7a4a2a");
+    expect(values.colors.nose).toBe("#4f2822");
+    expect(values.colors.ear).not.toBe("#e8944f");
     expect(values.numbers).toMatchObject({
       mood: 3,
       bandage: 10,
@@ -125,20 +219,20 @@ describe("riveDogValues", () => {
   });
 
   it("pales the coat as health drops, like the drawn pet", () => {
-    const well = riveDogValues(BASE, WELL).colors.coat;
-    const sick = riveDogValues(BASE, { ...WELL, health: 20 }).colors.coat;
+    const well = riveDogValues(DOG_BASE, WELL).colors.coat;
+    const sick = riveDogValues(DOG_BASE, { ...WELL, health: 20 }).colors.coat;
     expect(sick).not.toBe(well);
   });
 
   it("keeps the muzzle and chest light on a light coat", () => {
-    const cream = riveDogValues({ ...BASE, coatPrimary: "#f8f4ee" }, WELL)
+    const cream = riveDogValues({ ...DOG_BASE, coatPrimary: "#f8f4ee" }, WELL)
       .colors.cream;
     expect(cream).toBe(BRAND_COLORS.white);
   });
 
-  it("gives a pointed coat its point colour on the ears", () => {
+  it("gives a pointed dog its point colour on the ears", () => {
     const values = riveDogValues(
-      { ...BASE, pattern: AVATAR_PATTERNS.pointed },
+      { ...DOG_BASE, pattern: AVATAR_PATTERNS.pointed },
       WELL,
     );
     expect(values.colors.ear).toBe(values.colors.patternColor);
@@ -147,7 +241,7 @@ describe("riveDogValues", () => {
   it("sends the muzzle and neckwear", () => {
     const skin = { charm: "tag", bandana: true, recoveryCone: true } as const;
     const values = riveDogValues(
-      { ...BASE, muzzle: 3, customSkin: skin },
+      { ...DOG_BASE, muzzle: 3, customSkin: skin },
       WELL,
     );
     expect(values.numbers).toMatchObject({ muzzle: 3, neckwear: 3 });
@@ -157,12 +251,95 @@ describe("riveDogValues", () => {
   it("uses the charm's index, defaulting to the tag", () => {
     const skin = { bandana: false, recoveryCone: false } as const;
     expect(
-      riveDogValues({ ...BASE, customSkin: { ...skin, charm: "star" } }, WELL)
-        .numbers.charm,
+      riveDogValues(
+        { ...DOG_BASE, customSkin: { ...skin, charm: "star" } },
+        WELL,
+      ).numbers.charm,
     ).toBe(2);
     expect(
-      riveDogValues({ ...BASE, customSkin: { ...skin, charm: "none" } }, WELL)
-        .numbers.charm,
+      riveDogValues(
+        { ...DOG_BASE, customSkin: { ...skin, charm: "none" } },
+        WELL,
+      ).numbers.charm,
     ).toBe(3);
+  });
+});
+
+describe("rivePetValues (Cat)", () => {
+  it("keeps non-pointed cat ears in the primary coat colour (never darkened like dogs)", () => {
+    const values = rivePetValues(CAT_BASE, WELL);
+    expect(values.colors.ear).toBe(values.colors.coat);
+    expect(values.colors.ear).toBe("#e8944f");
+  });
+
+  it("gives pointed cats their point colour on the ears", () => {
+    const values = rivePetValues(
+      {
+        ...CAT_BASE,
+        coatPrimary: "#f5e6d3",
+        coatSecondary: "#5e3e2f",
+        pattern: AVATAR_PATTERNS.pointed,
+      },
+      WELL,
+    );
+    expect(values.colors.ear).toBe(values.colors.patternColor);
+  });
+
+  it("uses pink nose on light/mid non-pointed cats and muted rose-brown on dark or pointed cats", () => {
+    expect(rivePetValues(CAT_BASE, WELL).colors.nose).toBe("#EA8E9A");
+    expect(
+      rivePetValues({ ...CAT_BASE, coatPrimary: "#f7f4ee" }, WELL).colors.nose,
+    ).toBe("#EA8E9A");
+    expect(
+      rivePetValues({ ...CAT_BASE, coatPrimary: "#1f1d24" }, WELL).colors.nose,
+    ).toBe("#8F4B58");
+    expect(
+      rivePetValues(
+        {
+          ...CAT_BASE,
+          coatPrimary: "#f5e6d3",
+          coatSecondary: "#5e3e2f",
+          pattern: AVATAR_PATTERNS.pointed,
+        },
+        WELL,
+      ).colors.nose,
+    ).toBe("#8F4B58");
+  });
+
+  it("computes legible coatShade (cat brows) across light, mid and dark coats", () => {
+    const white = rivePetValues({ ...CAT_BASE, coatPrimary: "#f7f4ee" }, WELL);
+    const orange = rivePetValues(CAT_BASE, WELL);
+    const black = rivePetValues({ ...CAT_BASE, coatPrimary: "#1f1d24" }, WELL);
+
+    // Light coat: darkened warm taupe so brows read clearly on white.
+    expect(relativeLuminance(white.colors.coatShade)!).toBeLessThan(
+      relativeLuminance(white.colors.coat)!,
+    );
+    // Mid coat: darkened primary.
+    expect(relativeLuminance(orange.colors.coatShade)!).toBeLessThan(
+      relativeLuminance(orange.colors.coat)!,
+    );
+    // Dark coat: lifted lighter than jet-black so brows stay visible.
+    expect(relativeLuminance(black.colors.coatShade)!).toBeGreaterThan(
+      relativeLuminance(black.colors.coat)!,
+    );
+  });
+
+  it("computes subtle creamShade for white-coat whisker contrast", () => {
+    const white = rivePetValues({ ...CAT_BASE, coatPrimary: "#f7f4ee" }, WELL);
+    expect(white.colors.cream).toBe(BRAND_COLORS.white);
+    expect(relativeLuminance(white.colors.creamShade)!).toBeLessThan(
+      relativeLuminance(white.colors.cream)!,
+    );
+  });
+
+  it("passes custom eye colours cleanly without altering coat or nose", () => {
+    const values = rivePetValues(
+      { ...CAT_BASE, coatPrimary: "#f7f4ee", eyeColorLeft: "#65ABC1" },
+      WELL,
+    );
+    expect(values.colors.eye).toBe("#65ABC1");
+    expect(values.colors.nose).toBe("#EA8E9A");
+    expect(values.colors.coatShade).not.toBe("#65ABC1");
   });
 });

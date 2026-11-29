@@ -20,7 +20,7 @@ import {
 } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
-import { riveDogSupports } from "@/components/avatar/rive/dog-view-model";
+import { rivePetSupports } from "@/components/avatar/rive/pet-view-model";
 import {
   AVATAR_MOODS,
   type PetAvatarHandle,
@@ -1044,11 +1044,19 @@ const MARKS = ["eyebrows", "blaze", "muzzleMask", "socks"] as const;
 const CHARMS = ["tag", "heart", "star", "none"] as const;
 
 /**
- * The Rive dog with every trait and state the app can give it: pick any
- * combination and see it drawn as the page's main pet. A line under the
- * pet says whether the Rive scene draws it or the drawn pet stands in.
+ * The Rive pet (dog or cat) with every trait and state the app can give
+ * it: pick any combination and see it drawn as the page's main pet. A
+ * line under the pet says whether the Rive scene draws it or the drawn
+ * pet stands in.
  */
-function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
+function RivePetSample({
+  dog,
+  cat,
+}: {
+  dog: PetAvatarTraits;
+  cat: PetAvatarTraits;
+}) {
+  const [species, setSpecies] = useState<number>(0);
   const [mood, setMood] = useState<number>(AVATAR_MOODS.happy);
   const [energy, setEnergy] = useState(90);
   const [examined, setExamined] = useState(0);
@@ -1067,9 +1075,12 @@ function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
   const [healing, setHealing] = useState(0);
   const avatar = useRef<PetAvatarHandle>(null);
 
+  const activeSpecies = species === 1 ? "cat" : "dog";
+  const base = activeSpecies === "cat" ? cat : dog;
+
   const traits: PetAvatarTraits = {
-    ...dog,
-    species: "dog",
+    ...base,
+    species: activeSpecies,
     ears,
     tail,
     muzzle,
@@ -1087,12 +1098,12 @@ function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
       charm: CHARMS[charm],
     },
   };
-  const rive = riveDogSupports(traits, bandage);
+  const rive = rivePetSupports(traits, bandage);
 
   return (
     <Sub
-      title="Rive dog"
-      note="Every trait and state, drawn as the page's main pet. Combinations the scene doesn't draw keep the drawn pet."
+      title="Rive pet"
+      note="Dog and cat scenes with every trait and state, drawn as the page's main pet. Combinations a scene doesn't draw keep the drawn pet."
     >
       <div className="grid gap-6 md:grid-cols-[1fr_22rem]">
         <div className="sticky top-14 z-10 -mx-4 bg-snow px-4 pt-8 pb-3 md:top-8 md:mx-0 md:self-start md:px-0 md:pt-0">
@@ -1106,7 +1117,7 @@ function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
             healing={healing}
             examined={examined === 1}
             stage
-            aria-label="Rive dog sample"
+            aria-label={`Rive ${activeSpecies} sample`}
             className="mx-auto max-w-56 md:max-w-sm"
           />
           <p className="mt-3 text-center type-caption text-muted">
@@ -1140,6 +1151,16 @@ function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
         </div>
         <div className="flex flex-col gap-4">
           <ChoicePills
+            legend="Species"
+            name="rive-species"
+            options={[
+              { value: 0, label: "Dog" },
+              { value: 1, label: "Cat" },
+            ]}
+            value={species}
+            onChange={setSpecies}
+          />
+          <ChoicePills
             legend="Mood"
             name="rive-mood"
             options={choices(AVATAR_MOODS)}
@@ -1166,14 +1187,14 @@ function RiveDogSample({ dog }: { dog: PetAvatarTraits }) {
           <ChoicePills
             legend="Ears"
             name="rive-ears"
-            options={choices(AVATAR_EARS.dog)}
+            options={choices(AVATAR_EARS[activeSpecies])}
             value={ears}
             onChange={setEars}
           />
           <ChoicePills
             legend="Tail"
             name="rive-tail"
-            options={choices(AVATAR_TAILS.dog)}
+            options={choices(AVATAR_TAILS[activeSpecies])}
             value={tail}
             onChange={setTail}
           />
@@ -2099,7 +2120,7 @@ export function DesignPreview({
 
       <Section title="Avatar">
         <AvatarPlayground dog={dog} cat={cat} />
-        <RiveDogSample dog={dog} />
+        <RivePetSample dog={dog} cat={cat} />
       </Section>
     </div>
   );

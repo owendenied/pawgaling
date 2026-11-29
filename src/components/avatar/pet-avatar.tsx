@@ -11,14 +11,18 @@ import type { BodyRegion } from "@/lib/types/body-regions";
 import { cn } from "@/lib/utils";
 
 import { seatedBody } from "./parts/seated-anatomy";
-import { riveDogSupports, riveDogValues } from "./rive/dog-view-model";
+import {
+  rivePetConfig,
+  rivePetSupports,
+  rivePetValues,
+} from "./rive/pet-view-model";
 import { RiveBoundary } from "./rive/rive-boundary";
 import { SeatedPetAvatar } from "./seated-pet-avatar";
 import { SvgPetAvatar } from "./svg-pet-avatar";
 import type { PetAvatarHandle, PetAvatarProps } from "./types";
 
-// The Rive runtime (WASM and all) loads only when a Rive dog is shown.
-const RiveDog = dynamic(() => import("./rive/rive-dog"), { ssr: false });
+// The Rive runtime (WASM and all) loads only when a Rive pet is shown.
+const RivePet = dynamic(() => import("./rive/rive-pet"), { ssr: false });
 
 type AvatarProps = PetAvatarProps & { selectedRegion?: BodyRegion | null };
 
@@ -28,12 +32,12 @@ type AvatarProps = PetAvatarProps & { selectedRegion?: BodyRegion | null };
  * medical text.
  *
  * Two renderers, one contract:
- * - The Rive dog (public/rive/dog.riv) for the page's main pet (`stage`)
- *   when it is a dog the scene draws exactly (see `riveDogSupports`), on
- *   a full-motion screen, with reduced motion and "Simple pet" off, and
- *   no tap-to-point. The drawn pet shows until the scene is ready, and
- *   stays if it fails to load.
- * - The layered SVG pet everywhere else: cats, small avatars, calm and
+ * - The Rive pet (`public/rive/dog.riv` or `public/rive/cat.riv`) for the
+ *   page's main pet (`stage`) when the species' scene draws it exactly
+ *   (see `rivePetSupports`), on a full-motion screen, with reduced motion
+ *   and "Simple pet" off, and no tap-to-point. The drawn pet shows until
+ *   the scene is ready, and stays if it fails to load.
+ * - The layered SVG pet everywhere else: small avatars, calm and
  *   reduced-motion screens, and traits the scene doesn't draw yet.
  *
  * With `onRegionTap`, taps on the picture report a body region. The
@@ -56,19 +60,33 @@ export function PetAvatar({
   const { simplePet } = usePreferences();
   const svg = useRef<PetAvatarHandle>(null);
   const rive = useRef<PetAvatarHandle>(null);
-  const [riveReady, setRiveReady] = useState(false);
-  // A crash (no WebGL2, a runtime error) keeps the drawn pet for good.
-  const [riveFailed, setRiveFailed] = useState(false);
+  const config = rivePetConfig(avatar.species);
+  const riveSrc = config.src;
+  // Keyed by scene src so switching species immediately restores the SVG
+  // fallback until the newly mounted scene reports ready.
+  const [readySrc, setReadySrc] = useState<string | null>(null);
+  // A crash (no WebGL2, a runtime error) keeps the drawn pet for that scene.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  const riveDog =
+  const handleRiveReady = (ready: boolean) => {
+    setReadySrc((current) => {
+      if (ready) return riveSrc;
+      return current === riveSrc ? null : current;
+    });
+  };
+
+  const riveReady = readySrc === riveSrc;
+  const riveFailed = failedSrc === riveSrc;
+
+  const useRivePet =
     stage &&
     rules.motion === "full" &&
     !reduceMotion &&
     !simplePet &&
     !onRegionTap &&
     !riveFailed &&
-    riveDogSupports(avatar, avatar.bandage);
-  const showingRive = riveDog && riveReady;
+    rivePetSupports(avatar, avatar.bandage);
+  const showingRive = useRivePet && riveReady;
 
   useImperativeHandle(ref, () => {
     const current = () => (showingRive ? rive.current : svg.current);
@@ -101,19 +119,22 @@ export function PetAvatar({
         selectedRegion={selectedRegion}
         className={cn("absolute inset-0 size-full", showingRive && "invisible")}
       />
-      {riveDog && (
+      {useRivePet && (
         <RiveBoundary
+          key={config.src}
           onError={() => {
-            setRiveReady(false);
-            setRiveFailed(true);
+            setReadySrc((current) => (current === config.src ? null : current));
+            setFailedSrc(config.src);
           }}
         >
-          <RiveDog
+          <RivePet
+            key={config.src}
+            config={config}
             handleRef={rive}
-            values={riveDogValues(avatar, avatar)}
-            onReady={setRiveReady}
+            values={rivePetValues(avatar, avatar)}
+            onReady={handleRiveReady}
             // The scene keeps headroom for the celebrate jump, so its canvas
-            // reaches 23% above the box: the resting dog then fills the box
+            // reaches 23% above the box: the resting pet then fills the box
             // as the drawn pet does (90% of its height, feet near the floor).
             className={cn(
               "absolute right-[-10%] bottom-[-4%] left-[-20%] h-[123%]",
