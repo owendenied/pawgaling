@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { PenLine, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -32,7 +32,8 @@ export interface ManagedPet {
 }
 
 /**
- * Settings -> Your Pets list with Edit Avatar and safe Delete Pet confirmation.
+ * Settings -> Your Pets list with Edit details, Edit avatar and safe Delete Pet
+ * confirmation.
  * Destructive actions always use neutral `ink` (`variant="destructive"`), never
  * emergency `gumamela`.
  */
@@ -98,6 +99,17 @@ export function PetManagementList({
               </div>
 
               <div className="flex items-center gap-2">
+                <Link
+                  href={`/settings/pets/${pet.id}/details`}
+                  aria-label={`Edit ${pet.name}'s details`}
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "sm",
+                  })}
+                >
+                  <PenLine aria-hidden className="size-3.5" />
+                  Details
+                </Link>
                 <Link
                   href={`/settings/pets/${pet.id}/avatar`}
                   className={buttonVariants({
@@ -180,8 +192,8 @@ export function PetManagementList({
 
       {!saving && (
         <p className="px-1 text-xs font-semibold text-muted">
-          Sample pets can&apos;t be deleted while trying the demo. Create an
-          account to manage your own pets.
+          Sample pets can&apos;t be changed or deleted while trying the demo.
+          Create an account to manage your own pets.
         </p>
       )}
     </div>
