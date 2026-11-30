@@ -30,13 +30,6 @@ export default async function ForgotPasswordPage({
         Enter your account&apos;s email and we&apos;ll send you a link to choose
         a new one.
       </p>
-      {/* Honest about delivery until a sending domain is verified (the
-          same limit as reminder emails). */}
-      <p className="type-caption text-muted">
-        Pawgaling&apos;s email isn&apos;t fully set up yet, so reset links may
-        not arrive outside the team&apos;s test inboxes. If nothing comes within
-        a few minutes, check spam, then try again later.
-      </p>
       <ForgotPasswordForm />
     </AuthScreen>
   );

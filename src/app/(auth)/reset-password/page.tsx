@@ -23,8 +23,8 @@ export default async function ResetPasswordPage() {
     return (
       <AuthScreen title="This link has expired" minimal>
         <p className="type-body">
-          Reset links work once, for an hour, in the browser that asked for
-          them. Ask for a new one and open it here.
+          Reset links work once, for an hour. Ask for a new one and open it from
+          your email.
         </p>
         <Link
           href="/forgot-password"
