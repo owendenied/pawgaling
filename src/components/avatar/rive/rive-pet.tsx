@@ -17,6 +17,16 @@ import {
   type RivePetConfig,
   type RivePetValues,
 } from "./pet-view-model";
+import {
+  clientToScene,
+  lookTarget,
+  PET_SCENE,
+  pressTarget,
+  sceneToClient,
+  type PetPlace,
+  type PressTarget,
+  type ScenePoint,
+} from "./room-pointer";
 
 // Serve the runtime's WASM from our own origin, not the default CDN: one
 // less third-party request, and it always matches the installed runtime.
@@ -93,7 +103,13 @@ export default function RivePet({
   // Bind once the file is loaded, with every value already in place.
   useEffect(() => {
     if (!rive) return;
-    const next = rive.viewModelByName(config.viewModel)?.instance();
+    // Start from the scene's default instance, not a blank one: the scene
+    // keeps its own state in the view model too (where the pet stands, its
+    // last walk, idle probes), and a blank instance zeroes it, which left
+    // the pet unable to walk or follow the pointer. The app's values go on
+    // top before the instance is bound.
+    const model = rive.viewModelByName(config.viewModel);
+    const next = model?.defaultInstance() ?? model?.instance();
     if (!next) {
       readyRef.current(false);
       return;
@@ -125,6 +141,121 @@ export default function RivePet({
     });
     observer.observe(node);
     return () => observer.disconnect();
+  }, [rive]);
+
+  // The scene answers the pointer itself: its eyes follow the cursor, a
+  // press on the pet pokes or pats it, and a click on the floor walks
+  // there (or runs, when it's far). Inside a pet room (an ancestor marked
+  // `data-pet-room`) the whole room takes part: the canvas lets the
+  // pointer through, and each room event is passed to the scene at the
+  // matching place in its zones (see `room-pointer.ts`). Elsewhere the
+  // canvas takes the pointer directly.
+  useEffect(() => {
+    const node = box.current;
+    const room = node?.closest<HTMLElement>("[data-pet-room]");
+    if (!rive || !node || !room) return;
+    const petButton = node.closest("button");
+    node.style.pointerEvents = "none";
+
+    const place = (): PetPlace => {
+      const current = instance.current;
+      const x = current?.number("characterX")?.value ?? PET_SCENE.width / 2;
+      // The scene flips the pet to face left after a trip to the left.
+      const trip = current?.number("tripDiff")?.value ?? 0;
+      return { x, facing: trip < 0 ? -1 : 1 };
+    };
+    const canvas = () => node.querySelector("canvas");
+    const send = (type: string, point: ScenePoint) => {
+      const target = canvas();
+      if (!target) return;
+      const { clientX, clientY } = sceneToClient(
+        target.getBoundingClientRect(),
+        point,
+      );
+      // Not bubbling: these are for the scene only, not the page.
+      target.dispatchEvent(
+        new MouseEvent(type, { clientX, clientY, cancelable: true }),
+      );
+    };
+    const toScene = (event: PointerEvent) => {
+      const target = canvas();
+      if (!target) return null;
+      return clientToScene(
+        target.getBoundingClientRect(),
+        event.clientX,
+        event.clientY,
+      );
+    };
+    // The room's other controls (the pet switch, the streak) keep their
+    // presses to themselves.
+    const onOtherControl = (event: Event) => {
+      const control =
+        event.target instanceof Element
+          ? event.target.closest("a, button, input, select, textarea")
+          : null;
+      return control !== null && control !== petButton;
+    };
+
+    let press: PressTarget["kind"] | "ignored" = "ignored";
+    const onMove = (event: PointerEvent) => {
+      const point = toScene(event);
+      if (point) send("mousemove", lookTarget(point, place()));
+    };
+    const onDown = (event: PointerEvent) => {
+      press = "ignored";
+      if (!event.isPrimary || event.button !== 0 || onOtherControl(event)) {
+        return;
+      }
+      const point = toScene(event);
+      if (!point) return;
+      const target = pressTarget(point, place());
+      press = target.kind;
+      if (target.kind !== "none") send("mousedown", target.point);
+    };
+    const onUp = (event: PointerEvent) => {
+      if (press !== "pet" && press !== "floor") return;
+      const point = toScene(event);
+      if (!point) return;
+      const target = pressTarget(point, place());
+      // A release goes where its press went: on the pet, or to the floor.
+      if (press === "pet") send("mouseup", point);
+      else if (target.kind === "floor") send("mouseup", target.point);
+      else send("mouseup", { x: point.x, y: PET_SCENE.floorY });
+      // The press took the scene's cursor away from the eyes; hand it back
+      // so they keep following.
+      send("mousemove", lookTarget(point, place()));
+    };
+    const onLeave = () => {
+      press = "ignored";
+      send("mouseout", { x: -PET_SCENE.width, y: -PET_SCENE.height });
+    };
+    // A click on the floor around the pet lands on its button too; only
+    // a press on the pet itself (or a key) counts as petting.
+    const onClick = (event: MouseEvent) => {
+      const onButton =
+        petButton !== null &&
+        event.target instanceof Node &&
+        petButton.contains(event.target);
+      if (onButton && event.detail > 0 && press !== "pet") {
+        event.stopPropagation();
+      }
+    };
+
+    room.addEventListener("pointermove", onMove);
+    room.addEventListener("pointerdown", onDown);
+    room.addEventListener("pointerup", onUp);
+    room.addEventListener("pointerleave", onLeave);
+    room.addEventListener("pointercancel", onLeave);
+    room.addEventListener("click", onClick, true);
+    return () => {
+      node.style.pointerEvents = "";
+      room.removeEventListener("pointermove", onMove);
+      room.removeEventListener("pointerdown", onDown);
+      room.removeEventListener("pointerup", onUp);
+      room.removeEventListener("pointerleave", onLeave);
+      room.removeEventListener("pointercancel", onLeave);
+      room.removeEventListener("click", onClick, true);
+    };
   }, [rive]);
 
   useEffect(() => {
