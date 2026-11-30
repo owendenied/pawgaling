@@ -17,7 +17,7 @@ export function AndroidNote() {
     <Popover.Root>
       <Popover.Trigger
         className={buttonVariants({
-          variant: "secondary",
+          variant: "outline",
           size: "lg",
           className: "px-6",
         })}
