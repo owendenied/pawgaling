@@ -102,7 +102,7 @@ export function ProfileAvatarEditor({
     // The pet stays in view while the owner edits: a short strip stuck
     // under the top bar on phones, its own sticky column on desktop.
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-10">
-      <div className="sticky top-14 z-10 -mx-4 flex flex-col gap-4 bg-snow px-4 pb-2 md:top-16 lg:top-8 lg:mx-0 lg:px-0">
+      <div className="sticky top-16 z-10 -mx-4 flex flex-col gap-4 bg-canvas px-4 pb-2 lg:top-8 lg:mx-0 lg:bg-transparent lg:px-0">
         <div className="rounded-stage bg-sky-tint p-3">
           <PetAvatar
             stage

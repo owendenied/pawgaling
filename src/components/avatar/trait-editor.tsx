@@ -154,7 +154,7 @@ export function TraitEditor({
       <div
         role="tablist"
         aria-label="Parts of the look"
-        className="flex gap-1 rounded-2xl bg-cloud p-1"
+        className="flex gap-1 rounded-2xl bg-ink/6 p-1"
       >
         {GROUPS.map(({ key, label }) => {
           const current = key === group;
@@ -177,7 +177,7 @@ export function TraitEditor({
                   layoutId={`${heading}-tab`}
                   transition={slide}
                   aria-hidden
-                  className="absolute inset-0 rounded-xl bg-snow shadow-[0_2px_0_var(--color-line-edge)]"
+                  className="absolute inset-0 rounded-xl bg-snow shadow-card"
                 />
               )}
               <span className="relative">{label}</span>

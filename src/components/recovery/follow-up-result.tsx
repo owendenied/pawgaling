@@ -78,7 +78,7 @@ export function FollowUpResult({
       {result.ai && (
         // Safety content, shown in full on a quiet block, as on a check's
         // result. Not a bordered card: those read as options to pick.
-        <section className="rounded-card bg-cloud p-5 md:p-6">
+        <section className="surface p-5 md:p-6">
           <h2 className="type-section text-ink">
             {result.urgency === "monitor"
               ? "See a vet if:"

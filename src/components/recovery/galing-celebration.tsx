@@ -49,7 +49,7 @@ export function GalingCelebration({
   return (
     <section
       aria-label={`${pet.name}'s room`}
-      className="@container relative isolate aspect-[39/40] w-full overflow-hidden rounded-stage border-2 border-line bg-wall-light md:aspect-[16/9]"
+      className="@container relative isolate aspect-[39/40] w-full overflow-hidden rounded-stage bg-wall-light md:aspect-[16/9]"
     >
       {/* The room. Decoration only: the plate says what happened. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
