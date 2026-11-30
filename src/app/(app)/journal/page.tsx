@@ -82,42 +82,45 @@ function TimelineCard({ item, now }: { item: JournalItem; now: Date }) {
   const meta = KIND_META[item.kind];
   // Some entries say the same thing twice ("Deworming", "Deworming").
   const text = item.text && item.text !== item.title ? item.text : null;
+  // The kind's tile, the title and the day share the top row; the badge
+  // and the line run the card's full width under them, so a long urgency
+  // label stays on one line on a phone.
   const content = (
-    <div className="flex items-start gap-3.5">
-      <IconTile tone={meta.tone} className="mt-0.5">
-        {meta.icon}
-      </IconTile>
-      <div className="min-w-0 flex-1">
-        <h3 className="type-option text-ink">
-          <span className="sr-only">{meta.label}: </span>
-          {item.title}
-        </h3>
-        <time
-          dateTime={item.at}
-          className="mt-0.5 block type-caption text-muted tabular-nums"
-        >
-          {formatDay(item.at, now)}
-        </time>
-        {item.urgency && (
-          <div className="mt-2">
-            <UrgencyBadge urgency={item.urgency} />
-          </div>
-        )}
-        {text && (
-          <p
-            className={cn(
-              "mt-2 type-body",
-              item.unfinished && "font-bold text-ube-ink",
-            )}
+    <>
+      <div className="flex items-center gap-3">
+        <IconTile tone={meta.tone}>{meta.icon}</IconTile>
+        <div className="min-w-0 flex-1">
+          <h3 className="type-option text-ink">
+            <span className="sr-only">{meta.label}: </span>
+            {item.title}
+          </h3>
+          <time
+            dateTime={item.at}
+            className="block type-caption text-muted tabular-nums"
           >
-            {text}
-          </p>
+            {formatDay(item.at, now)}
+          </time>
+        </div>
+        {item.href && (
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
         )}
       </div>
-      {item.href && (
-        <ChevronRight aria-hidden className="mt-2 size-5 shrink-0 text-muted" />
+      {item.urgency && (
+        <div className="mt-3">
+          <UrgencyBadge urgency={item.urgency} />
+        </div>
       )}
-    </div>
+      {text && (
+        <p
+          className={cn(
+            "mt-2.5 type-body",
+            item.unfinished && "font-bold text-ube-ink",
+          )}
+        >
+          {text}
+        </p>
+      )}
+    </>
   );
 
   const frame = "block surface p-4 outline-hidden";
