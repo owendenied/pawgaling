@@ -109,7 +109,7 @@ export function ScannedLines({
             <div
               role="group"
               aria-labelledby={`line-${line.key}`}
-              className="flex flex-col gap-5 rounded-card border-2 border-line bg-snow p-4 md:p-5"
+              className="flex flex-col gap-5 surface p-4 md:p-5"
             >
               <div className="flex items-center justify-between gap-3">
                 <h2 id={`line-${line.key}`} className="type-section text-ink">

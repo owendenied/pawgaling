@@ -72,7 +72,7 @@ export function PetManagementList({
         </p>
       )}
 
-      <div className="divide-y-2 divide-line overflow-hidden rounded-card border-2 border-line bg-snow">
+      <div className="divide-y divide-line overflow-hidden surface">
         {pets.map((pet) => {
           const isBusy = pending && deletingId === pet.id;
           return (

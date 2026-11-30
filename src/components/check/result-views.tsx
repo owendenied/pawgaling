@@ -210,7 +210,7 @@ export function ResultView({
               <img
                 src={media.photo}
                 alt={`Your photo of ${pet.name}`}
-                className="max-h-72 self-start rounded-card border-2 border-line object-contain"
+                className="max-h-72 self-start rounded-card object-contain"
               />
               {deletable && <DeleteMedia checkId={check.id} kind="photo" />}
             </Part>
@@ -267,7 +267,7 @@ export function ResultView({
         {ai && (check.description || ai.voiceNote || media.voice_note) && (
           <div className="order-4 lg:col-start-1 lg:row-start-2">
             <Part title="What you told us">
-              <div className="flex flex-col gap-3 rounded-card border-2 border-line bg-cloud p-4">
+              <div className="flex flex-col gap-3 rounded-card bg-cloud p-4">
                 {check.description && (
                   <p className="type-body">“{check.description}”</p>
                 )}

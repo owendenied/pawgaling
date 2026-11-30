@@ -18,12 +18,15 @@ const buttonStyles = cva(
         // The one main action on a screen.
         default:
           "edge border-transparent bg-ube text-white [--edge:var(--color-ube-edge)]",
-        // Every other action.
+        // Every other action: tonal, so the screen's one ube button stays
+        // the loudest thing on it. Ube-ink on ube-tint is 7.8:1. It still
+        // stands on a (shallow, tinted) edge and sinks on tap.
         secondary:
-          "edge border-line bg-snow text-ube-ink [--edge:var(--color-line-edge)]",
-        // Kept as a name for older call sites: the same as secondary.
+          "edge border-transparent bg-ube-tint text-ube-ink [--depth:3px] [--edge:var(--color-ube-tint-edge)]",
+        // A white button with a hairline, for a second action that sits on
+        // the canvas or over a picture, where a tint would disappear.
         outline:
-          "edge border-line bg-snow text-ube-ink [--edge:var(--color-line-edge)]",
+          "edge border-line bg-snow text-ube-ink [--depth:3px] [--edge:var(--color-line-edge)]",
         // Confirming something is done: "Mark as given", "Yes, all better".
         // Ink on calamansi (6.2:1); white would fail.
         success:

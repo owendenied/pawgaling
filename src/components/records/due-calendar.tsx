@@ -81,7 +81,7 @@ export function DueCalendar({
   }
 
   return (
-    <div className="rounded-card border-2 border-line bg-snow p-3 md:p-4">
+    <div className="surface p-3 md:p-4">
       <div className="flex items-center justify-between">
         <Button
           variant="ghost"

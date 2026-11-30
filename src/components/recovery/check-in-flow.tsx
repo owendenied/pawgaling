@@ -387,7 +387,7 @@ export function CheckInFlow({
             {problem}
           </p>
         )}
-        <ul className="flex list-disc flex-col gap-1.5 rounded-card border-2 border-line bg-snow py-4 pr-5 pl-10 type-body marker:text-muted">
+        <ul className="flex list-disc flex-col gap-1.5 surface py-4 pr-5 pl-10 type-body marker:text-muted">
           {plan.watchFor.map((sign) => (
             <li key={sign}>{sign}</li>
           ))}

@@ -19,7 +19,7 @@ export function DemoChip() {
       <Popover.Root>
         <Popover.Trigger
           className={cn(
-            "inline-flex h-9 items-center gap-1.5 rounded-full bg-ube-tint px-3.5 text-[14px] font-bold text-ube-ink transition-transform duration-100 ease-out-strong active:scale-[0.97] reduce-motion:transition-none",
+            "inline-flex h-11 items-center gap-1.5 rounded-full bg-ube-tint px-4 text-[14px] font-bold text-ube-ink transition-transform duration-100 ease-out-strong active:scale-[0.97] reduce-motion:transition-none",
             "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
           )}
         >
@@ -28,7 +28,7 @@ export function DemoChip() {
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner sideOffset={8} align="end" className="z-50">
-            <Popover.Popup className="w-[min(20rem,calc(100vw-2rem))] origin-(--transform-origin) rounded-card border-2 border-line bg-snow p-5 text-ink outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
+            <Popover.Popup className="w-[min(20rem,calc(100vw-2rem))] origin-(--transform-origin) rounded-card bg-snow p-5 text-ink shadow-float outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
               <Popover.Title className="type-section">
                 You&apos;re trying sample pets
               </Popover.Title>

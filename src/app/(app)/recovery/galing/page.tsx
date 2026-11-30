@@ -115,7 +115,7 @@ export default async function GalingPage({
             )}
           </div>
 
-          <article className="mt-6 rounded-card border-2 border-line bg-snow p-5 md:p-7">
+          <article className="mt-6 surface p-5 md:p-7">
             {recap && <p className="type-section text-ink">{recap.ai.title}</p>}
             <h2
               className={

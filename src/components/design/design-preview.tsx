@@ -431,7 +431,7 @@ function MotionDemo({
   children: ReactNode;
 }) {
   return (
-    <li className="flex flex-col gap-3 rounded-card border-2 border-line bg-snow p-4">
+    <li className="flex flex-col gap-3 surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-heading text-[17px] font-semibold text-ink">
@@ -1001,10 +1001,7 @@ function MoodDot() {
 function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
   const [plays, setPlays] = useState(0);
   return (
-    <ScreenMood
-      mood={mood}
-      className="flex flex-col gap-4 rounded-card border-2 border-line p-5"
-    >
+    <ScreenMood mood={mood} className="flex flex-col gap-4 surface p-5">
       <div>
         <h3 className="type-section text-ink">{MOOD_NAMES[mood]}</h3>
         <p className="mt-1 type-caption text-muted">{MOOD_NOTES[mood]}</p>
@@ -1506,7 +1503,7 @@ export function DesignPreview({
 
       <Section title="Logo">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex flex-col items-start gap-4 rounded-card border-2 border-line bg-snow p-6">
+          <div className="flex flex-col items-start gap-4 surface p-6">
             <Wordmark className="text-[42px]" />
             <Wordmark className="text-lg" />
           </div>
@@ -1964,10 +1961,7 @@ export function DesignPreview({
             </Card>
             <a
               href="#surfaces"
-              className={cn(
-                "flex flex-col gap-1 rounded-card border-2 border-line bg-snow p-5",
-                PRESSABLE_CARD,
-              )}
+              className={cn("flex flex-col gap-1 surface p-5", PRESSABLE_CARD)}
             >
               <span className="type-section text-ink">Take a photo</span>
               <span className="type-body">
@@ -2102,7 +2096,7 @@ export function DesignPreview({
           />
         </Sub>
         <Sub title="Error" note="Calm, bordered, no pet and no motion.">
-          <div className="max-w-md rounded-card border-2 border-line bg-snow p-6">
+          <div className="max-w-md surface p-6">
             <p className="type-section text-ink">
               This screen didn&apos;t load
             </p>

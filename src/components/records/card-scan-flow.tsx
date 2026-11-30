@@ -378,7 +378,7 @@ export function CardScanFlow({
             <img
               src={photoUrl}
               alt={`Photo of ${petName}'s card`}
-              className="max-h-96 w-full rounded-card border-2 border-line bg-cloud object-contain"
+              className="max-h-96 w-full rounded-card bg-cloud object-contain"
             />
           )}
           <input

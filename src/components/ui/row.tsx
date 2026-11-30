@@ -71,8 +71,8 @@ interface RowProps {
 
 /**
  * A settings or quest row: an icon tile in a job tint, a label, a caption
- * and an optional trailing control. Rows in a group share one bordered
- * card (RowGroup) with hairlines between them.
+ * and an optional trailing control. Rows in a group share one white card
+ * (RowGroup) with hairlines between them.
  */
 export function Row({
   icon,
@@ -118,7 +118,7 @@ export function Row({
   return <div className={cn(base, className)}>{body}</div>;
 }
 
-/** Rows that belong together, in one bordered card with hairlines. */
+/** Rows that belong together, in one white card with hairlines. */
 export function RowGroup({
   children,
   className,
@@ -128,10 +128,7 @@ export function RowGroup({
 }) {
   return (
     <div
-      className={cn(
-        "divide-y-2 divide-line overflow-hidden rounded-card border-2 border-line bg-snow",
-        className,
-      )}
+      className={cn("divide-y divide-line overflow-hidden surface", className)}
     >
       {children}
     </div>

@@ -37,10 +37,7 @@ export function ForgotPasswordForm() {
 
   if (state.checkEmailAt) {
     return (
-      <div
-        role="status"
-        className="flex gap-3 rounded-card border-2 border-line px-4 py-4"
-      >
+      <div role="status" className="flex gap-3 rounded-card bg-cloud px-4 py-4">
         <span
           aria-hidden
           className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-calamansi-tint text-calamansi-ink"

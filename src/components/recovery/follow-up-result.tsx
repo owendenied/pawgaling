@@ -38,7 +38,7 @@ export function FollowUpResult({
   const trend = result.ai?.trend;
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col items-start gap-4 overflow-hidden rounded-card border-2 border-line bg-snow p-5 md:p-6">
+      <section className="flex flex-col items-start gap-4 overflow-hidden surface p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <UrgencyBadge urgency={result.urgency} />
           {trend && (
