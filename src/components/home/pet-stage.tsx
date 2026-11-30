@@ -10,6 +10,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { useMoodTransition } from "@/components/design/screen-mood";
+import { useSound } from "@/components/design/use-sound";
 import type { Sky } from "@/lib/format/time-of-day";
 import { cn } from "@/lib/utils";
 
@@ -81,6 +82,7 @@ export function PetStage({
   const petButton = useRef<HTMLButtonElement>(null);
   const [cheer, setCheer] = useState(0);
   const [hearts, setHearts] = useState<{ key: number; side: number }[]>([]);
+  const play = useSound();
 
   // The Rive pet answers the pointer inside its own scene (a poke hop, a
   // head pat, walking where the floor is clicked), so the drawn pet's hop
@@ -98,7 +100,11 @@ export function PetStage({
       { key: Date.now(), side: tap % 2 },
     ]);
     // A tap or click already reached the Rive scene; a key press didn't.
-    if (riveDraws() && byPointer) return;
+    if (riveDraws() && byPointer) {
+      play("tap");
+      return;
+    }
+    play(tap % CHEER_EVERY === 0 ? "cheer" : "tap");
     if (tap % CHEER_EVERY === 0) {
       // The jump is the avatar's own; the body settles back onto the mat.
       void body.start({ y: 0, scaleX: 1, scaleY: 1, transition: settle });

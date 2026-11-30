@@ -219,6 +219,8 @@ Every screen sits in one of four moods, and the moods win over every other rule 
 - **Results:** calm copy, no bounce and no confetti. Urgency is always `<UrgencyBadge>`, and disclaimers stay visible with their text untouched.
 - **Emergency:** still. No scene, no pet, no motion and no sound, with one clear action ("Go to a vet now", the `emergency` button) plus the vet summary (the check's own, or the pet's when nothing was saved). `MOOD_RULES.emergency` is `{ motion: "none", sound: false, avatar: false, surface: "bg-white" }`. `<ScreenMood mood="emergency">` wraps its children in `MotionConfig skipAnimations`, and a rule in `globals.css` (`[data-mood="emergency"]`) stops every CSS transition and animation on the whole page while an emergency screen shows, the navigation included. An emergency screen never renders inside a `FlowShell`. The design preview's emergency sample sits inside `[data-preview]`, so it stills only itself.
 - **Sound:** a mood only allows sound; the owner's sound setting still has to be on.
+  - The sounds are three short tones made in the browser with the Web Audio API ([`sounds.ts`](../src/lib/design/sounds.ts)), not audio files: `tap` when the pet is petted, `cheer` on every third tap and on Galing!, and `given` when a dose is marked. Each is under half a second and quiet.
+  - Play them only through `useSound()` ([`use-sound.ts`](../src/components/design/use-sound.ts)), which checks the setting and the screen's mood, so results and emergencies stay silent whatever calls it.
 - Components read the mood with `useScreenMood()`: `Confetti` and `StatTile`'s count-up only play in `petWorld`.
 
 ## Motion
