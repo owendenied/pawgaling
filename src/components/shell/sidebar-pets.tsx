@@ -29,7 +29,7 @@ export interface SidebarPet {
 // section; anywhere else it goes to that pet's Home.
 const PET_SECTIONS = ["/home", "/check", "/journal", "/records", "/recovery"];
 
-function sectionFor(pathname: string): string {
+export function sectionFor(pathname: string): string {
   return (
     PET_SECTIONS.find(
       (section) => pathname === section || pathname.startsWith(`${section}/`),
@@ -93,6 +93,8 @@ export function SidebarPets({
                   coat={pet.coat}
                   traits={pet.traits}
                   size={36}
+                  // Emergency screens hide the pet, here too.
+                  className="emergency:invisible"
                 />
                 <span className="min-w-0 flex-1 transition-opacity duration-150 ease-out-strong group-data-[collapsed=true]/sidebar:opacity-0 reduce-motion:transition-none">
                   <span className="block truncate text-[15px] font-extrabold">

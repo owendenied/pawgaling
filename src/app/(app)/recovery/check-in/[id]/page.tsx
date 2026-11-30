@@ -4,10 +4,11 @@ import { notFound, redirect } from "next/navigation";
 import { QueueMoment } from "@/components/avatar/queue-moment";
 import { FinishCheck } from "@/components/check/finish-check";
 import { EmergencyView } from "@/components/check/result-views";
+import { CheckInMedia } from "@/components/recovery/check-in-media";
 import { FollowUpResult } from "@/components/recovery/follow-up-result";
 import { Page } from "@/components/shell/page";
 import { getPets } from "@/lib/data";
-import { getCheck } from "@/lib/data/checks";
+import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
 import { getCheckIn, getPetRecovery } from "@/lib/data/recovery";
 import { formatDayAndTime } from "@/lib/format/dates";
 
@@ -59,9 +60,11 @@ export default async function CheckInResultPage({
 
   // "Raised" compares with the previous result: the last check-in's, or
   // the one that started the plan.
-  const [recovery, source] = await Promise.all([
+  const [recovery, source, media] = await Promise.all([
     getPetRecovery(pet.id),
     plan.sourceCheckId ? getCheck(plan.sourceCheckId) : null,
+    // Only an owner's files get signed links, so any file shown is theirs.
+    getCheckMediaUrls(checkIn),
   ]);
   const previous = recovery.checkIns
     .filter(
@@ -97,6 +100,9 @@ export default async function CheckInResultPage({
         result={checkIn.result}
         before={before}
       />
+      <div className="mt-8">
+        <CheckInMedia checkInId={checkIn.id} name={pet.name} media={media} />
+      </div>
     </Page>
   );
 }

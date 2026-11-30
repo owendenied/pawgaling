@@ -72,10 +72,7 @@ export function StatusCard({
   const urgency = statusUrgency(status);
 
   return (
-    <section
-      aria-labelledby="home-status"
-      className="md:rounded-card md:border-2 md:border-line md:bg-snow md:p-5 lg:p-6"
-    >
+    <section aria-labelledby="home-status" className="surface p-5 lg:p-6">
       {urgency && (
         <div className="mb-3">
           <UrgencyBadge urgency={urgency} />

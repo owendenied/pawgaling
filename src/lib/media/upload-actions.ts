@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { requireOwnerId } from "@/lib/auth/viewer";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -18,7 +19,10 @@ export interface UploadTicket {
   token: string;
 }
 
+// Nothing is uploaded until the owner agreed to the current consent
+// screen; the flows ask for it first, so this is the last guard.
 async function signedUpload(path: string): Promise<UploadTicket | null> {
+  if (!(await hasCurrentConsent())) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.storage
     .from(PET_MEDIA_BUCKET)
@@ -30,9 +34,10 @@ async function signedUpload(path: string): Promise<UploadTicket | null> {
  * Lets the browser upload one pet photo straight to private storage. The
  * server picks the path inside the owner's folder, so the browser can't
  * write anywhere else, and every photo gets a new name. The signed URL
- * lasts two hours.
+ * lasts two hours. Refused until the owner agreed to the current consent.
  *
- * @returns The path and upload token, or null when storage refused.
+ * @returns The path and upload token, or null without consent or when
+ *   storage refused.
  */
 export async function createPhotoUpload(): Promise<UploadTicket | null> {
   const ownerId = await requireOwnerId();

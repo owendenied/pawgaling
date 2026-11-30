@@ -5,13 +5,18 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { ownerMediaPaths, removeMedia } from "@/lib/media/delete";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 import { DEMO_COOKIE, safeNext } from "./access";
 
 export interface AuthFormState {
   error: string | null;
-  /** Set after sign-up when Supabase sends a confirmation email first. */
+  /**
+   * Set after sign-up when Supabase sends a confirmation email first, and
+   * after a password reset is asked for.
+   */
   checkEmailAt?: string;
 }
 
@@ -29,6 +34,19 @@ const signInSchema = z.object({
   password: z.string().min(1, "Enter your password."),
 });
 
+const resetRequestSchema = z.object({
+  email: z.email("Enter an email address like name@example.com."),
+});
+
+const newPasswordSchema = z
+  .object({
+    password: signUpSchema.shape.password,
+    confirm: z.string(),
+  })
+  .refine((value) => value.password === value.confirm, {
+    message: "The two passwords don't match. Type the same one twice.",
+  });
+
 // Plain-language messages for the errors owners can fix themselves.
 const AUTH_ERRORS: Record<string, string> = {
   invalid_credentials: "That email and password don't match.",
@@ -42,6 +60,9 @@ const AUTH_ERRORS: Record<string, string> = {
   over_email_send_rate_limit:
     "We can't send another email right now. Wait a while, then try again.",
   signup_disabled: "New accounts are paused right now. Try the demo instead.",
+  same_password: "Choose a password different from your old one.",
+  session_not_found:
+    "Your reset link has expired. Ask for a new one from the sign-in screen.",
 };
 
 function authMessage(error: AuthError): string {
@@ -141,9 +162,123 @@ export async function signInWithGoogle(formData: FormData): Promise<void> {
   redirect(data.url);
 }
 
+/**
+ * Sends a password reset link. The link lands on /auth/confirm (or
+ * /auth/callback with Supabase's default email), which signs the owner in
+ * and opens /reset-password to choose a new one.
+ *
+ * It answers the same whether or not the email has an account, so the
+ * form can't be used to find out who uses Pawgaling. Only a rate limit is
+ * reported, since the owner can act on it.
+ *
+ * @param _state - The previous form state (unused).
+ * @param formData - `email`.
+ * @returns An error to show, or where the link went.
+ */
+export async function requestPasswordReset(
+  _state: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const parsed = resetRequestSchema.safeParse({
+    email: String(formData.get("email") ?? "").trim(),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    parsed.data.email,
+    {
+      redirectTo: `${await siteOrigin()}/auth/callback?next=/reset-password`,
+    },
+  );
+  if (error?.code?.startsWith("over_")) return { error: authMessage(error) };
+  if (error) console.error("Password reset email failed:", error);
+  return { error: null, checkEmailAt: parsed.data.email };
+}
+
+/**
+ * Sets a new password for the signed-in owner: after a reset link, which
+ * signs them in for this, or from their account.
+ *
+ * @param _state - The previous form state (unused).
+ * @param formData - `password` and `confirm`, which must match.
+ * @returns An error to show; on success it redirects to Home.
+ */
+export async function updatePassword(
+  _state: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const parsed = newPasswordSchema.safeParse({
+    password: String(formData.get("password") ?? ""),
+    confirm: String(formData.get("confirm") ?? ""),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims.sub) return { error: AUTH_ERRORS.session_not_found };
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+  if (error) return { error: authMessage(error) };
+
+  await leaveDemoMode();
+  redirect("/home");
+}
+
 /** Signs the owner out on this device and returns to the landing page. */
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/");
+}
+
+/**
+ * Deletes the signed-in owner's account and everything in it, as the
+ * privacy page promises (RA 10173). Files go first, as the owner: storage
+ * keeps files when their rows go, so they're listed by folder. Only once
+ * every file is gone is the auth user deleted, which cascades to every
+ * table that holds the owner's data. Deleting an auth user needs the secret
+ * key; it's the one owner action that uses the admin client.
+ *
+ * @returns An error to show when something couldn't be deleted (the
+ *   account then stays, so the owner can try again); otherwise it signs
+ *   out and redirects to the landing page.
+ */
+export async function deleteAccount(): Promise<{ error: string } | void> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const ownerId = data?.claims.sub;
+  if (!ownerId) {
+    return { error: "Sign in again to delete your account." };
+  }
+
+  try {
+    const failed = await removeMedia(
+      supabase,
+      await ownerMediaPaths(supabase, ownerId),
+    );
+    if (failed > 0) throw new Error(`${failed} file(s) weren't deleted`);
+  } catch (error) {
+    console.error("Couldn't delete the account's files:", error);
+    return {
+      error:
+        "We couldn't delete your photos and videos right now, so your account is still here. Check your connection and try again.",
+    };
+  }
+
+  const { error } = await createAdminClient().auth.admin.deleteUser(ownerId);
+  if (error) {
+    console.error("Couldn't delete the auth user:", error);
+    return {
+      error:
+        "We deleted your photos and videos but couldn't delete your account. Try again in a moment.",
+    };
+  }
+
+  // The user is gone, so the server may refuse this; the local session
+  // cookies are cleared either way.
   await supabase.auth.signOut({ scope: "local" });
   redirect("/");
 }

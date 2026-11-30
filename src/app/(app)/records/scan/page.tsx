@@ -6,6 +6,8 @@ import { choosePet } from "@/components/shell/pet-switcher";
 import { aiMode } from "@/lib/ai/models";
 import { taskNearlyUsedUp } from "@/lib/ai/router";
 import { requireViewer } from "@/lib/auth/viewer";
+import { consentHref } from "@/lib/consent";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { getPets } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Scan a card" };
@@ -24,6 +26,11 @@ export default async function ScanCardPage({
   const pet = choosePet(pets, (await searchParams).pet);
   if (!pet) redirect("/onboarding");
   const owner = viewer.kind === "owner";
+  // A card photo is an upload: agree to the current consent first. No
+  // urgent signs are asked here, so asking up front holds nothing up.
+  if (owner && !(await hasCurrentConsent())) {
+    redirect(consentHref(`/records/scan?pet=${pet.id}`));
+  }
 
   return (
     <CardScanFlow

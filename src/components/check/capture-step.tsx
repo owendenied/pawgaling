@@ -173,7 +173,7 @@ export function CaptureStep({
       </div>
 
       {longClip && longClipPreview && (
-        <div className="flex flex-col gap-3 rounded-card border-2 border-line bg-snow p-4">
+        <div className="flex flex-col gap-3 surface p-4">
           <video
             src={`${longClipPreview}#t=${start}`}
             muted
@@ -220,7 +220,7 @@ export function CaptureStep({
           controls
           playsInline
           aria-label="Your clip"
-          className="aspect-video w-full rounded-card border-2 border-line bg-ink"
+          className="aspect-video w-full rounded-card bg-ink"
         />
       )}
       {preview && media?.kind === "photo" && (
@@ -229,7 +229,7 @@ export function CaptureStep({
         <img
           src={preview}
           alt="Your photo"
-          className="mx-auto aspect-square w-full max-w-xs rounded-card border-2 border-line object-cover"
+          className="mx-auto aspect-square w-full max-w-xs rounded-card object-cover"
         />
       )}
 

@@ -1,12 +1,13 @@
 "use client";
 
-import { use, useEffect, useRef, type ReactNode } from "react";
+import { use, useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 
 import { LiveRoom, PetSpace, RoomContext } from "@/components/avatar/live-room";
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import type { PetAvatarHandle } from "@/components/avatar/types";
 import { avatarLabel, usePetState } from "@/components/avatar/use-pet-state";
 import { Confetti } from "@/components/design/confetti";
+import { useSound } from "@/components/design/use-sound";
 import {
   BanigMat,
   CapizWindow,
@@ -36,10 +37,19 @@ export function GalingCelebration({
   /** The headline, on the plate at the room's top left. */
   plate: ReactNode;
 }) {
+  const play = useSound();
+  // Plays once, when the pet celebrates; a later change of the sound
+  // setting doesn't replay it.
+  const cheer = useEffectEvent(() => play("cheer"));
+  useEffect(() => {
+    const timer = window.setTimeout(cheer, 400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <section
       aria-label={`${pet.name}'s room`}
-      className="@container relative isolate aspect-[39/40] w-full overflow-hidden rounded-stage border-2 border-line bg-wall-light md:aspect-[16/9]"
+      className="@container relative isolate aspect-[39/40] w-full overflow-hidden rounded-stage bg-wall-light md:aspect-[16/9]"
     >
       {/* The room. Decoration only: the plate says what happened. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">

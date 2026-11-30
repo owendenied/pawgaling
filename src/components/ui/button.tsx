@@ -18,10 +18,14 @@ const buttonStyles = cva(
         // The one main action on a screen.
         default:
           "edge border-transparent bg-ube text-white [--edge:var(--color-ube-edge)]",
-        // Every other action.
+        // Every other action: tonal, so the screen's one ube button stays
+        // the loudest thing on it. Ube-ink on ube-tint is 7.8:1. It still
+        // stands on a (shallow, tinted) edge and sinks on tap.
         secondary:
-          "edge border-line bg-snow text-ube-ink [--edge:var(--color-line-edge)]",
-        // Kept as a name for older call sites: the same as secondary.
+          "edge border-transparent bg-ube-tint text-ube-ink [--depth:3px] [--edge:var(--color-ube-tint-edge)]",
+        // The white button with a line border (the landing page's second
+        // action), for a second action over a picture or on white where a
+        // tint would read as disabled.
         outline:
           "edge border-line bg-snow text-ube-ink [--edge:var(--color-line-edge)]",
         // Confirming something is done: "Mark as given", "Yes, all better".

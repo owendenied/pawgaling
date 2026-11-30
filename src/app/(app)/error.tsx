@@ -13,7 +13,7 @@ export default function AppError({ retry }: { retry: () => void }) {
   return (
     <ScreenMood mood="results">
       <div className="mx-auto w-full max-w-xl px-4 pt-10 pb-32 md:pt-16">
-        <div className="rounded-card border-2 border-line bg-snow p-6 md:p-8">
+        <div className="surface p-6 md:p-8">
           <h1 className="type-title text-ink">This screen didn&apos;t load</h1>
           <p className="mt-2 type-body">
             Check your connection, then try again. If it keeps happening, wait a

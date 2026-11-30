@@ -73,14 +73,14 @@ export function DoseTracker({
         </p>
       </div>
       {active ? (
-        <ul className="divide-y-2 divide-line overflow-hidden rounded-2xl border-2 border-line">
+        <ul className="divide-y divide-line overflow-hidden surface">
           {slots.map((slot) => {
             const done = given(slot);
             const fresh = justGiven === doseKey(medication.id, slot);
             return (
               <li
                 key={slot}
-                className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5"
+                className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3"
               >
                 <IconTile tone={done ? "mango" : "cloud"}>
                   {done ? (

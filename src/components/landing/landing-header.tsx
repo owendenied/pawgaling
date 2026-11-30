@@ -68,7 +68,7 @@ export function LandingHeader({ watchId }: { watchId: string }) {
           <Link
             href="/sign-in"
             className={buttonVariants({
-              variant: "secondary",
+              variant: "outline",
               size: "sm",
               className: cn(
                 "[grid-area:1/1]",

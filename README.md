@@ -8,7 +8,7 @@ Pawgaling is a web app that helps Filipino pet owners look after their dogs and 
 
 ## Status
 
-🚧 In development: a 9-week final project, October 5 – December 4, 2026.
+🚧 In development: a final project started October 5, 2026, with no fixed end date.
 
 ## Features
 
@@ -78,6 +78,10 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_DEV`            | Scheduled check-ins and reminders       |
 | `RESEND_API_KEY`, `EMAIL_FROM`                                       | Reminder emails and their sender        |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push notifications                  |
+
+## Known limits
+
+- **Email delivery** (checked December 2026): emails are sent through Resend from the verified domain `send.pawgaling.app`. Supabase Auth (sign-up confirmations and password resets) uses Resend as its SMTP server. Reminder emails come from `EMAIL_FROM`; until it's set in an environment, they only reach the Resend account's own inbox, and Settings says so. Resend's free plan sends up to 100 emails a day.
 
 ## Docs
 

@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import { EmptyState } from "@/components/design/empty-state";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
-import { PetMenu } from "@/components/home/pet-menu";
 import {
   DoseMarksProvider,
   DoseStreakBadge,
@@ -17,16 +16,16 @@ import { HealingTimeline } from "@/components/recovery/healing-timeline";
 import { NextUpCard } from "@/components/recovery/next-up-card";
 import { healingTimeline } from "@/components/recovery/timeline-model";
 import { Page } from "@/components/shell/page";
-import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
+import { IconTile, Row, RowGroup } from "@/components/ui/row";
+import { SummaryIcon, WatchIcon } from "@/components/icons/place-icons";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
-import { formatAge } from "@/lib/format/dates";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Recovery plan" };
 
@@ -58,14 +57,7 @@ export default async function RecoveryPage({
   if (!plan) {
     return (
       <Page mood="petWorld" title={`${pet.name}'s recovery`} wide>
-        <PetSwitcher
-          pets={pets}
-          currentId={pet.id}
-          path="/recovery"
-          photoUrls={photoUrls}
-        />
         <EmptyState
-          className="mt-6"
           art={<LivePetAvatar pet={pet} className="w-[120px]" />}
           title={`${pet.name} has no recovery plan right now.`}
           action={
@@ -83,8 +75,6 @@ export default async function RecoveryPage({
   const logs = recovery.doseLogs.filter((log) => planIds.has(log.medicationId));
   const nowIso = now.toISOString();
   const title = touches.getWell(language, pet.name);
-  // With one pet there's no pet chip, so the streak sits beside the title.
-  const many = pets.length > 1;
   const ending = {
     planId: plan.id,
     petId: pet.id,
@@ -107,48 +97,23 @@ export default async function RecoveryPage({
         title={title}
         wide="full"
         heading={
-          // The title block and its badges share one row from 768px. On a
-          // phone the long urgency label takes its own row, and the streak
-          // sits at the top right, beside the pet chip, as on Home.
-          <header className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
-            {many && (
-              // The sidebar lists the pets from 1024px.
-              <PetMenu
-                pets={pets.map((item) => ({
-                  id: item.id,
-                  name: item.name,
-                  subtitle: `${item.breed} · ${formatAge(item.birthDate, now)}`,
-                  species: item.species,
-                  coat: item.traits.coatPrimary,
-                  photoUrl: photoUrls[item.id],
-                  traits: { species: item.species, ...item.traits },
-                }))}
-                currentId={pet.id}
-                path="/recovery"
-                className="col-start-1 row-start-1 mb-3 justify-self-start lg:hidden"
-              />
-            )}
-            <div
-              className={cn(
-                "row-start-2 min-w-0",
-                many ? "col-span-2 md:col-span-1" : "col-start-1",
-              )}
-            >
+          // The title and the plan on the left, the care streak on the
+          // right; the urgency sits under the plan's name. The top bar
+          // (phones) and the sidebar (desktop) switch pets.
+          <header className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
               <h1 className="type-title text-ink">{title}</h1>
               <p className="mt-1 type-body">{plan.title}</p>
+              <div className="mt-3">
+                <UrgencyBadge urgency={plan.urgency} />
+              </div>
             </div>
             <DoseStreakBadge
               medications={medications}
               logs={logs}
               nowIso={nowIso}
-              className={cn(
-                "col-start-2 self-start md:col-start-3 md:row-start-2 md:self-center",
-                many ? "row-start-1" : "row-start-2",
-              )}
+              className="shrink-0"
             />
-            <div className="col-span-2 row-start-3 mt-3 md:col-span-1 md:col-start-2 md:row-start-2 md:mt-0">
-              <UrgencyBadge urgency={plan.urgency} />
-            </div>
           </header>
         }
       >
@@ -175,14 +140,14 @@ export default async function RecoveryPage({
                 traits: { species: pet.species, ...pet.traits },
               }}
               plan={ending}
-              className="order-4"
+              className="order-4 surface p-5 md:p-6"
             />
             <DoseWeek
               medications={medications}
               logs={logs}
               nowIso={nowIso}
               saving={saving}
-              className="order-5"
+              className="order-5 surface p-5 md:p-6"
             />
           </div>
 
@@ -190,9 +155,15 @@ export default async function RecoveryPage({
             {/* Safety content: always shown in full, never folded away. */}
             <section
               aria-labelledby="watch-for"
-              className="order-3 rounded-card bg-cloud p-5"
+              className="order-3 surface p-5"
             >
-              <h2 id="watch-for" className="type-section text-ink">
+              <h2
+                id="watch-for"
+                className="flex items-center gap-3 type-section text-ink"
+              >
+                <IconTile tone="papaya">
+                  <WatchIcon />
+                </IconTile>
                 {plan.urgency === "monitor"
                   ? "See a vet if:"
                   : "Go to a vet now if:"}
@@ -241,25 +212,19 @@ export default async function RecoveryPage({
               )}
             </section>
 
-            <section
-              aria-labelledby="for-the-vet"
-              className="order-7 border-t-2 border-line pt-6"
-            >
-              <h2 id="for-the-vet" className="type-section text-ink">
+            <section aria-labelledby="for-the-vet" className="order-7">
+              <h2 id="for-the-vet" className="sr-only">
                 For the vet
               </h2>
-              <p className="mt-1 type-body">
-                Every check-in and dose, on one page.
-              </p>
-              <Link
-                href={`/summary/${plan.id}`}
-                className={buttonVariants({
-                  variant: "secondary",
-                  className: "mt-4",
-                })}
-              >
-                Vet summary
-              </Link>
+              <RowGroup>
+                <Row
+                  href={`/summary/${plan.id}`}
+                  icon={<SummaryIcon />}
+                  tone="sky"
+                  label="Vet summary"
+                  caption="Every check-in and dose, on one page"
+                />
+              </RowGroup>
             </section>
 
             {saving && (

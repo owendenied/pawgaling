@@ -13,6 +13,7 @@ import {
 import { logDose, undoDose } from "@/app/(app)/recovery/medicine-actions";
 import { queueMoment } from "@/components/avatar/pet-moments";
 import { StreakBadge } from "@/components/design/streak-badge";
+import { useSound } from "@/components/design/use-sound";
 import { doseStreak, manilaDay } from "@/lib/format/dates";
 import type { Medication } from "@/lib/types/recovery";
 
@@ -112,6 +113,7 @@ export function useDoseMarking(saving: boolean) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const { setMarked, announce, saving: pending, setSaving } = useDoseMarks();
+  const play = useSound();
   const [problem, setProblem] = useState<string | null>(null);
 
   function change(medicationId: string, slot: string, give: boolean) {
@@ -120,6 +122,7 @@ export function useDoseMarking(saving: boolean) {
     if (!saving) {
       setMarked(key, give);
       announce(give ? key : null);
+      if (give) play("given");
       return;
     }
     if (pending) return;
@@ -135,6 +138,7 @@ export function useDoseMarking(saving: boolean) {
           return;
         }
         announce(give ? key : null);
+        if (give) play("given");
         router.refresh();
       } finally {
         setSaving(false);

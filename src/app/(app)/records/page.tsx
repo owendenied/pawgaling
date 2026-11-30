@@ -10,12 +10,12 @@ import { DueCalendar } from "@/components/records/due-calendar";
 import { NextDueCard } from "@/components/records/next-due-card";
 import { SavedBanner } from "@/components/records/saved-banner";
 import { Page } from "@/components/shell/page";
-import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { choosePet } from "@/components/shell/pet-switcher";
+import { SummaryIcon } from "@/components/icons/place-icons";
 import { buttonVariants } from "@/components/ui/button";
 import { Row, RowGroup, type Tone } from "@/components/ui/row";
 import { Segmented } from "@/components/ui/segmented";
 import { getPetRecords, getPets } from "@/lib/data";
-import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import {
   formatDayAndTime,
   formatDueIn,
@@ -70,8 +70,9 @@ export default async function RecordsPage({
   const pet = choosePet(pets, params.pet);
   if (!pet) redirect("/onboarding");
 
-  const [{ healthRecords, reminders: allReminders }, photoUrls] =
-    await Promise.all([getPetRecords(pet.id), getPetPhotoUrls(pets)]);
+  const { healthRecords, reminders: allReminders } = await getPetRecords(
+    pet.id,
+  );
 
   const view: View =
     params.view === "calendar" || params.view === "history"
@@ -90,20 +91,30 @@ export default async function RecordsPage({
   const href = (to: View) => `/records?pet=${pet.id}&view=${to}`;
 
   const actions = <AddRecordSheet petId={pet.id} petName={pet.name} />;
-  const switcher = (
-    <PetSwitcher
-      pets={pets}
-      currentId={pet.id}
-      path="/records"
-      photoUrls={photoUrls}
-    />
+  // Scanning a card and the vet summary: two rows, wherever they show.
+  const shortcuts = (
+    <RowGroup>
+      <Row
+        href={`/records/scan?pet=${pet.id}`}
+        icon={<Camera />}
+        tone="ube"
+        label="Scan a vaccine card"
+        caption="Pawgaling reads the dates; you check them"
+      />
+      <Row
+        href={`/summary/${pet.id}`}
+        icon={<SummaryIcon />}
+        tone="sky"
+        label="Vet summary"
+        caption={`${pet.name}'s records, checks and recoveries`}
+      />
+    </RowGroup>
   );
 
   if (records.length === 0 && reminders.length === 0) {
     return (
       <Page mood="results" title="Records" action={actions} wide>
         <div className="flex flex-col gap-5">
-          {switcher}
           <EmptyState
             title="No records yet."
             body={`Add vaccines, deworming and vet visits from ${pet.name}'s card.`}
@@ -127,8 +138,7 @@ export default async function RecordsPage({
     <Page mood="results" title="Records" action={actions} wide>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
         {/* LEFT MAIN COLUMN */}
-        <div className="flex min-w-0 flex-col gap-5">
-          {switcher}
+        <div className="flex min-w-0 flex-col gap-5 lg:row-span-2">
           {next && <NextDueCard reminder={next} now={now} />}
 
           <Segmented
@@ -174,21 +184,12 @@ export default async function RecordsPage({
               />
             </section>
           )}
-          <Link
-            href={`/summary/${pet.id}`}
-            className={buttonVariants({
-              variant: "secondary",
-              className: "self-start lg:hidden",
-            })}
-          >
-            Vet summary
-          </Link>
         </div>
 
         {/* The side panel from 1024px; on phones only the calendar view. */}
         <aside
           className={cn(
-            "flex flex-col gap-7",
+            "flex flex-col gap-7 lg:col-start-2 lg:row-start-1",
             view !== "calendar" && "hidden lg:flex",
           )}
         >
@@ -204,51 +205,11 @@ export default async function RecordsPage({
               }))}
             />
           </section>
-
-          <section
-            aria-labelledby="scan-card-heading"
-            className="hidden border-t-2 border-line pt-6 lg:block"
-          >
-            <h2 id="scan-card-heading" className="type-section text-ink">
-              Scan a vaccine card
-            </h2>
-            <p className="mt-1 type-body">
-              Take a photo of {pet.name}&apos;s card. Pawgaling reads the dates,
-              and you check them before anything is saved.
-            </p>
-            <Link
-              href={`/records/scan?pet=${pet.id}`}
-              className={buttonVariants({
-                variant: "secondary",
-                className: "mt-4",
-              })}
-            >
-              <Camera aria-hidden className="size-4" />
-              Take a photo of the card
-            </Link>
-          </section>
-
-          <section
-            aria-labelledby="for-the-vet"
-            className="hidden border-t-2 border-line pt-6 lg:block"
-          >
-            <h2 id="for-the-vet" className="type-section text-ink">
-              For the vet
-            </h2>
-            <p className="mt-1 type-body">
-              {pet.name}&apos;s records, checks and recoveries on one page.
-            </p>
-            <Link
-              href={`/summary/${pet.id}`}
-              className={buttonVariants({
-                variant: "secondary",
-                className: "mt-4",
-              })}
-            >
-              Vet summary
-            </Link>
-          </section>
         </aside>
+
+        {/* Rendered once: after the list on phones, under the calendar
+            from 1024px. */}
+        <div className="lg:col-start-2 lg:row-start-2">{shortcuts}</div>
       </div>
       <SavedBanner message={done ?? null} />
     </Page>

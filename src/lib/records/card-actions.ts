@@ -1,6 +1,7 @@
 "use server";
 
 import { getViewer, requireOwnerId } from "@/lib/auth/viewer";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { PET_MEDIA_BUCKET } from "@/lib/media/storage";
 import type { UploadTicket } from "@/lib/media/upload-actions";
 import { createClient } from "@/lib/supabase/server";
@@ -10,12 +11,15 @@ import { cardFolder, removeCardIfUnused } from "./cards";
 /**
  * Lets the browser upload one card photo straight to private storage,
  * like `createPhotoUpload` does for pet photos. The server picks a new
- * path in the owner's cards folder.
+ * path in the owner's cards folder. Refused until the owner agreed to the
+ * current consent.
  *
- * @returns The path and upload token, or null when storage refused.
+ * @returns The path and upload token, or null without consent or when
+ *   storage refused.
  */
 export async function createCardUpload(): Promise<UploadTicket | null> {
   const ownerId = await requireOwnerId();
+  if (!(await hasCurrentConsent())) return null;
   const path = `${cardFolder(ownerId)}${crypto.randomUUID()}.jpg`;
   const supabase = await createClient();
   const { data, error } = await supabase.storage

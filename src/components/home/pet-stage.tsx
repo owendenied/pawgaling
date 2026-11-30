@@ -10,6 +10,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { useMoodTransition } from "@/components/design/screen-mood";
+import { useSound } from "@/components/design/use-sound";
 import type { Sky } from "@/lib/format/time-of-day";
 import { cn } from "@/lib/utils";
 
@@ -78,10 +79,18 @@ export function PetStage({
   const body = useAnimationControls();
   const settle = useMoodTransition("snappy");
   const taps = useRef(0);
+  const petButton = useRef<HTMLButtonElement>(null);
   const [cheer, setCheer] = useState(0);
   const [hearts, setHearts] = useState<{ key: number; side: number }[]>([]);
+  const play = useSound();
 
-  async function pet() {
+  // The Rive pet answers the pointer inside its own scene (a poke hop, a
+  // head pat, walking where the floor is clicked), so the drawn pet's hop
+  // and squash would only fight it.
+  const riveDraws = () =>
+    petButton.current?.querySelector('[data-renderer="rive"]') != null;
+
+  async function pet(byPointer: boolean) {
     taps.current += 1;
     const tap = taps.current;
     // Each heart keeps the side it was born on, so removing an old one
@@ -90,13 +99,19 @@ export function PetStage({
       ...current.slice(-3),
       { key: Date.now(), side: tap % 2 },
     ]);
+    // A tap or click already reached the Rive scene; a key press didn't.
+    if (riveDraws() && byPointer) {
+      play("tap");
+      return;
+    }
+    play(tap % CHEER_EVERY === 0 ? "cheer" : "tap");
     if (tap % CHEER_EVERY === 0) {
       // The jump is the avatar's own; the body settles back onto the mat.
       void body.start({ y: 0, scaleX: 1, scaleY: 1, transition: settle });
       setCheer((count) => count + 1);
       return;
     }
-    if (reduce) {
+    if (reduce || riveDraws()) {
       void body.start({
         y: 0,
         scaleX: 1,
@@ -130,6 +145,8 @@ export function PetStage({
   return (
     <section
       aria-label={`${name}'s room`}
+      // The Rive pet takes pointer events from anywhere in its room.
+      data-pet-room
       className={cn(
         "@container relative isolate overflow-hidden bg-wall-light",
         className,
@@ -139,13 +156,13 @@ export function PetStage({
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <CapizWindow
           sky={sky}
-          className="absolute top-[8rem] left-[7cqw] w-[34cqw] max-w-[260px] md:top-[max(6rem,15cqw)] md:w-[20cqw] xl:w-[34cqw]"
+          className="absolute top-[24cqw] left-[8cqw] w-[30cqw] max-w-[260px] md:top-[max(6rem,15cqw)] md:w-[20cqw] xl:w-[34cqw]"
         />
         <WallPolaroid
           coat={input.pet.traits.coatPrimary}
           caption={name}
           scene="portrait"
-          className="absolute top-[7rem] right-[9cqw] w-[17cqw] max-w-[130px] rotate-[5deg] md:top-[max(7rem,17cqw)] md:w-[13cqw] xl:w-[17cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]"
+          className="absolute top-[27cqw] right-[10cqw] w-[17cqw] max-w-[130px] rotate-[5deg] md:top-[max(7rem,17cqw)] md:w-[13cqw] xl:w-[17cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]"
         />
         <Plant className="absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px] md:bottom-[15cqw] md:w-[8cqw] xl:bottom-[21cqw] xl:w-[11cqw]" />
         <Floor className="absolute inset-x-0 bottom-0 h-[26cqw] w-full md:h-[19cqw] xl:h-[26cqw]" />
@@ -159,11 +176,13 @@ export function PetStage({
 
       <div className="absolute inset-x-0 bottom-[6cqw] flex justify-center md:bottom-[4cqw] xl:bottom-[6cqw]">
         <motion.button
+          ref={petButton}
           type="button"
-          onClick={() => void pet()}
+          // detail is 0 when a key pressed the button.
+          onClick={(event) => void pet(event.detail > 0)}
           onPointerDown={() => {
             // Anticipation: a quick crouch before the hop.
-            if (!reduce) {
+            if (!reduce && !riveDraws()) {
               void body.start({
                 scaleX: 1.04,
                 scaleY: 0.95,

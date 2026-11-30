@@ -17,6 +17,26 @@ import type { CheckIn, RecoveryPlan } from "@/lib/types/recovery";
  * button: the check-in when it's
  * due, otherwise the plan.
  */
+/** A small clock before the next check-in's time. */
+function ClockGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      focusable="false"
+      className="size-5 shrink-0 text-ube"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
 export function RecoveryCard({
   plan,
   checkIns,
@@ -35,27 +55,25 @@ export function RecoveryCard({
   const opensPlan = action.href.startsWith("/recovery?");
 
   return (
-    <section
-      aria-labelledby="home-recovery"
-      className="md:rounded-card md:border-2 md:border-line md:bg-snow md:p-5 lg:p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <UrgencyBadge urgency={plan.urgency} />
-      </div>
-
-      <h2 id="home-recovery" className="mt-3 type-section text-ink">
-        {plan.title}
-      </h2>
-
-      {/* The plan as Recovery draws it, small; "Day 3 of 4" is real text. */}
-      <div className="mt-4 flex items-center gap-4">
-        <HealingTrack timeline={timeline} className="flex-1" />
-        <p className="shrink-0 font-heading text-[16px] font-semibold text-ink tabular-nums">
+    <section aria-labelledby="home-recovery" className="surface p-5 lg:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h2 id="home-recovery" className="type-section text-ink">
+          {plan.title}
+        </h2>
+        {/* "Day 3 of 4" is real text, beside the plan it counts. */}
+        <p className="shrink-0 rounded-full bg-ube-tint px-3 py-1 font-heading text-[15px] font-semibold text-ube-ink tabular-nums">
           {timeline.summary}
         </p>
       </div>
+      <div className="mt-2.5">
+        <UrgencyBadge urgency={plan.urgency} />
+      </div>
 
-      <p className="mt-4 type-body">
+      {/* The plan as Recovery draws it, small. */}
+      <HealingTrack timeline={timeline} className="mt-5" />
+
+      <p className="mt-4 flex items-center gap-2 type-body">
+        <ClockGlyph />
         {nextUp.kind === "check-in"
           ? nextUp.late
             ? `${nextUp.title} was due ${nextUp.when}. Do it when you can.`

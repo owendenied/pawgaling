@@ -2,6 +2,8 @@ import { test as base, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { loadEnv } from "vite";
 
+import { CONSENT_VERSION } from "../../src/lib/consent";
+
 // Reads .env.local the way `next dev` does, so tests know whether this
 // copy of the app has accounts (Supabase) or runs on sample data only.
 const env = loadEnv("development", process.cwd(), "");
@@ -33,11 +35,16 @@ export function adminClient() {
 }
 
 /**
- * Adds a dog named Kape for the owner, straight into the database.
+ * Adds a dog named Kape for the owner, straight into the database, with
+ * the consent onboarding records before any pet is saved.
  *
  * @returns The pet's id.
  */
 export async function addTestPet(owner: TestOwner): Promise<string> {
+  const consent = await adminClient()
+    .from("consents")
+    .insert({ owner_id: owner.id, version: CONSENT_VERSION });
+  if (consent.error) throw consent.error;
   const { data, error } = await adminClient()
     .from("pets")
     .insert({
@@ -115,4 +122,13 @@ export async function signIn(page: Page, owner: TestOwner) {
   await page.waitForURL((url) => url.pathname !== "/sign-in", {
     timeout: 20_000,
   });
+}
+
+/**
+ * Waits until the page has hydrated. Next mounts its route announcer only
+ * then, and on a slow dev server WebKit can take a tap or a tick before
+ * that, which hydration then drops.
+ */
+export async function waitForHydration(page: Page) {
+  await page.locator("next-route-announcer").waitFor({ state: "attached" });
 }

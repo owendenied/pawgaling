@@ -2,14 +2,15 @@ import * as React from "react";
 import { cn } from "cn";
 
 /*
- * Cards are white with a 2px `line` border and a 20px radius. A static
- * card is flat; a card that is a link or button adds PRESSABLE_CARD, the
- * same solid edge and press as a button. Titles are Fredoka 20.
+ * Cards are white surfaces (the `surface` utility: no border, the soft
+ * `card` shadow, a 20px radius) on the canvas. A card that is a link or
+ * button adds PRESSABLE_CARD: a quick squeeze on press. Titles are
+ * Fredoka 20.
  */
 
-/** Add to a card that opens something: a 4px edge and the press. */
+/** Add to a card that opens something: the press and a focus ring. */
 const PRESSABLE_CARD =
-  "edge outline-hidden [--edge:var(--color-line-edge)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
+  "press outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 
 function Card({
   className,
@@ -21,7 +22,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-card border-2 border-line bg-snow py-(--card-spacing) text-base text-card-foreground [--card-spacing:--spacing(5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-[18px] *:[img:last-child]:rounded-b-[18px]",
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden surface py-(--card-spacing) text-base text-card-foreground [--card-spacing:--spacing(5)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-[18px] *:[img:last-child]:rounded-b-[18px]",
         className,
       )}
       {...props}
@@ -93,7 +94,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center border-t-2 border-line p-(--card-spacing)",
+        "flex items-center border-t border-line p-(--card-spacing)",
         className,
       )}
       {...props}

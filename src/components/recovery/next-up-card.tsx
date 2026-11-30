@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { CalendarIcon } from "@/components/icons/place-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tick } from "@/components/ui/option-card";
 import { cn } from "@/lib/utils";
 
 import { AllBetterDialog } from "./end-plan-buttons";
@@ -32,34 +34,52 @@ export function NextUpCard({
     <section
       aria-labelledby="next-up"
       className={cn(
-        "flex flex-col gap-4 rounded-card bg-ube-tint p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
+        "flex flex-col gap-4 surface p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 md:p-6",
         className,
       )}
     >
-      <div className="min-w-0">
-        {nextUp.kind === "check-in" ? (
-          <>
-            <h2 id="next-up" className="type-section text-ink">
-              {nextUp.title}
-            </h2>
-            <p className="mt-0.5 type-body">
-              {locked
-                ? `Opens ${nextUp.when}`
-                : nextUp.late
-                  ? `Was due ${nextUp.when}. Do it when you can.`
-                  : nextUp.when}
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 id="next-up" className="type-section text-ink">
-              Every check-in is done
-            </h2>
-            <p className="mt-0.5 type-body">
-              When {plan.petName} is back to normal, mark the recovery as done.
-            </p>
-          </>
-        )}
+      <div className="flex min-w-0 items-center gap-4">
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-14 shrink-0 items-center justify-center rounded-2xl",
+            nextUp.kind === "check-in"
+              ? "bg-ube text-white"
+              : "bg-calamansi text-ink",
+          )}
+        >
+          {nextUp.kind === "check-in" ? (
+            <CalendarIcon className="size-7" />
+          ) : (
+            <Tick className="size-6" />
+          )}
+        </span>
+        <div className="min-w-0">
+          {nextUp.kind === "check-in" ? (
+            <>
+              <h2 id="next-up" className="type-section text-ink">
+                {nextUp.title}
+              </h2>
+              <p className="mt-0.5 type-body">
+                {locked
+                  ? `Opens ${nextUp.when}`
+                  : nextUp.late
+                    ? `Was due ${nextUp.when}. Do it when you can.`
+                    : nextUp.when}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 id="next-up" className="type-section text-ink">
+                Every check-in is done
+              </h2>
+              <p className="mt-0.5 type-body">
+                When {plan.petName} is back to normal, mark the recovery as
+                done.
+              </p>
+            </>
+          )}
+        </div>
       </div>
       {nextUp.kind === "check-in" ? (
         locked ? (

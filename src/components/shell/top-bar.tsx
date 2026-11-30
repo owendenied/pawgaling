@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
+import { PetMenu } from "@/components/home/pet-menu";
 import { SettingsPlaceIcon } from "@/components/icons/place-icons";
 import { signOut } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
@@ -10,28 +13,65 @@ import { cn } from "@/lib/utils";
 import type { ShellViewer } from "./app-shell";
 import { SETTINGS } from "./nav-items";
 import { DemoChip } from "./demo-chip";
+import { sectionFor, type SidebarPet } from "./sidebar-pets";
 import { useCurrentNav } from "./use-current-nav";
 
 const FOCUS =
   "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 
 /**
- * The bar above the content on phones and tablets (below 1024px): the
- * wordmark, then Settings (a gear, since the bottom bar keeps its five
- * slots for the daily places) and Sign out, one tap each; in the demo,
- * the "Sample pets" chip in place of Sign out. Desktop has
- * the sidebar instead.
+ * The pet the screen is about, as the top bar's switch: its face and
+ * name, opening the menu of pets. Switching stays in the same section
+ * (Records stays Records); anywhere else it goes to that pet's Home.
  */
-export function TopBar({ viewer }: { viewer?: ShellViewer }) {
+function TopBarPet({ pets }: { pets: readonly SidebarPet[] }) {
+  const pathname = usePathname();
+  const requested = useSearchParams().get("pet");
+  const current = pets.find((pet) => pet.id === requested) ?? pets[0];
+  if (!current) return <Wordmark className="text-[24px]" />;
+  return (
+    <PetMenu pets={pets} currentId={current.id} path={sectionFor(pathname)} />
+  );
+}
+
+/**
+ * The bar above the content on phones and tablets (below 1024px). It
+ * names whose day you're looking at: the pet's face and name on the
+ * left, a switch to the other pets in one tap. On the right, Settings (a
+ * gear, since the bottom bar keeps its five slots for the daily places)
+ * and Sign out; in the demo, the "Sample pets" chip in its place. It
+ * sits on the canvas and blurs what scrolls under it, so the screen's
+ * own title is the first thing below it. Desktop has the sidebar.
+ */
+export function TopBar({
+  pets,
+  viewer,
+}: {
+  pets: readonly SidebarPet[];
+  viewer?: ShellViewer;
+}) {
   const { isCurrent, press } = useCurrentNav();
   const settingsCurrent = isCurrent(SETTINGS);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b-2 border-line bg-snow px-4 md:h-16 md:px-6 lg:hidden print:hidden in-flow:hidden">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 bg-canvas/85 px-3 backdrop-blur-xl md:px-6 lg:hidden print:hidden emergency:bg-white in-flow:hidden">
+      {/* An emergency screen hides the pet, so the bar shows the
+          wordmark there instead of the pet's face. */}
+      <div className="min-w-0 emergency:hidden">
+        <Suspense
+          fallback={
+            <Link href="/home" aria-label="pawgaling, home" className={FOCUS}>
+              <Wordmark className="text-[24px]" />
+            </Link>
+          }
+        >
+          <TopBarPet pets={pets} />
+        </Suspense>
+      </div>
       <Link
         href="/home"
         aria-label="pawgaling, home"
-        className={cn("shrink-0 rounded-lg", FOCUS)}
+        className={cn("hidden emergency:block", FOCUS)}
       >
         <Wordmark className="text-[24px]" />
       </Link>
@@ -42,7 +82,7 @@ export function TopBar({ viewer }: { viewer?: ShellViewer }) {
         aria-current={settingsCurrent ? "page" : undefined}
         onClick={() => press(SETTINGS)}
         className={cn(
-          "ml-auto flex size-10 items-center justify-center rounded-full text-ink-soft transition-transform duration-100 ease-out-strong [--icon-knockout:var(--color-ube-tint)] hover:bg-cloud active:scale-90 aria-[current=page]:bg-ube-tint aria-[current=page]:text-ube-ink reduce-motion:transition-none",
+          "ml-auto flex size-11 press items-center justify-center rounded-full bg-snow text-ink-soft shadow-card [--icon-knockout:var(--color-ube-tint)] aria-[current=page]:bg-ube-tint aria-[current=page]:text-ube-ink aria-[current=page]:shadow-none",
           FOCUS,
         )}
       >
@@ -55,7 +95,7 @@ export function TopBar({ viewer }: { viewer?: ShellViewer }) {
             <button
               type="submit"
               className={cn(
-                "inline-flex h-10 items-center rounded-full border-2 border-line bg-snow px-3.5 text-[14px] font-bold text-ink-soft transition-transform duration-100 ease-out-strong hover:bg-cloud hover:text-ink active:scale-[0.97] reduce-motion:transition-none",
+                "inline-flex h-11 press items-center rounded-full bg-snow px-4 text-[14px] font-bold text-ink-soft shadow-card hover:text-ink",
                 FOCUS,
               )}
             >

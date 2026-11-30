@@ -23,7 +23,7 @@ import {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border-2 border-border bg-card p-5 print:break-inside-avoid print:border-ink/30">
+    <section className="surface p-5 md:p-6 print:break-inside-avoid print:border-2 print:border-ink/30 print:shadow-none">
       <h2 className="mb-3 text-xl font-extrabold">{title}</h2>
       {children}
     </section>

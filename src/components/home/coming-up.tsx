@@ -53,40 +53,23 @@ export function ComingUp({
         quests.length === 0 && phoneRows === 0 && "hidden md:block",
       )}
     >
-      {/* With quests, a phone's sheet is short above its button, so the
-          heading is for screen readers only there and the first quest
-          shows in full; Records is one tap away in the bar. */}
-      <div className="flex items-baseline justify-between gap-3">
-        <h2
-          id="home-coming-up"
-          className={cn(
-            "type-section text-ink",
-            quests.length > 0 && "max-md:sr-only",
-          )}
-        >
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h2 id="home-coming-up" className="type-section text-ink">
           {quests.length > 0 ? "Today and coming up" : "Coming up"}
         </h2>
         <Link
           href={records}
-          className={cn(
-            "shrink-0 rounded-md text-sm font-extrabold text-ube underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
-            quests.length > 0 && "max-md:hidden",
-          )}
+          className="shrink-0 rounded-md text-[15px] font-extrabold text-ube-ink underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
         >
           See all records
         </Link>
       </div>
       {empty ? (
-        <p className="mt-2 type-body">
+        <p className="mt-3 surface px-4 py-4 type-body">
           No reminders for {petName} yet. Add a record to get one.
         </p>
       ) : (
-        <ul
-          className={cn(
-            "flex flex-col divide-y-2 divide-line md:mt-1.5",
-            quests.length === 0 && "mt-1.5",
-          )}
-        >
+        <ul className="mt-3 flex flex-col divide-y divide-line overflow-hidden surface">
           {quests.map((quest) => (
             <li key={quest.id}>
               <QuestRow quest={quest} />
@@ -103,7 +86,7 @@ export function ComingUp({
                     ? `/recovery?pet=${petId}`
                     : records
                 }
-                className="-mx-2 flex min-h-16 items-center gap-3.5 rounded-2xl px-2 py-2.5 outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:bg-cloud"
+                className="flex min-h-16 items-center gap-3.5 px-4 py-3 outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube focus-visible:outline-solid active:bg-cloud"
               >
                 <IconTile tone="sky">
                   <CalendarIcon />

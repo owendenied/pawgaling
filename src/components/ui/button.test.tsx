@@ -12,10 +12,17 @@ describe("buttonVariants", () => {
     expect(emergency).not.toContain("text-[17px]");
   });
 
-  it("keeps the secondary border on links too", () => {
+  it("makes secondary tonal, with ube-ink text that passes on its tint", () => {
     const secondary = classes(buttonVariants({ variant: "secondary" }));
-    expect(secondary).toContain("border-line");
-    expect(secondary).not.toContain("border-transparent");
+    expect(secondary).toContain("bg-ube-tint");
+    expect(secondary).toContain("text-ube-ink");
+    expect(secondary).not.toContain("text-ube");
+  });
+
+  it("keeps the outline border on links too", () => {
+    const outline = classes(buttonVariants({ variant: "outline" }));
+    expect(outline).toContain("border-line");
+    expect(outline).not.toContain("border-transparent");
   });
 
   it("stands every pressable variant on an edge", () => {

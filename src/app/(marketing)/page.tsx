@@ -115,7 +115,7 @@ export default function LandingPage() {
                 <form action={startDemo}>
                   <DemoButton
                     className={buttonVariants({
-                      variant: "secondary",
+                      variant: "outline",
                       size: "lg",
                       className:
                         "w-full text-[15px] tracking-[0.06em] text-sky-ink uppercase [--depth:4px]",

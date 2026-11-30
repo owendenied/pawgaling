@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { IdCard, Palette, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -32,7 +32,8 @@ export interface ManagedPet {
 }
 
 /**
- * Settings -> Your Pets list with Edit Avatar and safe Delete Pet confirmation.
+ * Settings -> Your Pets list with Edit details, Edit avatar and safe Delete Pet
+ * confirmation.
  * Destructive actions always use neutral `ink` (`variant="destructive"`), never
  * emergency `gumamela`.
  */
@@ -71,7 +72,7 @@ export function PetManagementList({
         </p>
       )}
 
-      <div className="divide-y-2 divide-line overflow-hidden rounded-card border-2 border-line bg-snow">
+      <div className="divide-y divide-line overflow-hidden surface">
         {pets.map((pet) => {
           const isBusy = pending && deletingId === pet.id;
           return (
@@ -99,14 +100,25 @@ export function PetManagementList({
 
               <div className="flex items-center gap-2">
                 <Link
+                  href={`/settings/pets/${pet.id}/details`}
+                  aria-label={`Edit ${pet.name}'s details`}
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "sm",
+                  })}
+                >
+                  <IdCard aria-hidden className="size-4" />
+                  Details
+                </Link>
+                <Link
                   href={`/settings/pets/${pet.id}/avatar`}
                   className={buttonVariants({
                     variant: "secondary",
                     size: "sm",
                   })}
                 >
-                  <Pencil aria-hidden className="size-3.5" />
-                  Edit avatar
+                  <Palette aria-hidden className="size-4" />
+                  Avatar
                 </Link>
 
                 {saving ? (
@@ -119,7 +131,7 @@ export function PetManagementList({
                           disabled={pending}
                           aria-label={`Delete ${pet.name}`}
                           title={`Delete ${pet.name}`}
-                          className="border-2 border-line text-muted hover:border-ink hover:text-ink"
+                          className="text-muted hover:text-ink"
                         />
                       }
                     >
@@ -180,8 +192,8 @@ export function PetManagementList({
 
       {!saving && (
         <p className="px-1 text-xs font-semibold text-muted">
-          Sample pets can&apos;t be deleted while trying the demo. Create an
-          account to manage your own pets.
+          Sample pets can&apos;t be changed or deleted while trying the demo.
+          Create an account to manage your own pets.
         </p>
       )}
     </div>

@@ -55,7 +55,8 @@ function Tab({
 }
 
 /**
- * The bottom bar on phones and tablets: four places and the raised Check in the middle,
+ * The bottom bar on phones and tablets: a white bar floating off the
+ * screen's edges, with four places and the raised Check in the middle,
  * where the thumb rests. The current place gets a filled icon on a
  * sliding ube-tint pill; in an emergency the bar steps back to ink and
  * grey so "Go to a vet now" is the one clear action.
@@ -68,9 +69,12 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-snow pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden in-flow:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden print:hidden in-flow:hidden"
     >
-      <ul className="grid h-[72px] grid-cols-5">
+      {/* A floating bar: white, off the screen's edges, with the one
+          float shadow, so the content runs underneath it to the bottom.
+          Only the bar takes taps; the gap around it passes them through. */}
+      <ul className="pointer-events-auto mx-auto grid h-[68px] max-w-[440px] grid-cols-5 rounded-[28px] bg-snow/95 px-1 shadow-float ring-1 ring-ink/5 backdrop-blur-xl emergency:shadow-none emergency:ring-line">
         {start.map((item) => (
           <Tab
             key={item.href}
@@ -84,11 +88,11 @@ export function BottomNav() {
             href={raised.href}
             aria-current={raisedCurrent ? "page" : undefined}
             onClick={() => press(raised)}
-            className="group -mt-5 flex flex-col items-center gap-1 text-[13px] font-bold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:text-muted emergency:aria-[current=page]:text-ink"
+            className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-bold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:text-muted emergency:aria-[current=page]:text-ink"
           >
             <span
               className={cn(
-                "flex size-14 edge items-center justify-center rounded-full bg-ube text-white [--edge:var(--color-ube-edge)] depth-2",
+                "flex size-[60px] edge items-center justify-center rounded-full bg-ube text-white [--edge:var(--color-ube-edge)] depth-2",
                 "group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-ube group-focus-visible:outline-solid",
                 "emergency:size-8 emergency:bg-transparent emergency:text-current emergency:[--edge:transparent]",
               )}

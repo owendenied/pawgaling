@@ -6,14 +6,14 @@ import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/design/empty-state";
 import { ScreenMood } from "@/components/design/screen-mood";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
-import { choosePet, PetSwitcher } from "@/components/shell/pet-switcher";
+import { choosePet } from "@/components/shell/pet-switcher";
+import { SummaryIcon } from "@/components/icons/place-icons";
 import { buttonVariants } from "@/components/ui/button";
-import { IconTile, type Tone } from "@/components/ui/row";
+import { IconTile, Row, RowGroup, type Tone } from "@/components/ui/row";
 import { Segmented } from "@/components/ui/segmented";
 import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
-import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { getPetRecovery } from "@/lib/data/recovery";
 import { formatDay } from "@/lib/format/dates";
 import { journalEntries } from "@/lib/journal";
@@ -48,56 +48,89 @@ const KIND_META: Record<
   record: { label: "Record", tone: "sky", icon: <Syringe /> },
 };
 
+const tileWeekday = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  weekday: "short",
+});
+const tileDay = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila",
+  day: "numeric",
+});
+
+/**
+ * The day an entry happened, as a small calendar tile on the timeline's
+ * rail (Manila time): the weekday over the date.
+ */
+function DayTile({ at }: { at: string }) {
+  const date = new Date(at);
+  return (
+    <span
+      aria-hidden
+      className="relative z-10 flex size-[52px] flex-col items-center justify-center rounded-2xl bg-snow shadow-card"
+    >
+      <span className="text-[13px] leading-none font-bold text-muted">
+        {tileWeekday.format(date)}
+      </span>
+      <span className="mt-1 font-heading text-[22px] leading-none font-semibold text-ink tabular-nums">
+        {tileDay.format(date)}
+      </span>
+    </span>
+  );
+}
+
 function TimelineCard({ item, now }: { item: JournalItem; now: Date }) {
   const meta = KIND_META[item.kind];
   // Some entries say the same thing twice ("Deworming", "Deworming").
   const text = item.text && item.text !== item.title ? item.text : null;
+  // The kind's tile, the title and the day share the top row; the badge
+  // and the line run the card's full width under them, so a long urgency
+  // label stays on one line on a phone.
   const content = (
-    <div className="flex items-start gap-3.5">
-      <IconTile tone={meta.tone} className="mt-0.5">
-        {meta.icon}
-      </IconTile>
-      <div className="min-w-0 flex-1">
-        <h3 className="type-option text-ink">
-          <span className="sr-only">{meta.label}: </span>
-          {item.title}
-        </h3>
-        <time
-          dateTime={item.at}
-          className="mt-0.5 block type-caption text-muted tabular-nums"
-        >
-          {formatDay(item.at, now)}
-        </time>
-        {item.urgency && (
-          <div className="mt-2">
-            <UrgencyBadge urgency={item.urgency} />
-          </div>
-        )}
-        {text && (
-          <p
-            className={cn(
-              "mt-2 type-body",
-              item.unfinished && "font-bold text-ube-ink",
-            )}
+    <>
+      <div className="flex items-center gap-3">
+        <IconTile tone={meta.tone}>{meta.icon}</IconTile>
+        <div className="min-w-0 flex-1">
+          <h3 className="type-option text-ink">
+            <span className="sr-only">{meta.label}: </span>
+            {item.title}
+          </h3>
+          <time
+            dateTime={item.at}
+            className="block type-caption text-muted tabular-nums"
           >
-            {text}
-          </p>
+            {formatDay(item.at, now)}
+          </time>
+        </div>
+        {item.href && (
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
         )}
       </div>
-      {item.href && (
-        <ChevronRight aria-hidden className="mt-2 size-5 shrink-0 text-muted" />
+      {item.urgency && (
+        <div className="mt-3">
+          <UrgencyBadge urgency={item.urgency} />
+        </div>
       )}
-    </div>
+      {text && (
+        <p
+          className={cn(
+            "mt-2.5 type-body",
+            item.unfinished && "font-bold text-ube-ink",
+          )}
+        >
+          {text}
+        </p>
+      )}
+    </>
   );
 
-  const frame = "block rounded-2xl p-3 -mx-3 outline-hidden";
+  const frame = "block surface p-4 outline-hidden";
 
   return item.href ? (
     <Link
       href={item.href}
       className={cn(
         frame,
-        "transition-[background-color,scale] duration-150 ease-out-strong hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.99] reduce-motion:transition-none",
+        "press hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
       )}
     >
       {content}
@@ -124,14 +157,12 @@ export default async function JournalPage({
   if (!pet) notFound();
 
   const filter = journalFilter(params.show);
-  const [checks, recovery, { healthRecords }, photoUrls, language] =
-    await Promise.all([
-      getChecks(pet.id),
-      getPetRecovery(pet.id),
-      getPetRecords(pet.id),
-      getPetPhotoUrls(pets),
-      getLanguage(),
-    ]);
+  const [checks, recovery, { healthRecords }, language] = await Promise.all([
+    getChecks(pet.id),
+    getPetRecovery(pet.id),
+    getPetRecords(pet.id),
+    getLanguage(),
+  ]);
 
   const entries = journalEntries(
     {
@@ -159,12 +190,6 @@ export default async function JournalPage({
       <div className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 lg:py-10">
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12">
           <div className="flex min-w-0 flex-col gap-5">
-            <PetSwitcher
-              pets={pets}
-              currentId={pet.id}
-              path="/journal"
-              photoUrls={photoUrls}
-            />
             <header>
               <h1 className="type-title text-ink">Health Journal</h1>
               <p className="mt-1 type-body">
@@ -208,13 +233,18 @@ export default async function JournalPage({
                     <section key={month} aria-labelledby={id}>
                       <h2
                         id={id}
-                        className="mb-2 type-section text-ink tabular-nums"
+                        className="mb-3 px-1 type-section text-ink tabular-nums"
                       >
                         {month}
                       </h2>
-                      <ol className="flex flex-col divide-y-2 divide-line">
+                      {/* A rail down the day tiles ties the month together. */}
+                      <ol className="relative flex flex-col gap-3 before:absolute before:top-4 before:bottom-4 before:left-[25px] before:w-0.5 before:rounded-full before:bg-line">
                         {group.map((item) => (
-                          <li key={item.id} className="py-1">
+                          <li
+                            key={item.id}
+                            className="grid grid-cols-[52px_minmax(0,1fr)] items-start gap-3"
+                          >
+                            <DayTile at={item.at} />
                             <TimelineCard item={item} now={now} />
                           </li>
                         ))}
@@ -227,26 +257,19 @@ export default async function JournalPage({
           </div>
 
           <aside className="hidden lg:block">
-            <section
-              aria-labelledby="for-the-vet"
-              className="rounded-card bg-cloud p-5"
-            >
-              <h2 id="for-the-vet" className="type-section text-ink">
+            <section aria-labelledby="for-the-vet">
+              <h2 id="for-the-vet" className="sr-only">
                 For the vet
               </h2>
-              <p className="mt-1 type-body">
-                Everything here goes into {pet.name}&apos;s vet summary, ready
-                to show at the clinic.
-              </p>
-              <Link
-                href={`/summary/${pet.id}`}
-                className={buttonVariants({
-                  variant: "secondary",
-                  className: "mt-4",
-                })}
-              >
-                Vet summary
-              </Link>
+              <RowGroup>
+                <Row
+                  href={`/summary/${pet.id}`}
+                  icon={<SummaryIcon />}
+                  tone="sky"
+                  label="Vet summary"
+                  caption={`Everything here, ready to show at the clinic`}
+                />
+              </RowGroup>
             </section>
           </aside>
         </div>

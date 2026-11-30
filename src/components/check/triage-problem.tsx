@@ -55,7 +55,7 @@ export function TriageProblem({
   const { title, body, retry } = COPY[problem];
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-card border-2 border-line bg-snow p-5">
+      <div className="surface p-5">
         <div role="alert">
           <p className="type-section text-ink">{title}</p>
           <p className="mt-1.5 type-body">{body}</p>

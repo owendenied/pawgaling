@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -71,8 +71,8 @@ interface RowProps {
 
 /**
  * A settings or quest row: an icon tile in a job tint, a label, a caption
- * and an optional trailing control. Rows in a group share one bordered
- * card (RowGroup) with hairlines between them.
+ * and an optional trailing control. Rows in a group share one white card
+ * (RowGroup) with hairlines between them.
  */
 export function Row({
   icon,
@@ -83,15 +83,25 @@ export function Row({
   href,
   className,
 }: RowProps) {
+  // A row that opens something is named by its label alone, with the
+  // caption as its description, so voice control and screen readers
+  // hear "Vet summary", not the whole sentence under it.
+  const id = useId();
   const body = (
     <>
       {icon && <IconTile tone={tone}>{icon}</IconTile>}
       <span className="min-w-0 flex-1">
-        <span className="block text-[17px] leading-snug font-bold text-ink">
+        <span
+          id={`${id}-label`}
+          className="block text-[17px] leading-snug font-bold text-ink"
+        >
           {label}
         </span>
         {caption && (
-          <span className="mt-0.5 block text-sm font-semibold text-muted">
+          <span
+            id={`${id}-caption`}
+            className="mt-0.5 block text-sm font-semibold text-muted"
+          >
             {caption}
           </span>
         )}
@@ -104,6 +114,8 @@ export function Row({
     return (
       <Link
         href={href}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={caption ? `${id}-caption` : undefined}
         className={cn(
           base,
           "outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube focus-visible:outline-solid active:bg-cloud",
@@ -118,7 +130,7 @@ export function Row({
   return <div className={cn(base, className)}>{body}</div>;
 }
 
-/** Rows that belong together, in one bordered card with hairlines. */
+/** Rows that belong together, in one white card with hairlines. */
 export function RowGroup({
   children,
   className,
@@ -128,10 +140,7 @@ export function RowGroup({
 }) {
   return (
     <div
-      className={cn(
-        "divide-y-2 divide-line overflow-hidden rounded-card border-2 border-line bg-snow",
-        className,
-      )}
+      className={cn("divide-y divide-line overflow-hidden surface", className)}
     >
       {children}
     </div>

@@ -128,10 +128,7 @@ export function StartPlanForm({
             />
           </label>
 
-          <section
-            aria-labelledby="watch-for"
-            className="rounded-card border-2 border-line bg-snow p-5"
-          >
+          <section aria-labelledby="watch-for" className="surface p-5">
             <h2 id="watch-for" className="type-option text-ink">
               Each check-in asks about these. See a vet if:
             </h2>

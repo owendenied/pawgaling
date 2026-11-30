@@ -11,8 +11,15 @@ const PNG = Buffer.from(
 // so it is ticked through its label.
 async function startOnboarding(page: Page) {
   await page.goto("/onboarding");
-  await page.getByLabel("Your pet's name").fill("Kape");
-  await page.getByLabel("Dog", { exact: true }).check();
+  // On a slow dev server WebKit can take the typing before the page
+  // hydrates, and hydration then empties the field: type until it holds.
+  await expect(async () => {
+    await page.getByLabel("Your pet's name").fill("Kape");
+    await page.getByLabel("Dog", { exact: true }).check();
+    await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled({
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 15_000 });
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(

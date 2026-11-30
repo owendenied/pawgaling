@@ -31,7 +31,7 @@ function Group({
 }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div>
+      <div className="px-1">
         <h2 id={id} className="type-section text-ink">
           {title}
         </h2>
@@ -72,7 +72,7 @@ export default async function SettingsPage() {
           <Group
             id="your-pets"
             title="Your pets"
-            note="Customize each pet's look or remove a profile."
+            note="Change each pet's details or look, or remove a profile."
           >
             <PetManagementList
               pets={managedPets}
@@ -111,23 +111,29 @@ export default async function SettingsPage() {
                   )
                 }
               />
-              <PushSettings saving={viewer.kind === "owner"} />
+              <PushSettings
+                saving={viewer.kind === "owner"}
+                emailReady={emailReady}
+              />
             </RowGroup>
           </Group>
         </div>
 
         <aside className="flex flex-col gap-8">
-          <section aria-labelledby="account-heading">
-            <h2 id="account-heading" className="mb-3 type-section text-ink">
-              Account
-            </h2>
-            <AccountCard viewer={viewer} />
-          </section>
+          {/* A copy of the app with no accounts has nothing to show here. */}
+          {!(viewer.kind === "demo" && viewer.reason === "no-backend") && (
+            <section aria-labelledby="account-heading">
+              <h2
+                id="account-heading"
+                className="mb-3 px-1 type-section text-ink"
+              >
+                Account
+              </h2>
+              <AccountCard viewer={viewer} />
+            </section>
+          )}
 
-          <section
-            aria-labelledby="about"
-            className="rounded-card bg-cloud p-5"
-          >
+          <section aria-labelledby="about" className="surface p-5">
             <h2 id="about" className="type-section text-ink">
               About Pawgaling
             </h2>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { seatedBody } from "@/components/avatar/parts/seated-anatomy";
 import { AVATAR_MOODS, type PetAvatarTraits } from "@/components/avatar/types";
 import type { Species } from "@/lib/types/common";
 import { cn } from "@/lib/utils";
@@ -122,23 +123,58 @@ function Silhouette({ species, coat }: { species: Species; coat: string }) {
 }
 
 /**
- * The pet's own avatar, head and shoulders, for a round photo: a still
- * picture of the 3D pet where the browser can draw one, otherwise the
- * drawn pet. Happy and well, as a name tag rather than a health report.
+ * Where the drawn pet sits inside a round portrait so its head fills the
+ * circle: the avatar's width as a share of the circle, and its offset.
+ * The standing (side view) pet's head is on the left of its 240 × 200
+ * picture, around (72, 80); a seated pet's head is near the middle of its
+ * 1560 × 1300 picture, lower for figures whose head drops. Each is scaled
+ * so head and ears take about 86% of the circle, centred a little above
+ * the middle so the collar shows underneath, like a portrait.
+ */
+export function portraitFrame(figure: number | undefined): {
+  width: number;
+  left: number;
+  top: number;
+} {
+  const seated = seatedBody(figure);
+  if (!seated) {
+    const width = 206;
+    const height = (width * 5) / 6;
+    return { width, left: 50 - 0.3 * width, top: 47 - 0.4 * height };
+  }
+  const width = 229;
+  const height = (width * 5) / 6;
+  const centreY = (423 + seated.headDrop) / 1300;
+  return { width, left: 50 - 0.473 * width, top: 47 - centreY * height };
+}
+
+/**
+ * The pet's own avatar, head and shoulders, for a round photo: the drawn
+ * pet framed on its face (see `portraitFrame`). Happy and well, as a name
+ * tag rather than a health report.
  */
 function PetFace({ traits }: { traits: PetAvatarTraits }) {
+  const frame = portraitFrame(traits.figure);
   return (
     <span aria-hidden className="relative block size-full overflow-hidden">
-      <PetAvatar
-        {...traits}
-        health={100}
-        energy={90}
-        mood={AVATAR_MOODS.happy}
-        bandage={0}
-        examined={false}
-        aria-label=""
-        className="absolute top-[2%] left-1/2 w-[170%] -translate-x-1/2"
-      />
+      <span
+        className="absolute block"
+        style={{
+          width: `${frame.width}%`,
+          left: `${frame.left}%`,
+          top: `${frame.top}%`,
+        }}
+      >
+        <PetAvatar
+          {...traits}
+          health={100}
+          energy={90}
+          mood={AVATAR_MOODS.happy}
+          bandage={0}
+          examined={false}
+          aria-label=""
+        />
+      </span>
     </span>
   );
 }
@@ -178,7 +214,7 @@ export function PetPhoto({
   return (
     <span
       className={cn(
-        "block shrink-0 overflow-hidden rounded-full border-2 border-line bg-cloud",
+        "block shrink-0 overflow-hidden rounded-full bg-ube-tint ring-2 ring-snow",
         SIZES[size],
         className,
       )}
