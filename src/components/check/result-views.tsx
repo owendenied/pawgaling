@@ -2,10 +2,12 @@ import { HeartPulse, Siren } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { deleteCheckMedia } from "@/app/(app)/check/actions";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { Page } from "@/components/shell/page";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import type { CheckResult, SymptomCheck } from "@/lib/types/check";
 import type { MediaKind } from "@/lib/types/media";
 import type { Pet } from "@/lib/types/pet";
@@ -32,6 +34,35 @@ interface ViewProps {
    * at a time, so the result links to it instead of offering a new one.
    */
   hasActivePlan?: boolean;
+  /** The owner may delete the check's files (never in the demo). */
+  deletable?: boolean;
+}
+
+const MEDIA_NAMES: Record<MediaKind, string> = {
+  video: "video",
+  photo: "photo",
+  voice_note: "voice note",
+};
+
+/**
+ * Deletes one of the check's files after asking. The privacy page promises
+ * owners can delete any photo or video they shared.
+ */
+function DeleteMedia({ checkId, kind }: { checkId: string; kind: MediaKind }) {
+  const name = MEDIA_NAMES[kind];
+  return (
+    <ConfirmDeleteButton
+      label={`Delete ${name}`}
+      title={`Delete this ${name}?`}
+      description={
+        kind === "voice_note"
+          ? "The voice note is removed from Pawgaling for good. The result and its transcript stay. This can't be undone."
+          : `The ${name} is removed from Pawgaling for good. The result stays, and later check-ins compare against the written result instead. This can't be undone.`
+      }
+      confirmLabel={`Delete ${name}`}
+      action={deleteCheckMedia.bind(null, checkId, kind)}
+    />
+  );
 }
 
 function Part({
@@ -92,6 +123,7 @@ export function ResultView({
   when,
   media = {},
   hasActivePlan = false,
+  deletable = false,
 }: ViewProps) {
   const ai = result.ai;
   const vetFirst = result.urgency === "see_vet_soon";
@@ -150,6 +182,7 @@ export function ResultView({
                   durationSeconds={video?.durationSeconds ?? null}
                   name={pet.name}
                 />
+                {deletable && <DeleteMedia checkId={check.id} kind="video" />}
               </Part>
             ) : (
               // No clip to play (the demo, or one that's gone): the moments
@@ -179,6 +212,7 @@ export function ResultView({
                 alt={`Your photo of ${pet.name}`}
                 className="max-h-72 self-start rounded-card border-2 border-line object-contain"
               />
+              {deletable && <DeleteMedia checkId={check.id} kind="photo" />}
             </Part>
           )}
         </div>
@@ -238,12 +272,17 @@ export function ResultView({
                   <p className="type-body">“{check.description}”</p>
                 )}
                 {media.voice_note && (
-                  <audio
-                    src={media.voice_note}
-                    controls
-                    aria-label="Your voice note"
-                    className="w-full"
-                  />
+                  <>
+                    <audio
+                      src={media.voice_note}
+                      controls
+                      aria-label="Your voice note"
+                      className="w-full"
+                    />
+                    {deletable && (
+                      <DeleteMedia checkId={check.id} kind="voice_note" />
+                    )}
+                  </>
                 )}
                 {ai.voiceNote && (
                   <div>

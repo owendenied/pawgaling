@@ -1,8 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
+import type { DeleteResult } from "@/components/ui/confirm-delete-button";
 import { requireOwnerId, requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getRedFlagRules } from "@/lib/data/red-flags";
+import { removeMedia } from "@/lib/media/delete";
 import { checkFolder } from "@/lib/media/storage";
 import { finalizeCheck } from "@/lib/safety/finalize";
 import { matchRedFlags } from "@/lib/safety/red-flags";
@@ -13,6 +17,8 @@ import {
   type CheckAnswers,
   type NewCheck,
 } from "@/lib/types/check";
+import { idSchema } from "@/lib/types/common";
+import { mediaKindSchema, type MediaKind } from "@/lib/types/media";
 
 export type SaveCheckResult =
   | {
@@ -120,4 +126,54 @@ export async function previewRedFlags(input: {
     }).map((match) => match.ruleId),
   );
   return rules.filter((rule) => matched.has(rule.id)).map((rule) => rule.code);
+}
+
+/**
+ * Deletes one file from a finished check: its video, photo or voice note.
+ * The result stays; the result page shows the moments as a plain list, and
+ * later check-ins compare against the written result instead. The row goes
+ * first, so the page never links to a file that's gone.
+ *
+ * @param checkId - The check.
+ * @param kind - Which file to delete.
+ * @returns Nothing when the file is gone, or an error to show.
+ */
+export async function deleteCheckMedia(
+  checkId: string,
+  kind: MediaKind,
+): Promise<DeleteResult> {
+  const ownerId = await requireOwnerId();
+  if (
+    !idSchema.safeParse(checkId).success ||
+    !mediaKindSchema.safeParse(kind).success
+  ) {
+    return { error: "We couldn't find that file. Try refreshing the page." };
+  }
+
+  const supabase = await createClient();
+  const removed = await supabase
+    .from("check_media")
+    .delete()
+    .eq("owner_id", ownerId)
+    .eq("check_id", checkId)
+    .eq("kind", kind)
+    .select("path");
+  if (removed.error) {
+    return {
+      error:
+        "We couldn't delete it right now. Check your connection and try again.",
+    };
+  }
+
+  const failed = await removeMedia(
+    supabase,
+    removed.data.map((row) => row.path),
+  );
+  if (failed > 0) {
+    console.error(`Deleting check media left ${failed} file(s) in storage.`);
+  }
+
+  revalidatePath(`/check/${checkId}`);
+  // The newest check photo hangs on Home's wall.
+  revalidatePath("/home");
 }
