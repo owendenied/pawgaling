@@ -81,7 +81,7 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 
 ## Known limits
 
-- **Email delivery** (checked December 2026): without a verified sending domain, reminder emails (Resend) and password reset emails (Supabase Auth) only reach the team's own addresses. Settings and the forgot-password screen say so; push notifications work for reminders meanwhile.
+- **Email delivery** (checked December 2026): emails are sent through Resend from the verified domain `send.pawgaling.app`. Supabase Auth (sign-up confirmations and password resets) uses Resend as its SMTP server. Reminder emails come from `EMAIL_FROM`; until it's set in an environment, they only reach the Resend account's own inbox, and Settings says so. Resend's free plan sends up to 100 emails a day.
 
 ## Docs
 

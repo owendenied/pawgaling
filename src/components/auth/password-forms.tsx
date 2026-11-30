@@ -50,7 +50,8 @@ export function ForgotPasswordForm() {
         <p className="type-body">
           <span className="font-extrabold text-ink">Check your email.</span> If
           there&apos;s an account for {state.checkEmailAt}, we sent it a link to
-          choose a new password. Open it in this browser. It works for an hour.
+          choose a new password. It works once, for an hour. If nothing comes
+          within a few minutes, check your spam folder.
         </p>
       </div>
     );
