@@ -6,9 +6,10 @@ import {
   Layout,
   RuntimeLoader,
   useRive,
+  type RiveFile,
   type ViewModelInstance,
 } from "@rive-app/react-webgl2";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { parseHex } from "../parts/coat";
 import type { PetAvatarHandle } from "../types";
@@ -17,6 +18,7 @@ import {
   type RivePetConfig,
   type RivePetValues,
 } from "./pet-view-model";
+import { loadRiveFile } from "./rive-file-cache";
 import {
   clientToScene,
   lookTarget,
@@ -90,15 +92,34 @@ export default function RivePet({
     readyRef.current = onReady;
   }, [onReady]);
 
-  const { rive, RiveComponent } = useRive({
-    src: config.src,
-    artboard: config.artboard,
-    stateMachine: config.stateMachine,
-    autoplay: true,
-    autoBind: false,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.BottomCenter }),
-    onLoadError: () => readyRef.current(false),
-  });
+  // The scene is parsed once per visit and shared (see rive-file-cache.ts);
+  // until it's ready the drawn pet shows.
+  const [file, setFile] = useState<RiveFile | null>(null);
+  useEffect(() => {
+    let current = true;
+    loadRiveFile(config.src).then(
+      (loaded) => current && setFile(loaded),
+      () => current && readyRef.current(false),
+    );
+    return () => {
+      current = false;
+    };
+  }, [config.src]);
+
+  const { rive, RiveComponent } = useRive(
+    file && {
+      riveFile: file,
+      artboard: config.artboard,
+      stateMachine: config.stateMachine,
+      autoplay: true,
+      autoBind: false,
+      layout: new Layout({
+        fit: Fit.Contain,
+        alignment: Alignment.BottomCenter,
+      }),
+      onLoadError: () => readyRef.current(false),
+    },
+  );
 
   // Bind once the file is loaded, with every value already in place.
   useEffect(() => {
