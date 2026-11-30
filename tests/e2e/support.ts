@@ -116,3 +116,12 @@ export async function signIn(page: Page, owner: TestOwner) {
     timeout: 20_000,
   });
 }
+
+/**
+ * Waits until the page has hydrated. Next mounts its route announcer only
+ * then, and on a slow dev server WebKit can take a tap or a tick before
+ * that, which hydration then drops.
+ */
+export async function waitForHydration(page: Page) {
+  await page.locator("next-route-announcer").waitFor({ state: "attached" });
+}

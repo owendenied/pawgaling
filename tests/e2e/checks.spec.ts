@@ -5,6 +5,7 @@ import {
   ownersConfigured,
   ownerTest as test,
   signIn,
+  waitForHydration,
 } from "./support";
 
 // A 1 × 1 PNG; the browser re-encodes it to JPEG before uploading.
@@ -48,6 +49,7 @@ test("an urgent sign is saved as go_now without the AI", async ({
   await addPet(owner.id);
   await page.goto("/check");
   await signIn(page, owner);
+  await waitForHydration(page);
   await page.getByLabel(/Collapsed, fainted/).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
@@ -81,6 +83,7 @@ test("an owner's photo check is saved, triaged and finalized", async ({
   await page.goto("/check");
   await signIn(page, owner);
   await expect(page).toHaveURL("/check");
+  await waitForHydration(page);
   await page.getByLabel("None of these").check();
   await page.getByRole("button", { name: "Continue" }).click();
 
@@ -171,6 +174,7 @@ test("a check the AI couldn't finish stays saved to finish later", async ({
   );
   await page.goto("/check");
   await signIn(page, owner);
+  await waitForHydration(page);
   await page.getByLabel("None of these").check();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Skip", exact: true }).click();

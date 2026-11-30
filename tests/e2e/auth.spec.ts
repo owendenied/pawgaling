@@ -73,6 +73,10 @@ test.describe("with accounts set up", () => {
     ).toHaveCount(1);
 
     await page.goto("/settings");
+    // The push row checks this browser after the page loads and can grow
+    // a line or two, moving the account card down; a tap in that moment
+    // lands on "Create an account" instead. Wait for it to settle.
+    await expect(page.getByText("Checking this browser…")).toBeHidden();
     await page.getByRole("button", { name: "Leave the demo" }).click();
     // Leaving runs a server action, then redirects: slower on a dev server.
     await expect(page).toHaveURL("/", { timeout: 15_000 });
