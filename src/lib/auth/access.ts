@@ -78,7 +78,9 @@ const PROTECTED_PREFIXES = [
   "/onboarding",
 ];
 
-const AUTH_PATHS = ["/sign-in", "/sign-up"];
+// Screens for signed-out visitors. /reset-password isn't one: a reset
+// link signs the owner in to reach it.
+const AUTH_PATHS = ["/sign-in", "/sign-up", "/forgot-password"];
 
 function matches(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -89,7 +91,7 @@ export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => matches(pathname, prefix));
 }
 
-/** True for the sign-in and sign-up screens. */
+/** True for the sign-in, sign-up and forgot-password screens. */
 export function isAuthPath(pathname: string): boolean {
   return AUTH_PATHS.some((path) => matches(pathname, path));
 }

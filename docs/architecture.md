@@ -169,11 +169,16 @@ flowchart LR
     signup -->|email and password| onboarding["/onboarding"]
     signup -->|Google| callback["/auth/callback"] --> onboarding
     signin["/sign-in"] -->|email and password, or Google| next["The page they asked for"]
+    signin -->|Forgot password?| forgot["/forgot-password"] -->|emailed link| reset["/reset-password"] --> home["/home"]
 ```
 
 - **Sign-in** happens in Server Actions ([`src/lib/auth/actions.ts`](../src/lib/auth/actions.ts)): email and password, or Google through Supabase. Google and email confirmation links come back to `/auth/callback`, which swaps the one-time code for a session (PKCE). If email confirmation is on, sign-up shows "Check your email" until the link is opened.
 - **Guarding screens** happens three times: the proxy redirects signed-out visitors before any app screen renders (and sends signed-in owners past the sign-in screens and the landing page, to Home); the `(app)` and `(onboarding)` layouts check again on the server; and row-level security guards the data itself. `next` only ever points at a path on this site (`safeNext`), so it can't be used to bounce owners to another site. Browsers drop tabs and newlines from URLs (`/%09/evil.example` in a link arrives as a tab, and `"/\t/evil.example"` becomes `//evil.example`), so `safeNext` refuses any whitespace or control character, resolves `next` against a placeholder origin to check it stays there, and keeps only its path, query and hash.
 - **The demo** starts from a form (a Server Action), not a link, so link prefetching can never switch it on. A banner says nothing is saved, and Settings can leave it.
+- **Forgot password:** "Forgot password?" on the sign-in screen opens `/forgot-password`, which asks Supabase to email a reset link (`requestPasswordReset`). It answers the same whether or not the email has an account, so it can't be used to find out who uses Pawgaling. The link signs the owner in and opens `/reset-password`, where they type a new password twice (`updatePassword`) and go Home. Without a session, `/reset-password` offers a new link instead of the form.
+  - With Supabase's default email, the link goes through `/auth/callback` with a one-time code, which only works in the browser that asked for it. Opened anywhere else, it lands on `/forgot-password` with a note to ask again.
+  - `/auth/confirm` takes a `token_hash` instead, which works in any browser. To use it, set the Supabase "Reset Password" email template's link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` (Authentication > Emails in the dashboard). The e2e test uses this route with a link made by the secret key, so no email is sent.
+  - Reset emails are sent by Supabase Auth, with the same email settings as sign-up confirmations (not Resend). Supabase limits how many go out per hour; a rate limit is the one error the form shows.
 - **Signing out** is in Settings.
 
 ### Deleting data
