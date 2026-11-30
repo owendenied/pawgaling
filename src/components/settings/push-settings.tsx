@@ -159,7 +159,6 @@ export function PushSettings({
     <Row icon={icon} tone="sky" label="Push notifications" caption={caption} />
   );
 
-  if (state === "checking") return note("Checking this browser…");
   if (state === "home-screen") {
     return note(
       <span className="flex gap-2">
@@ -193,12 +192,17 @@ export function PushSettings({
     );
   }
 
+  // While it checks, the row is already the switch most browsers end on,
+  // with the same line: the row keeps its height, so the account card
+  // below doesn't move under a tap once the check finishes.
+  const checking = state === "checking";
   return (
     <>
       <SwitchRow
         icon={icon}
         tone="sky"
         label="Push notifications"
+        busy={checking}
         description={
           // What just happened replaces the usual line, and is announced.
           <span aria-live="polite">
@@ -212,7 +216,7 @@ export function PushSettings({
         }
         checked={state === "on"}
         onChange={(on) => void change(on)}
-        disabled={!saving || busy}
+        disabled={!saving || busy || checking}
       />
       {state === "on" && (
         <Row

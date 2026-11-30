@@ -25,6 +25,7 @@ export function SwitchRow({
   checked,
   onChange,
   disabled = false,
+  busy = false,
 }: {
   icon?: ReactNode;
   tone?: Tone;
@@ -33,6 +34,8 @@ export function SwitchRow({
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** True while the switch's real state is still being found out. */
+  busy?: boolean;
 }) {
   // The switch is named by its label and described by its line, so a
   // screen reader says "Reduce motion, switch, off", then what it does.
@@ -59,6 +62,7 @@ export function SwitchRow({
         role="switch"
         aria-labelledby={`${id}-label`}
         aria-describedby={`${id}-description`}
+        aria-busy={busy || undefined}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         disabled={disabled}
