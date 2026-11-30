@@ -8,7 +8,7 @@ Pawgaling is a web app that helps Filipino pet owners look after their dogs and 
 
 ## Status
 
-🚧 In development: a 9-week final project, October 5 – December 4, 2026.
+🚧 In development: a final project started October 5, 2026, with no fixed end date.
 
 ## Features
 
