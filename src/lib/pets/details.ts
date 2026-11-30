@@ -163,3 +163,34 @@ export function petDetailsFromForm(
     weightKg,
   };
 }
+
+/**
+ * Fills the details form from a saved pet, for Settings' "Edit details".
+ * The saved birth date is shown as a birthday (an estimate from onboarding
+ * is a date too). A mix with any other name is offered as "Another mix".
+ *
+ * @param pet - The saved pet.
+ * @returns The form, ready to edit.
+ */
+export function detailsFormFromPet(
+  pet: Pick<
+    Pet,
+    "species" | "breed" | "isMixedBreed" | "birthDate" | "sex" | "weightKg"
+  >,
+): PetDetailsForm {
+  const breedKind: BreedKind = !pet.isMixedBreed
+    ? "purebred"
+    : pet.breed === LOCAL_BREED[pet.species]
+      ? "local"
+      : "mixed";
+  return {
+    breedKind,
+    breedName: breedKind === "purebred" ? pet.breed : "",
+    birthdayKnown: true,
+    birthday: pet.birthDate,
+    ageYears: "",
+    ageMonths: "",
+    sex: pet.sex,
+    weight: pet.weightKg === null ? "" : String(pet.weightKg),
+  };
+}

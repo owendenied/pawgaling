@@ -72,7 +72,7 @@ export default async function SettingsPage() {
           <Group
             id="your-pets"
             title="Your pets"
-            note="Customize each pet's look or remove a profile."
+            note="Change each pet's details or look, or remove a profile."
           >
             <PetManagementList
               pets={managedPets}

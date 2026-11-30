@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   birthDateFromAge,
+  detailsFormFromPet,
   EMPTY_PET_DETAILS,
   petDetailsFromForm,
   type PetDetailsForm,
@@ -100,5 +101,52 @@ describe("petDetailsFromForm", () => {
     expect(
       petDetailsFromForm(form({ sex: "unknown" }), "dog", TODAY)?.sex,
     ).toBe("unknown");
+  });
+});
+
+describe("detailsFormFromPet", () => {
+  const saved = {
+    species: "dog" as const,
+    breed: "Aspin",
+    isMixedBreed: true,
+    birthDate: "2022-04-10",
+    sex: "female" as const,
+    weightKg: 12.5,
+  };
+
+  it("fills the form so saving it unchanged gives the same details", () => {
+    const filled = detailsFormFromPet(saved);
+    expect(filled.breedKind).toBe("local");
+    expect(petDetailsFromForm(filled, "dog", TODAY)).toEqual({
+      breed: "Aspin",
+      isMixedBreed: true,
+      birthDate: "2022-04-10",
+      sex: "female",
+      weightKg: 12.5,
+    });
+  });
+
+  it("keeps a named breed and an empty weight", () => {
+    const filled = detailsFormFromPet({
+      ...saved,
+      breed: "Shih Tzu",
+      isMixedBreed: false,
+      weightKg: null,
+    });
+    expect(filled).toMatchObject({
+      breedKind: "purebred",
+      breedName: "Shih Tzu",
+      weight: "",
+    });
+  });
+
+  it("offers any other mix as Another mix", () => {
+    expect(
+      detailsFormFromPet({ ...saved, breed: "Mixed breed" }).breedKind,
+    ).toBe("mixed");
+    expect(
+      detailsFormFromPet({ ...saved, species: "cat", breed: "Puspin" })
+        .breedKind,
+    ).toBe("local");
   });
 });

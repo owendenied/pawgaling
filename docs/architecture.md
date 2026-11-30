@@ -215,6 +215,8 @@ The `X-Powered-By: Next.js` header is turned off (`poweredByHeader: false`). Whe
 
 In the demo nothing is saved: not the consent, the photo or the pet.
 
+After onboarding, Settings > Your pets > Details changes a pet's name, breed, birthday, sex and weight (`/settings/pets/[petId]/details`, `savePetDetails`). It uses the same fields and checks as step 4 ([`pet-details-fields.tsx`](../src/components/pets/pet-details-fields.tsx)), filled in from the saved pet; a saved birth date shows as a birthday. Species can't be changed, since the avatar and checks are made for it; the screen says to add a new pet instead. The demo shows the form but can't save it.
+
 ### Photo uploads
 
 Photos go from the browser straight to the private `pet-media` bucket, never through our server, whose functions reject bodies over 4.5 MB:
