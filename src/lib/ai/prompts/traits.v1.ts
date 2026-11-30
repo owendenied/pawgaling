@@ -1,6 +1,13 @@
 /**
- * Photo → avatar traits. Version 3 adds seated figure options to the
- * coat textures, facial details, patterns, ears and tails in version 2.
+ * Photo → avatar traits.
+ *
+ * - Version 4 (Nov 30, 2026): figure describes the body only (0 typical,
+ *   2 stocky, 3 slender, 4 short legs) and never answers 1 (seated), so
+ *   pets made from a photo stand and walk like the sample pets. Dogs and
+ *   cats get their own pattern, ear, tail, muzzle and coat lists. Latest
+ *   eval: see docs/testing.md.
+ * - Version 3 added seated figure options to version 2's coat textures,
+ *   facial details, patterns, ears and tails.
  *
  * Reads one cleaned photo and describes the cartoon avatar: coat colors,
  * pattern, ears, tail and build. The owner reviews every trait before the
@@ -11,7 +18,7 @@ import type { ModelMessage } from "ai";
 
 import { describePet, SAFETY_RULES, type PetContext } from "./safety";
 
-export const TRAITS_PROMPT_VERSION = "traits.v3";
+export const TRAITS_PROMPT_VERSION = "traits.v4";
 
 const SYSTEM = `${SAFETY_RULES}
 
@@ -28,7 +35,7 @@ Answer with:
   - ears: for a dog, 0 floppy, 1 pointy, 2 half-flop/button, 3 rose/folded, 4 long hound, 5 rounded, 6 cropped/tufted, 7 ear-tipped. For a cat, 0 classic pointed, 1 folded (Scottish Fold), 2 curled-back (American Curl), 3 wide/Oriental bat (large low-set Siamese/Sphynx/Rex ears), 4 fluffy feathered (Persian/Ragdoll), 5 small rounded (British Shorthair), 6 lynx-tufted (Maine Coon), 7 ear-tipped (a visibly missing tip on one otherwise pointy ear).
   - tail: for a dog, 0 straight/upright, 1 curled, 2 plume, 3 bobtail, 4 kinked/hooked, 5 whip/thin. For a cat, 0 question-mark/upright, 1 pom/bobtail, 2 plumed/bottlebrush, 3 curled-tip/thick plush, 4 kinked/hooked (common on Puspins), 5 sleek/whip. Use 0 and lower confidence if hidden.
   - build: 0 small, 1 medium or 2 large, for the pet's body size and frame compared with others of its species. A typical Aspin is medium; a typical Puspin is small.
-  - figure: 1 standard seated, 2 broad and stocky, 3 narrow and slender, or 4 noticeably short legs. Use 1 when unclear.
+  - figure: the body type, not the pose: 0 typical (the usual answer), 2 broad and stocky, 3 narrow and slender, or 4 noticeably short legs (like a corgi, dachshund or Munchkin cat). Use 0 when unclear, and also when the pet is sitting or lying down in the photo. Never answer 1: sitting is a pose the owner chooses, not a body type.
   - muzzle: for a dog, 0 standard, 1 snub, 2 long, 3 broad/boxy, 4 fluffy/bearded. For a cat, 0 classic feline, 1 flat/Persian (peke-face), 2 wedge/Siamese (slender), 3 puffy cheeks/tomcat, 4 cheek ruff/mane.
   - coatType: for a dog, 0 smooth/short, 1 double/fluffy, 2 curly/wavy, 3 wire/scruffy. For a cat, 0 sleek shorthair, 1 fluffy longhair, 2 rex/wavy, 3 plush/dense (British Shorthair/Russian Blue).
   - eyeColorLeft and eyeColorRight: the iris color of each of the pet's own eyes as a 6-digit hex code. Report each independently, using null for any hidden or unclear eye. In a head-on photo the pet's left eye is on the viewer's right.

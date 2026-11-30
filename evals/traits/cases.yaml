@@ -1,11 +1,13 @@
 # The team's own pets. Photos live outside the repo, in
 # ../pawgaling-evals/photos (or PAWGALING_EVAL_PHOTOS), as JPEGs about
 # 1024 px on the long side, like the app uploads. No people, names or
-# places in them. Expected traits use the avatar contract's numbers:
-# pattern 0 solid, 1 patches, 2 tabby; dog ears 0 floppy, 1 pointy;
-# cat ears 0 pointy, 1 folded; dog tail 0 straight, 1 curled; cat tail
-# 0 long, 1 short; build 0 small, 1 medium, 2 large. null = not scored,
-# e.g. a tail the photo doesn't show.
+# places in them. Expected traits use the avatar contract's numbers, as
+# listed in the prompt (src/lib/ai/prompts/traits.v1.ts). The ones used
+# here: dog pattern 0 solid, 1 piebald patches, 8 saddle; cat pattern
+# 1 bi-color, 2 mackerel tabby; dog ears 0 floppy, 2 half-flop/button;
+# cat ears 0 classic pointed; build 0 small, 1 medium, 2 large; figure
+# 0 typical body (the avatar stands; seated is never an answer).
+# null = not scored, e.g. a tail the photo doesn't show.
 
 - description: Golden dog lying on grass
   vars:
@@ -22,8 +24,9 @@
       ears: 0
       tail: null
       build: 2
+      figure: 0
 
-- description: Black-and-tan dog with folded ears
+- description: Black-and-tan dog with button ears
   vars:
     photo: 2.jpg
     species: dog
@@ -34,10 +37,11 @@
       species: dog
       coatPrimary: "#1E1B1B"
       coatSecondary: "#C1874E"
-      pattern: 1
-      ears: 0
+      pattern: 8
+      ears: 2
       tail: null
       build: 1
+      figure: 0
 
 - description: Black dog with a pink collar
   vars:
@@ -54,6 +58,7 @@
       ears: null
       tail: null
       build: 1
+      figure: 0
 
 - description: Orange-and-white cat on a chair
   vars:
@@ -70,6 +75,7 @@
       ears: 0
       tail: null
       build: 0
+      figure: 0
 
 - description: Grey tabby cat on a rug
   vars:
@@ -86,3 +92,4 @@
       ears: 0
       tail: null
       build: 0
+      figure: 0
