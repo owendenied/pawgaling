@@ -87,7 +87,13 @@ export function NameStep({
                   checked={draft.species === option.value}
                   onChange={() => onChange({ species: option.value })}
                   label={option.label}
-                  media={<SpeciesFace species={option.value} />}
+                  media={
+                    <SpeciesFace
+                      species={option.value}
+                      className="size-20 md:size-20"
+                    />
+                  }
+                  layout="tile"
                 />
               ))}
             </div>

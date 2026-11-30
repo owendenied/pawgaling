@@ -22,6 +22,11 @@ interface OptionCardProps {
    * as a good answer.
    */
   tone?: "brand" | "alert";
+  /**
+   * "tile": a tall card with the picture big above the label and the box
+   * in the corner, for a pick between a few pictured things (dog or cat).
+   */
+  layout?: "row" | "tile";
   className?: string;
 }
 
@@ -43,12 +48,14 @@ export function OptionCard({
   media,
   disabled = false,
   tone = "brand",
+  layout = "row",
   className,
 }: OptionCardProps) {
+  const tile = layout === "tile";
   return (
     <label
       className={cn(
-        "relative block cursor-pointer has-disabled:cursor-not-allowed",
+        "group/option relative block cursor-pointer has-disabled:cursor-not-allowed",
         className,
       )}
     >
@@ -65,7 +72,10 @@ export function OptionCard({
       />
       <span
         className={cn(
-          "flex min-h-14 edge items-center gap-3.5 rounded-2xl border-2 border-line bg-snow px-4 py-3 text-ink [--edge:var(--color-line-edge)]",
+          "flex edge rounded-2xl border-2 border-line bg-snow text-ink [--edge:var(--color-line-edge)]",
+          tile
+            ? "relative min-h-40 flex-col items-center justify-center gap-3 px-4 pt-6 pb-5 text-center"
+            : "min-h-14 items-center gap-3.5 px-4 py-3",
           tone === "alert"
             ? "peer-checked:border-gumamela peer-checked:bg-gumamela-tint peer-checked:[--edge:var(--color-gumamela-edge)]"
             : "peer-checked:border-ube peer-checked:bg-ube-tint peer-checked:text-ube-ink peer-checked:[--edge:var(--color-ube)]",
@@ -77,19 +87,30 @@ export function OptionCard({
         )}
       >
         {media && (
-          <span aria-hidden className="shrink-0">
+          <span
+            aria-hidden
+            className={cn(
+              "shrink-0",
+              tile &&
+                "transition-transform duration-200 ease-out-strong group-has-checked/option:scale-110 reduce-motion:transition-none",
+            )}
+          >
             {media}
           </span>
         )}
-        <span className="min-w-0 flex-1">
-          <span className="block type-option">{label}</span>
+        <span className={cn("min-w-0", !tile && "flex-1")}>
+          <span className={cn("block", tile ? "type-section" : "type-option")}>
+            {label}
+          </span>
           {description && (
             <span className="mt-0.5 block text-[15px] font-medium text-ink-soft">
               {description}
             </span>
           )}
         </span>
-        <OptionBox type={type} checked={checked} tone={tone} />
+        <span className={cn(tile && "absolute top-3 right-3")}>
+          <OptionBox type={type} checked={checked} tone={tone} />
+        </span>
       </span>
     </label>
   );
