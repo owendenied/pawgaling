@@ -176,6 +176,19 @@ flowchart LR
 - **The demo** starts from a form (a Server Action), not a link, so link prefetching can never switch it on. A banner says nothing is saved, and Settings can leave it.
 - **Signing out** is in Settings.
 
+### Deleting data
+
+The privacy page and consent screen promise owners can delete a pet, any photo or video, or the whole account (RA 10173). Storage keeps a file when its row is deleted, so each delete removes the files itself, with the helpers in [`src/lib/media/delete.ts`](../src/lib/media/delete.ts). Every delete asks in a dialog first, and none is offered in the demo.
+
+| What                                 | Where                                                | How                                                                                                                                                                                                                              |
+| ------------------------------------ | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A check's video, photo or voice note | The result page, under each file                     | Deletes the `check_media` row, then the file. The result and transcript stay; check-ins compare against the written result. Emergency results have no button, since that screen stays still.                                     |
+| The pet's photo                      | The avatar editor, beside "Suggest from saved photo" | Clears `pets.photo_path`, then deletes the file. The avatar keeps its traits.                                                                                                                                                    |
+| A pet                                | Settings > Your pets                                 | Reads the pet's files from its rows (photo, check and check-in files, card photos), deletes the pet (child rows cascade), then the files. If the files can't be read, nothing is deleted.                                        |
+| The account                          | Settings, under Sign out                             | Deletes every file in the owner's `photos/`, `checks/` and `cards/` folders, then the auth user with the secret key (the only owner action that uses it), which cascades to every table. If a file stays, the account stays too. |
+
+Row first, file second: a page never links to a file that's gone, and a file a failed step leaves behind is still swept when the account goes.
+
 ### Security headers
 
 Every response carries these headers (`next.config.ts`):
