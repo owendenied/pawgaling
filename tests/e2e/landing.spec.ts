@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForHydration } from "./support";
+
 // The landing page's hero videos hold back the load event until they can
 // play, and the WebKit build Playwright uses on Windows can't decode
 // them, so it would wait forever. The page is ready once its HTML is in.
@@ -15,6 +17,8 @@ test("landing page leads to the sample pet without console errors", async ({
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto("/", LANDING);
+
+  await waitForHydration(page);
 
   await expect(page).toHaveTitle("Pawgaling");
   await expect(
@@ -36,6 +40,7 @@ test("the Android button explains it's coming and points to the web app", async 
   page,
 }) => {
   await page.goto("/", LANDING);
+  await waitForHydration(page);
   await page.getByRole("button", { name: "Get the Android app" }).click();
 
   const note = page.getByRole("dialog", {
@@ -53,6 +58,7 @@ test("the header offers the app once the hero has scrolled away", async ({
   page,
 }) => {
   await page.goto("/", LANDING);
+  await waitForHydration(page);
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
   // Hidden while the hero's own buttons are on screen.

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForHydration } from "./support";
+
 import { MOCK_IDS } from "../../src/lib/mock/ids";
 
 // A 1 × 1 PNG: the photo path, since videos need H.264 encoding that not
@@ -27,6 +29,8 @@ test("a check goes from photo to a result with the disclaimer", async ({
   await expect(
     page.getByRole("link", { name: "Earlier checks" }),
   ).toHaveAttribute("href", /\/journal\?pet=.+&show=checks/);
+
+  await waitForHydration(page);
 
   await page.getByLabel("None of these").check();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -84,6 +88,7 @@ test("a check goes from photo to a result with the disclaimer", async ({
 
 test("closing the check part-way asks first", async ({ page }) => {
   await page.goto("/check");
+  await waitForHydration(page);
   await page.getByLabel("None of these").check();
   await page.getByRole("button", { name: "Close the check" }).click();
   await expect(
@@ -96,6 +101,7 @@ test("closing the check part-way asks first", async ({ page }) => {
 
 test("an urgent sign goes straight to emergency mode", async ({ page }) => {
   await page.goto("/check");
+  await waitForHydration(page);
   await page.getByLabel(/Struggling to breathe/).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
