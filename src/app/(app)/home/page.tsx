@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { LiveRoom } from "@/components/avatar/live-room";
 import { ScreenMood } from "@/components/design/screen-mood";
 import { ComingUp } from "@/components/home/coming-up";
-import { PetMenu } from "@/components/home/pet-menu";
 import { PetStage } from "@/components/home/pet-stage";
 import { RecoveryCard } from "@/components/home/recovery-card";
 import { StreakBadge } from "@/components/design/streak-badge";
@@ -16,7 +15,6 @@ import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks, getNewestPhotoUrl } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
-import { formatAge } from "@/lib/format/dates";
 import { greeting, skyAt } from "@/lib/format/time-of-day";
 import { homeAction, homeStatus } from "@/lib/home/status";
 import { careStreak } from "@/lib/home/streak";
@@ -99,22 +97,13 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     recentCheck: plan ? null : recentCheck(checks, now),
   };
 
-  const menuPets = pets.map((item) => ({
-    id: item.id,
-    name: item.name,
-    subtitle: `${item.breed} · ${formatAge(item.birthDate, now)}`,
-    species: item.species,
-    coat: item.traits.coatPrimary,
-    photoUrl: photoUrls[item.id],
-    traits: { species: item.species, ...item.traits },
-  }));
-
   return (
     <ScreenMood mood="petWorld">
-      {/* Phones: the room runs edge to edge and the sheet below rises
-          over its floor, rounded, with the one soft shadow. From 768px
-          the room is a framed stage and the panel sits beside or below. */}
-      <div className="mx-auto grid w-full max-w-[1200px] pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-8 md:pt-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start xl:gap-8">
+      {/* The room is a rounded stage on the canvas, with the state card
+          and today's list below it on phones and beside it from 1280px.
+          The top bar (phones) and the sidebar (desktop) switch pets, so
+          the plate only greets. */}
+      <div className="mx-auto grid w-full max-w-[1200px] gap-4 px-3 pt-1 pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-8 md:pt-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start xl:gap-8">
         <LiveRoom
           key={pet.id}
           sky={sky}
@@ -139,7 +128,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               // 1024px the plate is also the pet switch: the chevron's tap
               // area covers it, so one block holds what a chip and a plate
               // used to. The whole plate gives a little on press.
-              <div className="relative flex max-w-full items-center gap-2.5 rounded-2xl bg-snow/90 py-2 pr-2 pl-3.5 transition-transform duration-100 ease-out-strong active:scale-[0.98] lg:pr-3.5 lg:active:scale-100 reduce-motion:transition-none">
+              <div className="flex max-w-full items-center rounded-2xl bg-snow/90 px-3.5 py-2">
                 <div className="min-w-0">
                   <p className="type-caption text-muted">
                     {greeting(now, firstName, language)}
@@ -148,13 +137,6 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                     {pet.name}&apos;s room
                   </h1>
                 </div>
-                <PetMenu
-                  pets={menuPets}
-                  currentId={pet.id}
-                  path="/home"
-                  variant="plate"
-                  className="lg:hidden"
-                />
               </div>
             }
             topRight={
@@ -164,11 +146,11 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               />
             }
             {...petInput}
-            className="aspect-[39/46] md:aspect-[16/10] md:rounded-stage md:border-2 md:border-line xl:sticky xl:top-8 xl:aspect-auto xl:h-[min(calc(100dvh-4rem),760px)] xl:min-h-[520px]"
+            className="aspect-[20/19] rounded-stage md:aspect-[16/10] xl:sticky xl:top-8 xl:aspect-auto xl:h-[min(calc(100dvh-4rem),760px)] xl:min-h-[520px]"
           />
         </LiveRoom>
 
-        <div className="relative z-10 -mt-7 flex min-w-0 flex-col gap-5 rounded-t-[28px] bg-snow px-4 pt-6 shadow-[0_-8px_24px_rgba(43,40,64,0.08)] md:mt-0 md:gap-6 md:rounded-none md:px-0 md:pt-0 md:shadow-none">
+        <div className="flex min-w-0 flex-col gap-4 md:gap-6">
           {status.kind === "recovering" ? (
             <RecoveryCard
               plan={status.plan}
