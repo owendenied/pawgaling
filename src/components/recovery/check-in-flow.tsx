@@ -102,6 +102,7 @@ export function CheckInFlow({
   checkInId,
   label,
   results,
+  consentFirst = null,
 }: {
   petState: PetStateInput;
   plan: Pick<RecoveryPlan, "urgency" | "watchFor" | "bodyRegion" | "title">;
@@ -113,6 +114,12 @@ export function CheckInFlow({
   checkInId: string | null;
   /** The demo's recorded comparisons. */
   results: { better: CheckInResult; worse: CheckInResult };
+  /**
+   * Where to agree to the current consent before the check-in's
+   * questions, when the owner's consent is from an older version. Asked
+   * after the urgent signs, so an emergency is never held up by it.
+   */
+  consentFirst?: string | null;
 }) {
   const router = useRouter();
   const { pet } = petState;
@@ -345,7 +352,11 @@ export function CheckInFlow({
           onChange={setUrgent}
           formId="urgent-signs"
           onContinue={() =>
-            Array.isArray(urgent) ? void reportUrgent(urgent) : next()
+            Array.isArray(urgent)
+              ? void reportUrgent(urgent)
+              : consentFirst
+                ? router.push(consentFirst)
+                : next()
           }
         />
       </FlowQuestion>

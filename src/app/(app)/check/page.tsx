@@ -6,6 +6,8 @@ import { choosePet } from "@/components/shell/pet-switcher";
 import { aiMode } from "@/lib/ai/models";
 import { taskNearlyUsedUp } from "@/lib/ai/router";
 import { requireViewer } from "@/lib/auth/viewer";
+import { consentHref } from "@/lib/consent";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
@@ -69,6 +71,11 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
       demoResultId={demoResult?.id ?? null}
       busyToday={viewer.kind === "owner" && (await triageBusy())}
       earlierChecks={checks.length > 0}
+      consentFirst={
+        viewer.kind === "owner" && !(await hasCurrentConsent())
+          ? consentHref(`/check?pet=${pet.id}`)
+          : null
+      }
     />
   );
 }

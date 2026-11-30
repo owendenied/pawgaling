@@ -10,6 +10,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { fixtures } from "@/lib/ai/fixtures";
 import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
 import { requireViewer } from "@/lib/auth/viewer";
+import { consentHref } from "@/lib/consent";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
@@ -125,6 +127,11 @@ export default async function CheckInPage({
         better: mockResult(fixtures.followUp.better),
         worse: mockResult(fixtures.followUp.worse),
       }}
+      consentFirst={
+        viewer.kind === "owner" && !(await hasCurrentConsent())
+          ? consentHref(`/recovery/check-in?pet=${pet.id}`)
+          : null
+      }
     />
   );
 }

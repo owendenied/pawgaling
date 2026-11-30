@@ -62,6 +62,7 @@ export function CheckFlow({
   demoResultId,
   busyToday = false,
   earlierChecks = false,
+  consentFirst = null,
 }: {
   petState: PetStateInput;
   /** The red-flag questions for this pet's species. */
@@ -74,6 +75,12 @@ export function CheckFlow({
   busyToday?: boolean;
   /** The pet has checks to look back on, in the Journal. */
   earlierChecks?: boolean;
+  /**
+   * Where to agree to the current consent before filming, when the
+   * owner's consent is from an older version. Asked after the urgent
+   * signs, so an emergency is never held up by it.
+   */
+  consentFirst?: string | null;
 }) {
   const router = useRouter();
   const { pet } = petState;
@@ -343,7 +350,11 @@ export function CheckFlow({
                 value={urgent}
                 onChange={setUrgent}
                 onContinue={() =>
-                  ticked.length > 0 ? submit("urgent") : go("capture")
+                  ticked.length > 0
+                    ? submit("urgent")
+                    : consentFirst
+                      ? router.push(consentFirst)
+                      : go("capture")
                 }
               />
               {earlierChecks && (
