@@ -55,15 +55,26 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-2 bg-canvas/85 px-3 backdrop-blur-xl md:px-6 lg:hidden print:hidden emergency:bg-white in-flow:hidden">
-      <Suspense
-        fallback={
-          <Link href="/home" aria-label="pawgaling, home" className={FOCUS}>
-            <Wordmark className="text-[24px]" />
-          </Link>
-        }
+      {/* An emergency screen hides the pet, so the bar shows the
+          wordmark there instead of the pet's face. */}
+      <div className="min-w-0 emergency:hidden">
+        <Suspense
+          fallback={
+            <Link href="/home" aria-label="pawgaling, home" className={FOCUS}>
+              <Wordmark className="text-[24px]" />
+            </Link>
+          }
+        >
+          <TopBarPet pets={pets} />
+        </Suspense>
+      </div>
+      <Link
+        href="/home"
+        aria-label="pawgaling, home"
+        className={cn("hidden emergency:block", FOCUS)}
       >
-        <TopBarPet pets={pets} />
-      </Suspense>
+        <Wordmark className="text-[24px]" />
+      </Link>
 
       <Link
         href={SETTINGS.href}
