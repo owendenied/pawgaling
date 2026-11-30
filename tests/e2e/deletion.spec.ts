@@ -1,5 +1,8 @@
 import { expect } from "@playwright/test";
 
+import better from "../../src/lib/ai/fixtures/follow-up/better.json";
+import { DISCLAIMERS } from "../../src/lib/safety/disclaimers";
+
 import {
   addTestPet,
   adminClient,
@@ -139,4 +142,89 @@ test("deleting the account removes every file and the account", async ({
   // Signed out: the app sends them to sign in.
   await page.goto("/home");
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+/** A finished check-in with a photo, compared the way the server does it. */
+async function checkInWithPhoto(owner: TestOwner) {
+  const admin = adminClient();
+  const petId = await addTestPet(owner);
+  const { data: plan, error: planError } = await admin
+    .from("recovery_plans")
+    .insert({
+      owner_id: owner.id,
+      pet_id: petId,
+      title: "Limping, back left leg",
+      urgency: "see_vet_soon",
+      watch_for: better.watchFor,
+      started_on: new Date().toISOString().slice(0, 10),
+    })
+    .select("id")
+    .single();
+  if (planError) throw planError;
+  const { data: checkIn, error } = await admin
+    .from("check_ins")
+    .insert({
+      owner_id: owner.id,
+      plan_id: plan.id,
+      due_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+      completed_at: new Date().toISOString(),
+      answers: {
+        trend: "better",
+        eating: "normal",
+        energy: "normal",
+        watchSeen: false,
+      },
+      urgency: "monitor",
+      finalized_at: new Date().toISOString(),
+      result: {
+        urgency: "monitor",
+        redFlagMatches: [],
+        ai: better,
+        model: "mock",
+        promptVersion: "mock",
+        disclaimer: DISCLAIMERS,
+      },
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  const shot = await upload(`${owner.id}/checks/${crypto.randomUUID()}.jpg`);
+  const media = await admin.from("check_in_media").insert({
+    owner_id: owner.id,
+    check_in_id: checkIn.id,
+    kind: "photo",
+    path: shot,
+  });
+  if (media.error) throw media.error;
+  return { checkInId: checkIn.id, shot };
+}
+
+test("deleting a check-in's photo removes the file and keeps the result", async ({
+  page,
+  owner,
+}) => {
+  const { checkInId, shot } = await checkInWithPhoto(owner);
+  await page.goto(`/recovery/check-in/${checkInId}`);
+  await signIn(page, owner);
+
+  await expect(
+    page.getByRole("heading", { level: 2, name: "What you sent" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Delete photo" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Delete this photo?");
+  await dialog.getByRole("button", { name: "Delete photo" }).click();
+  await expect(dialog).toBeHidden();
+
+  // The result stays; only the file and its row are gone.
+  await expect(
+    page.getByRole("heading", { level: 2, name: "What you sent" }),
+  ).toBeHidden();
+  await expect(page.getByText(better.summary)).toBeVisible();
+  const { data: rows } = await adminClient()
+    .from("check_in_media")
+    .select("id")
+    .eq("check_in_id", checkInId);
+  expect(rows).toEqual([]);
+  expect(await stillStored([shot])).toEqual([]);
 });
