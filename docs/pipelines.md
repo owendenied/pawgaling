@@ -76,7 +76,7 @@ The first live pipeline. During onboarding, the reveal step calls `readPetTraits
 
 1. The demo, `AI_MODE=mock` and a missing photo answer from `traits/aspin.json` or `puspin.json`, after a short pause.
 2. Otherwise the server checks the photo is in the owner's folder, reads it from storage (as the owner), and calls [`readTraits`](../src/lib/ai/pipelines/traits.ts): cache first, then one routed call to `AI_MODELS_LIGHT` with a 30 s timeout.
-3. The answer is validated against `traitsOutputSchema`. The owner sees "no pet found", "this looks like a cat" (ears and tails mean different shapes per species), or the avatar with every trait editable. Below 0.6 confidence, they're asked to check each part.
+3. The answer is validated against `traitsOutputSchema`. `figure` describes the body only: the prompt never asks for 1 (seated), and `standingFigure` turns a seated answer into the side view, so a pet made from a photo stands and walks like the sample pets. Sitting stays a choice in the editor. The owner sees "no pet found", "this looks like a cat" (ears and tails mean different shapes per species), or the avatar with every trait editable. Below 0.6 confidence, they're asked to check each part.
 4. Busy, timeout and errors offer **Try again**; the daily cap and "no pet" offer another photo. Every problem screen offers **Set the look yourself**, which starts from the sample pet's look, so onboarding never dead-ends on the AI.
 5. Nothing is saved until the owner confirms. The pet stores the confirmed traits; `ai_cache` keeps the model's raw answer.
 
@@ -87,6 +87,7 @@ When today's traits quota is nearly used up, the photo step says so before the o
 | Prompt      | Date         | Eval (first model)                               |
 | ----------- | ------------ | ------------------------------------------------ |
 | `traits.v1` | Oct 29, 2026 | 5/5 pass, mean score 1.00, gemini-3.5-flash-lite |
+| `traits.v4` | Nov 30, 2026 | 5/5 pass, mean score 0.97, gemini-3.5-flash-lite |
 
 How the eval works: [testing.md](testing.md#ai-evaluations-promptfoo).
 
