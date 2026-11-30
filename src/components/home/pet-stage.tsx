@@ -78,10 +78,17 @@ export function PetStage({
   const body = useAnimationControls();
   const settle = useMoodTransition("snappy");
   const taps = useRef(0);
+  const petButton = useRef<HTMLButtonElement>(null);
   const [cheer, setCheer] = useState(0);
   const [hearts, setHearts] = useState<{ key: number; side: number }[]>([]);
 
-  async function pet() {
+  // The Rive pet answers the pointer inside its own scene (a poke hop, a
+  // head pat, walking where the floor is clicked), so the drawn pet's hop
+  // and squash would only fight it.
+  const riveDraws = () =>
+    petButton.current?.querySelector('[data-renderer="rive"]') != null;
+
+  async function pet(byPointer: boolean) {
     taps.current += 1;
     const tap = taps.current;
     // Each heart keeps the side it was born on, so removing an old one
@@ -90,13 +97,15 @@ export function PetStage({
       ...current.slice(-3),
       { key: Date.now(), side: tap % 2 },
     ]);
+    // A tap or click already reached the Rive scene; a key press didn't.
+    if (riveDraws() && byPointer) return;
     if (tap % CHEER_EVERY === 0) {
       // The jump is the avatar's own; the body settles back onto the mat.
       void body.start({ y: 0, scaleX: 1, scaleY: 1, transition: settle });
       setCheer((count) => count + 1);
       return;
     }
-    if (reduce) {
+    if (reduce || riveDraws()) {
       void body.start({
         y: 0,
         scaleX: 1,
@@ -130,6 +139,8 @@ export function PetStage({
   return (
     <section
       aria-label={`${name}'s room`}
+      // The Rive pet takes pointer events from anywhere in its room.
+      data-pet-room
       className={cn(
         "@container relative isolate overflow-hidden bg-wall-light",
         className,
@@ -159,11 +170,13 @@ export function PetStage({
 
       <div className="absolute inset-x-0 bottom-[6cqw] flex justify-center md:bottom-[4cqw] xl:bottom-[6cqw]">
         <motion.button
+          ref={petButton}
           type="button"
-          onClick={() => void pet()}
+          // detail is 0 when a key pressed the button.
+          onClick={(event) => void pet(event.detail > 0)}
           onPointerDown={() => {
             // Anticipation: a quick crouch before the hop.
-            if (!reduce) {
+            if (!reduce && !riveDraws()) {
               void body.start({
                 scaleX: 1.04,
                 scaleY: 0.95,
