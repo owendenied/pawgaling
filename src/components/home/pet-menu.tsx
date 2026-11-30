@@ -64,10 +64,12 @@ export function PetMenu({
     <Menu.Root>
       <Menu.Trigger
         // The visible name starts the label, so voice control finds it.
+        data-variant={variant}
         aria-label={`${current?.name ?? "Pet"}, switch pet`}
         className={cn(
+          "group/menu",
           variant === "chip"
-            ? "flex h-11 max-w-full min-w-0 shrink edge items-center gap-2 rounded-full border-2 border-line bg-snow pr-2.5 pl-0.5 text-ink outline-hidden [--edge:var(--color-line-edge)] depth-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+            ? "flex h-12 max-w-full min-w-0 shrink press items-center gap-2.5 rounded-full py-1 pr-3 pl-1 text-ink outline-hidden hover:bg-snow/70 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid data-popup-open:bg-snow"
             : "flex size-8 shrink-0 items-center justify-center rounded-full bg-cloud text-ink outline-hidden after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-offset-2 focus-visible:after:outline-ube focus-visible:after:outline-solid",
           className,
         )}
@@ -82,23 +84,23 @@ export function PetMenu({
                 photoUrl={current.photoUrl}
                 coat={current.coat}
                 traits={current.traits}
-                size={36}
+                size={44}
               />
             )}
-            <span className="truncate font-heading text-[17px] font-semibold">
+            <span className="truncate font-heading text-[20px] font-semibold">
               {current?.name}
             </span>
             <ChevronDown
               aria-hidden
-              className="size-4 shrink-0 text-muted"
-              strokeWidth={2.5}
+              className="size-4 shrink-0 text-muted transition-transform duration-200 ease-out-strong group-data-popup-open/menu:rotate-180 reduce-motion:transition-none"
+              strokeWidth={2.8}
             />
           </>
         )}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={8} align="start" className="z-50">
-          <Menu.Popup className="min-w-60 origin-(--transform-origin) rounded-2xl border-2 border-line bg-snow p-1.5 text-ink outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
+          <Menu.Popup className="min-w-64 origin-(--transform-origin) rounded-[22px] bg-snow p-1.5 text-ink shadow-float ring-1 ring-ink/5 outline-hidden transition-[scale,opacity] duration-200 ease-out-strong data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.97] data-starting-style:opacity-0 reduce-motion:data-ending-style:scale-100 reduce-motion:data-starting-style:scale-100">
             <Menu.Group>
               <Menu.GroupLabel className="px-3 pt-2 pb-1 text-[15px] font-extrabold text-muted">
                 Your pets

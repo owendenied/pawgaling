@@ -16,8 +16,9 @@ export interface ShellViewer {
 
 /**
  * The frame of the signed-in app:
- * - phones and tablets (< 1024px): a slim top bar (wordmark, Settings,
- *   and Sign out or the demo's "Sample pets" chip) and the bottom bar;
+ * - phones and tablets (< 1024px): a top bar (the pet switch, Settings,
+ *   and Sign out or the demo's "Sample pets" chip) and the floating
+ *   bottom bar;
  * - desktop (1024px+): the sidebar, which folds into an icon rail and
  *   carries the demo's card at its foot.
  * The demo never gets a banner across the screen.
@@ -41,8 +42,8 @@ export function AppShell({
       </a>
       <div className="lg:flex">
         <AppSidebar pets={pets} viewer={viewer} />
-        <div className="flex min-h-dvh min-w-0 flex-1 flex-col bg-snow">
-          <TopBar viewer={viewer} />
+        <div className="flex min-h-dvh min-w-0 flex-1 flex-col bg-canvas">
+          <TopBar pets={pets} viewer={viewer} />
           <main id="main" className="flex flex-1 flex-col">
             {children}
           </main>

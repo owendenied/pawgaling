@@ -75,7 +75,7 @@ export function AppSidebar({
     <div
       data-collapsed={collapsed}
       className={cn(
-        "group/sidebar sticky top-0 z-30 hidden h-dvh shrink-0 border-r-2 border-line bg-snow transition-[width] duration-240 ease-out-strong lg:block print:hidden reduce-motion:transition-none in-flow:hidden",
+        "group/sidebar sticky top-0 z-30 hidden h-dvh shrink-0 border-r border-line bg-snow transition-[width] duration-240 ease-out-strong lg:block print:hidden reduce-motion:transition-none in-flow:hidden",
         collapsed ? "w-20" : "w-64",
       )}
     >
@@ -87,7 +87,7 @@ export function AppSidebar({
         aria-label={collapsed ? "Show the sidebar" : "Fold the sidebar"}
         aria-expanded={!collapsed}
         className={cn(
-          "absolute top-9 -right-4 z-10 flex size-8 edge items-center justify-center rounded-full border-2 border-line bg-snow text-muted transition-opacity duration-150 depth-1 hover:text-ink",
+          "absolute top-9 -right-4 z-10 flex size-8 items-center justify-center rounded-full bg-snow text-muted shadow-card ring-1 ring-line transition-opacity duration-150 hover:text-ink",
           FOCUS,
           collapsed
             ? "opacity-100"

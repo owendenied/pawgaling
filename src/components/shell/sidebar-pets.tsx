@@ -29,7 +29,7 @@ export interface SidebarPet {
 // section; anywhere else it goes to that pet's Home.
 const PET_SECTIONS = ["/home", "/check", "/journal", "/records", "/recovery"];
 
-function sectionFor(pathname: string): string {
+export function sectionFor(pathname: string): string {
   return (
     PET_SECTIONS.find(
       (section) => pathname === section || pathname.startsWith(`${section}/`),
