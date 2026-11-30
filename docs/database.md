@@ -568,6 +568,7 @@ A vet summary shared without an account: `/s/{token}` opens a read-only page and
 - Files live under the owner's folder: `{owner_id}/{kind}/{file}`, e.g. `…/photos/3f1c….jpg` for pet photos and `…/checks/9a2e….mp4` for check clips, photos and voice notes. Storage policies let owners read, upload and delete only inside their own folder. There's no update policy: every upload gets a new name.
 - Browsers upload straight to storage with a **signed upload URL** that the server makes, because Vercel functions reject request bodies over 4.5 MB. Files are read only through **short-lived signed URLs**.
 - The cap leaves room above the app's own output: photos are re-encoded to a 1024 px JPEG, clips to 15 s of 720p (about 2.5 MB).
+- **Files aren't deleted with their rows.** Deleting a check file, a pet photo, a pet or the account removes the files in the same action (see [Deleting data](architecture.md#deleting-data)). Files are grouped by kind, not by pet, so a pet's files are found through its rows (`pets.photo_path`, `check_media`, `check_in_media`, `health_records.source_image_path`) before those rows cascade away.
 
 ## Auth settings
 

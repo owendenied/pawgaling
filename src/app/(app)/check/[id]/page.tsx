@@ -92,6 +92,8 @@ export default async function CheckResultPage({
     when: formatDayAndTime(check.createdAt, now),
     media,
     hasActivePlan: activeRecovery(recovery).plan !== null,
+    // Only an owner's files get signed links, so any file shown is theirs.
+    deletable: Object.keys(media).length > 0,
   };
   return check.result.urgency === "go_now" ? (
     <EmergencyView {...props} />

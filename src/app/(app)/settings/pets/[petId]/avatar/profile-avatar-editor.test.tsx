@@ -9,6 +9,7 @@ import { ProfileAvatarEditor } from "./profile-avatar-editor";
 const actions = vi.hoisted(() => ({
   saveAvatar: vi.fn(),
   readSavedAvatarPhoto: vi.fn(),
+  removePetPhoto: vi.fn(),
 }));
 vi.mock("./actions", () => actions);
 
