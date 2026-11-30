@@ -156,13 +156,13 @@ export function PetStage({
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <CapizWindow
           sky={sky}
-          className="absolute top-[8rem] left-[7cqw] w-[34cqw] max-w-[260px] md:top-[max(6rem,15cqw)] md:w-[20cqw] xl:w-[34cqw]"
+          className="absolute top-[24cqw] left-[8cqw] w-[30cqw] max-w-[260px] md:top-[max(6rem,15cqw)] md:w-[20cqw] xl:w-[34cqw]"
         />
         <WallPolaroid
           coat={input.pet.traits.coatPrimary}
           caption={name}
           scene="portrait"
-          className="absolute top-[7rem] right-[9cqw] w-[17cqw] max-w-[130px] rotate-[5deg] md:top-[max(7rem,17cqw)] md:w-[13cqw] xl:w-[17cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]"
+          className="absolute top-[27cqw] right-[10cqw] w-[17cqw] max-w-[130px] rotate-[5deg] md:top-[max(7rem,17cqw)] md:w-[13cqw] xl:w-[17cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]"
         />
         <Plant className="absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px] md:bottom-[15cqw] md:w-[8cqw] xl:bottom-[21cqw] xl:w-[11cqw]" />
         <Floor className="absolute inset-x-0 bottom-0 h-[26cqw] w-full md:h-[19cqw] xl:h-[26cqw]" />

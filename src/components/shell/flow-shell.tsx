@@ -65,9 +65,8 @@ interface FlowShellProps {
 
 /**
  * The guided flow screen: a close button and a thick progress bar on top,
- * one question in a centred 600px column, and a bottom bar with a 2px top
- * border holding the main button (full width on phones, to the right on
- * desktop). While it's on screen the app's navigation hides (the
+ * one question in a centred 600px column, and a bottom bar with a
+ * hairline above it holding the main button, as wide as the column. While it's on screen the app's navigation hides (the
  * `in-flow:` variant reads `data-flow-shell`).
  */
 export function FlowShell({
@@ -94,8 +93,10 @@ export function FlowShell({
   return (
     <ScreenMood mood={mood} className="flex flex-col">
       <div data-flow-shell className="flex min-h-dvh flex-1 flex-col">
-        <header className="sticky top-0 z-30 bg-snow/95 pt-[env(safe-area-inset-top)] backdrop-blur-[2px]">
-          <div className="mx-auto flex h-16 w-full max-w-4xl items-center gap-3 px-3 md:h-20 md:px-6">
+        <header className="sticky top-0 z-30 bg-snow/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+          {/* The bar lines up with the question's column, so close,
+              progress and the answers share one left edge on desktop. */}
+          <div className="mx-auto flex h-16 w-full max-w-[680px] items-center gap-3 px-3 md:h-20 md:px-4">
             <CloseButton
               href={closeHref}
               label={closeLabel}
@@ -153,11 +154,15 @@ export function FlowShell({
   );
 }
 
-/** The bottom bar: a 2px top border, the buttons full width on phones. */
+/**
+ * The bottom bar: the question's column width, with a hairline above it.
+ * One button fills the column on every screen, so it's the same place
+ * and size from phone to desktop; two share a row from 768px.
+ */
 export function FlowFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-30 border-t-2 border-line bg-snow pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex w-full max-w-[632px] flex-col-reverse gap-3 px-4 py-4 md:flex-row md:items-center md:justify-between md:py-5 md:[&_[data-slot=button]]:min-w-40 [&>*]:w-full md:[&>*]:w-auto md:[&>*:only-child]:ml-auto">
+    <div className="sticky bottom-0 z-30 border-t border-line bg-snow/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+      <div className="mx-auto flex w-full max-w-[632px] flex-col-reverse gap-3 px-4 py-4 md:flex-row md:items-center md:py-5 [&>*]:w-full md:[&>*]:flex-1">
         {children}
       </div>
     </div>

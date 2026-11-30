@@ -30,10 +30,12 @@ export interface MoodRules {
 }
 
 export const MOOD_RULES: Record<ScreenMood, MoodRules> = {
-  // White chrome everywhere; the warm wall lives inside the room scenes.
-  petWorld: { motion: "full", sound: true, avatar: true, surface: "bg-snow" },
+  // The places sit on the canvas, so their white cards need no border;
+  // a flow asks one thing on plain snow. The warm wall lives inside the
+  // room scenes.
+  petWorld: { motion: "full", sound: true, avatar: true, surface: "bg-canvas" },
   flow: { motion: "full", sound: true, avatar: true, surface: "bg-snow" },
-  results: { motion: "calm", sound: false, avatar: true, surface: "bg-snow" },
+  results: { motion: "calm", sound: false, avatar: true, surface: "bg-canvas" },
   emergency: {
     motion: "none",
     sound: false,

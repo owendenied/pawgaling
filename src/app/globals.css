@@ -60,6 +60,13 @@
    */
   --color-snow: #ffffff;
   --color-cloud: #f7f5fb;
+  /*
+   * The app's ground on its own places (Home, Recovery, Records, the
+   * Journal, Settings): a breath of ube under the white cards, so a card
+   * reads as a card without a border. Flows and results that ask one
+   * thing stay on snow.
+   */
+  --color-canvas: #f3f1f8;
   --color-line: #e5e1ee;
   --color-line-edge: #d2cce0;
   --color-input: #8a879a;
@@ -74,6 +81,8 @@
   --color-ube-edge: #5a34c4;
   --color-ube-tint: #efe9ff;
   --color-ube-ink: #4c2bb0;
+  /* The edge under a tonal (ube-tint) button. */
+  --color-ube-tint-edge: #d9cdfb;
   --color-mango: #ffc21a;
   --color-mango-edge: #e09f00;
   --color-mango-tint: #fff3cc;
@@ -168,13 +177,23 @@
   --radius-stage: 28px;
 
   /*
-   * Solid, toy-like depth: pressable things stand on a hard edge (the
-   * `edge` utility below), never a blur. Every blurred shadow is off.
-   * The scrapbook's polaroids keep a thin solid lip.
+   * Two kinds of depth. Pressable things stand on a hard edge (the
+   * `edge` utility below): the brand's toy-like press. Surfaces get one
+   * of two soft, ink-tinted shadows: `card` lifts a white card off the
+   * canvas (barely, so it reads as paper, not a floating box), `float`
+   * is for chrome that hovers over content (the bottom bar, sheets,
+   * menus). Nothing else gets a shadow. The scrapbook's polaroids keep a
+   * thin solid lip.
    */
   --shadow-*: initial;
   --shadow-polaroid: 0 3px 0
     color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --shadow-card:
+    0 1px 2px color-mix(in srgb, var(--color-ink) 5%, transparent),
+    0 6px 20px -8px color-mix(in srgb, var(--color-ink) 12%, transparent);
+  --shadow-float:
+    0 2px 6px color-mix(in srgb, var(--color-ink) 6%, transparent),
+    0 18px 40px -12px color-mix(in srgb, var(--color-ink) 22%, transparent);
 
   /* Strong ease-out: UI that enters, or answers a tap. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
@@ -282,6 +301,33 @@
     transition: none;
   }
 }
+/*
+ * A white card on the canvas: no border, the barely-there `card` shadow
+ * and the card radius. Put `edge` classes on pressable cards as before;
+ * a surface that is also pressable uses `press` instead of an edge, so
+ * the soft shadow and a hard edge never fight.
+ */
+@utility surface {
+  background-color: var(--color-snow);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+/*
+ * Press feedback for things that don't stand on an edge (cards, rows,
+ * tiles): a quick 0.97 squeeze that answers the finger at once.
+ */
+@utility press {
+  transition: transform 140ms var(--ease-out-strong);
+  &:active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    transform: scale(0.97);
+  }
+  &:where([data-reduce-motion] *) {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
 /* Chips, small buttons, rows that open something. */
 @utility depth-1 {
   --depth: 2px;
@@ -331,10 +377,11 @@
 @utility type-title {
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: 26px;
-  line-height: 1.15;
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   @media (width >= 64rem) {
-    font-size: 32px;
+    font-size: 36px;
   }
 }
 @utility type-section {

@@ -45,16 +45,19 @@ export function AuthScreen({
   );
 
   return (
-    <ScreenMood mood="flow" className="flex flex-col">
+    <ScreenMood mood="flow" className="flex flex-col lg:flex-none">
       <div className="mx-auto flex w-full max-w-[400px] flex-col px-4 pt-2 pb-14 md:pt-6">
         {pet && (
           <WavingPet
             pet={{ species: pet.species, ...pet.traits }}
             name={pet.name}
-            className="mx-auto"
+            // The desktop panel beside the form already shows the pets.
+            className="mx-auto lg:hidden"
           />
         )}
-        <h1 className="mt-4 text-center type-title">{title}</h1>
+        <h1 className="mt-4 text-center type-title lg:mt-0 lg:text-left">
+          {title}
+        </h1>
 
         {notice && (
           <p
@@ -86,7 +89,7 @@ export function AuthScreen({
             )}
           </div>
         ) : (
-          <p className="mt-6 text-center type-body">
+          <p className="mt-6 text-center type-body lg:text-left">
             Accounts aren&apos;t set up in this copy of Pawgaling yet. You can
             still try it with the sample pets.
           </p>

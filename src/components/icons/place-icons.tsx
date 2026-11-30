@@ -56,6 +56,26 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
+/** Signs to watch for: an open eye. */
+export function WatchIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.8 12s3.4-6.2 9.2-6.2 9.2 6.2 9.2 6.2-3.4 6.2-9.2 6.2S2.8 12 2.8 12z" />
+      <circle cx="12" cy="12" r="2.6" />
+    </Icon>
+  );
+}
+
+/** A page for the vet: a sheet with a folded corner and lines. */
+export function SummaryIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3.5V8h4.5M9 12.5h6M9 16h4" />
+    </Icon>
+  );
+}
+
 /** Getting the app on a phone. */
 export function PhoneDownloadIcon(props: IconProps) {
   return (

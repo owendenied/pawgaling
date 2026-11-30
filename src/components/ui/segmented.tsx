@@ -36,7 +36,7 @@ export function Segmented({
   return (
     <nav
       aria-label={label}
-      className={cn("flex gap-1 rounded-2xl bg-cloud p-1", className)}
+      className={cn("flex gap-1 rounded-2xl bg-ink/6 p-1", className)}
     >
       {options.map((option) => {
         const current = option.value === shown;
@@ -60,7 +60,7 @@ export function Segmented({
                 layoutId={pill}
                 transition={slide}
                 aria-hidden
-                className="absolute inset-0 rounded-xl bg-snow shadow-[0_2px_0_var(--color-line-edge)]"
+                className="absolute inset-0 rounded-xl bg-snow shadow-card"
               />
             )}
             <span className="relative">{option.label}</span>

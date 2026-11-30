@@ -50,7 +50,7 @@ export function LoadingTips({
   return (
     <div
       className={cn(
-        "relative min-h-[88px] w-full max-w-md rounded-card border-2 border-line bg-snow px-5 py-4",
+        "relative min-h-[88px] w-full max-w-md surface px-5 py-4",
         className,
       )}
     >

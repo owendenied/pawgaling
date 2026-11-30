@@ -42,7 +42,7 @@ export function QuestRow({ quest }: { quest: Quest }) {
   return (
     <Link
       href={quest.href}
-      className="-mx-2 flex min-h-16 items-center gap-3.5 rounded-2xl px-2 py-2.5 outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:bg-cloud"
+      className="flex min-h-16 items-center gap-3.5 px-4 py-3 outline-hidden hover:bg-cloud focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube focus-visible:outline-solid active:bg-cloud"
     >
       <IconTile tone={quest.kind === "dose" ? "papaya" : "sky"}>
         {quest.kind === "dose" ? <MedicineIcon /> : <CalendarIcon />}

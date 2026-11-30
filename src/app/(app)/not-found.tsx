@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SpeciesFace } from "@/components/onboarding/species-face";
 import { buttonVariants } from "@/components/ui/button";
 
 /**
@@ -10,6 +11,12 @@ import { buttonVariants } from "@/components/ui/button";
 export default function AppNotFound() {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center px-4 py-24 text-center">
+      <span
+        aria-hidden
+        className="mb-6 flex size-32 items-center justify-center rounded-full bg-ube-tint"
+      >
+        <SpeciesFace species="dog" className="size-20 md:size-20" />
+      </span>
       <h1 className="type-title">This page isn&apos;t here</h1>
       <p className="mt-3 type-body">
         The link may be old, or the address has a typo.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Wordmark } from "@/components/brand/wordmark";
+import { SpeciesFace } from "@/components/onboarding/species-face";
 import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Page not found" };
@@ -22,6 +23,13 @@ export default function NotFound() {
         <Wordmark className="text-[28px] md:text-[34px]" />
       </Link>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center pb-24 text-center">
+        {/* A pet looking up from the floor: the drawn face from onboarding. */}
+        <span
+          aria-hidden
+          className="mb-6 flex size-32 items-center justify-center rounded-full bg-ube-tint"
+        >
+          <SpeciesFace species="dog" className="size-20 md:size-20" />
+        </span>
         <h1 className="type-title">This page isn&apos;t here</h1>
         <p className="mt-3 type-body">
           The link may be old, or the address has a typo.

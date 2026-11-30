@@ -42,7 +42,7 @@ export function CheckInMedia({
               <img
                 src={url}
                 alt={`Your check-in photo of ${name}`}
-                className="max-h-72 rounded-card border-2 border-line object-contain"
+                className="max-h-72 rounded-card object-contain"
               />
             ) : kind === "video" ? (
               <video
@@ -51,7 +51,7 @@ export function CheckInMedia({
                 playsInline
                 preload="metadata"
                 aria-label={`Your check-in video of ${name}`}
-                className="max-h-80 w-full max-w-xl rounded-card border-2 border-line bg-ink"
+                className="max-h-80 w-full max-w-xl rounded-card bg-ink"
               />
             ) : (
               <audio src={url} controls preload="metadata" />

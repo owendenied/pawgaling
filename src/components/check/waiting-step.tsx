@@ -61,7 +61,7 @@ export function WaitingStep({
           />
         </LiveRoom>
       </div>
-      <ol className="flex w-full flex-col gap-1 rounded-card border-2 border-line bg-snow p-2">
+      <ol className="flex w-full flex-col gap-1 surface p-2">
         {steps.map((step, index) => (
           <li
             key={step}

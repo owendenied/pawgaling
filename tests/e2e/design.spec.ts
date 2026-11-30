@@ -101,9 +101,13 @@ test("buttons styled as links keep their variant's look", async ({ page }) => {
   await page.goto("/design");
   const links = page.locator("#buttons");
 
-  // The secondary border, not the transparent base one.
+  // Secondary keeps its tonal face (ube-tint), not the base's none.
   await expect(
     links.getByRole("link", { name: "secondary", exact: true }),
+  ).toHaveCSS("background-color", "rgb(239, 233, 255)");
+  // Outline keeps the line border, not the transparent base one.
+  await expect(
+    links.getByRole("link", { name: "outline", exact: true }),
   ).toHaveCSS("border-top-color", "rgb(229, 225, 238)");
   // White on gumamela only passes as large text, so the label stays 24px.
   await expect(links.getByRole("link", { name: "Go to a vet now" })).toHaveCSS(

@@ -1,6 +1,6 @@
 "use client";
 
-import { PenLine, Pencil, Plus, Trash2 } from "lucide-react";
+import { IdCard, Palette, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -72,7 +72,7 @@ export function PetManagementList({
         </p>
       )}
 
-      <div className="divide-y-2 divide-line overflow-hidden rounded-card border-2 border-line bg-snow">
+      <div className="divide-y divide-line overflow-hidden surface">
         {pets.map((pet) => {
           const isBusy = pending && deletingId === pet.id;
           return (
@@ -107,7 +107,7 @@ export function PetManagementList({
                     size: "sm",
                   })}
                 >
-                  <PenLine aria-hidden className="size-3.5" />
+                  <IdCard aria-hidden className="size-4" />
                   Details
                 </Link>
                 <Link
@@ -117,8 +117,8 @@ export function PetManagementList({
                     size: "sm",
                   })}
                 >
-                  <Pencil aria-hidden className="size-3.5" />
-                  Edit avatar
+                  <Palette aria-hidden className="size-4" />
+                  Avatar
                 </Link>
 
                 {saving ? (
@@ -131,7 +131,7 @@ export function PetManagementList({
                           disabled={pending}
                           aria-label={`Delete ${pet.name}`}
                           title={`Delete ${pet.name}`}
-                          className="border-2 border-line text-muted hover:border-ink hover:text-ink"
+                          className="text-muted hover:text-ink"
                         />
                       }
                     >

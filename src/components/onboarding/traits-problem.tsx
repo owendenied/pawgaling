@@ -85,7 +85,7 @@ export function TraitsProblem({
 
   return (
     <ScreenMood mood="results" className="flex flex-col">
-      <div className="flex flex-col gap-4 rounded-card border-2 border-line bg-snow p-5 md:p-6">
+      <div className="flex flex-col gap-4 surface p-5 md:p-6">
         <IconTile tone="cloud">
           <ImageOff />
         </IconTile>

@@ -51,7 +51,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <section
       aria-labelledby="written-heading"
-      className="flex flex-col gap-4 rounded-3xl border-2 border-border bg-card p-5 print:hidden"
+      className="flex flex-col gap-4 surface p-5 md:p-6 print:hidden"
     >
       <h2 id="written-heading" className="text-xl font-extrabold">
         Summary for the vet
