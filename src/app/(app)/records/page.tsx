@@ -138,7 +138,7 @@ export default async function RecordsPage({
     <Page mood="results" title="Records" action={actions} wide>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-10">
         {/* LEFT MAIN COLUMN */}
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5 lg:row-span-2">
           {next && <NextDueCard reminder={next} now={now} />}
 
           <Segmented
@@ -184,13 +184,12 @@ export default async function RecordsPage({
               />
             </section>
           )}
-          <div className="lg:hidden">{shortcuts}</div>
         </div>
 
         {/* The side panel from 1024px; on phones only the calendar view. */}
         <aside
           className={cn(
-            "flex flex-col gap-7",
+            "flex flex-col gap-7 lg:col-start-2 lg:row-start-1",
             view !== "calendar" && "hidden lg:flex",
           )}
         >
@@ -206,9 +205,11 @@ export default async function RecordsPage({
               }))}
             />
           </section>
-
-          <div className="hidden lg:block">{shortcuts}</div>
         </aside>
+
+        {/* Rendered once: after the list on phones, under the calendar
+            from 1024px. */}
+        <div className="lg:col-start-2 lg:row-start-2">{shortcuts}</div>
       </div>
       <SavedBanner message={done ?? null} />
     </Page>
