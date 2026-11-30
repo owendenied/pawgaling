@@ -111,7 +111,10 @@ export default async function SettingsPage() {
                   )
                 }
               />
-              <PushSettings saving={viewer.kind === "owner"} />
+              <PushSettings
+                saving={viewer.kind === "owner"}
+                emailReady={emailReady}
+              />
             </RowGroup>
           </Group>
         </div>
