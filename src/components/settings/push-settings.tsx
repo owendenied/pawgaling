@@ -55,11 +55,19 @@ async function detect(): Promise<State> {
 
 /**
  * Turns reminder push notifications on or off for this browser, with a
- * test button once they're on. Email always works; this is the extra. On
- * an iPhone browser tab it explains Add to Home Screen instead, since
+ * test button once they're on. Email is the default channel and push the
+ * extra, but until email sending is verified (`emailReady` false) push
+ * is the only way reminders arrive, so the copy never promises email.
+ * On an iPhone browser tab it explains Add to Home Screen instead, since
  * Apple only allows push there.
  */
-export function PushSettings({ saving }: { saving: boolean }) {
+export function PushSettings({
+  saving,
+  emailReady,
+}: {
+  saving: boolean;
+  emailReady: boolean;
+}) {
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -107,7 +115,11 @@ export function PushSettings({ saving }: { saving: boolean }) {
       await subscription.unsubscribe();
     }
     setState("off");
-    setMessage("Push is off for this browser. Email still comes.");
+    setMessage(
+      emailReady
+        ? "Push is off for this browser. Email still comes."
+        : "Push is off for this browser, so reminders won't reach it.",
+    );
   }
 
   async function change(on: boolean) {
@@ -163,12 +175,16 @@ export function PushSettings({ saving }: { saving: boolean }) {
   if (state === "unavailable") {
     // This copy of the app has no VAPID key, so no browser can subscribe.
     return note(
-      "Push notifications aren't set up in this copy of Pawgaling yet. Email still works.",
+      emailReady
+        ? "Push notifications aren't set up in this copy of Pawgaling yet. Email still works."
+        : "Push notifications aren't set up in this copy of Pawgaling yet. Check Records for what's due.",
     );
   }
   if (state === "unsupported") {
     return note(
-      "Push notifications aren't available in this browser. Email still works.",
+      emailReady
+        ? "Push notifications aren't available in this browser. Email still works."
+        : "Push notifications aren't available in this browser. Check Records for what's due.",
     );
   }
   if (state === "blocked") {
@@ -188,7 +204,9 @@ export function PushSettings({ saving }: { saving: boolean }) {
           <span aria-live="polite">
             {message ??
               (saving
-                ? "Reminders on this device too, as well as email."
+                ? emailReady
+                  ? "Reminders on this device too, as well as email."
+                  : "Reminders as notifications on this device."
                 : "Create an account to get reminders.")}
           </span>
         }

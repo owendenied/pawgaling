@@ -43,14 +43,15 @@ test.describe("with push set up", () => {
 test.describe("without push set up", () => {
   test.skip(pushConfigured, "Runs when there's no VAPID key, as in CI");
 
-  test("settings say push isn't set up, and email still works", async ({
+  test("settings say push isn't set up, and promise email only when it works", async ({
     page,
   }) => {
     await page.addInitScript(allowNotifications);
     await page.goto("/settings");
+    // Email is only promised once EMAIL_FROM is set (it isn't in CI).
     await expect(
       page.getByText(
-        "Push notifications aren't set up in this copy of Pawgaling yet. Email still works.",
+        /^Push notifications aren't set up in this copy of Pawgaling yet. (Email still works|Check Records for what's due).$/,
       ),
     ).toBeVisible();
     await expect(
