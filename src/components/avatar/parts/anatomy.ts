@@ -57,17 +57,48 @@ const EAR_SHAPES = {
   }
 >;
 
+type EarShapeSpec = {
+  path: string;
+  far?: string;
+  front?: boolean;
+  bandage: [number, number, number];
+};
+
+// Cat-exclusive ear geometry for indices 2 (curled-back), 3 (wide/Oriental)
+// and 4 (fluffy feathered), replacing dog button/floppy/hound ears on cats.
+const CAT_EAR_OVERRIDES: Partial<
+  Record<keyof typeof EAR_SHAPES, EarShapeSpec>
+> = {
+  // 2: Curled-back (American Curl)
+  button: {
+    path: "M42 65 Q36 46 39 29 Q42 20 51 25 Q46 32 54 36 L71 54 Z",
+    bandage: [96, 43, 35],
+  },
+  // 3: Wide / Oriental bat (Siamese / Sphynx / Devon Rex)
+  floppy: {
+    path: "M38 69 Q19 52 17 29 Q17 22 25 25 L68 52 Z",
+    bandage: [104, 46, 45],
+  },
+  // 4: Fluffy feathered (Persian / Ragdoll)
+  hound: {
+    path: "M39 66 Q33 52 38 38 Q42 27 52 31 Q60 35 64 46 L70 55 Z",
+    bandage: [98, 45, 28],
+  },
+};
+
 export function earShape(species: Species, variant: number) {
   const key = Object.keys(EAR_SHAPES) as (keyof typeof EAR_SHAPES)[];
   const name =
     key.find((name) => AVATAR_EARS[species][name] === variant) ??
     (species === "dog" ? "floppy" : "pointy");
-  const shape = EAR_SHAPES[name];
+  const shape: EarShapeSpec =
+    (species === "cat" ? CAT_EAR_OVERRIDES[name] : undefined) ??
+    EAR_SHAPES[name];
   return {
     name,
     near: shape.path,
-    far: "far" in shape ? shape.far : shape.path,
-    front: "front" in shape,
+    far: shape.far ?? shape.path,
+    front: Boolean(shape.front),
     bandage: shape.bandage,
   };
 }
@@ -199,6 +230,19 @@ const FUR = {
   },
 } as const;
 
-export function furShape(variant: number = AVATAR_COAT_TYPES.smooth) {
+// Plush / dense coat (British Shorthair / Russian Blue) for cat coatType=3.
+const CAT_PLUSH_FUR = {
+  name: "wire",
+  head: "M72 40 C42 40 24 61 25 87 C26 113 44 134 72 134 C100 134 118 113 119 87 C120 61 102 40 72 40 Z",
+  body: "M114 103 H158 C180 103 194 118 194 138 C194 159 179 173 158 173 H114 C93 173 78 159 78 138 C78 118 93 103 114 103 Z",
+} as const;
+
+export function furShape(
+  variant: number = AVATAR_COAT_TYPES.smooth,
+  species: Species = "dog",
+) {
+  if (species === "cat" && variant === AVATAR_COAT_TYPES.wire) {
+    return CAT_PLUSH_FUR;
+  }
   return FUR[variant as keyof typeof FUR] ?? FUR[AVATAR_COAT_TYPES.smooth];
 }

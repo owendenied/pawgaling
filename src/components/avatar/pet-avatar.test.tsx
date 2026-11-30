@@ -268,10 +268,15 @@ describe("PetAvatar", () => {
       );
     }
     render(<Editor />);
+    // The look is in tabs: the preset is under Coat, ears under Shape and
+    // accessories under Extras.
+    fireEvent.click(screen.getByRole("tab", { name: "Coat" }));
     fireEvent.change(screen.getByLabelText("Breed preset"), {
       target: { value: "Poodle" },
     });
+    fireEvent.click(screen.getByRole("tab", { name: "Shape" }));
     fireEvent.click(screen.getByRole("radio", { name: "Ear-tipped" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Extras" }));
     fireEvent.click(screen.getByLabelText("Bandana"));
     fireEvent.click(screen.getByLabelText("Recovery cone"));
     expect(onChange).toHaveBeenLastCalledWith(
@@ -281,5 +286,114 @@ describe("PetAvatar", () => {
         customSkin: { bandana: true, charm: "none", recoveryCone: true },
       }),
     );
+  });
+
+  it("shows cat-exclusive trait labels and charms in TraitEditor without changing dog labels", () => {
+    const onCatChange = vi.fn();
+    render(
+      <TraitEditor
+        species="cat"
+        traits={defaultAvatarTraits("cat")}
+        onChange={onCatChange}
+      />,
+    );
+    expect(
+      screen.getByRole("radio", { name: "Classic pointed" }),
+    ).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Curled-back" })).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "Wide / Oriental" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "Fluffy feathered" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "Question-mark upright" }),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Coat" }));
+    expect(screen.getByRole("radio", { name: "Mackerel tabby" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Tortoiseshell" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Turkish Van" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Plush / dense" })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Face" }));
+    expect(screen.getByRole("radio", { name: "Flat / Persian" })).toBeDefined();
+    expect(
+      screen.getByRole("radio", { name: "Cheek ruff / mane" }),
+    ).toBeDefined();
+    expect(screen.getByLabelText("Forehead M / brow pips")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Extras" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Bell" }));
+    expect(onCatChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        customSkin: expect.objectContaining({ charm: "bell" }),
+      }),
+    );
+    expect(screen.getByRole("radio", { name: "Fish tag" })).toBeDefined();
+    expect(screen.getByRole("radio", { name: "Bow tie" })).toBeDefined();
+  });
+
+  it.each(["bell", "fish", "bow"] as const)(
+    "renders cat-exclusive SVG charm %s in side and seated figures",
+    (charm) => {
+      for (const figure of [AVATAR_FIGURES.side, AVATAR_FIGURES.seated]) {
+        const { container } = renderStill(
+          <PetAvatar
+            {...props}
+            species="cat"
+            figure={figure}
+            customSkin={{ bandana: false, recoveryCone: false, charm }}
+          />,
+        );
+        expect(
+          container.querySelector(`[data-charm="${charm}"]`),
+          `${charm} on figure ${figure}`,
+        ).not.toBeNull();
+      }
+    },
+  );
+});
+
+describe("the Rive pet", () => {
+  it.each([
+    ["dog", "Bantay, looking happy"],
+    ["cat", "Mingming, looking happy"],
+  ] as const)(
+    "falls back to the drawn %s when the scene can't run",
+    async (species, label) => {
+      // The test browser has no WebGL2, so the Rive scene throws as it
+      // starts: the drawn pet stays and the rest of the screen is unaffected.
+      render(
+        <div>
+          <PetAvatar {...props} species={species} aria-label={label} stage />
+          <p>After the pet</p>
+        </div>,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const avatar = screen.getByRole("img", { name: label });
+      expect(avatar.dataset.renderer).toBe("svg");
+      expect(avatar.querySelector("svg")).not.toBeNull();
+      expect(screen.getByText("After the pet")).toBeDefined();
+    },
+  );
+
+  it("switches cleanly between dog and cat on the stage", async () => {
+    const { rerender } = render(
+      <PetAvatar {...props} species="dog" aria-label="Bantay" stage />,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(screen.getByRole("img", { name: "Bantay" }).dataset.renderer).toBe(
+      "svg",
+    );
+
+    rerender(
+      <PetAvatar {...props} species="cat" aria-label="Mingming" stage />,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const catAvatar = screen.getByRole("img", { name: "Mingming" });
+    expect(catAvatar.dataset.renderer).toBe("svg");
+    expect(catAvatar.querySelector("svg")).not.toBeNull();
   });
 });

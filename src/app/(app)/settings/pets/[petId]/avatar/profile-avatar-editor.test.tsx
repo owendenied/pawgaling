@@ -42,15 +42,22 @@ it("previews a saved photo suggestion and keeps the owner's accessories until th
   );
   expect(actions.readSavedAvatarPhoto).toHaveBeenCalledWith("kape");
   expect(actions.saveAvatar).not.toHaveBeenCalled();
-  expect(screen.getByLabelText("Coat pattern")).toHaveProperty(
-    "value",
-    String(AVATAR_PATTERNS.merle),
+  // The look is in tabs: the pattern is under Coat, accessories and the
+  // charm under Extras.
+  fireEvent.click(screen.getByRole("tab", { name: "Coat" }));
+  expect(screen.getByRole("radio", { name: "Merle / dapple" })).toHaveProperty(
+    "checked",
+    true,
   );
+  fireEvent.click(screen.getByRole("tab", { name: "Extras" }));
   expect(screen.getByRole("checkbox", { name: "Bandana" })).toHaveProperty(
     "checked",
     true,
   );
-  expect(screen.getByLabelText("Collar charm")).toHaveProperty("value", "star");
+  expect(screen.getByRole("radio", { name: "Star" })).toHaveProperty(
+    "checked",
+    true,
+  );
 
   fireEvent.click(screen.getByRole("button", { name: "Save avatar" }));
   expect((await screen.findByRole("status")).textContent).toContain(

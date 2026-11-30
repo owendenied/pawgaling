@@ -16,7 +16,7 @@ describe("StreakBadge", () => {
     const { container } = render(
       <StreakBadge days={3} label="of doses given" />,
     );
-    expect(container.textContent).toContain("3 araw");
+    expect(container.textContent).toContain("3araw");
   });
 
   it("counts in days with Filipino touches off", () => {

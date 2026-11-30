@@ -19,11 +19,10 @@ const OPTIONS = [
 ];
 
 /**
- * Tap-to-point on the avatar, with the regions as chips beneath it. The
- * chips are native radios, so they stay the way to choose with a
- * keyboard or screen reader; a tap on the avatar picks the same chip,
- * through the same handler. Where the browser can, the avatar is the 3D
- * pet, which the owner can turn to reach the region they mean.
+ * Tap-to-point on the pet, with the same areas as chips underneath (the
+ * accessible way in, wired to the same handler). The picked area is
+ * outlined on the pet itself. "Not sure" is a real answer, so it starts
+ * picked.
  */
 export function WhereStep({
   petState,
@@ -35,20 +34,30 @@ export function WhereStep({
   onRegion: (region: BodyRegion | null) => void;
 }) {
   const picked = region ?? "unsure";
+
   return (
-    <div className="flex flex-col gap-6">
-      <LivePetAvatar
-        {...petState}
-        stage
-        onRegionTap={onRegion}
-        selectedRegion={region}
-        className="mx-auto w-full max-w-72 md:max-w-80"
-      />
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col items-center rounded-card bg-cloud px-5 pt-4 pb-5">
+        <div className="w-full max-w-72 md:max-w-80">
+          <LivePetAvatar
+            {...petState}
+            stage
+            onRegionTap={onRegion}
+            selectedRegion={region}
+            className="mx-auto w-full"
+          />
+        </div>
+        <p className="mt-1 type-caption text-muted">
+          {region
+            ? BODY_REGION_LABELS[region]
+            : `Tap ${petState.pet.name}, or pick below`}
+        </p>
+      </div>
+
       <p aria-live="polite" className="sr-only">
-        {region
-          ? `Picked: ${BODY_REGION_LABELS[region]}`
-          : "Nothing picked yet"}
+        {region ? `Picked: ${BODY_REGION_LABELS[region]}` : "Not sure"}
       </p>
+
       <fieldset>
         <legend className="sr-only">Where does it hurt?</legend>
         <div className="flex flex-wrap justify-center gap-2.5">

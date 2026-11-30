@@ -1,4 +1,5 @@
 import type { Species } from "@/lib/types/common";
+import type { AVATAR_MARKINGS, AvatarCharm } from "@/lib/types/pet";
 
 /*
  * Plain names for each trait variant, for the trait editor. A variant's
@@ -9,20 +10,36 @@ function options(...labels: string[]) {
   return labels.map((label, value) => ({ value, label }));
 }
 
-export const PATTERN_OPTIONS = options(
-  "Solid",
-  "Piebald patches",
-  "Tabby / tiger",
-  "Brindle",
-  "Merle / dapple",
-  "Tuxedo",
-  "Pointed",
-  "Calico / tortoiseshell",
-  "Saddle",
-  "Spotted",
-  "Husky mask",
-  "Custom skin",
-);
+export const PATTERN_OPTIONS: Record<Species, ReturnType<typeof options>> = {
+  dog: options(
+    "Solid",
+    "Piebald patches",
+    "Tabby / tiger",
+    "Brindle",
+    "Merle / dapple",
+    "Tuxedo",
+    "Pointed",
+    "Calico / tortoiseshell",
+    "Saddle",
+    "Spotted",
+    "Husky mask",
+    "Custom skin",
+  ),
+  cat: options(
+    "Solid",
+    "Bi-color / cow",
+    "Mackerel tabby",
+    "Tortoiseshell",
+    "Classic / swirl tabby",
+    "Tuxedo",
+    "Colorpoint",
+    "Calico",
+    "Turkish Van",
+    "Spotted / Bengal",
+    "Ticked / smoke",
+    "Custom skin",
+  ),
+};
 export const BUILD_OPTIONS = options("Small", "Medium", "Large");
 export const FIGURE_OPTIONS = options(
   "Side view",
@@ -31,35 +48,54 @@ export const FIGURE_OPTIONS = options(
   "Slender",
   "Short legs",
 );
-export const MUZZLE_OPTIONS = options(
-  "Standard",
-  "Snub",
-  "Long",
-  "Broad",
-  "Bearded",
-);
-export const COAT_TYPE_OPTIONS = options(
-  "Smooth / short",
-  "Double / fluffy",
-  "Curly / wavy",
-  "Wire / scruffy",
-);
+export const MUZZLE_OPTIONS: Record<Species, ReturnType<typeof options>> = {
+  dog: options("Standard", "Snub", "Long", "Broad", "Bearded"),
+  cat: options(
+    "Classic feline",
+    "Flat / Persian",
+    "Wedge / Siamese",
+    "Puffy cheeks",
+    "Cheek ruff / mane",
+  ),
+};
+export const COAT_TYPE_OPTIONS: Record<Species, ReturnType<typeof options>> = {
+  dog: options(
+    "Smooth / short",
+    "Double / fluffy",
+    "Curly / wavy",
+    "Wire / scruffy",
+  ),
+  cat: options(
+    "Sleek shorthair",
+    "Fluffy longhair",
+    "Rex / wavy",
+    "Plush / dense",
+  ),
+};
 
-const ears = ["Long hound", "Rounded", "Cropped / tufted", "Ear-tipped"];
+const dogSharedEars = [
+  "Long hound",
+  "Rounded",
+  "Cropped / tufted",
+  "Ear-tipped",
+];
 export const EAR_OPTIONS: Record<Species, ReturnType<typeof options>> = {
   dog: options(
     "Floppy",
     "Pointy",
     "Half-flop / button",
     "Rose / folded",
-    ...ears,
+    ...dogSharedEars,
   ),
   cat: options(
-    "Pointy",
-    "Rose / folded",
-    "Half-flop / button",
-    "Floppy",
-    ...ears,
+    "Classic pointed",
+    "Folded",
+    "Curled-back",
+    "Wide / Oriental",
+    "Fluffy feathered",
+    "Small rounded",
+    "Lynx-tufted",
+    "Ear-tipped",
   ),
 };
 
@@ -73,13 +109,52 @@ export const TAIL_OPTIONS: Record<Species, ReturnType<typeof options>> = {
     "Whip",
   ),
   cat: options(
-    "Straight",
-    "Bobtail",
-    "Plume",
-    "Curled",
+    "Question-mark upright",
+    "Pom / bobtail",
+    "Plumed / bottlebrush",
+    "Curled-tip",
     "Kinked / hooked",
-    "Whip",
+    "Sleek / whip",
   ),
+};
+
+export const MARKING_LABELS: Record<
+  Species,
+  Record<(typeof AVATAR_MARKINGS)[number], string>
+> = {
+  dog: {
+    eyebrows: "Eyebrow pips",
+    muzzleMask: "Muzzle mask",
+    blaze: "Blaze",
+    socks: "Socks / boots",
+  },
+  cat: {
+    eyebrows: "Forehead M / brow pips",
+    muzzleMask: "Whisker pads / chin bib",
+    blaze: "Nose blaze / locket",
+    socks: "Mittens / white paws",
+  },
+};
+
+export const CHARM_OPTIONS: Record<
+  Species,
+  readonly { value: AvatarCharm; label: string }[]
+> = {
+  dog: [
+    { value: "tag", label: "Tag" },
+    { value: "heart", label: "Heart" },
+    { value: "star", label: "Star" },
+    { value: "none", label: "None" },
+  ],
+  cat: [
+    { value: "bell", label: "Bell" },
+    { value: "fish", label: "Fish tag" },
+    { value: "bow", label: "Bow tie" },
+    { value: "tag", label: "Tag" },
+    { value: "heart", label: "Heart" },
+    { value: "star", label: "Star" },
+    { value: "none", label: "None" },
+  ],
 };
 
 /**
@@ -112,5 +187,7 @@ export const EYE_SWATCHES = [
   { hex: "#D2A945", name: "Gold" },
   { hex: "#8D7B3A", name: "Hazel" },
   { hex: "#6E9A45", name: "Green" },
+  { hex: "#3FA34D", name: "Emerald" },
   { hex: "#6FA8D6", name: "Blue" },
+  { hex: "#8FD3F4", name: "Ice blue" },
 ] as const;

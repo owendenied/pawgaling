@@ -1,5 +1,7 @@
 "use client";
 
+import { Siren } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { OptionCard } from "@/components/ui/option-card";
 
@@ -15,13 +17,11 @@ export type UrgentAnswer = string[] | "none" | null;
  * The red-flag questions, asked first so an emergency never waits for a
  * video. Any ticked sign sends the owner straight to "Go to a vet now".
  *
- * Each sign is a neutral option card on its native checkbox: a ticked
- * card turns ube like any other answer, never gumamela, because the
- * emergency colour belongs to the emergency screen alone.
- *
- * Pass `formId` when the Continue button lives elsewhere (the flow
- * shell's footer, with `form={formId}`); without it the step draws its
- * own button below the list.
+ * One column, so the signs scan top to bottom on every screen. A ticked
+ * sign turns a calm gumamela tint (never the brand's ube, which reads as
+ * a good answer), and a line under the list says what happens next. The
+ * number beside each sign is its keyboard shortcut, shown only where
+ * there's a keyboard to use it.
  */
 export function UrgentStep({
   name,
@@ -50,7 +50,7 @@ export function UrgentStep({
   return (
     <form
       id={formId}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         if (value !== null) onContinue();
@@ -60,16 +60,24 @@ export function UrgentStep({
         <legend className="mb-3 type-body">
           Is any of this happening to {name} right now? Tick all that apply.
         </legend>
-        {questions.map((item) => (
+
+        {questions.map((item, index) => (
           <OptionCard
             key={item.code}
             name="urgent"
             value={item.code}
+            tone="alert"
             checked={ticked.includes(item.code)}
             onChange={(on) => toggle(item.code, on)}
             label={item.question}
+            media={
+              <span className="hidden size-7 items-center justify-center rounded-lg border-2 border-line bg-snow text-[13px] font-extrabold text-muted tabular-nums pointer-fine:flex">
+                {index + 1}
+              </span>
+            }
           />
         ))}
+
         <OptionCard
           name="urgent"
           value="none"
@@ -79,6 +87,17 @@ export function UrgentStep({
           className="mt-2"
         />
       </fieldset>
+
+      {ticked.length > 0 && (
+        <p
+          aria-live="polite"
+          className="flex items-start gap-2.5 rounded-2xl bg-gumamela-tint px-4 py-3 font-semibold text-ink"
+        >
+          <Siren aria-hidden className="mt-0.5 size-5 shrink-0" />
+          This needs a vet now. Continue to see what to do.
+        </p>
+      )}
+
       {!formId && (
         <Button type="submit" size="lg" disabled={value === null}>
           Continue

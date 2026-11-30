@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { CheckInFlow } from "@/components/recovery/check-in-flow";
+import { healingTimeline } from "@/components/recovery/timeline-model";
 import { Page } from "@/components/shell/page";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { requireViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
+import { formatDayAndTime } from "@/lib/format/dates";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { healingProgress } from "@/lib/recovery/healing";
 import { getRedFlagRules } from "@/lib/data/red-flags";
@@ -49,7 +51,9 @@ export default async function CheckInPage({
     activeRecovery(recovery);
   if (!plan) redirect(`/recovery?pet=${pet.id}`);
 
-  // Owners answer the next open check-in, early or late.
+  const now = new Date();
+  // Owners answer scheduled check-ins once they open; urgent signs can always
+  // be checked immediately via a new symptom check.
   if (viewer.kind === "owner" && !nextCheckIn) {
     return (
       <Page
@@ -70,6 +74,37 @@ export default async function CheckInPage({
     );
   }
 
+  if (
+    viewer.kind === "owner" &&
+    nextCheckIn &&
+    Date.parse(nextCheckIn.dueAt) > now.getTime()
+  ) {
+    return (
+      <Page
+        mood="results"
+        title={`Next check-in opens ${formatDayAndTime(nextCheckIn.dueAt, now)}`}
+        description={`If ${pet.name} seems worse or you see an urgent sign, don't wait for it: start a symptom check now.`}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Link
+            href={`/check?pet=${pet.id}`}
+            className={buttonVariants({ size: "lg" })}
+          >
+            Start a symptom check
+          </Link>
+          <Link
+            href={`/recovery?pet=${pet.id}`}
+            className="self-center rounded-lg px-2 py-2 text-[15px] font-bold text-ube-ink underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+          >
+            Back to the plan
+          </Link>
+        </div>
+      </Page>
+    );
+  }
+
+  const { nextUp } = healingTimeline({ plan, checkIns, petId: pet.id, now });
+
   // The flow shell takes over the screen; the urgent-signs step comes first.
   return (
     <CheckInFlow
@@ -77,7 +112,7 @@ export default async function CheckInPage({
         pet,
         activePlan: plan,
         latestCheckIn,
-        healing: healingProgress(plan, checkIns, new Date()),
+        healing: healingProgress(plan, checkIns, now),
       }}
       plan={plan}
       questions={questionsFor(rules, pet.species).map(({ code, question }) => ({
@@ -85,6 +120,7 @@ export default async function CheckInPage({
         question,
       }))}
       checkInId={viewer.kind === "owner" ? (nextCheckIn?.id ?? null) : null}
+      label={nextUp.kind === "check-in" ? nextUp.title : "Check-in"}
       results={{
         better: mockResult(fixtures.followUp.better),
         worse: mockResult(fixtures.followUp.worse),

@@ -142,9 +142,18 @@ export function SeatedFace({
         },
       )}
       {markings.includes("eyebrows") && (
-        <g fill={accent ?? "#E8B773"} data-marking="eyebrows">
-          <ellipse cx="406" cy={dog ? 320 : 396} rx="24" ry="11" />
-          <ellipse cx="666" cy={dog ? 320 : 396} rx="24" ry="11" />
+        <g fill={accent ?? (dog ? "#E8B773" : ink)} data-marking="eyebrows">
+          {dog ? (
+            <>
+              <ellipse cx="406" cy={320} rx="24" ry="11" />
+              <ellipse cx="666" cy={320} rx="24" ry="11" />
+            </>
+          ) : (
+            <path
+              d="M466 378 L486 312 L512 358 L536 306 L560 358 L586 312 L606 378 L582 378 L572 346 L548 386 L536 346 L524 386 L500 346 L490 378 Z"
+              opacity={accent ? 0.85 : 0.45}
+            />
+          )}
         </g>
       )}
       <path

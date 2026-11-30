@@ -42,12 +42,19 @@ function random(seed: number) {
  * @param fire - Bump this number to play the burst again.
  */
 export function Confetti({ fire = 1 }: { fire?: number }) {
+  // Gate on client mount so reduced-motion preference never mismatches SSR.
+  const [mounted, setMounted] = useState(false);
   // Follows both the device and the in-app setting (<MotionPreferences>).
   const reduce = useReducedMotionConfig() ?? false;
   const mood = useScreenMood();
   // The burst that has finished and been removed.
   const [doneFor, setDoneFor] = useState<number | null>(null);
-  const plays = !reduce && mood === "petWorld" && fire > 0;
+  const plays = mounted && !reduce && mood === "petWorld" && fire > 0;
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setMounted(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const pieces = useMemo(
     () =>

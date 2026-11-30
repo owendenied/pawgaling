@@ -6,7 +6,7 @@ import { requireOwnerId } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getCheck } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
-import { manilaDay } from "@/lib/format/dates";
+import { formatDayAndTime, manilaDay } from "@/lib/format/dates";
 import { checkFolder } from "@/lib/media/storage";
 import { writeRecap } from "@/lib/recovery/recap";
 import { remindCheckIns } from "@/lib/recovery/reminders";
@@ -165,7 +165,7 @@ export async function saveCheckIn(
   const supabase = await createClient();
   const open = await supabase
     .from("check_ins")
-    .select("id, recovery_plans(id, pet_id, urgency)")
+    .select("id, due_at, recovery_plans(id, pet_id, urgency)")
     .eq("owner_id", ownerId)
     .eq("id", checkIn.checkInId)
     .is("completed_at", null)
@@ -174,6 +174,12 @@ export async function saveCheckIn(
   const petId = plan?.pet_id;
   if (open.error || !plan || !petId) {
     return { error: "This check-in is already done." };
+  }
+  const now = new Date();
+  if (open.data?.due_at && Date.parse(open.data.due_at) > now.getTime()) {
+    return {
+      error: `This check-in opens ${formatDayAndTime(open.data.due_at, now)}. If you notice urgent signs now, start a new symptom check instead.`,
+    };
   }
 
   // Files first: they can only be added while the check-in is open.

@@ -39,10 +39,18 @@ function sectionFor(pathname: string): string {
 
 /**
  * The owner's pets in the desktop sidebar, with the one on screen picked.
- * Like the pet chips on smaller screens, the chosen pet lives in the
- * `pet` search parameter, and the first pet is shown when there's none.
+ * Like the pet menu on smaller screens, the chosen pet lives in the `pet`
+ * search parameter, and the first pet is shown when there's none. Folded
+ * into the rail, only the pets' faces show (names stay as tooltips and
+ * link names).
  */
-export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
+export function SidebarPets({
+  pets,
+  collapsed = false,
+}: {
+  pets: readonly SidebarPet[];
+  collapsed?: boolean;
+}) {
   const pathname = usePathname();
   const requested = useSearchParams().get("pet");
   const currentId = pets.some((pet) => pet.id === requested)
@@ -56,12 +64,12 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
     <nav aria-labelledby="sidebar-pets">
       <p
         id="sidebar-pets"
-        className="mx-2 mb-2 text-[15px] font-extrabold text-muted"
+        className="mx-2.5 mb-2 text-[15px] font-extrabold whitespace-nowrap text-muted transition-opacity duration-150 ease-out-strong group-data-[collapsed=true]/sidebar:opacity-0 reduce-motion:transition-none"
       >
         Your pets
       </p>
       {/* Many pets scroll here, so the places below never move. */}
-      <ul className="flex max-h-[min(40dvh,19rem)] flex-col gap-1.5 overflow-y-auto">
+      <ul className="flex max-h-[min(40dvh,19rem)] [scrollbar-width:none] flex-col gap-1.5 overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden">
         {pets.map((pet) => {
           const current = pet.id === currentId;
           return (
@@ -69,9 +77,9 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
               <Link
                 href={`${section}?pet=${pet.id}`}
                 aria-current={current ? "true" : undefined}
-                title={pet.name}
+                title={collapsed ? pet.name : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-2xl border-2 p-2 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+                  "flex items-center gap-3 rounded-2xl border-2 p-1.5 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
                   // Picked quietly, with a border and a tick: the current
                   // place above is the sidebar's one ube "you are here".
                   current
@@ -84,9 +92,9 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
                   photoUrl={pet.photoUrl}
                   coat={pet.coat}
                   traits={pet.traits}
-                  size={44}
+                  size={36}
                 />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 transition-opacity duration-150 ease-out-strong group-data-[collapsed=true]/sidebar:opacity-0 reduce-motion:transition-none">
                   <span className="block truncate text-[15px] font-extrabold">
                     {pet.name}
                   </span>
@@ -94,7 +102,7 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
                     {pet.subtitle}
                   </span>
                 </span>
-                {current && (
+                {current && !collapsed && (
                   <span className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-ube text-white emergency:bg-ink">
                     <Tick className="size-3" />
                   </span>
@@ -108,10 +116,13 @@ export function SidebarPets({ pets }: { pets: readonly SidebarPet[] }) {
         <li>
           <Link
             href="/onboarding"
-            className="flex items-center gap-3 rounded-2xl px-3 py-2 text-[15px] font-bold text-muted outline-hidden hover:bg-cloud hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+            title={collapsed ? "Add a pet" : undefined}
+            className="flex items-center gap-3 rounded-2xl px-4 py-2 text-[15px] font-bold whitespace-nowrap text-muted outline-hidden hover:bg-cloud hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
           >
-            <PlusIcon className="size-5" />
-            Add a pet
+            <PlusIcon className="size-5 shrink-0" />
+            <span className="transition-opacity duration-150 ease-out-strong group-data-[collapsed=true]/sidebar:opacity-0 reduce-motion:transition-none">
+              Add a pet
+            </span>
           </Link>
         </li>
       </ul>

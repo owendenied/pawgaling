@@ -23,13 +23,19 @@ export default async function PetAvatarSettingsPage({
 
   const saving = viewer.kind === "owner";
   return (
-    <Page mood="results" title={`${pet.name}’s avatar`}>
-      <Link
-        href="/settings"
-        className="inline-flex min-h-11 items-center rounded-lg font-extrabold text-ube underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube"
-      >
-        Back to Settings
-      </Link>
+    <Page
+      mood="results"
+      title={`${pet.name}’s avatar`}
+      wide
+      action={
+        <Link
+          href="/settings"
+          className="rounded-lg py-1 text-[15px] font-bold text-ube-ink underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+        >
+          Back to Settings
+        </Link>
+      }
+    >
       <ProfileAvatarEditor
         key={pet.id}
         petId={pet.id}

@@ -27,6 +27,17 @@ const monthTitle = new Intl.DateTimeFormat("en-PH", {
   month: "long",
   year: "numeric",
 });
+const monthName = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "UTC",
+  month: "long",
+});
+const shortDay = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "UTC",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
 /**
  * A month calendar with a dot on each day something is due. Today is a
@@ -34,6 +45,9 @@ const monthTitle = new Intl.DateTimeFormat("en-PH", {
  * a sky dot and, for screen readers, the names of what's due. `today`
  * comes from the server as a Manila date, so server and browser always
  * agree. Months change without sliding: it's a quick, repeated action.
+ * Under the grid, the month's due items are listed in words; a month
+ * with nothing due says so and offers to jump to the next one that has
+ * something, so an empty month never looks like an empty calendar.
  */
 export function DueCalendar({
   today,
@@ -53,6 +67,13 @@ export function DueCalendar({
   const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, week) =>
     cells.slice(week * 7, week * 7 + 7),
   );
+
+  const inMonth = items
+    .filter((item) => item.day.startsWith(month))
+    .toSorted((a, b) => a.day.localeCompare(b.day));
+  const nextDue = items
+    .filter((item) => item.day.slice(0, 7) > month)
+    .toSorted((a, b) => a.day.localeCompare(b.day))[0];
 
   function shift(by: number) {
     const target = new Date(Date.UTC(year, monthNumber - 1 + by, 1));
@@ -135,6 +156,43 @@ export function DueCalendar({
           ))}
         </tbody>
       </table>
+      <div className="mt-2 border-t-2 border-line px-1 pt-3">
+        {inMonth.length > 0 ? (
+          <ul className="flex flex-col gap-1.5">
+            {inMonth.map((item) => (
+              <li
+                key={`${item.day} ${item.label}`}
+                className="flex items-baseline gap-2.5 text-[15px]"
+              >
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 translate-y-[-1px] rounded-full bg-sky-ink"
+                />
+                <span className="font-bold text-ink tabular-nums">
+                  {shortDay.format(asDate(item.day))}
+                </span>
+                <span className="min-w-0 text-ink-soft">{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="type-caption text-muted">
+            Nothing due in {monthName.format(first)}.
+            {nextDue && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  onClick={() => setMonth(nextDue.day.slice(0, 7))}
+                  className="rounded-md font-bold text-ube-ink underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+                >
+                  Next: {shortDay.format(asDate(nextDue.day))}
+                </button>
+              </>
+            )}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

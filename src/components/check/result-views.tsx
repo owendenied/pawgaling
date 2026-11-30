@@ -51,15 +51,6 @@ function Part({
   );
 }
 
-/** A clip moment's timestamp, as a flat chip. */
-function TimeChip({ time }: { time: string }) {
-  return (
-    <span className="inline-flex h-7 shrink-0 items-center rounded-full border-2 border-line bg-cloud px-2.5 text-sm font-extrabold text-ink tabular-nums">
-      {time}
-    </span>
-  );
-}
-
 /** Safety rule: a person who was bitten goes to an Animal Bite Treatment Center too. */
 function BiteNotice({ pet }: { pet: Pet }) {
   return (
@@ -79,9 +70,9 @@ function BiteNotice({ pet }: { pet: Pet }) {
 
 /**
  * A result in the calm results mood, laid out to scan: the urgency badge
- * and summary on top with the disclaimer under them, then the signs to
- * watch for (never folded away) and what's next with the one main action;
- * then why, what we noticed and what the owner told us.
+ * and summary on top with the disclaimer under them, then why, then the
+ * signs to watch for (never folded away) and what's next with the one
+ * main action; then what we noticed and what the owner told us.
  *
  * The main action follows the urgency. "See a vet within 24–48 hours"
  * leads with the vet summary, since the next step is the vet; "Monitor at
@@ -90,7 +81,8 @@ function BiteNotice({ pet }: { pet: Pet }) {
  *
  * On desktop the signs to watch for, what's next and the actions sit in
  * a rail beside the result, so they stay in view while the owner reads.
- * On phones they come straight after the result card, before the detail.
+ * On phones they come after the result card and its reasons, before the
+ * detail.
  */
 export function ResultView({
   pet,
@@ -137,7 +129,7 @@ export function ResultView({
           </Card>
 
           {ai && (
-            <Part title="Why" className="order-3">
+            <Part title="Why" className="order-2">
               <ul className="flex list-disc flex-col gap-1.5 pl-5 type-body marker:text-muted">
                 {ai.reasoning.map((reason) => (
                   <li key={reason}>{reason}</li>
@@ -150,7 +142,7 @@ export function ResultView({
             (media.video ? (
               <Part
                 title={ai.moments.length > 0 ? "What we noticed" : "Your video"}
-                className="order-3"
+                className="order-4"
               >
                 <ClipMoments
                   url={media.video}
@@ -160,16 +152,18 @@ export function ResultView({
                 />
               </Part>
             ) : (
+              // No clip to play (the demo, or one that's gone): the moments
+              // are a plain list, with the time as a quiet note rather
+              // than a chip that looks like it would jump somewhere.
               ai.moments.length > 0 && (
-                <Part title="What we noticed" className="order-3">
-                  <ul className="flex flex-col gap-3">
+                <Part title="What we noticed" className="order-4">
+                  <ul className="flex list-disc flex-col gap-1.5 pl-5 type-body marker:text-muted">
                     {ai.moments.map((moment) => (
-                      <li
-                        key={moment.time}
-                        className="flex items-start gap-3 type-body"
-                      >
-                        <TimeChip time={moment.time} />
-                        <span className="pt-0.5">{moment.observation}</span>
+                      <li key={moment.time}>
+                        {moment.observation}{" "}
+                        <span className="text-muted tabular-nums">
+                          (at {moment.time} in the video)
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -178,7 +172,7 @@ export function ResultView({
             ))}
 
           {ai && media.photo && (
-            <Part title="Your photo" className="order-3">
+            <Part title="Your photo" className="order-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link */}
               <img
                 src={media.photo}
@@ -189,7 +183,7 @@ export function ResultView({
           )}
         </div>
 
-        <div className="order-2 flex flex-col gap-8 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div className="order-3 flex flex-col gap-8 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {ai && (
             // Safety content: always shown in full, as a plain list on a
             // quiet block, the same as on a recovery plan. Not boxes: they
@@ -237,7 +231,7 @@ export function ResultView({
         </div>
 
         {ai && (check.description || ai.voiceNote || media.voice_note) && (
-          <div className="order-3 lg:col-start-1 lg:row-start-2">
+          <div className="order-4 lg:col-start-1 lg:row-start-2">
             <Part title="What you told us">
               <div className="flex flex-col gap-3 rounded-card border-2 border-line bg-cloud p-4">
                 {check.description && (
@@ -293,10 +287,7 @@ export function EmergencyView({
   ];
   return (
     <Page mood="emergency" title={`${pet.name} needs a vet now`}>
-      <div className="flex flex-col gap-6">
-        <p className="text-lg">
-          Take {pet.name} to the nearest vet now, even if {pet.name} seems fine.
-        </p>
+      <div className="flex flex-col gap-5">
         {reasons.map((reason) => (
           <div
             key={reason}
@@ -308,8 +299,9 @@ export function EmergencyView({
         ))}
         {bitten && <BiteNotice pet={pet} />}
         {/* The instruction stands on its own, so it works without Maps. */}
-        <p className="text-xl font-extrabold">
-          Go to the nearest vet clinic or animal hospital now.
+        <p className="text-[19px] leading-snug font-extrabold text-ink">
+          Go to the nearest vet clinic or animal hospital now. Don&apos;t wait
+          to see if it gets better.
         </p>
         <a
           href={NEARBY_VETS_URL}

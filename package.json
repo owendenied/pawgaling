@@ -25,6 +25,8 @@
     "@ai-sdk/google": "^3.0.139",
     "@base-ui/react": "^1.9.0",
     "@react-pdf/renderer": "^4.9.0",
+    "@rive-app/react-webgl2": "4.39.0",
+    "@rive-app/webgl2": "2.50.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "ai": "^6.0.317",

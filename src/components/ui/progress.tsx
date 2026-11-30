@@ -12,6 +12,11 @@ interface ProgressProps {
   size?: "lg" | "sm";
   /** The fill's colour family. */
   tone?: "ube" | "calamansi" | "mango";
+  /**
+   * Show a sliver at zero, so a flow's first step already reads as begun.
+   * Only for flow steps: on a count like "0 of 1 given" it would lie.
+   */
+  startSliver?: boolean;
   className?: string;
 }
 
@@ -33,9 +38,11 @@ export function Progress({
   valueText,
   size = "lg",
   tone = "ube",
+  startSliver = false,
   className,
 }: ProgressProps) {
-  const share = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;
+  const floor = startSliver && value === 0 ? 0.04 : 0;
+  const share = max > 0 ? Math.min(Math.max(value / max, floor), 1) : 0;
   return (
     <div
       role="progressbar"
@@ -52,7 +59,7 @@ export function Progress({
     >
       <div
         className={cn(
-          "absolute inset-0 rounded-full transition-transform duration-500 ease-out-strong reduce-motion:transition-none",
+          "absolute inset-0 rounded-full transition-transform duration-250 ease-out-strong reduce-motion:transition-none",
           FILL[tone],
         )}
         style={{ transform: `translateX(${(share - 1) * 100}%)` }}

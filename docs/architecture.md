@@ -192,12 +192,13 @@ The `X-Powered-By: Next.js` header is turned off (`poweredByHeader: false`). Whe
 
 ## Onboarding
 
-`/onboarding` runs four steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)). New owners arrive here right after creating an account.
+`/onboarding` runs five steps in one client component ([`onboarding-flow.tsx`](../src/components/onboarding/onboarding-flow.tsx)). New owners arrive here right after creating an account.
 
-1. **Consent**, before anything is uploaded. It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission). For a signed-in owner, Continue saves a row in `consents` with the current `CONSENT_VERSION` ([`src/lib/consent.ts`](../src/lib/consent.ts)) and the database's timestamp; the step is skipped next time unless the version has changed.
-2. **Photo**: name, dog or cat, and a photo. `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location. For a signed-in owner, the photo starts uploading when they continue.
-3. **Details**: breed, birthday or a rough age, sex, and an optional weight ([`src/lib/pets/details.ts`](../src/lib/pets/details.ts)). Breed is Aspin (dogs) or Puspin (cats), another mix, or a named breed with suggestions. The first two are saved as mixed breeds, so no breed-specific risks are assumed. A rough age becomes an estimated birth date, which is all triage needs.
-4. **Reveal**: the photo is read for avatar traits (live Gemini for owners when `AI_MODE=live`, the fixture otherwise; see [pipelines.md](pipelines.md#photo--avatar-traits)), then the owner can fix any trait. If the photo can't be read, they can try again or set the look themselves. "Looks like …!" saves the pet with the confirmed traits (`savePet`) and opens Home on it. If the photo upload failed, it's retried then.
+1. **The pet**: its name and dog or cat. Nothing here is uploaded or saved yet; it comes first so the owner starts with their pet, not paperwork.
+2. **Consent**, before anything is uploaded (the photo comes next). It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission). For a signed-in owner, Continue saves a row in `consents` with the current `CONSENT_VERSION` ([`src/lib/consent.ts`](../src/lib/consent.ts)) and the database's timestamp; the step is skipped next time unless the version has changed.
+3. **Photo** (optional). `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location. For a signed-in owner, the photo starts uploading when they continue.
+4. **Details**: breed, birthday or a rough age, sex, and an optional weight ([`src/lib/pets/details.ts`](../src/lib/pets/details.ts)). Breed is Aspin (dogs) or Puspin (cats), another mix, or a named breed with suggestions. The first two are saved as mixed breeds, so no breed-specific risks are assumed. A rough age becomes an estimated birth date, which is all triage needs.
+5. **Reveal**: the photo is read for avatar traits (live Gemini for owners when `AI_MODE=live`, the fixture otherwise; see [pipelines.md](pipelines.md#photo--avatar-traits)), then the owner can fix any trait. If the photo can't be read, they can try again or set the look themselves. "Looks like …!" saves the pet with the confirmed traits (`savePet`) and opens Home on it. If the photo upload failed, it's retried then.
 
 In the demo nothing is saved: not the consent, the photo or the pet.
 
@@ -233,7 +234,7 @@ The server picks the path, so a browser can't write outside its owner's folder, 
 
 The result page (`/check/[id]`) reads a finalized result, never raw AI output. It shows the saved files through signed links that last 15 minutes (`getCheckMediaUrls` in [`checks.ts`](../src/lib/data/checks.ts)):
 
-- **The clip**, with each moment the AI pointed out as a still frame from that point. Tapping one plays the clip from there ([`clip-moments.tsx`](../src/components/check/clip-moments.tsx)). The browser draws each still itself from the `#t=` time in the link, so nothing extra is stored.
+- **The clip**, with each moment the AI pointed out as a still frame from that point. Tapping one plays the clip from there ([`clip-moments.tsx`](../src/components/check/clip-moments.tsx)). The browser draws each still itself from the `#t=` time in the link, so nothing extra is stored. With no clip to play (the demo, or a clip that's gone), the moments are a plain list with the time as a quiet note, "(at 0:04 in the video)", never a chip that looks tappable.
 - The photo, the typed description, and the voice note with a player, its transcript and its English summary.
 - The disclaimer saved with the result.
 
@@ -308,10 +309,10 @@ Screens never set avatar props by hand. They pass the pet's data to `LivePetAvat
 
 ## The pet avatar and rooms
 
-`<PetAvatar />` and `<LiveRoom />` wrap the pet and its five rooms (living room, clinic corner, scrapbook nook, entryway, and backyard). They currently render the lightweight SVG pet and drawn 2D rooms while full Rive scenes (pet + room together in `.riv`) are being built.
+`<PetAvatar />` and `<LiveRoom />` wrap the pet and its five rooms (living room, clinic corner, scrapbook nook, entryway, and backyard). The page's main pet is drawn by the Rive dog scene (`public/rive/dog.riv`) when it is a dog the scene supports; every other pet, and every room, is the lightweight SVG pet and drawn 2D art. See [design-system.md](design-system.md#avatar) for when each renderer is used.
 
 - **Single state contract:** screens pass pet data to `LivePetAvatar` / `LiveRoom`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to `PetAvatarProps`.
-- **Fallbacks & safety:** the SVG pet and drawn rooms stay available for reduced motion and the "Simple pet" setting. Emergency mode hides the avatar completely.
+- **Fallbacks & safety:** the SVG pet and drawn rooms stay available for reduced motion, the "Simple pet" setting, calm screens, and while (or if) the Rive file loads. Emergency mode hides the avatar completely, unmounting the Rive canvas.
 - **Life & moments:** [`pet-moments.ts`](../src/components/avatar/pet-moments.ts) queues one-off moments (eating after a dose, waving after a good check-in); [`healing.ts`](../src/lib/recovery/healing.ts) scales recovery state; [`keepsakes.ts`](../src/lib/recovery/keepsakes.ts) derives earned keepsakes.
 
 ## Vet summary

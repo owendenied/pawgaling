@@ -1,22 +1,19 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
-import { PetAvatar } from "@/components/avatar/pet-avatar";
-import { AVATAR_MOODS } from "@/components/avatar/types";
 import { Wordmark } from "@/components/brand/wordmark";
 import { ScreenMood } from "@/components/design/screen-mood";
-import { BanigMat } from "@/components/home/room-art";
-import { AndroidNote } from "@/components/landing/android-note";
 import { DemoButton } from "@/components/landing/demo-button";
+import { DuoHeroStage } from "@/components/landing/duo-hero-stage";
 import {
   CheckScreen,
   MeetScreen,
   TimelineScreen,
 } from "@/components/landing/feature-screens";
 import { LandingHeader } from "@/components/landing/landing-header";
-import { LandingRoom } from "@/components/landing/landing-room";
 import { PhoneFrame } from "@/components/landing/phone-frame";
 import { Reveal } from "@/components/landing/reveal";
+import { WaveFinale } from "@/components/landing/wave-finale";
 import { buttonVariants } from "@/components/ui/button";
 import { Tick } from "@/components/ui/option-card";
 import { startDemo } from "@/lib/auth/actions";
@@ -30,32 +27,35 @@ const PROMISES = [
   "Makes a summary to bring to the clinic",
 ];
 
-// The hero's lines rise one after another, 40ms apart; with reduced
-// motion they only fade.
 const RISE = "animate-fade-up reduce-motion:animate-fade-in";
 const rise = (index: number): CSSProperties => ({
   animationDelay: `${index * 40}ms`,
 });
 
-// White on the ube footer, where an ube focus ring would disappear.
 const FOOTER_LINK =
-  "inline-flex min-h-11 items-center rounded-lg font-extrabold text-white underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-solid";
-
-const SECTION_TITLE = "text-[34px] leading-[1.08] font-bold lg:text-[48px]";
+  "inline-flex min-h-11 items-center rounded-lg text-sm font-extrabold tracking-[0.04em] text-white/95 uppercase underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-solid";
 
 /**
- * The landing page, for visitors who aren't signed in (owners go straight
- * to Home). The hero says what Pawgaling is for and offers two ways in;
- * three sections show the product itself, in drawn phones; the ink band
- * makes the safety promise; the page ends on the sample pet.
+ * Duolingo-inspired Landing Page using Pawgaling's brand tokens and local
+ * Philippine pet-care quirks:
+ * 1. Sticky Header + Pure-white 2-column Hero Fold
+ * 2. Three clean alternating Feature Rows (from main, zero divider lines)
+ * 3. Dark Ink vet-safety showcase ("Every path leads to a vet")
+ * 4. Sweeping ube Wave Finale ("Say hello to Bantay") into the ube Footer
  */
 export default function LandingPage() {
   const { pets } = createMockData();
   const bantay = pets.find((item) => item.id === MOCK_IDS.pets.bantay);
   const mingming = pets.find((item) => item.id === MOCK_IDS.pets.mingming);
+  const bantayTraits = bantay
+    ? { species: bantay.species, ...bantay.traits }
+    : undefined;
+  const mingmingTraits = mingming
+    ? { species: mingming.species, ...mingming.traits }
+    : undefined;
 
   return (
-    <ScreenMood mood="petWorld" className="min-h-dvh">
+    <ScreenMood mood="petWorld" className="min-h-dvh bg-snow">
       <a
         href="#main"
         className="sr-only z-50 rounded-xl bg-snow px-4 py-2 font-extrabold text-ube focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -65,69 +65,74 @@ export default function LandingPage() {
       <LandingHeader watchId="hero-actions" />
 
       <main id="main">
-        {/* The fold on desktop: the room on one side, the words on the
-            other. On phones the room comes first. */}
+        {/* SECTION 1: Pure White Duolingo Hero Fold */}
         <section
           aria-labelledby="landing-title"
-          className="mx-auto grid max-w-[1180px] items-center gap-8 px-4 pt-2 pb-16 md:px-8 lg:min-h-[calc(100dvh-76px)] lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-4 lg:pb-14"
+          className="flex flex-col justify-center bg-snow lg:min-h-[calc(100dvh-76px)]"
         >
-          {bantay && (
-            <LandingRoom
-              pet={{ species: bantay.species, ...bantay.traits }}
-              className="mx-auto w-full max-w-[540px] lg:max-w-none"
-            />
-          )}
-          <div className="mx-auto flex w-full max-w-[460px] flex-col items-center text-center">
-            <h1
-              id="landing-title"
-              className={cn("type-display text-ink", RISE)}
-              style={rise(0)}
-            >
-              For the days between vet visits.
-            </h1>
-            <p
-              className={cn("mt-4 type-body lg:mt-5 lg:text-[19px]", RISE)}
-              style={rise(1)}
-            >
-              One photo of your dog or cat becomes a little companion that helps
-              you notice problems early and walk into the clinic prepared.
-            </p>
-            <div
-              id="hero-actions"
-              className={cn(
-                "mt-8 flex w-full max-w-[340px] flex-col gap-3.5",
-                RISE,
-              )}
-              style={rise(2)}
-            >
-              <Link
-                href="/home"
-                className={buttonVariants({
-                  size: "lg",
-                  className: "w-full [--depth:6px]",
-                })}
+          <div className="mx-auto grid w-full max-w-[1120px] items-center gap-8 px-4 py-10 md:px-8 lg:grid-cols-[1.15fr_0.95fr] lg:gap-12 lg:py-12">
+            <DuoHeroStage />
+
+            <div className="mx-auto flex w-full max-w-[420px] flex-col items-center text-center">
+              <h1
+                id="landing-title"
+                className={cn(
+                  "font-heading text-[32px] leading-[1.14] font-bold text-ink sm:text-[38px] lg:text-[40px]",
+                  RISE,
+                )}
+                style={rise(0)}
               >
-                Open Pawgaling
-              </Link>
-              {/* A form, not a link: prefetching a link would start the
-                  demo. */}
-              <form action={startDemo}>
-                <DemoButton
+                For the days between vet visits.
+              </h1>
+              <p
+                className={cn(
+                  "mt-3 max-w-[34ch] text-[16px] leading-relaxed font-semibold text-muted",
+                  RISE,
+                )}
+                style={rise(1)}
+              >
+                One photo of your dog or cat becomes a daily care companion.
+              </p>
+
+              <div
+                id="hero-actions"
+                className={cn(
+                  "mt-7 flex w-full max-w-[330px] flex-col gap-3",
+                  RISE,
+                )}
+                style={rise(2)}
+              >
+                <Link
+                  href="/home"
                   className={buttonVariants({
-                    variant: "secondary",
                     size: "lg",
-                    className: "w-full",
+                    className:
+                      "w-full text-[15px] tracking-[0.06em] uppercase [--depth:5px]",
                   })}
                 >
-                  Or try it with a sample pet
-                </DemoButton>
-              </form>
+                  Open Pawgaling
+                </Link>
+                <form action={startDemo}>
+                  <DemoButton
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "lg",
+                      className:
+                        "w-full text-[15px] tracking-[0.06em] text-sky-ink uppercase [--depth:4px]",
+                    })}
+                  >
+                    Or try it with a sample pet
+                  </DemoButton>
+                </form>
+              </div>
             </div>
           </div>
         </section>
 
+        {/* SECTION 2: 3 Feature Rows from main (tinted rounded phone panels, no divider lines) */}
         <div id="how-it-works" className="scroll-mt-20">
           <Feature
+            slot="landing-feature-meet"
             title={
               <>
                 <Band className="bg-mango">Meet</Band> your pet.
@@ -136,16 +141,15 @@ export default function LandingPage() {
             copy="One photo becomes your pet: same coat, same ears, same tail. It mirrors how they're doing, day to day."
             panel="bg-mango-tint"
           >
-            {mingming && (
+            {mingmingTraits && (
               <PhoneFrame label="A phone showing Mingming, a sample cat drawn from one photo, saying hello">
-                <MeetScreen
-                  pet={{ species: mingming.species, ...mingming.traits }}
-                />
+                <MeetScreen pet={mingmingTraits} />
               </PhoneFrame>
             )}
           </Feature>
           <Feature
             flip
+            slot="landing-feature-check"
             title={
               <>
                 <Band className="bg-papaya">Check</Band> together.
@@ -159,6 +163,7 @@ export default function LandingPage() {
             </PhoneFrame>
           </Feature>
           <Feature
+            slot="landing-feature-recovery"
             title={
               <>
                 Get <Band className="bg-calamansi">better</Band> together.
@@ -168,20 +173,22 @@ export default function LandingPage() {
             panel="bg-calamansi-tint"
           >
             <PhoneFrame label="A phone showing day 3 of a recovery on a timeline, this week's doses, a three-day streak and a deworming reminder">
-              <TimelineScreen
-                pet={bantay && { species: bantay.species, ...bantay.traits }}
-              />
+              <TimelineScreen pet={bantayTraits} />
             </PhoneFrame>
           </Feature>
         </div>
 
+        {/* SECTION 3: Dark Ink Vet-Safety Showcase (from main) */}
         <section
           id="safety"
           aria-labelledby="safety-title"
           className="scroll-mt-16 bg-ink px-4 py-16 md:px-8 lg:py-24"
         >
           <Reveal className="mx-auto max-w-[880px] text-center">
-            <h2 id="safety-title" className={cn(SECTION_TITLE, "text-white")}>
+            <h2
+              id="safety-title"
+              className="text-[34px] leading-[1.08] font-bold text-white lg:text-[48px]"
+            >
               Every path leads to a vet
             </h2>
             <p className="mx-auto mt-4 max-w-[34em] text-[17px] leading-relaxed font-medium text-white lg:text-[19px]">
@@ -210,69 +217,23 @@ export default function LandingPage() {
           </Reveal>
         </section>
 
-        <section
-          aria-labelledby="closing-title"
-          className="mx-auto max-w-[1180px] px-4 pt-16 pb-20 md:px-8 lg:pt-24 lg:pb-28"
-        >
-          <Reveal className="flex flex-col items-center text-center">
-            {bantay && (
-              <div className="relative h-[190px] w-[300px]">
-                <BanigMat className="absolute bottom-0 left-1/2 w-full -translate-x-1/2" />
-                <PetAvatar
-                  species={bantay.species}
-                  {...bantay.traits}
-                  health={100}
-                  energy={90}
-                  mood={AVATAR_MOODS.happy}
-                  bandage={0}
-                  examined={false}
-                  aria-label="Bantay, a sample Aspin, standing on a woven mat"
-                  className="absolute bottom-3 left-1/2 w-[220px] -translate-x-1/2"
-                />
-              </div>
-            )}
-            <h2 id="closing-title" className={cn(SECTION_TITLE, "mt-8")}>
-              Say hello to Bantay
-            </h2>
-            <p className="mt-3 max-w-[30em] type-body">
-              Try everything with a sample pet. Nothing is saved, and you can
-              make an account later.
-            </p>
-            <form action={startDemo} className="mt-8 w-full max-w-[340px]">
-              <DemoButton
-                className={buttonVariants({
-                  size: "lg",
-                  className: "w-full",
-                })}
-              >
-                Try it with a sample pet
-              </DemoButton>
-            </form>
-
-            {/* Taking it along, moved down from the hero. */}
-            <div className="mt-16 flex w-full max-w-[640px] flex-col items-center gap-3 border-t-2 border-line pt-10">
-              <AndroidNote />
-              <p className="type-caption text-muted">
-                On an iPhone? Open Pawgaling in Safari and add it to your Home
-                Screen.
-              </p>
-            </div>
-          </Reveal>
-        </section>
+        {/* SECTION 4: Iconic Duolingo Sweeping Wave Finale */}
+        <WaveFinale />
       </main>
 
-      <footer className="bg-ube px-4 pt-12 pb-10 text-white md:px-8">
-        <div className="mx-auto flex max-w-[1180px] flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
-          <Wordmark tone="white" className="text-[34px]" />
+      {/* SECTION 5: Seamless Ube Footer */}
+      <footer className="relative z-10 -mt-1 bg-ube px-4 pt-9 pb-12 text-white md:px-8">
+        <div className="mx-auto flex max-w-[1080px] flex-col gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-16">
+          <Wordmark tone="white" className="text-[32px]" />
           <div className="flex max-w-[640px] flex-col gap-4">
-            <p className="text-[15px] leading-relaxed font-semibold">
+            <p className="text-[15px] leading-relaxed font-semibold text-white/95">
               Pawgaling supports, but does not replace, care from a licensed
               veterinarian. It doesn&apos;t diagnose illness, prescribe
               treatment, or replace checkups, vaccines or medicine from your
               vet.
             </p>
             <nav aria-label="Site">
-              <ul className="flex flex-wrap gap-x-6">
+              <ul className="flex flex-wrap gap-x-6 gap-y-1">
                 <li>
                   <a href="#how-it-works" className={FOOTER_LINK}>
                     How it works
@@ -315,16 +276,18 @@ function Band({
 }
 
 /**
- * A feature section: one headline and a few lines of copy beside one
+ * A feature section from main: one headline and a few lines of copy beside one
  * picture (a phone on a tinted panel), alternating sides on desktop.
  */
 function Feature({
+  slot,
   title,
   copy,
   panel,
   flip = false,
   children,
 }: {
+  slot: string;
   title: ReactNode;
   copy: string;
   /** The panel's tint, matching the headline's band. */
@@ -338,12 +301,15 @@ function Feature({
         <div
           className={cn("text-center lg:text-left", flip && "lg:order-last")}
         >
-          <h2 className={SECTION_TITLE}>{title}</h2>
+          <h2 className="text-[34px] leading-[1.08] font-bold lg:text-[48px]">
+            {title}
+          </h2>
           <p className="mx-auto mt-4 max-w-[26em] type-body lg:mx-0 lg:text-[19px]">
             {copy}
           </p>
         </div>
         <div
+          data-asset-slot={slot}
           className={cn(
             "flex justify-center rounded-stage px-4 py-8 lg:py-10",
             panel,
