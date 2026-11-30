@@ -6,10 +6,11 @@ import { PetAvatar } from "@/components/avatar/pet-avatar";
 import { TraitEditor } from "@/components/avatar/trait-editor";
 import { AVATAR_MOODS } from "@/components/avatar/types";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import type { Species } from "@/lib/types/common";
 import { avatarTraitsSchema, type AvatarTraits } from "@/lib/types/pet";
 
-import { readSavedAvatarPhoto, saveAvatar } from "./actions";
+import { readSavedAvatarPhoto, removePetPhoto, saveAvatar } from "./actions";
 
 type Feedback = { source: "save" | "photo"; error: boolean; message: string };
 
@@ -119,17 +120,25 @@ export function ProfileAvatarEditor({
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         {canReadPhoto && (
-          <Button
-            type="button"
-            variant="secondary"
-            className="self-start"
-            disabled={pending !== null}
-            onClick={() => void readPhoto()}
-          >
-            {pending === "photo"
-              ? "Reading saved photo…"
-              : "Suggest from saved photo"}
-          </Button>
+          <div className="flex flex-wrap items-start gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending !== null}
+              onClick={() => void readPhoto()}
+            >
+              {pending === "photo"
+                ? "Reading saved photo…"
+                : "Suggest from saved photo"}
+            </Button>
+            <ConfirmDeleteButton
+              label="Delete photo"
+              title={`Delete ${name}’s photo?`}
+              description={`The photo is removed from Pawgaling for good. ${name}’s avatar keeps its look. This can’t be undone.`}
+              confirmLabel="Delete photo"
+              action={removePetPhoto.bind(null, petId)}
+            />
+          </div>
         )}
         {feedback?.source === "photo" && (
           <p role={feedback.error ? "alert" : "status"}>{feedback.message}</p>

@@ -7,7 +7,9 @@ import {
   readPetTraits,
   type TraitsReading,
 } from "@/app/(onboarding)/onboarding/actions";
+import type { DeleteResult } from "@/components/ui/confirm-delete-button";
 import { getViewer } from "@/lib/auth/viewer";
+import { ownedPaths, removeMedia } from "@/lib/media/delete";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/types/common";
 import { avatarTraitsSchema, type AvatarTraits } from "@/lib/types/pet";
@@ -76,4 +78,51 @@ export async function readSavedAvatarPhoto(
       birthDate: pet.birth_date,
     },
   });
+}
+
+/**
+ * Deletes the pet's saved photo. The avatar keeps its look (the traits are
+ * saved apart from the photo); only "Suggest from saved photo" goes away.
+ *
+ * @param petId - The pet.
+ * @returns Nothing when the photo is gone, or an error to show.
+ */
+export async function removePetPhoto(petId: string): Promise<DeleteResult> {
+  const viewer = await getViewer();
+  if (viewer?.kind !== "owner" || !idSchema.safeParse(petId).success) {
+    return { error: "We couldn't find that photo. Try refreshing the page." };
+  }
+
+  const supabase = await createClient();
+  const pet = await supabase
+    .from("pets")
+    .select("photo_path")
+    .eq("id", petId)
+    .eq("owner_id", viewer.userId)
+    .maybeSingle();
+  if (pet.error || !pet.data) {
+    return { error: "We couldn't find that photo. Try refreshing the page." };
+  }
+
+  // Clear the row first, so nothing links to a file that's gone.
+  const cleared = await supabase
+    .from("pets")
+    .update({ photo_path: null })
+    .eq("id", petId)
+    .eq("owner_id", viewer.userId);
+  if (cleared.error) {
+    return {
+      error:
+        "We couldn't delete the photo right now. Check your connection and try again.",
+    };
+  }
+
+  const failed = await removeMedia(
+    supabase,
+    ownedPaths(viewer.userId, [pet.data.photo_path]),
+  );
+  if (failed > 0) console.error("Deleting a pet photo left it in storage.");
+
+  revalidatePath(`/settings/pets/${petId}/avatar`);
+  revalidatePath("/settings");
 }
