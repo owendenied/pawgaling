@@ -5,6 +5,8 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { ownerMediaPaths, removeMedia } from "@/lib/media/delete";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 import { DEMO_COOKIE, safeNext } from "./access";
@@ -144,6 +146,55 @@ export async function signInWithGoogle(formData: FormData): Promise<void> {
 /** Signs the owner out on this device and returns to the landing page. */
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/");
+}
+
+/**
+ * Deletes the signed-in owner's account and everything in it, as the
+ * privacy page promises (RA 10173). Files go first, as the owner: storage
+ * keeps files when their rows go, so they're listed by folder. Only once
+ * every file is gone is the auth user deleted, which cascades to every
+ * table that holds the owner's data. Deleting an auth user needs the secret
+ * key; it's the one owner action that uses the admin client.
+ *
+ * @returns An error to show when something couldn't be deleted (the
+ *   account then stays, so the owner can try again); otherwise it signs
+ *   out and redirects to the landing page.
+ */
+export async function deleteAccount(): Promise<{ error: string } | void> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const ownerId = data?.claims.sub;
+  if (!ownerId) {
+    return { error: "Sign in again to delete your account." };
+  }
+
+  try {
+    const failed = await removeMedia(
+      supabase,
+      await ownerMediaPaths(supabase, ownerId),
+    );
+    if (failed > 0) throw new Error(`${failed} file(s) weren't deleted`);
+  } catch (error) {
+    console.error("Couldn't delete the account's files:", error);
+    return {
+      error:
+        "We couldn't delete your photos and videos right now, so your account is still here. Check your connection and try again.",
+    };
+  }
+
+  const { error } = await createAdminClient().auth.admin.deleteUser(ownerId);
+  if (error) {
+    console.error("Couldn't delete the auth user:", error);
+    return {
+      error:
+        "We deleted your photos and videos but couldn't delete your account. Try again in a moment.",
+    };
+  }
+
+  // The user is gone, so the server may refuse this; the local session
+  // cookies are cleared either way.
   await supabase.auth.signOut({ scope: "local" });
   redirect("/");
 }
