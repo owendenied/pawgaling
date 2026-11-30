@@ -6,6 +6,8 @@ const mockRedirect = vi.fn((url: string) => {
 const mockRevalidatePath = vi.fn();
 const mockRequireOwnerId = vi.fn();
 const mockCreateClient = vi.fn();
+const mockPetMediaPaths = vi.fn();
+const mockRemoveMedia = vi.fn();
 
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => mockRedirect(url),
@@ -19,6 +21,10 @@ vi.mock("@/lib/auth/viewer", () => ({
 vi.mock("@/lib/supabase/server", () => ({
   createClient: () => mockCreateClient(),
 }));
+vi.mock("@/lib/media/delete", () => ({
+  petMediaPaths: (...args: unknown[]) => mockPetMediaPaths(...args),
+  removeMedia: (...args: unknown[]) => mockRemoveMedia(...args),
+}));
 
 import { deletePet } from "./actions";
 
@@ -30,11 +36,7 @@ function makeSupabase({
   owned = { id: PET_ID } as { id: string } | null,
   deleted = [{ id: PET_ID }] as { id: string }[],
   remaining = [{ id: OTHER_PET_ID }] as { id: string }[],
-  files = [{ name: "photo.jpg" }],
 } = {}) {
-  const remove = vi.fn().mockResolvedValue({ data: [], error: null });
-  const list = vi.fn().mockResolvedValue({ data: files, error: null });
-
   let selectCall = 0;
   const from = vi.fn(() => ({
     select: vi.fn(() => {
@@ -65,17 +67,18 @@ function makeSupabase({
     })),
   }));
 
-  return {
-    client: { from, storage: { from: vi.fn(() => ({ list, remove })) } },
-    list,
-    remove,
-  };
+  return { client: { from }, from };
 }
 
 describe("deletePet", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRequireOwnerId.mockResolvedValue(OWNER_ID);
+    mockPetMediaPaths.mockResolvedValue([
+      `${OWNER_ID}/photos/pet.jpg`,
+      `${OWNER_ID}/checks/clip.mp4`,
+    ]);
+    mockRemoveMedia.mockResolvedValue(0);
   });
 
   it("rejects an invalid pet id before touching Supabase", async () => {
@@ -96,14 +99,18 @@ describe("deletePet", () => {
     });
   });
 
-  it("cleans pet storage, deletes the pet, and redirects to /home when other pets remain", async () => {
-    const { client, remove } = makeSupabase({
+  it("removes the pet's files, deletes the pet, and redirects to /home when other pets remain", async () => {
+    const { client } = makeSupabase({
       remaining: [{ id: OTHER_PET_ID }],
     });
     mockCreateClient.mockResolvedValue(client);
 
     await expect(deletePet(PET_ID)).rejects.toThrow("REDIRECT:/home");
-    expect(remove).toHaveBeenCalledWith([`${OWNER_ID}/${PET_ID}/photo.jpg`]);
+    expect(mockPetMediaPaths).toHaveBeenCalledWith(client, OWNER_ID, PET_ID);
+    expect(mockRemoveMedia).toHaveBeenCalledWith(client, [
+      `${OWNER_ID}/photos/pet.jpg`,
+      `${OWNER_ID}/checks/clip.mp4`,
+    ]);
     expect(mockRevalidatePath).toHaveBeenCalledWith("/home");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/settings");
   });
@@ -113,5 +120,30 @@ describe("deletePet", () => {
     mockCreateClient.mockResolvedValue(client);
 
     await expect(deletePet(PET_ID)).rejects.toThrow("REDIRECT:/onboarding");
+  });
+
+  it("stops before deleting when the pet's files can't be listed", async () => {
+    const { client, from } = makeSupabase();
+    mockCreateClient.mockResolvedValue(client);
+    mockPetMediaPaths.mockRejectedValue(new Error("offline"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await deletePet(PET_ID);
+    expect(result).toEqual({
+      error:
+        "We couldn't delete that pet right now. Check your connection and try again.",
+    });
+    // Only the ownership read ran; the pet row was never touched.
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(mockRemoveMedia).not.toHaveBeenCalled();
+  });
+
+  it("keeps files when the pet row can't be deleted", async () => {
+    const { client } = makeSupabase({ deleted: [] });
+    mockCreateClient.mockResolvedValue(client);
+
+    const result = await deletePet(PET_ID);
+    expect(result).toHaveProperty("error");
+    expect(mockRemoveMedia).not.toHaveBeenCalled();
   });
 });
