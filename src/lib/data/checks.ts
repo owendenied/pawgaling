@@ -95,16 +95,17 @@ export async function getChecks(petId: string): Promise<SymptomCheck[]> {
 const MEDIA_URL_SECONDS = 15 * 60;
 
 /**
- * Short-lived links to a check's files, for showing and playing them on
- * its page. The bucket is private, so every link is signed as the owner.
+ * Short-lived links to a check's or check-in's files, for showing and
+ * playing them on its page. The bucket is private, so every link is
+ * signed as the owner.
  *
- * @param check - A check from `getCheck`.
+ * @param check - A check from `getCheck`, or a check-in.
  * @returns A link per kind of file; none in the demo, whose sample checks
  *   have no files, and none for a file whose link couldn't be made.
  */
-export async function getCheckMediaUrls(
-  check: SymptomCheck,
-): Promise<Partial<Record<MediaKind, string>>> {
+export async function getCheckMediaUrls(check: {
+  media: readonly Pick<SymptomCheck["media"][number], "kind" | "path">[];
+}): Promise<Partial<Record<MediaKind, string>>> {
   const viewer = await requireViewer();
   if (viewer.kind === "demo" || check.media.length === 0) return {};
 
