@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import {
+  addTestPet,
   adminClient,
   ownersConfigured,
   ownerTest as test,
@@ -18,35 +19,11 @@ const PNG = Buffer.from(
 test.use({ storageState: { cookies: [], origins: [] } });
 test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
 
-async function addPet(ownerId: string) {
-  const { data } = await adminClient()
-    .from("pets")
-    .insert({
-      owner_id: ownerId,
-      name: "Kape",
-      species: "dog",
-      breed: "Aspin",
-      is_mixed_breed: true,
-      birth_date: "2024-03-01",
-      traits: {
-        coatPrimary: "#C68642",
-        coatSecondary: "#F3E3C7",
-        pattern: 1,
-        ears: 1,
-        tail: 1,
-        build: 1,
-      },
-    })
-    .select("id")
-    .single();
-  return data!.id;
-}
-
 test("an urgent sign is saved as go_now without the AI", async ({
   page,
   owner,
 }) => {
-  await addPet(owner.id);
+  await addTestPet(owner);
   await page.goto("/check");
   await signIn(page, owner);
   await waitForHydration(page);
@@ -79,7 +56,7 @@ test("an owner's photo check is saved, triaged and finalized", async ({
   owner,
 }) => {
   const admin = adminClient();
-  const petId = await addPet(owner.id);
+  const petId = await addTestPet(owner);
   await page.goto("/check");
   await signIn(page, owner);
   await expect(page).toHaveURL("/check");
@@ -161,7 +138,7 @@ test("a check the AI couldn't finish stays saved to finish later", async ({
   page,
   owner,
 }) => {
-  await addPet(owner.id);
+  await addTestPet(owner);
   // Gemini busy on the first run only.
   await page.route(
     "**/api/checks/*/triage",

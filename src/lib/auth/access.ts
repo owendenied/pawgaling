@@ -76,6 +76,7 @@ const PROTECTED_PREFIXES = [
   "/summary",
   "/design",
   "/onboarding",
+  "/consent",
 ];
 
 const AUTH_PATHS = ["/sign-in", "/sign-up"];
