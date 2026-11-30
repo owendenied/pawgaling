@@ -1,3 +1,4 @@
+import type { Species } from "@/lib/types/common";
 import { AVATAR_PATTERNS } from "@/lib/types/pet";
 
 const P = AVATAR_PATTERNS;
@@ -80,18 +81,65 @@ const SPOTS = {
   ],
 };
 
+// Cat-exclusive pattern overlays for feline-specific indices (mackerel tabby
+// with forehead M, tortoiseshell, classic swirl tabby, Turkish Van cap-and-tail,
+// ticked/smoke dorsal shading).
+const CAT_COAT_PATHS: Partial<Record<number, { body: string; head: string }>> =
+  {
+    [P.tabby]: {
+      body: "M106 104 Q114 112 116 132 Q117 138 112 135 Q109 116 106 104 Z M129 103 Q138 116 138 132 Q137 138 133 133 Q132 116 129 103 Z M152 103 Q160 116 158 132 Q156 138 153 132 Q155 118 152 103 Z",
+      head: "M58 58 L62 45 L67 55 L72 44 L77 55 L82 45 L86 58 L81 58 L79 51 L74 60 L72 52 L70 60 L65 51 L63 58 Z M34 75 Q44 74 49 79 Q43 81 33 80 Z M110 75 Q100 74 95 79 Q101 81 111 80 Z",
+    },
+    // 3: Tortoiseshell (mottled dark + warm ginger patches, no white)
+    [P.brindle]: {
+      body: "M90 110 Q107 104 114 118 Q121 131 104 136 Q88 139 85 123 Z M142 106 Q160 103 166 118 Q170 132 152 134 Q138 130 136 117 Z M118 140 Q136 135 144 150 Q146 164 128 164 Q112 162 112 150 Z M168 134 Q185 130 190 146 Q188 161 173 159 Q161 153 163 141 Z",
+      head: "M34 56 Q51 44 65 53 Q67 66 53 72 Q36 74 31 64 Z M84 44 Q102 47 110 64 Q107 79 93 78 Q81 71 80 57 Z M36 92 Q47 90 50 104 Q47 116 35 112 Z",
+    },
+    // 4: Classic / swirl tabby (bull's-eye flank swirl + forehead M)
+    [P.merle]: {
+      body: "M108 112 C126 104 154 108 166 126 C176 141 164 162 142 162 C121 162 110 146 118 132 C124 120 142 121 146 133 C149 142 139 149 131 145 C135 141 139 136 136 131 C132 126 124 130 123 137 C122 148 134 155 146 153 C160 150 165 135 157 125 C146 113 122 112 108 122 Z",
+      head: "M58 58 L62 45 L67 55 L72 44 L77 55 L82 45 L86 58 L81 58 L79 51 L74 60 L72 52 L70 60 L65 51 L63 58 Z",
+    },
+    // 8: Turkish Van (colored crown cap + rump/tail-base spot)
+    [P.saddle]: {
+      body: "M164 108 Q186 106 191 124 Q192 141 176 144 Q163 137 161 121 Z",
+      head: "M34 58 Q50 40 72 41 Q94 40 110 58 Q96 63 83 56 Q72 64 61 56 Q48 63 34 58 Z",
+    },
+    // 10: Ticked / smoke (shaded spine along back + subtle forehead shading)
+    [P.mask]: {
+      body: "M90 105 H182 Q192 115 188 125 Q162 130 136 126 Q108 130 84 122 Z",
+      head: "M39 54 Q56 41 72 42 Q88 41 105 54 Q90 62 72 60 Q54 62 39 54 Z",
+    },
+  };
+
+const CAT_ACCENT_PATHS: Partial<
+  Record<number, { body: string; head: string }>
+> = {
+  [P.brindle]: {
+    body: "M118 107 Q134 106 138 122 Q135 135 120 132 Q110 123 114 113 Z M92 142 Q107 139 112 153 Q107 165 93 161 Q84 152 88 145 Z M154 138 Q166 136 168 148 Q162 159 150 155 Z",
+    head: "M64 46 Q78 44 84 56 Q80 68 68 66 Q58 58 64 46 Z M94 84 Q108 86 108 100 Q100 111 90 104 Z",
+  },
+};
+
 export function CoatPattern({
   part,
   pattern,
   color,
   accent,
+  species = "dog",
 }: {
   part: "body" | "head";
   pattern: number;
   color: string;
   accent: string;
+  species?: Species;
 }) {
-  const path = COAT_PATHS[pattern];
+  const path =
+    (species === "cat" ? CAT_COAT_PATHS[pattern] : undefined) ??
+    COAT_PATHS[pattern];
+  const accentPath =
+    (species === "cat" ? CAT_ACCENT_PATHS[pattern] : undefined) ??
+    ACCENT_PATHS[pattern];
   if (!path) return null;
   return (
     <g data-pattern={pattern} fill={color}>
@@ -100,9 +148,7 @@ export function CoatPattern({
         SPOTS[part].map(([cx, cy, r]) => (
           <circle key={cx} cx={cx} cy={cy} r={r} />
         ))}
-      {ACCENT_PATHS[pattern] && (
-        <path d={ACCENT_PATHS[pattern][part]} fill={accent} />
-      )}
+      {accentPath && <path d={accentPath[part]} fill={accent} />}
     </g>
   );
 }

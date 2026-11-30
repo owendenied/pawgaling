@@ -61,11 +61,14 @@ function Point({ children }: { children: ReactNode }) {
 export function ConsentStep({
   screen,
   onScreen,
+  onBack,
   onAgree,
   focusOnMount = true,
 }: {
   screen: ConsentScreen;
   onScreen: (screen: ConsentScreen) => void;
+  /** Back from the first screen, to the step before the agreements. */
+  onBack?: () => void;
   onAgree: () => void | Promise<boolean>;
   focusOnMount?: boolean;
 }) {
@@ -115,6 +118,16 @@ export function ConsentStep({
           />
         </FlowQuestion>
         <StepFooter>
+          {onBack && (
+            <Button
+              variant="secondary"
+              size="lg"
+              className={FOOTER_BUTTON}
+              onClick={onBack}
+            >
+              Back
+            </Button>
+          )}
           <Button
             size="lg"
             className={FOOTER_PRIMARY}

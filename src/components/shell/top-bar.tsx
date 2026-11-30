@@ -1,59 +1,70 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import { Wordmark } from "@/components/brand/wordmark";
+import { SettingsPlaceIcon } from "@/components/icons/place-icons";
+import { signOut } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 
-import { DESKTOP_NAV, isCurrentSection } from "./nav-items";
+import type { ShellViewer } from "./app-shell";
+import { SETTINGS } from "./nav-items";
+import { DemoChip } from "./demo-chip";
+import { useCurrentNav } from "./use-current-nav";
+
+const FOCUS =
+  "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 
 /**
- * The tablet's navigation, from 768 to 1023px: the sidebar laid out as a
- * bar across the top, with the same places in the same order. Like the
- * sidebar, it hides during a guided flow and steps back on an emergency
- * screen.
+ * The bar above the content on phones and tablets (below 1024px): the
+ * wordmark, then Settings (a gear, since the bottom bar keeps its five
+ * slots for the daily places) and Sign out, one tap each; in the demo,
+ * the "Sample pets" chip in place of Sign out. Desktop has
+ * the sidebar instead.
  */
-export function TopBar() {
-  const pathname = usePathname();
+export function TopBar({ viewer }: { viewer?: ShellViewer }) {
+  const { isCurrent, press } = useCurrentNav();
+  const settingsCurrent = isCurrent(SETTINGS);
 
   return (
-    <header className="sticky top-0 z-30 hidden items-center gap-4 border-b-2 border-line bg-snow px-6 py-3 md:flex lg:hidden print:hidden in-flow:hidden">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b-2 border-line bg-snow px-4 md:h-16 md:px-6 lg:hidden print:hidden in-flow:hidden">
       <Link
         href="/home"
         aria-label="pawgaling, home"
-        className="shrink-0 rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
+        className={cn("shrink-0 rounded-lg", FOCUS)}
       >
-        <Wordmark className="text-[26px]" />
+        <Wordmark className="text-[24px]" />
       </Link>
-      <nav aria-label="Main" className="ml-auto">
-        <ul className="flex items-center gap-1">
-          {DESKTOP_NAV.map((item) => {
-            const { href, label, icon: Icon } = item;
-            const current = isCurrentSection(pathname, item);
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={current ? "page" : undefined}
-                  className={cn(
-                    "flex h-11 items-center gap-2 rounded-2xl border-2 px-2.5 text-[15px] font-extrabold outline-hidden transition-transform duration-90 ease-out-strong focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid active:scale-[0.97] reduce-motion:transition-none",
-                    current
-                      ? "border-ube bg-ube-tint text-ube-ink emergency:border-line emergency:bg-cloud emergency:text-ink"
-                      : "border-transparent text-ink-soft hover:bg-cloud",
-                  )}
-                >
-                  <Icon
-                    filled={current}
-                    className={cn("size-6 shrink-0", !current && "text-muted")}
-                  />
-                  {label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+
+      <Link
+        href={SETTINGS.href}
+        aria-label="Settings"
+        aria-current={settingsCurrent ? "page" : undefined}
+        onClick={() => press(SETTINGS)}
+        className={cn(
+          "ml-auto flex size-10 items-center justify-center rounded-full text-ink-soft transition-transform duration-100 ease-out-strong [--icon-knockout:var(--color-ube-tint)] hover:bg-cloud active:scale-90 aria-[current=page]:bg-ube-tint aria-[current=page]:text-ube-ink reduce-motion:transition-none",
+          FOCUS,
+        )}
+      >
+        <SettingsPlaceIcon filled={settingsCurrent} className="size-6" />
+      </Link>
+
+      {viewer?.canSignOut &&
+        (viewer.kind === "owner" ? (
+          <form action={signOut} className="shrink-0">
+            <button
+              type="submit"
+              className={cn(
+                "inline-flex h-10 items-center rounded-full border-2 border-line bg-snow px-3.5 text-[14px] font-bold text-ink-soft transition-transform duration-100 ease-out-strong hover:bg-cloud hover:text-ink active:scale-[0.97] reduce-motion:transition-none",
+                FOCUS,
+              )}
+            >
+              Sign out
+            </button>
+          </form>
+        ) : (
+          <DemoChip />
+        ))}
     </header>
   );
 }

@@ -1,20 +1,24 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
+import { useMoodTransition } from "@/components/design/screen-mood";
 import { useLanguage } from "@/lib/copy/language-provider";
-import { touches } from "@/lib/copy/touches";
 import { cn } from "@/lib/utils";
 
 import { Araw } from "./reward-art";
 
 /**
- * A streak: the araw sun and a number in a mango-tint pill, "3 araw"
- * ("araw" is both "sun" and "day"), or "3-day streak" with Filipino
- * touches off. When the number grows while the badge is on screen, the
- * sun pulses once. Never shown at zero, and a broken streak is never
- * mentioned: a missed day only gets a gentle nudge elsewhere, never a
- * sad badge.
+ * The care streak: the araw sun ("araw" is both "sun" and "day") and the
+ * days in a row with every dose given: "3 araw", or "3-day streak" with
+ * Filipino touches off. A white pill with a sun that sits a little proud
+ * of its left edge. When the number grows while it's on screen, the old
+ * number rolls up and away as the new one rolls in, and the sun's rays
+ * turn one step. It belongs to the pet's world (Home's room and the
+ * recovery plan), never to a result. Never shown at zero, and a broken
+ * streak is never mentioned: a missed day only gets a gentle nudge
+ * elsewhere.
  */
 export function StreakBadge({
   days,
@@ -30,13 +34,14 @@ export function StreakBadge({
   className?: string;
 }) {
   const language = useLanguage();
+  const roll = useMoodTransition("snappy");
   const previous = useRef(days);
-  const [pulse, setPulse] = useState(0);
+  // Each growth turns the rays one step (45°), and only then.
+  const [turns, setTurns] = useState(0);
 
   useEffect(() => {
     if (days > previous.current) {
-      // A new key replays the one-off pulse animation.
-      const frame = requestAnimationFrame(() => setPulse((count) => count + 1));
+      const frame = requestAnimationFrame(() => setTurns((count) => count + 1));
       previous.current = days;
       return () => cancelAnimationFrame(frame);
     }
@@ -47,18 +52,42 @@ export function StreakBadge({
   return (
     <span
       className={cn(
-        "inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-mango bg-mango-tint pr-3.5 pl-1.5 font-heading text-[17px] font-bold text-mango-ink tabular-nums",
+        "inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-mango-tint bg-snow pr-3.5 pl-1 font-heading text-mango-ink",
         className,
       )}
     >
-      <Araw
-        key={pulse}
+      <motion.span
+        aria-hidden
+        animate={{ rotate: turns * 45 }}
+        transition={roll}
+        className="-my-1 -ml-1 inline-flex"
+      >
+        <Araw className="size-9" />
+      </motion.span>
+      <span aria-hidden className="relative inline-flex h-6 overflow-hidden">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={days}
+            initial={{ y: "100%", opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: "-100%", opacity: 0 }}
+            transition={roll}
+            className="text-[20px] leading-6 font-bold tabular-nums"
+          >
+            {days}
+          </motion.span>
+        </AnimatePresence>
+      </span>
+      {/* "3 araw", or "3-day streak": the hyphen hugs the number. */}
+      <span
+        aria-hidden
         className={cn(
-          "size-7",
-          pulse > 0 && "animate-pulse-once reduce-motion:animate-none",
+          "text-[15px] font-semibold",
+          language !== "taglish" && "-ml-1.5",
         )}
-      />
-      <span aria-hidden>{touches.streak(language, days)}</span>
+      >
+        {language === "taglish" ? "araw" : "-day streak"}
+      </span>
       <span className="sr-only">
         {days} {days === 1 ? "day" : "days"} {label}
       </span>

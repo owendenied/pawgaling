@@ -1,21 +1,14 @@
-import Link from "next/link";
-
-import { PetPhoto } from "@/components/pets/pet-photo";
-import { Tick } from "@/components/ui/option-card";
-import {
-  CHIP,
-  CHIP_IDLE,
-  CHIP_INTERACTIVE,
-  CHIP_PICKED,
-} from "@/components/ui/chip";
+import { PetMenu } from "@/components/home/pet-menu";
+import { formatAge } from "@/lib/format/dates";
 import type { Pet } from "@/lib/types/pet";
 import { cn } from "@/lib/utils";
 
 /**
- * Chips for moving between the owner's pets on a screen, on phones and
- * tablets; on desktop the sidebar lists the pets instead. Each chip
- * carries the pet's photo, or its silhouette. The chosen pet is kept in
- * the `pet` search parameter, so it survives a reload.
+ * Moving between the owner's pets on a screen, on phones and tablets: the
+ * same pet chip as Home's, opening a menu of the pets. On desktop the
+ * sidebar lists the pets instead. The chosen pet is kept in the `pet`
+ * search parameter, so it survives a reload and switching stays on the
+ * same screen.
  *
  * @param photoUrls - Signed links by pet id, from `getPetPhotoUrls`.
  */
@@ -24,47 +17,31 @@ export function PetSwitcher({
   currentId,
   path,
   photoUrls = {},
+  className,
 }: {
   pets: readonly Pet[];
   currentId: string;
   path: string;
   photoUrls?: Readonly<Record<string, string>>;
+  className?: string;
 }) {
   if (pets.length < 2) return null;
+  const now = new Date();
   return (
-    <nav aria-label="Pets" className="flex flex-wrap gap-2 lg:hidden">
-      {pets.map((pet) => {
-        const current = pet.id === currentId;
-        return (
-          <Link
-            key={pet.id}
-            href={`${path}?pet=${pet.id}`}
-            aria-current={current ? "true" : undefined}
-            className={cn(
-              CHIP,
-              CHIP_INTERACTIVE,
-              current ? CHIP_PICKED : CHIP_IDLE,
-              "pl-1",
-              current && "pr-2.5",
-            )}
-          >
-            <PetPhoto
-              species={pet.species}
-              photoUrl={photoUrls[pet.id]}
-              coat={pet.traits.coatPrimary}
-              traits={{ species: pet.species, ...pet.traits }}
-              size={28}
-            />
-            {pet.name}
-            {current && (
-              <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-ube text-white">
-                <Tick className="size-2.5" />
-              </span>
-            )}
-          </Link>
-        );
-      })}
-    </nav>
+    <PetMenu
+      pets={pets.map((pet) => ({
+        id: pet.id,
+        name: pet.name,
+        subtitle: `${pet.breed} · ${formatAge(pet.birthDate, now)}`,
+        species: pet.species,
+        coat: pet.traits.coatPrimary,
+        photoUrl: photoUrls[pet.id],
+        traits: { species: pet.species, ...pet.traits },
+      }))}
+      currentId={currentId}
+      path={path}
+      className={cn("self-start lg:hidden", className)}
+    />
   );
 }
 

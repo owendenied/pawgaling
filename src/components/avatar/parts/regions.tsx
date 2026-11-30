@@ -7,8 +7,10 @@ function ellipse(cx: number, cy: number, rx: number, ry: number): string {
   return `M${cx - rx} ${cy} a${rx} ${ry} 0 1 0 ${rx * 2} 0 a${rx} ${ry} 0 1 0 ${-rx * 2} 0 Z`;
 }
 
-function rect(x: number, y: number, width: number, height: number): string {
-  return `M${x} ${y} h${width} v${height} h${-width} Z`;
+// A leg: a rounded bar, so the picked one is outlined like a leg, not a box.
+function leg(x: number, y: number, width: number, height: number): string {
+  const r = width / 2;
+  return `M${x} ${y + r} a${r} ${r} 0 0 1 ${width} 0 v${height - width} a${r} ${r} 0 0 1 ${-width} 0 Z`;
 }
 
 /**
@@ -19,10 +21,10 @@ const BODY_REGIONS: [BodyRegion, string][] = [
   ["back", ellipse(139, 124, 47, 24)],
   ["belly", ellipse(134, 152, 34, 11)],
   ["chest", ellipse(98, 136, 14, 18)],
-  ["front_right_leg", rect(102, 140, 16, 46)],
-  ["back_right_leg", rect(166, 140, 16, 46)],
-  ["front_left_leg", rect(80, 142, 22, 46)],
-  ["back_left_leg", rect(144, 142, 22, 46)],
+  ["front_right_leg", leg(102, 140, 16, 46)],
+  ["back_right_leg", leg(166, 140, 16, 46)],
+  ["front_left_leg", leg(80, 142, 22, 46)],
+  ["back_left_leg", leg(144, 142, 22, 46)],
 ];
 
 /**
@@ -66,11 +68,11 @@ export function TapRegions({
                   : "stroke-transparent hover:stroke-ube/15",
               )
             : selected
-              ? "fill-ube/20"
-              : "fill-transparent hover:fill-ube/15",
+              ? "fill-ube/20 stroke-ube"
+              : "fill-transparent stroke-transparent hover:fill-ube/15",
         )}
         fill={region === "tail" && tail.filled ? "transparent" : undefined}
-        strokeWidth={region === "tail" ? tail.width + 10 : undefined}
+        strokeWidth={region === "tail" ? tail.width + 10 : 2.5}
         strokeLinecap="round"
         strokeLinejoin="round"
         onClick={() => onRegionTap(region)}

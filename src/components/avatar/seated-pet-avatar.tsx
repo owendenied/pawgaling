@@ -26,6 +26,8 @@ import { CoatPattern } from "./parts/coat-art";
 import { coatPalette, coatTone, mixHex, relativeLuminance } from "./parts/coat";
 import {
   SEATED_BODIES,
+  SEATED_CAT_EARS,
+  SEATED_CAT_PLUSH_TEXTURE,
   SEATED_EARS,
   SEATED_HEAD_PROFILES,
   SEATED_TAILS,
@@ -117,8 +119,9 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
   const dog = species === "dog";
   const drawing = SEATED_CONTOURS[species];
   const body = seatedBody(props.figure) ?? SEATED_BODIES[AVATAR_FIGURES.seated];
-  const fur = furShape(coatType).name;
-  const texture = SEATED_TEXTURES[fur];
+  const fur = furShape(coatType, species).name;
+  const texture =
+    !dog && fur === "wire" ? SEATED_CAT_PLUSH_TEXTURE : SEATED_TEXTURES[fur];
   const muzzleKind = muzzleShape(species, muzzle).name;
   const headPath =
     muzzleKind === "standard" || muzzleKind === "bearded"
@@ -131,9 +134,10 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
     SEATED_TAILS[tailName === "straight" && !dog ? "upright" : tailName];
   const canonicalEars = dog ? ear === "button" : ear === "pointy";
   const canonicalTail = dog ? tailName === "curled" : tailName === "kinked";
+  const earPath = (!dog ? SEATED_CAT_EARS[ear] : undefined) ?? SEATED_EARS[ear];
   const earPaths = canonicalEars
     ? [drawing.ears[0][0], drawing.ears[1][0]]
-    : [SEATED_EARS[ear], SEATED_EARS[ear === "earTipped" ? "pointy" : ear]];
+    : [earPath, ear === "earTipped" ? SEATED_EARS.pointy : earPath];
   const mirror = !canonicalEars ? "translate(1072 0) scale(-1 1)" : undefined;
   const tailPath = canonicalTail ? drawing.tail[0] : tailArt.path;
   const tailWidth = canonicalTail ? 0 : tailArt.width;
@@ -212,6 +216,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
   const custom = pattern === P.custom;
   const tabby = !dog && pattern === P.tabby;
   const darkMask =
+    dog &&
     pattern === P.mask &&
     (relativeLuminance(secondary) ?? 1) < (relativeLuminance(primary) ?? 0);
   const pale = coatTone(primary) === "light";
@@ -400,6 +405,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
                         pattern={pattern}
                         color={secondary}
                         accent={accent}
+                        species={species}
                       />
                     </g>
                   )
@@ -523,6 +529,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
                           pattern={pattern}
                           color={secondary}
                           accent={accent}
+                          species={species}
                         />
                       </g>
                     )}
@@ -618,12 +625,10 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
           cy="695"
           rx="537"
           ry="553"
-          className="stroke-sky-ink"
+          className="stroke-ube"
           strokeWidth="16"
-          strokeLinecap="round"
-          strokeDasharray="47 64"
           fill="none"
-          opacity=".55"
+          opacity=".2"
         />
       )}
     </svg>

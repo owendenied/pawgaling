@@ -56,6 +56,8 @@ export const AVATAR_COAT_TYPES = {
 } as const;
 
 // Indices 0 and 1 retain their original species-specific meanings.
+// For cats, indices 2, 3 and 4 map to feline ear shapes (curled-back,
+// wide/Oriental and fluffy feathered) while preserving stored numbers.
 const sharedEars = {
   button: 2,
   hound: 4,
@@ -79,7 +81,17 @@ export const AVATAR_MARKINGS = [
   "blaze",
   "socks",
 ] as const;
-export const AVATAR_CHARMS = ["tag", "heart", "star", "none"] as const;
+// Indices 0–3 are fixed across both species; 4–6 append cat-exclusive charms.
+export const AVATAR_CHARMS = [
+  "tag",
+  "heart",
+  "star",
+  "none",
+  "bell",
+  "fish",
+  "bow",
+] as const;
+export type AvatarCharm = (typeof AVATAR_CHARMS)[number];
 const customSkinSchema = z.object({
   bandana: z.boolean().default(false),
   charm: z.enum(AVATAR_CHARMS).default("tag"),

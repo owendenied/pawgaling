@@ -20,8 +20,10 @@ import { RemoveMedicineButton } from "./remove-medicine-button";
 
 /**
  * One prescribed medicine, exactly as the owner entered it, with today's
- * doses one row each. "Mark as given" turns into a tick with Undo beside
- * it, the row's araw pulses once and "Given!" rises from the bottom. A
+ * doses one row each. "Mark as given" (a quiet button, so it never
+ * competes with Check in) turns into a "Given" pill whose tick pops, with
+ * Undo beside it, and the row's araw pulses once: the reward happens
+ * where the owner tapped. A
  * dose not marked yet gets a nudge, never a sad pet. Owners' marks are
  * saved (and can be undone); the demo keeps them on this screen only,
  * shared with the week grid and the streak badge: a dose can be marked
@@ -126,7 +128,7 @@ export function DoseTracker({
                 ) : (
                   <Button
                     size="sm"
-                    variant="success"
+                    variant="secondary"
                     disabled={pending}
                     onClick={() => change(medication.id, slot, true)}
                   >

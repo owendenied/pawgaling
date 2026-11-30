@@ -1,38 +1,52 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
+import { useMoodTransition } from "@/components/design/screen-mood";
+import { CheckPlaceIcon } from "@/components/icons/place-icons";
 import { cn } from "@/lib/utils";
 
-import { isCurrentSection, PHONE_NAV, type NavItem } from "./nav-items";
+import { PHONE_NAV, type NavItem } from "./nav-items";
+import { useCurrentNav } from "./use-current-nav";
 
-// Taps only press, with no motion between sections: people switch
-// between them all day. Every icon is drawn in the tab's own text colour.
-// The current tab's icon is the filled weight in a tinted, bordered
-// rounded square and its label turns ube-ink, so it doesn't rely on
-// colour alone.
 const TAB =
-  "group flex h-full w-full flex-col items-center justify-center gap-1 text-[13px] font-bold text-muted outline-hidden focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ube aria-[current=page]:font-extrabold aria-[current=page]:text-ube-ink emergency:aria-[current=page]:text-ink";
+  "group relative flex h-full w-full flex-col items-center justify-center gap-0.5 text-[13px] font-bold text-muted outline-hidden focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ube aria-[current=page]:text-ube-ink emergency:aria-[current=page]:text-ink";
 
-function Tab({ item, current }: { item: NavItem; current: boolean }) {
+function Tab({
+  item,
+  current,
+  onPress,
+}: {
+  item: NavItem;
+  current: boolean;
+  onPress: () => void;
+}) {
   const Icon = item.icon;
+  const slide = useMoodTransition("snappy");
   return (
     <li>
       <Link
         href={item.href}
         aria-current={current ? "page" : undefined}
+        onClick={onPress}
         className={TAB}
       >
-        <span
-          className={cn(
-            "flex h-9 w-12 items-center justify-center rounded-xl border-2 transition-transform duration-90 ease-out-strong group-active:scale-[0.94] reduce-motion:transition-none",
-            current
-              ? "border-ube bg-ube-tint emergency:border-line emergency:bg-cloud"
-              : "border-transparent",
+        <span className="relative flex h-8 w-14 items-center justify-center [--icon-knockout:var(--color-ube-tint)] emergency:[--icon-knockout:var(--color-cloud)]">
+          {current && (
+            // One pill that slides between tabs, so the move reads as the
+            // same place indicator travelling, not two separate states.
+            <motion.span
+              layoutId="bottom-nav-pill"
+              transition={slide}
+              aria-hidden
+              className="absolute inset-0 rounded-full bg-ube-tint emergency:bg-cloud"
+            />
           )}
-        >
-          <Icon filled={current} className="size-[26px]" />
+          <Icon
+            filled={current}
+            className="relative size-6 transition-transform duration-100 ease-out-strong group-active:scale-90 reduce-motion:transition-none"
+          />
         </span>
         {item.label}
       </Link>
@@ -41,48 +55,48 @@ function Tab({ item, current }: { item: NavItem; current: boolean }) {
 }
 
 /**
- * The phone's navigation: five places along the bottom with labels on
- * white, and Check raised in the middle on its own 5px solid edge, where
- * the thumb rests: it's the "something is wrong" button, so it's the
- * most tactile thing on the phone. It hides during a guided flow. On an
- * emergency screen the raised Check lies flat like the other tabs, so
- * "Go to a vet now" stays the one clear action. Hidden from the tablet
- * size up, where the top bar and the sidebar take over.
+ * The bottom bar on phones and tablets: four places and the raised Check in the middle,
+ * where the thumb rests. The current place gets a filled icon on a
+ * sliding ube-tint pill; in an emergency the bar steps back to ink and
+ * grey so "Go to a vet now" is the one clear action.
  */
 export function BottomNav() {
-  const pathname = usePathname();
+  const { isCurrent, press } = useCurrentNav();
   const { start, raised, end } = PHONE_NAV;
-  const Raised = raised.icon;
-  const raisedCurrent = isCurrentSection(pathname, raised);
+  const raisedCurrent = isCurrent(raised);
 
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-snow pb-[env(safe-area-inset-bottom)] md:hidden print:hidden in-flow:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-snow pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden in-flow:hidden"
     >
-      <ul className="grid h-[76px] grid-cols-5">
+      <ul className="grid h-[72px] grid-cols-5">
         {start.map((item) => (
           <Tab
             key={item.href}
             item={item}
-            current={isCurrentSection(pathname, item)}
+            current={isCurrent(item)}
+            onPress={() => press(item)}
           />
         ))}
         <li>
           <Link
             href={raised.href}
             aria-current={raisedCurrent ? "page" : undefined}
-            // The ring goes around the disc, not the whole column.
-            className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-extrabold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:font-bold emergency:text-muted emergency:aria-[current=page]:text-ink"
+            onClick={() => press(raised)}
+            className="group -mt-5 flex flex-col items-center gap-1 text-[13px] font-bold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:text-muted emergency:aria-[current=page]:text-ink"
           >
             <span
               className={cn(
-                "flex size-[58px] edge items-center justify-center rounded-full bg-ube text-white [--depth:5px] [--edge:var(--color-ube-edge)]",
+                "flex size-14 edge items-center justify-center rounded-full bg-ube text-white [--edge:var(--color-ube-edge)] depth-2",
                 "group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-ube group-focus-visible:outline-solid",
-                "emergency:size-9 emergency:bg-transparent emergency:text-current emergency:[--edge:transparent]",
+                "emergency:size-8 emergency:bg-transparent emergency:text-current emergency:[--edge:transparent]",
               )}
             >
-              <Raised className="size-7 emergency:size-6" strokeWidth={2.4} />
+              <CheckPlaceIcon
+                className="size-7 emergency:size-6"
+                strokeWidth={2.4}
+              />
             </span>
             {raised.label}
           </Link>
@@ -91,7 +105,8 @@ export function BottomNav() {
           <Tab
             key={item.href}
             item={item}
-            current={isCurrentSection(pathname, item)}
+            current={isCurrent(item)}
+            onPress={() => press(item)}
           />
         ))}
       </ul>

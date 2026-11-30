@@ -64,7 +64,9 @@ export function StatTile({
     () => false,
   );
   const counts = mounted && !reduce && mood === "petWorld";
-  const [count, setCount] = useState(0);
+  // Holds the final number until the count-up actually starts (after its
+  // stagger delay), so a tile never sits at 0 waiting its turn.
+  const [count, setCount] = useState(value);
   const style = TONES[tone];
 
   useEffect(() => {

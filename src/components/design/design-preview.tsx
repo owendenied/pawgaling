@@ -20,6 +20,16 @@ import {
 } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { rivePetSupports } from "@/components/avatar/rive/pet-view-model";
+import {
+  CHARM_OPTIONS,
+  COAT_TYPE_OPTIONS,
+  EAR_OPTIONS,
+  MARKING_LABELS,
+  MUZZLE_OPTIONS,
+  PATTERN_OPTIONS,
+  TAIL_OPTIONS,
+} from "@/components/avatar/trait-options";
 import {
   AVATAR_MOODS,
   type PetAvatarHandle,
@@ -32,7 +42,6 @@ import { EmptyState } from "@/components/design/empty-state";
 import { PawLoader } from "@/components/design/paw-loader";
 import { Araw, Trophy } from "@/components/design/reward-art";
 import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
-import { SpeechBubble } from "@/components/design/speech-bubble";
 import { StreakBadge } from "@/components/design/streak-badge";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import {
@@ -87,6 +96,16 @@ import {
   bodyRegionNumber,
   type BodyRegion,
 } from "@/lib/types/body-regions";
+import {
+  AVATAR_BUILDS,
+  AVATAR_CHARMS,
+  AVATAR_COAT_TYPES,
+  AVATAR_EARS,
+  AVATAR_FIGURES,
+  AVATAR_MUZZLES,
+  AVATAR_PATTERNS,
+  AVATAR_TAILS,
+} from "@/lib/types/pet";
 import type { Medication } from "@/lib/types/recovery";
 import { cn } from "@/lib/utils";
 
@@ -717,7 +736,6 @@ const ENTRANCES = [
   { name: "pop", spring: "bouncy", use: "Badges, ticks, tiles" },
   { name: "stepIn", spring: "gentle", use: "A flow's next question" },
   { name: "banner", spring: "snappy", use: "The footer confirmation" },
-  { name: "drop", spring: "bouncy", use: "Speech bubbles" },
 ] as const satisfies readonly {
   name: keyof typeof enter;
   spring: SpringName;
@@ -725,17 +743,14 @@ const ENTRANCES = [
 }[];
 
 function EntranceDemo({ name, spring, use }: (typeof ENTRANCES)[number]) {
-  const language = useLanguage();
   const [plays, setPlays] = useState(0);
   const transition = useMoodTransition(spring);
   const shape =
     name === "banner"
       ? "absolute inset-x-0 bottom-0 flex h-12 items-center gap-2 border-t-2 border-calamansi bg-calamansi-tint px-4 font-heading text-lg font-bold text-calamansi-ink"
-      : name === "drop"
-        ? "rounded-2xl border-2 border-line bg-snow px-4 py-2 font-bold text-ink"
-        : name === "pop"
-          ? "flex size-12 items-center justify-center rounded-full bg-calamansi text-ink"
-          : "h-12 w-40 rounded-2xl border-2 border-line bg-snow";
+      : name === "pop"
+        ? "flex size-12 items-center justify-center rounded-full bg-calamansi text-ink"
+        : "h-12 w-40 rounded-2xl border-2 border-line bg-snow";
   return (
     <MotionDemo
       name={name}
@@ -756,7 +771,6 @@ function EntranceDemo({ name, spring, use }: (typeof ENTRANCES)[number]) {
               <Tick className="size-5" /> Saved!
             </>
           )}
-          {name === "drop" && `${touches.greeting(language, "afternoon")}!`}
           {name === "pop" && <Tick className="size-6" />}
         </motion.div>
       </div>
@@ -1015,6 +1029,287 @@ function MoodSample({ mood, dog }: { mood: Mood; dog: PetAvatarTraits }) {
         className="max-w-40"
       />
     </ScreenMood>
+  );
+}
+
+// Choices for the Rive dog tester, in the trait lists' own order.
+const words = (key: string) =>
+  key.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+const choices = (list: Record<string, number>) =>
+  Object.entries(list)
+    .sort((a, b) => a[1] - b[1])
+    .map(([key, value]) => ({ value, label: words(key) }));
+const COAT_COLOURS = [
+  { label: "Tan", primary: "#e8944f", secondary: "#7a4a2a" },
+  { label: "Black and white", primary: "#2e2a28", secondary: "#f6f2ee" },
+  { label: "Cream", primary: "#f1ddb8", secondary: "#8a5a3a" },
+  { label: "Brown", primary: "#8b5a3c", secondary: "#f3e3c7" },
+  { label: "Grey", primary: "#9a9aa2", secondary: "#f4f1ee" },
+] as const;
+const OFF_ON = [
+  { value: 0, label: "Off" },
+  { value: 1, label: "On" },
+];
+const MARKS = ["eyebrows", "blaze", "muzzleMask", "socks"] as const;
+
+/**
+ * The Rive pet (dog or cat) with every trait and state the app can give
+ * it: pick any combination and see it drawn as the page's main pet. A
+ * line under the pet says whether the Rive scene draws it or the drawn
+ * pet stands in.
+ */
+function RivePetSample({
+  dog,
+  cat,
+}: {
+  dog: PetAvatarTraits;
+  cat: PetAvatarTraits;
+}) {
+  const [species, setSpecies] = useState<number>(0);
+  const [mood, setMood] = useState<number>(AVATAR_MOODS.happy);
+  const [energy, setEnergy] = useState(90);
+  const [examined, setExamined] = useState(0);
+  const [ears, setEars] = useState<number>(AVATAR_EARS.dog.floppy);
+  const [tail, setTail] = useState<number>(AVATAR_TAILS.dog.straight);
+  const [muzzle, setMuzzle] = useState<number>(AVATAR_MUZZLES.standard);
+  const [coatType, setCoatType] = useState<number>(AVATAR_COAT_TYPES.smooth);
+  const [figure, setFigure] = useState<number>(AVATAR_FIGURES.side);
+  const [build, setBuild] = useState<number>(AVATAR_BUILDS.medium);
+  const [pattern, setPattern] = useState<number>(AVATAR_PATTERNS.solid);
+  const [colour, setColour] = useState(0);
+  const [marks, setMarks] = useState<Record<string, number>>({});
+  const [neckwear, setNeckwear] = useState(0);
+  const [charm, setCharm] = useState(0);
+  const [bandage, setBandage] = useState(0);
+  const [healing, setHealing] = useState(0);
+  const avatar = useRef<PetAvatarHandle>(null);
+
+  const activeSpecies = species === 1 ? "cat" : "dog";
+  const base = activeSpecies === "cat" ? cat : dog;
+
+  const traits: PetAvatarTraits = {
+    ...base,
+    species: activeSpecies,
+    ears,
+    tail,
+    muzzle,
+    coatType,
+    figure,
+    build,
+    pattern,
+    coatPrimary: COAT_COLOURS[colour].primary,
+    coatSecondary: COAT_COLOURS[colour].secondary,
+    coatTertiary: null,
+    markings: MARKS.filter((mark) => marks[mark]),
+    customSkin: {
+      bandana: neckwear === 1 || neckwear === 3,
+      recoveryCone: neckwear === 2 || neckwear === 3,
+      charm: AVATAR_CHARMS[charm] ?? "tag",
+    },
+  };
+  const rive = rivePetSupports(traits, bandage);
+
+  return (
+    <Sub
+      title="Rive pet"
+      note="Dog and cat scenes with every trait and state, drawn as the page's main pet. Combinations a scene doesn't draw keep the drawn pet."
+    >
+      <div className="grid gap-6 md:grid-cols-[1fr_22rem]">
+        <div className="sticky top-14 z-10 -mx-4 bg-snow px-4 pt-8 pb-3 md:top-8 md:mx-0 md:self-start md:px-0 md:pt-0">
+          <PetAvatar
+            ref={avatar}
+            {...traits}
+            health={100}
+            energy={energy}
+            mood={mood}
+            bandage={bandage}
+            healing={healing}
+            examined={examined === 1}
+            stage
+            aria-label={`Rive ${activeSpecies} sample`}
+            className="mx-auto max-w-56 md:max-w-sm"
+          />
+          <p className="mt-3 text-center type-caption text-muted">
+            {rive
+              ? "Drawn with Rive."
+              : "Drawn pet: this combination isn't in the Rive scene."}
+          </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => avatar.current?.celebrate()}
+            >
+              Celebrate
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => avatar.current?.eat()}
+            >
+              Eat
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => avatar.current?.wave()}
+            >
+              Wave
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-col gap-4">
+          <ChoicePills
+            legend="Species"
+            name="rive-species"
+            options={[
+              { value: 0, label: "Dog" },
+              { value: 1, label: "Cat" },
+            ]}
+            value={species}
+            onChange={(next) => {
+              setSpecies(next);
+              if (next === 0 && charm >= 4) setCharm(0);
+            }}
+          />
+          <ChoicePills
+            legend="Mood"
+            name="rive-mood"
+            options={choices(AVATAR_MOODS)}
+            value={mood}
+            onChange={setMood}
+          />
+          <ChoicePills
+            legend="Energy"
+            name="rive-energy"
+            options={[
+              { value: 90, label: "Rested" },
+              { value: 20, label: "Sleepy" },
+            ]}
+            value={energy}
+            onChange={setEnergy}
+          />
+          <ChoicePills
+            legend="Being examined"
+            name="rive-examined"
+            options={OFF_ON}
+            value={examined}
+            onChange={setExamined}
+          />
+          <ChoicePills
+            legend="Ears"
+            name="rive-ears"
+            options={EAR_OPTIONS[activeSpecies]}
+            value={ears}
+            onChange={setEars}
+          />
+          <ChoicePills
+            legend="Tail"
+            name="rive-tail"
+            options={TAIL_OPTIONS[activeSpecies]}
+            value={tail}
+            onChange={setTail}
+          />
+          <ChoicePills
+            legend="Muzzle"
+            name="rive-muzzle"
+            options={MUZZLE_OPTIONS[activeSpecies]}
+            value={muzzle}
+            onChange={setMuzzle}
+          />
+          <ChoicePills
+            legend="Coat"
+            name="rive-coat"
+            options={COAT_TYPE_OPTIONS[activeSpecies]}
+            value={coatType}
+            onChange={setCoatType}
+          />
+          <ChoicePills
+            legend="Figure"
+            name="rive-figure"
+            options={choices(AVATAR_FIGURES)}
+            value={figure}
+            onChange={setFigure}
+          />
+          <ChoicePills
+            legend="Size"
+            name="rive-build"
+            options={choices(AVATAR_BUILDS)}
+            value={build}
+            onChange={setBuild}
+          />
+          <ChoicePills
+            legend="Colours"
+            name="rive-colour"
+            options={COAT_COLOURS.map(({ label }, value) => ({ value, label }))}
+            value={colour}
+            onChange={setColour}
+          />
+          <ChoicePills
+            legend="Pattern"
+            name="rive-pattern"
+            options={PATTERN_OPTIONS[activeSpecies]}
+            value={pattern}
+            onChange={setPattern}
+          />
+          {MARKS.map((mark) => (
+            <ChoicePills
+              key={mark}
+              legend={MARKING_LABELS[activeSpecies][mark]}
+              name={`rive-${mark}`}
+              options={OFF_ON}
+              value={marks[mark] ?? 0}
+              onChange={(on) =>
+                setMarks((current) => ({ ...current, [mark]: on }))
+              }
+            />
+          ))}
+          <ChoicePills
+            legend="Neckwear"
+            name="rive-neckwear"
+            options={["Collar", "Bandana", "Cone", "Bandana and cone"].map(
+              (label, value) => ({ value, label }),
+            )}
+            value={neckwear}
+            onChange={setNeckwear}
+          />
+          <ChoicePills
+            legend="Charm"
+            name="rive-charm"
+            options={CHARM_OPTIONS[activeSpecies].map(({ value, label }) => ({
+              value: AVATAR_CHARMS.indexOf(value),
+              label,
+            }))}
+            value={charm}
+            onChange={setCharm}
+          />
+          <ChoicePills
+            legend="Bandage"
+            name="rive-bandage"
+            options={[
+              { value: 0, label: "None" },
+              ...BODY_REGIONS.map((region) => ({
+                value: bodyRegionNumber(region),
+                label: BODY_REGION_LABELS[region],
+              })),
+            ]}
+            value={bandage}
+            onChange={setBandage}
+          />
+          <ChoicePills
+            legend="Healing"
+            name="rive-healing"
+            options={[
+              { value: 0, label: "Just started" },
+              { value: 0.5, label: "Halfway" },
+              { value: 1, label: "Nearly done" },
+            ]}
+            value={healing}
+            onChange={setHealing}
+          />
+        </div>
+      </div>
+    </Sub>
   );
 }
 
@@ -1626,7 +1921,7 @@ export function DesignPreview({
             options={[
               {
                 value: "upcoming",
-                label: "Upcoming",
+                label: "Coming up",
                 href: "/design?view=upcoming",
               },
               {
@@ -1714,20 +2009,6 @@ export function DesignPreview({
               href="#surfaces"
             />
           </RowGroup>
-        </Sub>
-        <Sub
-          title="Speech bubble"
-          note="Greetings, prompts and product tips only. Never health information."
-        >
-          <div className="flex flex-wrap items-start gap-6">
-            <SpeechBubble tail="left">
-              {touches.greeting(language, "afternoon")}!
-            </SpeechBubble>
-            <SpeechBubble tail="bottom">
-              What&apos;s your pet&apos;s name?
-            </SpeechBubble>
-            <SpeechBubble tail="right">Ready when you are.</SpeechBubble>
-          </div>
         </Sub>
       </Section>
 
@@ -1851,6 +2132,7 @@ export function DesignPreview({
 
       <Section title="Avatar">
         <AvatarPlayground dog={dog} cat={cat} />
+        <RivePetSample dog={dog} cat={cat} />
       </Section>
     </div>
   );

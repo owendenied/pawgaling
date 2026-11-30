@@ -44,7 +44,8 @@ export function AccountCard({ viewer }: { viewer: Viewer }) {
         label="Sample pets"
         caption="You're trying Pawgaling with sample pets. Nothing you do here is saved."
       />
-      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row">
+      {/* Stacked: side by side they don't fit the 340px side panel. */}
+      <div className="flex flex-col gap-3 px-4 py-4">
         <Link href="/sign-up" className={buttonVariants()}>
           Create an account
         </Link>

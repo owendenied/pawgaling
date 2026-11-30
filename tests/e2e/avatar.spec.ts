@@ -27,13 +27,19 @@ test("the avatar draws in SVG and reports taps", async ({ page }) => {
 
 test.describe("avatar scenes", () => {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    test(`draws the landing page's pet cleanly (${reducedMotion} motion)`, async ({
+    // The landing page's hero is a video loop; Home's stage draws the pet:
+    // with Rive when motion is on, the drawn pet when motion is reduced.
+    // WebKit here has no WebGL2, so the iPhone keeps the drawn pet.
+    test(`draws Home's pet cleanly (${reducedMotion} motion)`, async ({
       page,
+      browserName,
     }) => {
       await page.emulateMedia({ reducedMotion });
-      await page.goto("/", { waitUntil: "networkidle" });
+      await page.goto("/home", { waitUntil: "networkidle" });
       const pet = mainPet(page);
-      await expect(pet).toHaveAttribute("data-renderer", "svg");
+      const rive =
+        reducedMotion === "no-preference" && browserName !== "webkit";
+      await expect(pet).toHaveAttribute("data-renderer", rive ? "rive" : "svg");
       await expect(pet).toHaveAttribute("aria-label", /Bantay/);
     });
   }
@@ -62,13 +68,11 @@ test.describe("avatar scenes", () => {
     ).toBeChecked();
   });
 
-  test("draws the pet across Home, Journal, Records, and Galing!", async ({
-    page,
-  }) => {
+  // The places with a scene: Home's stage and the Galing! celebration.
+  // Journal and Records are lists and leave the pet out.
+  test("draws the pet on Home and Galing!", async ({ page }) => {
     for (const route of [
       "/home",
-      "/journal",
-      "/records",
       `/recovery/galing?pet=${MOCK_IDS.pets.bantay}&plan=${MOCK_IDS.plans.bantayLimp}`,
     ]) {
       await page.goto(route, { waitUntil: "networkidle" });

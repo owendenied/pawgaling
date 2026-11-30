@@ -64,94 +64,110 @@ export default async function GalingPage({
 
   return (
     <ScreenMood mood="petWorld">
-      <div className="mx-auto w-full max-w-3xl px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:py-10">
-        {/* The mango band: the pet celebrating in the backyard, over the
-            headline. */}
-        <section className="overflow-hidden rounded-stage bg-mango-tint text-center">
-          <GalingCelebration pet={pet} sky={skyAt(now)} />
-          <div className="px-6 pt-5 pb-8 md:px-10 md:pt-6">
-            <h1 className="type-celebrate text-ink">
-              {touches.allBetter(language)}
-            </h1>
-            <p className="mt-2 text-[18px] font-bold text-mango-ink">
-              {touches.allBetterLine(language, pet.name)}
-            </p>
-          </div>
-        </section>
-
-        <div
-          className={
-            medicineIds.size > 0
-              ? "mt-6 grid grid-cols-3 gap-3"
-              : "mt-6 grid grid-cols-2 gap-3"
-          }
-        >
-          <StatTile
-            label="Days"
-            value={days}
-            tone="mango"
-            icon={<CalendarDays />}
+      {/* The shared page frame, so the left edge matches every screen. */}
+      <div className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 lg:py-10">
+        <div className="w-full max-w-3xl">
+          {/* The pet celebrating in its own room, the headline on the
+            room's plate. */}
+          <GalingCelebration
+            pet={pet}
+            sky={skyAt(now)}
+            plate={
+              <div className="inline-block rounded-2xl bg-snow/90 px-4 py-2.5">
+                <h1 className="type-celebrate text-ink">
+                  {touches.allBetter(language)}
+                </h1>
+                <p className="mt-0.5 text-[17px] font-bold text-mango-ink">
+                  {touches.allBetterLine(language, pet.name)}
+                </p>
+              </div>
+            }
           />
-          <StatTile
-            label="Check-ins"
-            value={checkIns}
-            tone="calamansi"
-            icon={<ClipboardCheck />}
-            delay={0.15}
-          />
-          {medicineIds.size > 0 && (
-            <StatTile
-              label="Doses"
-              value={doses}
-              tone="sky"
-              icon={<Pill />}
-              delay={0.3}
-            />
-          )}
-        </div>
 
-        <article className="mt-6 rounded-card border-2 border-line bg-snow p-5 md:p-7">
-          {recap && <p className="type-section text-ink">{recap.ai.title}</p>}
-          <h2
+          <div
             className={
-              recap ? "mt-1 type-option text-ink-soft" : "type-section text-ink"
+              medicineIds.size > 0
+                ? "mt-6 grid grid-cols-3 gap-3"
+                : "mt-6 grid grid-cols-2 gap-3"
             }
           >
-            {pet.name}&apos;s recovery: {plan.title}
-          </h2>
-          <p className="mt-1 type-caption text-muted">
-            {formatFullDate(plan.startedOn)} to {formatFullDate(endedOn)}
-          </p>
-          {recap && (
-            <>
-              <p className="mt-4 type-body">{recap.ai.story}</p>
-              <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-5 type-body marker:text-muted">
-                {recap.ai.highlights.map((highlight) => (
-                  <li key={highlight}>{highlight}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          <p className="mt-4 type-body">
-            {touches.wellDone(language, pet.name)} Keep up the regular checkups,
-            and see a vet if anything comes back.
-          </p>
-          {recap && (
-            <div className="mt-5 border-t-2 border-line pt-4">
-              <ResultDisclaimer disclaimer={recap.disclaimer} />
-            </div>
-          )}
-        </article>
+            <StatTile
+              label="Days"
+              value={days}
+              tone="mango"
+              icon={<CalendarDays />}
+            />
+            <StatTile
+              label="Check-ins"
+              value={checkIns}
+              tone="calamansi"
+              icon={<ClipboardCheck />}
+              delay={0.15}
+            />
+            {medicineIds.size > 0 && (
+              <StatTile
+                label="Doses"
+                value={doses}
+                tone="sky"
+                icon={<Pill />}
+                delay={0.3}
+              />
+            )}
+          </div>
 
-        <Link
-          href={`/journal?pet=${pet.id}`}
-          className={buttonVariants({
-            size: "lg",
-            className: "mt-6 w-full md:w-auto",
-          })}
-        >
-          See {pet.name}&apos;s journal
-        </Link>
+          <article className="mt-6 rounded-card border-2 border-line bg-snow p-5 md:p-7">
+            {recap && <p className="type-section text-ink">{recap.ai.title}</p>}
+            <h2
+              className={
+                recap
+                  ? "mt-1 type-option text-ink-soft"
+                  : "type-section text-ink"
+              }
+            >
+              {pet.name}&apos;s recovery: {plan.title}
+            </h2>
+            <p className="mt-1 type-caption text-muted">
+              {formatFullDate(plan.startedOn)} to {formatFullDate(endedOn)}
+            </p>
+            {recap && (
+              <>
+                <p className="mt-4 type-body">{recap.ai.story}</p>
+                <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-5 type-body marker:text-muted">
+                  {recap.ai.highlights.map((highlight) => (
+                    <li key={highlight}>{highlight}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className="mt-4 type-body">
+              {touches.wellDone(language, pet.name)} Keep up the regular
+              checkups, and see a vet if anything comes back.
+            </p>
+            {recap && (
+              <div className="mt-5 border-t-2 border-line pt-4">
+                <ResultDisclaimer disclaimer={recap.disclaimer} />
+              </div>
+            )}
+          </article>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Link
+              href={`/home?pet=${pet.id}`}
+              className={buttonVariants({
+                size: "lg",
+                className: "w-full sm:w-auto sm:min-w-48",
+              })}
+            >
+              Back to {pet.name}
+            </Link>
+            <Link
+              href={`/journal?pet=${pet.id}`}
+              className="self-center rounded-lg px-2 py-2 text-[15px] font-bold text-ube-ink underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+            >
+              See {pet.name}&apos;s journal
+            </Link>
+          </div>
+        </div>
       </div>
     </ScreenMood>
   );

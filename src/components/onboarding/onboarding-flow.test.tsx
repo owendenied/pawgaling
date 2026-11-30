@@ -45,9 +45,13 @@ it("saves an edited breed preset without a photo or AI request", async () => {
   expect(
     screen.getByRole("radio", { name: "Half-flop / button" }),
   ).toHaveProperty("checked", true);
+  // The look is in tabs: the preset is under Coat, the bandana under
+  // Extras.
+  fireEvent.click(screen.getByRole("tab", { name: "Coat" }));
   fireEvent.change(screen.getByLabelText("Breed preset"), {
     target: { value: "Poodle" },
   });
+  fireEvent.click(screen.getByRole("tab", { name: "Extras" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Bandana" }));
   fireEvent.click(screen.getByRole("button", { name: "Looks like Kape!" }));
 

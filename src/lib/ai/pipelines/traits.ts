@@ -2,6 +2,8 @@ import "server-only";
 
 import { generateText, Output } from "ai";
 
+import { AVATAR_FIGURES } from "@/lib/types/pet";
+
 import { readCache, hashInput, writeCache } from "../cache";
 import { fixtures } from "../fixtures";
 import { routeCall } from "../router";
@@ -23,6 +25,23 @@ export function mockTraits(pet: Pick<PetContext, "species">): TraitsOutput {
   return traitsOutputSchema.parse(
     pet.species === "dog" ? fixtures.traits.aspin : fixtures.traits.puspin,
   );
+}
+
+/**
+ * Keeps a photo-made avatar standing. The prompt asks for the body type
+ * only, but if a model still answers "seated" (a pose the owner picks in
+ * the editor), it becomes the typical standing figure so the pet can walk
+ * and play like the sample pets.
+ *
+ * @param output - A validated traits answer.
+ * @returns The same answer, with a seated figure changed to the side view.
+ */
+export function standingFigure(output: TraitsOutput): TraitsOutput {
+  if (output.traits?.figure !== AVATAR_FIGURES.seated) return output;
+  return {
+    ...output,
+    traits: { ...output.traits, figure: AVATAR_FIGURES.side },
+  };
 }
 
 /**
@@ -48,7 +67,7 @@ export async function readTraits(input: {
     promptVersion: TRAITS_PROMPT_VERSION,
   };
   const cached = await readCache(key, traitsOutputSchema);
-  if (cached) return cached.output;
+  if (cached) return standingFigure(cached.output);
 
   const { result, model } = await routeCall({
     task: "traits",
@@ -75,5 +94,5 @@ export async function readTraits(input: {
     // The owner still gets the answer; the next read just isn't cached.
     console.error(error);
   }
-  return result.output;
+  return standingFigure(result.output);
 }

@@ -46,6 +46,9 @@ test("an owner starts a recovery plan from a check's result", async ({
   page,
   owner,
 }) => {
+  // A whole plan, every check-in answer and the comparison: more than
+  // the default budget on a dev server that compiles pages on demand.
+  test.slow();
   const petId = await addTestPet(owner);
   const checkId = await addFinishedCheck(owner.id, petId);
   await page.goto(`/check/${checkId}`);
@@ -74,7 +77,7 @@ test("an owner starts a recovery plan from a check's result", async ({
     page.getByText("Not putting any weight on the leg at all"),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 2, name: "Next up" }),
+    page.getByRole("heading", { level: 2, name: /check-in$/ }),
   ).toBeVisible();
 
   const admin = adminClient();
@@ -112,22 +115,35 @@ test("an owner starts a recovery plan from a check's result", async ({
     page.getByText(/Kape already has a recovery plan/),
   ).toBeVisible();
 
-  // The first check-in, answered early: its reminder is no longer needed.
+  // The first check-in, once it's open (scheduled check-ins stay locked
+  // until their time, so the test makes it due now): once answered, its
+  // reminder is no longer needed.
+  await admin
+    .from("check_ins")
+    .update({ due_at: new Date(Date.now() - 60_000).toISOString() })
+    .eq("id", checkIns![0].id);
   await page.goto(`/recovery/check-in?pet=${petId}`);
   // One question a screen, each answered with an option card.
-  const next = () => page.getByRole("button", { name: "Continue" }).click();
+  // Each answer waits for its own question: the step before slides out
+  // first, and eating and energy both have a "Normal" answer.
+  const next = async (question: RegExp) => {
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: question }),
+    ).toBeVisible();
+  };
   await page.getByLabel("None of these", { exact: true }).check();
-  await next();
+  await next(/Compared with the last check-in/);
   await page.getByLabel("Better", { exact: true }).check();
-  await next();
+  await next(/How is Kape eating/);
   await page.getByLabel("Normal", { exact: true }).check();
-  await next();
+  await next(/energy/);
   await page.getByLabel("Normal", { exact: true }).check();
-  await next();
+  await next(/noticed any of these/);
   await page.getByLabel("No", { exact: true }).check();
   await page.getByLabel(/Anything else/).fill("Mas magaan na ang lakad niya.");
-  await next();
-  await page.getByRole("button", { name: "Skip the clip" }).click();
+  await next(/clip or photo/);
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
 
   // The comparison runs (mock mode: the sample limp getting better), is
   // finalized and shown on the check-in's page.
@@ -199,7 +215,8 @@ test("an urgent sign at a check-in opens emergency mode", async ({
     .insert({
       owner_id: owner.id,
       plan_id: plan!.id,
-      due_at: new Date(Date.now() + 3_600_000).toISOString(),
+      // Open already: scheduled check-ins stay locked until their time.
+      due_at: new Date(Date.now() - 3_600_000).toISOString(),
     })
     .select("id")
     .single();

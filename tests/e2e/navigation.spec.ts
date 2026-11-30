@@ -1,34 +1,30 @@
 import { expect, test, type Locator } from "@playwright/test";
 
 // The places in the app shell (not guided flows), with the same name on
-// phones and on desktop.
+// phones and on desktop. Settings is in the sidebar on desktop and the
+// top bar's gear on phones, so it's found on the whole page.
 const SECTIONS = [
   { tab: "Journal", heading: "Health Journal", title: "Health Journal" },
   { tab: "Records", heading: /^Records/, title: "Records" },
+  { tab: "Recovery", heading: "Pagaling ka, Bantay!", title: "Recovery plan" },
   { tab: "Settings", heading: "Settings", title: "Settings" },
-  { tab: "Home", heading: "Bantay's room", title: "Home" },
+  { tab: "Home", heading: "Bantay", title: "Home" },
 ];
 
-const UBE = "rgb(122, 79, 240)";
 const UBE_TINT = "rgb(239, 233, 255)";
 
 /**
- * Whether the link marks the current place with the ube tint and an ube
- * border: on the link itself (sidebar, top bar) or on the icon's square
- * inside it (the phone's bottom bar).
+ * Whether the link marks the current place with the ube-tint pill: on
+ * the link itself (sidebar, the top bar's gear) or on the pill behind the
+ * icon inside it (the bottom bar).
  */
 async function markedCurrent(link: Locator): Promise<boolean> {
   return link.evaluate(
-    (element, colors) =>
-      [element, ...element.querySelectorAll("*")].some((part) => {
-        const style = getComputedStyle(part);
-        return (
-          style.backgroundColor === colors.tint &&
-          style.borderTopColor === colors.ube &&
-          style.borderTopWidth === "2px"
-        );
-      }),
-    { ube: UBE, tint: UBE_TINT },
+    (element, tint) =>
+      [element, ...element.querySelectorAll("*")].some(
+        (part) => getComputedStyle(part).backgroundColor === tint,
+      ),
+    UBE_TINT,
   );
 }
 
@@ -43,7 +39,9 @@ test("the main navigation reaches every section", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "Main" });
 
   for (const { tab, heading, title } of SECTIONS) {
-    const link = nav.getByRole("link", { name: tab, exact: true });
+    const link = (tab === "Settings" ? page : nav)
+      .getByRole("link", { name: tab, exact: true })
+      .filter({ visible: true });
     // By keyboard: in development, Next.js's indicator sits over the
     // phone's Home tab and would swallow a tap there.
     await link.press("Enter");
@@ -52,7 +50,7 @@ test("the main navigation reaches every section", async ({ page }) => {
     ).toBeVisible();
     await expect(page).toHaveTitle(`${title} · Pawgaling`);
     await expect(link).toHaveAttribute("aria-current", "page");
-    // The current place is tinted with a border, not filled solid.
+    // The current place sits on a tinted pill, not filled solid.
     expect(await markedCurrent(link)).toBe(true);
   }
   expect(errors).toEqual([]);
@@ -115,7 +113,7 @@ test("the desktop sidebar has labels only and lists the pets", async ({
   const pets = page.getByRole("navigation", { name: "Your pets" });
   await pets.getByRole("link", { name: /^Mingming/ }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Mingming's room" }),
+    page.getByRole("heading", { level: 1, name: "Mingming" }),
   ).toBeVisible();
   await expect(pets.getByRole("link", { name: /^Mingming/ })).toHaveAttribute(
     "aria-current",

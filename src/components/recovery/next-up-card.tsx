@@ -8,9 +8,12 @@ import type { NextUp } from "./timeline-model";
 
 /**
  * The recovery screen's one main action. While a check-in is open it
- * names it, says when it's due and offers "Check in" (early is fine; a
- * late one "was due", never "missed"). Once every check-in is answered
- * it offers "All better", which asks before ending the plan.
+ * names it, says when it was due ("was due", never "missed") and offers
+ * "Check in". An owner's check-in that hasn't opened yet says when it
+ * opens instead, with a quiet way to start a symptom check now (the
+ * server keeps scheduled check-ins locked until their time; the demo can
+ * check in any time). Once every check-in is answered it offers "All
+ * better", which asks before ending the plan.
  */
 export function NextUpCard({
   nextUp,
@@ -22,41 +25,58 @@ export function NextUpCard({
   className?: string;
 }) {
   const action = "w-full sm:w-auto sm:min-w-44";
+  // `late` means its time has come: an owner can answer it from then on.
+  const locked = nextUp.kind === "check-in" && plan.saving && !nextUp.late;
+
   return (
     <section
       aria-labelledby="next-up"
       className={cn(
-        "flex flex-col gap-4 rounded-card bg-ube-tint p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-5",
+        "flex flex-col gap-4 rounded-card bg-ube-tint p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
         className,
       )}
     >
       <div className="min-w-0">
-        <h2 id="next-up" className="type-caption font-extrabold text-ube-ink">
-          Next up
-        </h2>
         {nextUp.kind === "check-in" ? (
           <>
-            <p className="type-section text-ink">{nextUp.title}</p>
-            <p className="type-body">
-              {nextUp.late ? `Was due ${nextUp.when}` : nextUp.when}
+            <h2 id="next-up" className="type-section text-ink">
+              {nextUp.title}
+            </h2>
+            <p className="mt-0.5 type-body">
+              {locked
+                ? `Opens ${nextUp.when}`
+                : nextUp.late
+                  ? `Was due ${nextUp.when}. Do it when you can.`
+                  : nextUp.when}
             </p>
           </>
         ) : (
           <>
-            <p className="type-section text-ink">Every check-in is done</p>
-            <p className="type-body">
+            <h2 id="next-up" className="type-section text-ink">
+              Every check-in is done
+            </h2>
+            <p className="mt-0.5 type-body">
               When {plan.petName} is back to normal, mark the recovery as done.
             </p>
           </>
         )}
       </div>
       {nextUp.kind === "check-in" ? (
-        <Link
-          href={nextUp.href}
-          className={buttonVariants({ size: "lg", className: action })}
-        >
-          Check in
-        </Link>
+        locked ? (
+          <Link
+            href={`/check?pet=${plan.petId}`}
+            className="shrink-0 self-start rounded-lg py-1 text-[15px] font-bold text-ube-ink underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid sm:self-center"
+          >
+            Worried now? Start a check
+          </Link>
+        ) : (
+          <Link
+            href={nextUp.href}
+            className={buttonVariants({ size: "lg", className: action })}
+          >
+            Check in
+          </Link>
+        )
       ) : (
         <AllBetterDialog
           {...plan}

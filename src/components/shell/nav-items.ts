@@ -5,6 +5,7 @@ import {
   HomePlaceIcon,
   JournalPlaceIcon,
   RecordsPlaceIcon,
+  RecoveryPlaceIcon,
   SettingsPlaceIcon,
   type PlaceIconProps,
 } from "@/components/icons/place-icons";
@@ -12,26 +13,22 @@ import {
 export interface NavItem {
   href: string;
   label: string;
-  /**
-   * The place's icon, in the current text colour: a line for places you
-   * aren't in, `filled` for the one you are.
-   */
+  /** A place icon: a 2px line, or `filled` for the current place. */
   icon: ComponentType<PlaceIconProps>;
-  /** Other sections that count as this place, e.g. Recovery as Home. */
+  /** Other sections that count as this place, e.g. the summary as Records. */
   also?: readonly string[];
 }
 
-const HOME: NavItem = {
-  href: "/home",
-  label: "Home",
-  icon: HomePlaceIcon,
-  // A recovery is followed from Home.
-  also: ["/recovery"],
-};
+const HOME: NavItem = { href: "/home", label: "Home", icon: HomePlaceIcon };
 const CHECK: NavItem = {
   href: "/check",
   label: "Check",
   icon: CheckPlaceIcon,
+};
+const RECOVERY: NavItem = {
+  href: "/recovery",
+  label: "Recovery",
+  icon: RecoveryPlaceIcon,
 };
 const JOURNAL: NavItem = {
   href: "/journal",
@@ -45,20 +42,20 @@ const RECORDS: NavItem = {
   // The vet summary is made from the records.
   also: ["/summary"],
 };
-const SETTINGS: NavItem = {
+export const SETTINGS: NavItem = {
   href: "/settings",
   label: "Settings",
   icon: SettingsPlaceIcon,
 };
 
 /**
- * The sidebar and the tablet top bar, in reading order: the places, then
- * Settings. Recovery is reached from Home and the journal while a plan is
- * active, so it isn't a nav item of its own.
+ * The sidebar and the tablet top bar, in the order of the care loop:
+ * home, check, follow the recovery, look back, keep records.
  */
 export const DESKTOP_NAV: readonly NavItem[] = [
   HOME,
   CHECK,
+  RECOVERY,
   JOURNAL,
   RECORDS,
   SETTINGS,
@@ -66,13 +63,13 @@ export const DESKTOP_NAV: readonly NavItem[] = [
 
 /**
  * The phone's bottom bar: Check sits raised in the middle, within reach
- * of the thumb, as a white line icon on an ube disc. Settings has the
- * same name as on desktop.
+ * of the thumb. Settings is the gear in the top bar, so the five slots
+ * stay for the places an owner visits every day.
  */
 export const PHONE_NAV = {
-  start: [HOME, JOURNAL],
+  start: [HOME, RECORDS],
   raised: CHECK,
-  end: [RECORDS, SETTINGS],
+  end: [RECOVERY, JOURNAL],
 } as const satisfies {
   start: readonly NavItem[];
   raised: NavItem;
@@ -81,11 +78,6 @@ export const PHONE_NAV = {
 
 /**
  * Whether a nav item is the place the viewer is in.
- *
- * @param pathname - The current path.
- * @param item - The nav item.
- * @returns True on the item's section, the sections it also covers, and
- *   every page under them.
  */
 export function isCurrentSection(pathname: string, item: NavItem): boolean {
   return [item.href, ...(item.also ?? [])].some(

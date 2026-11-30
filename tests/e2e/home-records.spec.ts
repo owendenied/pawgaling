@@ -9,16 +9,17 @@ test("home shows each pet's world", async ({ page, isMobile }) => {
 
   await page.goto("/home");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Bantay's room" }),
-  ).toBeVisible();
+    page.getByRole("heading", { level: 1, name: "Bantay" }),
+  ).toBeAttached();
+  // While a plan runs, Home's card is the plan itself.
   await expect(
-    page.getByText("Recovering: Limping, back left leg"),
+    page.getByRole("heading", { level: 2, name: "Limping, back left leg" }),
   ).toBeVisible();
   // Urgency always comes as a label, never color alone.
   await expect(
     page.getByText("Monitor at home and check in tomorrow"),
   ).toBeVisible();
-  await expect(page.getByText(/^Next check-in: Tomorrow, 9:00/)).toBeVisible();
+  await expect(page.getByText(/^Day 4 check-in: Tomorrow, 9:00/)).toBeVisible();
 
   // Phones and tablets switch pets from the button at the top of the
   // room; desktop from the sidebar.
@@ -27,14 +28,14 @@ test("home shows each pet's world", async ({ page, isMobile }) => {
     await page.getByRole("menuitem", { name: /^Mingming/ }).click();
   } else {
     await page
-      .getByRole("navigation", { name: "Pets" })
+      .getByRole("navigation", { name: "Your pets" })
       .getByRole("link", { name: /^Mingming/ })
       .click();
   }
   await expect(
-    page.getByRole("heading", { level: 1, name: "Mingming's room" }),
-  ).toBeVisible();
-  await expect(page.getByText("Feeling good")).toBeVisible();
+    page.getByRole("heading", { level: 1, name: "Mingming" }),
+  ).toBeAttached();
+  await expect(page.getByText("All quiet for Mingming")).toBeVisible();
   await expect(
     page.getByText("Mingming's anti-rabies shot is due"),
   ).toBeVisible();
@@ -46,10 +47,16 @@ test("records show what's due, a calendar and the history", async ({
   isMobile,
 }) => {
   await page.goto("/records");
-  await page
-    .getByRole("navigation", { name: "Pets" })
-    .getByRole("link", { name: "Mingming" })
-    .click();
+  // The same pet chip as Home's on phones; the sidebar on desktop.
+  if (isMobile) {
+    await page.getByRole("button", { name: "Switch pet" }).click();
+    await page.getByRole("menuitem", { name: /^Mingming/ }).click();
+  } else {
+    await page
+      .getByRole("navigation", { name: "Your pets" })
+      .getByRole("link", { name: /^Mingming/ })
+      .click();
+  }
 
   await expect(page.getByText(/Due in 7 days/).first()).toBeVisible();
 

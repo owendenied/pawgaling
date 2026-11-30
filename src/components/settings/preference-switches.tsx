@@ -2,7 +2,7 @@
 
 import { Feather, Languages, Turtle, Volume2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useTransition, type ReactNode } from "react";
+import { useId, useOptimistic, useTransition, type ReactNode } from "react";
 
 import { IconTile, type Tone } from "@/components/ui/row";
 import { SwitchTrack } from "@/components/ui/switch";
@@ -34,20 +34,31 @@ export function SwitchRow({
   onChange: (checked: boolean) => void;
   disabled?: boolean;
 }) {
+  // The switch is named by its label and described by its line, so a
+  // screen reader says "Reduce motion, switch, off", then what it does.
+  const id = useId();
   return (
     <label className="flex min-h-16 cursor-pointer items-center gap-3.5 px-4 py-3 hover:bg-cloud has-disabled:cursor-not-allowed has-disabled:hover:bg-transparent">
       {icon && <IconTile tone={tone}>{icon}</IconTile>}
       <span className="min-w-0 flex-1">
-        <span className="block text-[17px] leading-snug font-bold text-ink">
+        <span
+          id={`${id}-label`}
+          className="block text-[17px] leading-snug font-bold text-ink"
+        >
           {label}
         </span>
-        <span className="mt-0.5 block text-sm font-semibold text-muted">
+        <span
+          id={`${id}-description`}
+          className="mt-0.5 block type-caption text-muted"
+        >
           {description}
         </span>
       </span>
       <input
         type="checkbox"
         role="switch"
+        aria-labelledby={`${id}-label`}
+        aria-describedby={`${id}-description`}
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         disabled={disabled}

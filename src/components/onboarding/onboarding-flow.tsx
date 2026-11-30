@@ -26,16 +26,20 @@ import { PhotoStep, type PetDraft } from "./photo-step";
 import { RevealStep } from "./reveal-step";
 import { FooterSlotProvider } from "./step-footer";
 
-const STEPS = ["role", "data", "name", "photo", "details", "reveal"] as const;
+// The pet comes first: its name and species are typed, never uploaded,
+// so the agreements can wait until just before the photo (the first
+// thing that leaves the phone).
+const STEPS = ["name", "role", "data", "photo", "details", "reveal"] as const;
 type Step = (typeof STEPS)[number];
 const CONSENT_STEPS: readonly Step[] = ["role", "data"];
 
 /**
- * Onboarding, one small thing per screen inside the flow shell: what
- * Pawgaling is, what happens to data (the two consent screens), the pet's
- * name and species, a photo, its details, then the avatar reveal. For a
- * signed-in owner, consent is saved before anything else (owners who
- * already agreed to this version skip it). The photo is optional; it
+ * Onboarding, one small thing per screen inside the flow shell: the
+ * pet's name and species first, then what Pawgaling is and what happens
+ * to data (the two consent screens), a photo, its details, then the
+ * avatar reveal. For a signed-in owner, consent is saved before the photo
+ * step, so before anything is uploaded (owners who already agreed to this
+ * version skip it). The photo is optional; it
  * uploads only when it's read for suggestions or when the owner saves,
  * and the pet is saved once they confirm the avatar. In the demo nothing
  * is saved.
@@ -126,7 +130,7 @@ export function OnboardingFlow({
 
   async function agree(): Promise<boolean> {
     if (saving && !(await recordConsent())) return false;
-    go("name");
+    go("photo");
     return true;
   }
 
@@ -211,6 +215,7 @@ export function OnboardingFlow({
           <ConsentStep
             screen={step}
             onScreen={go}
+            onBack={() => go("name")}
             onAgree={agree}
             focusOnMount={moved}
           />
@@ -221,8 +226,7 @@ export function OnboardingFlow({
             onChange={(changes) =>
               setDraft((current) => ({ ...current, ...changes }))
             }
-            onBack={consented ? undefined : () => go("data")}
-            onContinue={() => go("photo")}
+            onContinue={() => go(consented ? "photo" : "role")}
             focusOnMount={moved}
           />
         )}
@@ -237,7 +241,7 @@ export function OnboardingFlow({
             onPhoto={setPhoto}
             onRemovePhoto={removePhoto}
             readingBusy={readingBusy}
-            onBack={() => go("name")}
+            onBack={() => go(consented ? "name" : "data")}
             onContinue={() => {
               go("details");
             }}

@@ -1,31 +1,34 @@
-import { ServiceWorker } from "@/components/pwa/service-worker";
 import type { ReactNode } from "react";
 
 import { MotionPreferences } from "@/components/design/motion-preferences";
+import { ServiceWorker } from "@/components/pwa/service-worker";
 
 import { AppSidebar } from "./app-sidebar";
 import { BottomNav } from "./bottom-nav";
 import type { SidebarPet } from "./sidebar-pets";
 import { TopBar } from "./top-bar";
 
+export interface ShellViewer {
+  kind: "owner" | "demo";
+  email: string | null;
+  canSignOut: boolean;
+}
+
 /**
- * The frame of the signed-in app. Phone and desktop are separate
- * layouts, not one stretched:
- * - phones (under 768px): each screen starts at the top, with the
- *   five-item bar along the bottom
- * - tablets (768–1023px): a bar across the top
- * - desktop (1024px up): the paper sidebar beside the screen
- *
- * `banner` sits above every screen, e.g. the demo notice. A skip link
- * jumps keyboards past the navigation.
+ * The frame of the signed-in app:
+ * - phones and tablets (< 1024px): a slim top bar (wordmark, Settings,
+ *   and Sign out or the demo's "Sample pets" chip) and the bottom bar;
+ * - desktop (1024px+): the sidebar, which folds into an icon rail and
+ *   carries the demo's card at its foot.
+ * The demo never gets a banner across the screen.
  */
 export function AppShell({
   pets,
-  banner,
+  viewer,
   children,
 }: {
   pets: readonly SidebarPet[];
-  banner?: ReactNode;
+  viewer?: ShellViewer;
   children: ReactNode;
 }) {
   return (
@@ -37,10 +40,9 @@ export function AppShell({
         Skip to content
       </a>
       <div className="lg:flex">
-        <AppSidebar pets={pets} />
-        <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <TopBar />
-          {banner}
+        <AppSidebar pets={pets} viewer={viewer} />
+        <div className="flex min-h-dvh min-w-0 flex-1 flex-col bg-snow">
+          <TopBar viewer={viewer} />
           <main id="main" className="flex flex-1 flex-col">
             {children}
           </main>
