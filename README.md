@@ -79,6 +79,10 @@ Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before every commit. More in [
 | `RESEND_API_KEY`, `EMAIL_FROM`                                       | Reminder emails and their sender        |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push notifications                  |
 
+## Known limits
+
+- **Email delivery** (checked December 2026): without a verified sending domain, reminder emails (Resend) and password reset emails (Supabase Auth) only reach the team's own addresses. Settings and the forgot-password screen say so; push notifications work for reminders meanwhile.
+
 ## Docs
 
 - [Architecture](docs/architecture.md): code layout, shared data shapes, mock data, reminders and background jobs
