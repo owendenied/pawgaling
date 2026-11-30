@@ -86,10 +86,13 @@ describe("isProtectedPath", () => {
 });
 
 describe("isAuthPath", () => {
-  it("matches sign-in and sign-up only", () => {
+  it("matches the signed-out screens only", () => {
     expect(isAuthPath("/sign-in")).toBe(true);
     expect(isAuthPath("/sign-up")).toBe(true);
+    expect(isAuthPath("/forgot-password")).toBe(true);
     expect(isAuthPath("/auth/callback")).toBe(false);
+    // A reset link signs the owner in to choose a new password.
+    expect(isAuthPath("/reset-password")).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleAlert, MailCheck } from "lucide-react";
+import Link from "next/link";
 import { useActionState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -71,9 +72,19 @@ export function AuthForm({
         />
       </div>
       <div>
-        <label htmlFor={`${id}-password`} className={FIELD_LABEL}>
-          Password
-        </label>
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor={`${id}-password`} className={FIELD_LABEL}>
+            Password
+          </label>
+          {!signUp && (
+            <Link
+              href="/forgot-password"
+              className="rounded-md text-[15px] font-bold text-ube underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+            >
+              Forgot password?
+            </Link>
+          )}
+        </div>
         <input
           id={`${id}-password`}
           name="password"
