@@ -1,9 +1,9 @@
 // Scores one traits answer against the case's expected traits. Shapes
-// (pattern, ears, tail, build) must match exactly; coat colors pass when
-// they're close (CIE76 distance under 25, about "clearly the same color
-// family"), in either order, since which color is "main" is often a
-// judgment call. A field expected as null isn't scored (e.g. a tail that
-// can't be seen). A case passes at 70%.
+// (pattern, ears, tail, build, figure) must match exactly; coat colors
+// pass when they're close (CIE76 distance under 25, about "clearly the
+// same color family"), in either order, since which color is "main" is
+// often a judgment call. A field expected as null, or left out, isn't
+// scored (e.g. a tail that can't be seen). A case passes at 70%.
 
 const COLOR_CLOSE = 25;
 const PASS_AT = 0.7;
@@ -59,8 +59,8 @@ export default function assertTraits(output, context) {
       note: `${value} (${d.toFixed(0)})`,
     });
   }
-  for (const field of ["pattern", "ears", "tail", "build"]) {
-    if (expected[field] === null) continue;
+  for (const field of ["pattern", "ears", "tail", "build", "figure"]) {
+    if (expected[field] === null || expected[field] === undefined) continue;
     checks.push({
       field,
       ok: got[field] === expected[field],
