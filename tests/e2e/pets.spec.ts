@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import {
+  addTestPet,
   adminClient,
   ownersConfigured,
   ownerTest as test,
@@ -119,4 +120,46 @@ test("an owner's onboarding pet is saved and shown at home", async ({
     .select("version")
     .eq("owner_id", owner.id);
   expect(consents).toHaveLength(1);
+});
+
+test("an owner changes a pet's details after onboarding", async ({
+  page,
+  owner,
+}) => {
+  const petId = await addTestPet(owner);
+  await page.goto("/settings");
+  await signIn(page, owner);
+  await page.getByRole("link", { name: "Edit Kape's details" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Kape’s details" }),
+  ).toBeVisible();
+
+  // Filled in from what onboarding saved.
+  await expect(page.getByLabel("Aspin")).toBeChecked();
+  await expect(page.getByLabel("Birthday", { exact: true })).toHaveValue(
+    "2024-03-01",
+  );
+
+  await page.getByLabel("Name").fill("Kapeng Barako");
+  await page.getByText("A specific breed", { exact: true }).click();
+  await page.getByLabel("Which breed?").fill("Beagle");
+  await page.getByLabel("Weight in kg").fill("11,5");
+  await page.getByRole("button", { name: "Save details" }).click();
+  await expect(page).toHaveURL("/settings", { timeout: 15_000 });
+  await expect(
+    page.getByRole("link", { name: "Edit Kapeng Barako's details" }),
+  ).toBeVisible();
+
+  const { data } = await adminClient()
+    .from("pets")
+    .select("name, breed, is_mixed_breed, weight_kg, species")
+    .eq("id", petId)
+    .single();
+  expect(data).toEqual({
+    name: "Kapeng Barako",
+    breed: "Beagle",
+    is_mixed_breed: false,
+    weight_kg: 11.5,
+    species: "dog",
+  });
 });
