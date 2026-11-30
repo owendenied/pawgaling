@@ -273,6 +273,7 @@ const RADII = [
 const BUTTON_VARIANTS = [
   "default",
   "secondary",
+  "outline",
   "success",
   "ghost",
   "destructive",
