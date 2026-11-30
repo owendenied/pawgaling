@@ -29,8 +29,12 @@ test("tap-to-point reports the tapped body part", async ({ page }) => {
   await playground.locator('[data-region="tail"]').click();
   await expect(page.getByText("You tapped: Tail")).toBeVisible();
 
-  // The playground's own list, for keyboards and screen readers.
-  await page.getByRole("radio", { name: "Front left leg" }).focus();
+  // The playground's own list, for keyboards and screen readers. (The Rive
+  // tester further down has its own bandage list with the same names.)
+  await page
+    .getByRole("group", { name: "Or pick a body part" })
+    .getByRole("radio", { name: "Front left leg" })
+    .focus();
   await page.keyboard.press("Space");
   await expect(page.getByText("You tapped: Front left leg")).toBeVisible();
 });
@@ -72,8 +76,9 @@ test("every section of the living spec is there", async ({ page }) => {
       page.getByRole("heading", { level: 2, name: section, exact: true }),
     ).toBeVisible();
   }
-  // Each animation in the catalogue can be replayed.
-  for (const name of ["fadeUp", "pop", "stepIn", "banner", "drop"]) {
+  // Each animation in the catalogue can be replayed. ("drop" went with the
+  // pet's speech bubbles: the pet never talks.)
+  for (const name of ["fadeUp", "pop", "stepIn", "banner"]) {
     await expect(
       page.getByRole("button", { name: `Replay ${name}`, exact: true }),
     ).toBeVisible();
