@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ShieldCheck } from "lucide-react";
+import { Camera, IdCard, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 
@@ -32,6 +32,9 @@ import {
   ScannedLines,
   type ScannedLine,
 } from "./scanned-lines";
+
+/** A made-up vaccine card for the demo, in public/demo. */
+const SAMPLE_CARD_URL = "/demo/sample-card.jpg";
 
 const LINES_FORM = "scanned-lines";
 
@@ -151,6 +154,21 @@ export function CardScanFlow({
       );
     } finally {
       setPreparing(false);
+    }
+  }
+
+  // The demo's made-up card (no real names), which matches the recorded
+  // reading the demo shows, so it can be tried without a card at hand.
+  async function pickSampleCard() {
+    setPreparing(true);
+    try {
+      const response = await fetch(SAMPLE_CARD_URL);
+      if (!response.ok) throw new Error(`${response.status}`);
+      const blob = await response.blob();
+      await pick(new File([blob], "sample-card.jpg", { type: blob.type }));
+    } catch {
+      setPreparing(false);
+      setPhotoProblem("unreadable");
     }
   }
 
@@ -406,6 +424,17 @@ export function CardScanFlow({
           )}
           {photoProblem && (
             <FieldProblem>{PHOTO_PROBLEMS[photoProblem]}</FieldProblem>
+          )}
+          {!saving && !photoUrl && (
+            <Button
+              variant="secondary"
+              disabled={preparing}
+              onClick={() => void pickSampleCard()}
+              className="self-start"
+            >
+              <IdCard aria-hidden />
+              Use the sample card
+            </Button>
           )}
         </div>
       </FlowQuestion>
