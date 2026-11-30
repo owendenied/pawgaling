@@ -37,7 +37,16 @@ test("the demo reads the sample card and saves nothing", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Scan a card" }),
   ).toBeVisible();
   await expect(page.getByText(/cover or crop out names/)).toBeVisible();
-  await readCard(page);
+  // The demo has a made-up card to try, so no real card is needed.
+  await page.getByRole("button", { name: "Use the sample card" }).click();
+  await expect(page.getByRole("img", { name: /'s card$/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Use the sample card" }),
+  ).toBeHidden();
+  await page.getByRole("button", { name: "Read the card" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Check what we read" }),
+  ).toBeVisible({ timeout: 15_000 });
 
   const lines = page.getByRole("group", { name: /^Line \d$/ });
   await expect(lines).toHaveCount(3);
