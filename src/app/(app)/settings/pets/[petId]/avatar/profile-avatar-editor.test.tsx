@@ -72,3 +72,62 @@ it("previews a saved photo suggestion and keeps the owner's accessories until th
     }),
   });
 });
+
+it("toggles side-by-side photo comparison when a saved photo URL is present", () => {
+  const traits = getAvatarPreset("dog", "Aspin")!;
+  const { container } = render(
+    <ProfileAvatarEditor
+      petId="kape"
+      name="Kape"
+      species="dog"
+      initialTraits={traits}
+      photoUrl="https://example.test/kape.jpg"
+      initialGroup="coat"
+      canReadPhoto
+      saving
+    />,
+  );
+
+  // Respects initialGroup when opened from a targeted link.
+  expect(
+    screen.getByRole("tab", { name: "Coat" }).getAttribute("aria-selected"),
+  ).toBe("true");
+
+  const toggle = screen.getByRole("button", { name: "Compare with photo" });
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.queryByAltText("Photo of Kape")).toBeNull();
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  expect(
+    container
+      .querySelector("[data-compare-photo]")
+      ?.getAttribute("data-compare-photo"),
+  ).toBe("on");
+  expect(screen.getByAltText("Photo of Kape").getAttribute("src")).toBe(
+    "https://example.test/kape.jpg",
+  );
+
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.queryByAltText("Photo of Kape")).toBeNull();
+});
+
+it("hides Compare with photo when the pet has no saved photo", () => {
+  const traits = getAvatarPreset("cat", "Puspin")!;
+  render(
+    <ProfileAvatarEditor
+      petId="mingming"
+      name="Mingming"
+      species="cat"
+      initialTraits={traits}
+      photoUrl={null}
+      canReadPhoto={false}
+      saving={false}
+    />,
+  );
+
+  expect(
+    screen.queryByRole("button", { name: "Compare with photo" }),
+  ).toBeNull();
+});
