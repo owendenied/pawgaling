@@ -52,6 +52,14 @@ export default function PrivacyPage() {
               What you write in symptom checks and check-ins, and the records
               and medicines you enter.
             </li>
+            <li>
+              Your answers to the daily check on Home (energy and eating), to
+              show them on your pet and keep your care streak.
+            </li>
+            <li>
+              The breath counts you take, with whether your pet was asleep,
+              resting or awake.
+            </li>
           </ul>
           <p>
             We use them only to run Pawgaling: drawing the avatar, checking

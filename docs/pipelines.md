@@ -277,8 +277,8 @@ flowchart LR
 
 | Fixture                                           | Shows                                                                             |
 | ------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `triage/see-vet-soon-limp.json`                   | The demo: an Aspin's limp, described in Taglish by voice                          |
-| `triage/monitor-sneeze.json`                      | A Puspin's sneeze, to watch at home                                               |
+| `triage/see-vet-soon-limp.json`                   | A live answer: the demo Aspin's limp, with a Taglish voice note                   |
+| `triage/monitor-sneeze.json`                      | A live answer: the demo Puspin's sneeze, to watch at home                         |
 | `triage/go-now-bloat.json`                        | A large dog's swollen belly with retching                                         |
 | `triage/see-vet-soon-still-clip.json`             | A live answer: a still clip that doesn't show the limp, with a Taglish voice note |
 | `traits/aspin.json`, `puspin.json`, `no-pet.json` | The sample pets' traits, and a photo with no pet                                  |
@@ -287,5 +287,7 @@ flowchart LR
 | `writing/vet-summary.json`, `recovery-recap.json` | The summary for the vet, and the "Galing!" recap                                  |
 | `ask/bantay-*.json`, `ask/mingming-*.json`        | The demo's suggested questions about the sample pets                              |
 | `ask/general.json`                                | Any other question in mock mode                                                   |
+
+The two demo answers were recorded on Dec 1, 2026 with `triage.v2` (answered by `gemini-3.6-flash`, the second model in `AI_MODELS_TRIAGE`, while the first was busy) on the synthetic test clips the demo plays from `public/demo/`; the limp's voice note is a synthetic Taglish recording. Known gap: the triage prompt doesn't send the pet's sex, so answers guess pronouns, and the sneeze answer calls Mingming "he". The next triage prompt version adds it.
 
 Save every useful live response as a new fixture. [`fixtures.test.ts`](../src/lib/ai/fixtures/fixtures.test.ts) checks that every fixture matches its schema and contains no medication or vet-avoidance wording.

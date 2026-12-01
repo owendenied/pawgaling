@@ -28,6 +28,7 @@ erDiagram
     AUTH_USERS ||--o{ PUSH_SUBSCRIPTIONS : "gets push at"
     PETS ||--o| VET_SUMMARIES : "is summed up in"
     PETS ||--o{ SUMMARY_LINKS : "is shared through"
+    PETS ||--o{ PET_MEASUREMENTS : "is measured in"
     PETS ||--o{ PET_QUESTIONS : "is asked about in"
     SYMPTOM_CHECKS |o--o{ PET_QUESTIONS : "asked from"
     RECOVERY_PLANS |o--o{ PET_QUESTIONS : "asked from"
@@ -166,6 +167,27 @@ erDiagram
         timestamptz scheduled_for
         timestamptz given_at
     }
+    PET_MEASUREMENTS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        measurement_kind kind
+        numeric value
+        measurement_method method
+        breath_context context
+        timestamptz measured_at
+        date measured_on
+    }
+    MEASUREMENT_RULES {
+        uuid id PK
+        text code
+        measurement_kind kind
+        species species
+        breath_context context
+        numeric above
+        text source
+        boolean vet_reviewed
+    }
     RED_FLAG_RULES {
         uuid id PK
         text code
@@ -264,20 +286,23 @@ Dates are `date` (no time). Times are `timestamptz`, stored in UTC and shown in 
 
 ### Enums
 
-| Enum               | Values                                                                       |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `species`          | `dog`, `cat`                                                                 |
-| `pet_sex`          | `male`, `female`, `unknown`                                                  |
-| `record_kind`      | `vaccine`, `deworming`, `vet_visit`                                          |
-| `record_source`    | `manual`, `scan`                                                             |
-| `reminder_kind`    | `vaccine`, `deworming`, `wellness_visit`, `check_in`, `medication`           |
-| `reminder_channel` | `email`, `push`                                                              |
-| `body_region`      | the 12 avatar regions, `head` … `tail` (see `src/lib/types/body-regions.ts`) |
-| `urgency`          | `go_now`, `see_vet_soon`, `monitor`                                          |
-| `check_status`     | `analyzing`, `done`, `failed`                                                |
-| `media_kind`       | `video`, `photo`, `voice_note`                                               |
-| `recovery_status`  | `active`, `recovered`, `stopped`                                             |
-| `answer_kind`      | `answer`, `medicine`, `emergency`                                            |
+| Enum                 | Values                                                                       |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `species`            | `dog`, `cat`                                                                 |
+| `pet_sex`            | `male`, `female`, `unknown`                                                  |
+| `record_kind`        | `vaccine`, `deworming`, `vet_visit`                                          |
+| `record_source`      | `manual`, `scan`                                                             |
+| `reminder_kind`      | `vaccine`, `deworming`, `wellness_visit`, `check_in`, `medication`           |
+| `reminder_channel`   | `email`, `push`                                                              |
+| `body_region`        | the 12 avatar regions, `head` … `tail` (see `src/lib/types/body-regions.ts`) |
+| `urgency`            | `go_now`, `see_vet_soon`, `monitor`                                          |
+| `check_status`       | `analyzing`, `done`, `failed`                                                |
+| `media_kind`         | `video`, `photo`, `voice_note`                                               |
+| `recovery_status`    | `active`, `recovered`, `stopped`                                             |
+| `measurement_kind`   | `energy_level`, `appetite_level`, `breaths_per_min`                          |
+| `measurement_method` | `daily_check`, `tap`                                                         |
+| `breath_context`     | `asleep`, `resting`, `awake`                                                 |
+| `answer_kind`        | `answer`, `medicine`, `emergency`                                            |
 
 ### `consents`
 
@@ -456,6 +481,48 @@ A dose the owner marked as given, for the medication streak. Unique on `(medicat
 | `scheduled_for` | timestamptz |                                                            | The dose time it's for |
 | `given_at`      | timestamptz | default `now()`                                            |                        |
 | `created_at`    | timestamptz |                                                            |                        |
+
+### `pet_measurements`
+
+What an owner records between checks: the daily check's two answers on Home (energy and appetite, each a level: 2 normal, 1 lower or less, 0 very low or not eating), and breaths a minute counted by tapping for 30 seconds. One daily answer per kind, pet and Manila day (a partial unique index); answering again updates it. Deleted with the pet or the account.
+
+| Column        | Type                 | Rules                                                 | Meaning                                      |
+| ------------- | -------------------- | ----------------------------------------------------- | -------------------------------------------- |
+| `id`          | uuid                 | PK                                                    |                                              |
+| `owner_id`    | uuid                 | FK `auth.users`, default `auth.uid()`                 |                                              |
+| `pet_id`      | uuid                 | FK `pets (owner_id, id)`, deleted with the pet        |                                              |
+| `kind`        | `measurement_kind`   |                                                       | What was measured                            |
+| `value`       | numeric(5,1)         | levels 0–2 for daily answers; 4–150 for breaths       | The answer's level, or breaths a minute      |
+| `method`      | `measurement_method` | `daily_check` for levels, `tap` for breaths           | How it was recorded                          |
+| `context`     | `breath_context`     | set for breaths only                                  | Whether the pet was asleep, resting or awake |
+| `measured_at` | timestamptz          | default `now()`                                       |                                              |
+| `measured_on` | date                 | Manila day, set by the server (owners can't write it) | The day a daily answer counts for            |
+| `created_at`  | timestamptz          |                                                       |                                              |
+
+Owners read, add, correct (`value` only) and delete their own rows.
+
+### `measurement_rules`
+
+Thresholds a measurement is compared with, as safety data with a published source (see [safety.md](safety.md#measurement-rules)). A rule can only raise the urgency to `see_vet_soon`; anything that needs a vet now is a red-flag rule. Not linked to owners.
+
+| Column                       | Type               | Rules                                                         | Meaning                                                 |
+| ---------------------------- | ------------------ | ------------------------------------------------------------- | ------------------------------------------------------- |
+| `id`                         | uuid               | PK                                                            |                                                         |
+| `code`                       | text               | unique, lowercase letters, digits and `_`                     | Stable name, e.g. `sleeping_breaths_dog`                |
+| `kind`                       | `measurement_kind` |                                                               | What it applies to                                      |
+| `species`                    | `species`          | optional                                                      | Null when the rule is for dogs and cats                 |
+| `min_age_months`             | smallint           | default 12                                                    | Younger pets are left out                               |
+| `context`                    | `breath_context`   | set for breaths only                                          | The one context the source measured                     |
+| `above`                      | numeric(5,1)       |                                                               | A value above this raises the urgency                   |
+| `urgency`                    | `urgency`          | always `see_vet_soon`                                         |                                                         |
+| `message`                    | text               | 1–200 characters                                              | What the owner sees with the urgency, with no diagnosis |
+| `source`                     | text               | 1–400 characters                                              | The published reference                                 |
+| `vet_reviewed`               | boolean            | default false; true only with `reviewed_by` and `reviewed_on` | Always false (no vet review)                            |
+| `reviewed_by`, `reviewed_on` | text, date         | optional                                                      |                                                         |
+| `active`, `sort_order`       | boolean, smallint  |                                                               |                                                         |
+| `created_at`, `updated_at`   | timestamptz        |                                                               |                                                         |
+
+Everyone can read active rules, the demo included. No one but a migration can change them.
 
 ### `red_flag_rules`
 

@@ -1,10 +1,11 @@
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { createMockData, MOCK_IDS } from "@/lib/mock";
 import { bodyRegionNumber } from "@/lib/types/body-regions";
 
 import { AVATAR_MOODS } from "./types";
-import { avatarLabel, derivePetState } from "./use-pet-state";
+import { avatarLabel, derivePetState, usePetState } from "./use-pet-state";
 
 const data = createMockData(new Date("2026-10-04T02:00:00Z"));
 const bantay = data.pets.find((pet) => pet.id === MOCK_IDS.pets.bantay)!;
@@ -67,6 +68,52 @@ describe("derivePetState", () => {
     expect(derivePetState({ pet: mingming, examining: true }).examined).toBe(
       true,
     );
+  });
+
+  it("shows today's daily check gently, never as unwell", () => {
+    const normal = derivePetState({
+      pet: mingming,
+      today: { energy: "normal", eating: "normal" },
+    });
+    expect(normal.mood).toBe(AVATAR_MOODS.happy);
+
+    const lower = derivePetState({
+      pet: mingming,
+      today: { energy: "lower", eating: "normal" },
+    });
+    expect(lower.mood).toBe(AVATAR_MOODS.neutral);
+    expect(lower.energy).toBeLessThan(normal.energy);
+
+    const lowest = derivePetState({
+      pet: mingming,
+      today: { energy: "normal", eating: "not_eating" },
+    });
+    expect(lowest.mood).toBe(AVATAR_MOODS.worried);
+    expect(lowest.mood).not.toBe(AVATAR_MOODS.unwell);
+  });
+
+  it("lets a plan or a recent check outweigh the daily check", () => {
+    const state = derivePetState({
+      pet: bantay,
+      activePlan: plan,
+      today: { energy: "very_low", eating: "not_eating" },
+    });
+    expect(state.bandage).toBe(bodyRegionNumber("back_left_leg"));
+    expect(state.mood).toBe(AVATAR_MOODS.neutral);
+  });
+});
+
+describe("usePetState", () => {
+  it("passes the plan's healing through, so the bandage shrinks", () => {
+    const { result, rerender } = renderHook(
+      ({ healing }: { healing: number }) =>
+        usePetState({ pet: bantay, activePlan: plan, healing }),
+      { initialProps: { healing: 0.25 } },
+    );
+    expect(result.current.healing).toBe(0.25);
+
+    rerender({ healing: 0.75 });
+    expect(result.current.healing).toBe(0.75);
   });
 });
 

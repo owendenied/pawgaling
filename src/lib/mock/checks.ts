@@ -28,7 +28,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
           id: MOCK_IDS.media.limpVideo,
           kind: "video",
           path: "mock/bantay/limp.mp4",
-          durationSeconds: 12,
+          durationSeconds: 8,
         },
         {
           id: MOCK_IDS.media.limpVoiceNote,
@@ -61,7 +61,7 @@ export function createMockChecks(now: Date): SymptomCheck[] {
           id: MOCK_IDS.media.sneezeVideo,
           kind: "video",
           path: "mock/mingming/sneeze.mp4",
-          durationSeconds: 6,
+          durationSeconds: 8,
         },
       ],
       result: {

@@ -17,12 +17,15 @@ export function CheckInMedia({
   checkInId,
   name,
   media,
+  deletable,
 }: {
   checkInId: string;
   /** The pet's name, for the photo's alt text. */
   name: string;
-  /** Signed links to the check-in's files; empty in the demo. */
+  /** Links to the check-in's files: signed for an owner, sample clips in the demo. */
   media: Partial<Record<MediaKind, string>>;
+  /** The owner may delete the files (never the demo's sample clips). */
+  deletable: boolean;
 }) {
   const files = (Object.keys(MEDIA_NAMES) as MediaKind[]).filter(
     (kind) => media[kind],
@@ -56,13 +59,15 @@ export function CheckInMedia({
             ) : (
               <audio src={url} controls preload="metadata" />
             )}
-            <ConfirmDeleteButton
-              label={`Delete ${label}`}
-              title={`Delete this ${label}?`}
-              description={`The ${label} is removed from Pawgaling for good. This check-in's result stays. This can't be undone.`}
-              confirmLabel={`Delete ${label}`}
-              action={deleteCheckInMedia.bind(null, checkInId, kind)}
-            />
+            {deletable && (
+              <ConfirmDeleteButton
+                label={`Delete ${label}`}
+                title={`Delete this ${label}?`}
+                description={`The ${label} is removed from Pawgaling for good. This check-in's result stays. This can't be undone.`}
+                confirmLabel={`Delete ${label}`}
+                action={deleteCheckInMedia.bind(null, checkInId, kind)}
+              />
+            )}
           </div>
         );
       })}

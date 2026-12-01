@@ -15,6 +15,7 @@ import { DoseWeek } from "@/components/recovery/dose-week";
 import { StopPlanButton } from "@/components/recovery/end-plan-buttons";
 import { HealingTimeline } from "@/components/recovery/healing-timeline";
 import { NextUpCard } from "@/components/recovery/next-up-card";
+import { ThenAndNow } from "@/components/recovery/then-and-now";
 import { healingTimeline } from "@/components/recovery/timeline-model";
 import { Page } from "@/components/shell/page";
 import { choosePet } from "@/components/shell/pet-switcher";
@@ -26,6 +27,7 @@ import { requireViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
+import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 
@@ -93,6 +95,20 @@ export default async function RecoveryPage({
     justDoneId: typeof query.done === "string" ? query.done : undefined,
   });
 
+  // Then and now: the clip that started the plan beside each finished
+  // check-in's, labeled by the timeline's own day names.
+  const done = checkIns
+    .filter((checkIn) => checkIn.completedAt !== null)
+    .sort((a, b) => Date.parse(a.completedAt!) - Date.parse(b.completedAt!));
+  const [source, doneMedia] = await Promise.all([
+    plan.sourceCheckId ? getCheck(plan.sourceCheckId) : null,
+    Promise.all(done.map((checkIn) => getCheckMediaUrls(checkIn))),
+  ]);
+  const sourceMedia = source ? await getCheckMediaUrls(source) : {};
+  const stopLabels = new Map(
+    timeline.stops.map((stop) => [stop.key, stop.label]),
+  );
+
   return (
     <DoseMarksProvider petId={pet.id}>
       <Page
@@ -145,6 +161,24 @@ export default async function RecoveryPage({
               plan={ending}
               className="order-4 surface p-5 md:p-6"
             />
+            {done.length > 0 && (
+              <ThenAndNow
+                name={pet.name}
+                start={{
+                  key: "start",
+                  label: "Day 1",
+                  trend: null,
+                  url: sourceMedia.video ?? null,
+                }}
+                checkIns={done.map((checkIn, index) => ({
+                  key: checkIn.id,
+                  label: stopLabels.get(checkIn.id) ?? `Check-in ${index + 1}`,
+                  trend: checkIn.result?.ai?.trend ?? null,
+                  url: doneMedia[index].video ?? null,
+                }))}
+                className="order-5 surface p-5 md:p-6"
+              />
+            )}
             <DoseWeek
               medications={medications}
               logs={logs}
