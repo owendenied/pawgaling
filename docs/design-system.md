@@ -580,12 +580,13 @@ Everything outside `src/components/avatar/` builds against these props only ([`t
 
 [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) is the only place that decides how the avatar looks (`derivePetState`, or the `usePetState` hook):
 
-| Situation                 | Health, energy, mood                                                                                     | Bandage         |
-| ------------------------- | -------------------------------------------------------------------------------------------------------- | --------------- |
-| Active recovery plan      | Set by the plan's urgency; the latest check-in's trend moves health ±15; energy from the check-in answer | Affected region |
-| Recent check, no plan yet | Set by the check's urgency                                                                               | None            |
-| Nothing going on          | Happy and healthy                                                                                        | None            |
+| Situation                                 | Health, energy, mood                                                                                     | Bandage         |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------- |
+| Active recovery plan                      | Set by the plan's urgency; the latest check-in's trend moves health ±15; energy from the check-in answer | Affected region |
+| Recent check, no plan yet                 | Set by the check's urgency                                                                               | None            |
+| Today's daily check, an answer not normal | Energy from the answer; neutral, or worried for very low energy or not eating (never unwell)             | None            |
+| Nothing going on                          | Happy and healthy                                                                                        | None            |
 
-A "recent check" is the pet's newest finished symptom check from the last 72 hours (`recentCheck` in [`check.ts`](../src/lib/types/check.ts)): the "within 24–48 hours" window, plus a day. Home and the check screen pass it in; after that the avatar is back to healthy unless a recovery plan says otherwise.
+A "recent check" is the pet's newest finished symptom check from the last 72 hours (`recentCheck` in [`check.ts`](../src/lib/types/check.ts)): the "within 24–48 hours" window, plus a day. Home and the check screen pass it in; after that the avatar is back to healthy unless a recovery plan says otherwise. Home also passes today's daily check (`today`), shared with its card through `TodayCheckProvider`, so the pet answers the moment both taps are in; a plan or a recent check outweighs it.
 
 By urgency: `go_now` → unwell, `see_vet_soon` → worried, `monitor` → neutral. Missed check-ins and doses never change the avatar: they get a gentle nudge elsewhere, never a sad pet.
