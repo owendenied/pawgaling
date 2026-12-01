@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   petAnswerSchema,
   petQuestionSchema,
+  QUESTION_MAX_LENGTH,
   type PetAnswer,
   type PetQuestion,
 } from "@/lib/types/ask";
@@ -388,7 +389,8 @@ export async function finalizeRecap(input: {
 export type AskAnswer = TriageAnswer & { raw: string };
 
 export interface AnswerInput {
-  question: string;
+  /** The typed question; null when it came as a voice message. */
+  question: string | null;
   rules: readonly RedFlagRule[];
   species: Species;
   /**
@@ -457,11 +459,31 @@ export function screenQuestion(
 }
 
 /**
+ * The question as the owner asked it: typed, or a voice message's
+ * transcript, which the same AI call wrote down. Kept within the table's
+ * 500 characters.
+ *
+ * @param input - The question and the AI's answer.
+ * @returns The question's words.
+ * @throws Error when a voice question came back without a transcript.
+ */
+export function askedQuestion(input: AnswerInput): string {
+  if (input.question !== null) return input.question;
+  const heard = input.answer
+    ? askOutputSchema.parse(input.answer.output).transcript
+    : null;
+  if (!heard) throw new Error("A voice question needs its transcript");
+  return heard.slice(0, QUESTION_MAX_LENGTH);
+}
+
+/**
  * Builds a finalized answer, in the order the safety rules set:
  *
- * 1. `screenQuestion`: the red-flag rules and the medicine check on the
- *    question. When they decide it, the AI's answer is never used.
- * 2. The AI's answer is validated against the ask schema.
+ * 1. `screenQuestion`: the red-flag rules and the medicine check on a
+ *    typed question. When they decide it, the AI's answer is never used.
+ * 2. The AI's answer is validated against the ask schema. A voice
+ *    question meets `screenQuestion` now, on its transcript: the rules
+ *    couldn't hear it before the call, and they still win.
  * 3. The red-flag rules run again on what the AI stated (not on "if…"
  *    sentences) and its own emergency signs. Any match or sign means
  *    emergency mode, and none of its wording is shown.
@@ -476,14 +498,28 @@ export function screenQuestion(
  * @throws ZodError when the answer doesn't fit its schema.
  */
 export function buildAnswer(input: AnswerInput): PetAnswer {
-  const screened = screenQuestion(input.question, input.rules, input.species);
-  if (screened) return screened;
+  if (input.question !== null) {
+    const screened = screenQuestion(input.question, input.rules, input.species);
+    if (screened) return screened;
+  }
   if (!input.answer) {
     throw new Error("A question the rules didn't answer needs an AI answer");
   }
 
   const ai = askOutputSchema.parse(input.answer.output);
-  const bite = mentionsBite(input.question);
+  const asked = askedQuestion(input);
+  if (input.question === null) {
+    const heard = screenQuestion(asked, input.rules, input.species);
+    if (heard?.kind === "emergency") {
+      return petAnswerSchema.parse({
+        ...heard,
+        model: input.answer.model,
+        promptVersion: input.answer.promptVersion,
+      });
+    }
+    if (heard) return heard;
+  }
+  const bite = mentionsBite(asked);
   const redFlagMatches = matchRedFlags(input.rules, {
     species: input.species,
     answers: {},
@@ -543,7 +579,7 @@ export async function finalizeAnswer(
       pet_id: input.petId,
       check_id: input.checkId,
       plan_id: input.planId,
-      question: input.question,
+      question: askedQuestion(input),
       kind: answer.kind,
       answer,
       raw_output:
@@ -557,7 +593,7 @@ export async function finalizeAnswer(
     petId: input.petId,
     checkId: input.checkId,
     planId: input.planId,
-    question: input.question,
+    question: askedQuestion(input),
     answer,
     forVet: false,
     askedAt: data.created_at,

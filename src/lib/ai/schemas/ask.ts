@@ -15,5 +15,10 @@ export const askOutputSchema = z.object({
   redFlags: z.array(z.string().min(1)),
   /** True when the owner describes a new or changed problem to check. */
   suggestCheck: z.boolean(),
+  /**
+   * A voice question, word for word in the language the owner used; null
+   * for a typed one. The rules then run on it as on a typed question.
+   */
+  transcript: z.string().min(1).nullable(),
 });
 export type AskOutput = z.infer<typeof askOutputSchema>;

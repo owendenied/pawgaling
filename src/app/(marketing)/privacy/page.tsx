@@ -47,7 +47,11 @@ export default function PrivacyPage() {
               and weight.
             </li>
             <li>The photos, videos and voice notes you add.</li>
-            <li>The questions you ask about your pets, with their answers.</li>
+            <li>
+              The questions you ask about your pets, with their answers. A
+              question you say aloud is kept as words: the recording is deleted
+              once it&apos;s answered.
+            </li>
             <li>
               What you write in symptom checks and check-ins, and the records
               and medicines you enter.

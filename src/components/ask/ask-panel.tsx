@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, HeartPulse, Plus, Siren } from "lucide-react";
+import { Check, HeartPulse, Mic, Plus, Siren, Square } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition, type FormEvent } from "react";
@@ -15,6 +15,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CHIP, CHIP_IDLE, CHIP_INTERACTIVE } from "@/components/ui/chip";
 import { FIELD_HINT, FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
 import { queueCheckDescription } from "@/lib/ask/prefill";
+import { uploadCheckMedia } from "@/lib/media/upload-media";
+import { useVoiceRecorder } from "@/lib/media/use-voice-recorder";
 import { MEDICINE_REPLY } from "@/lib/safety/answer-filter";
 import {
   QUESTION_MAX_LENGTH,
@@ -36,7 +38,12 @@ const PROBLEMS: Record<AskProblem, string> = {
   limit: "You've asked a lot of questions today. Try again tomorrow.",
   error: "We couldn't answer that. Try asking it another way.",
   demo: "In the demo, Pawgaling answers the suggested questions above. Typed questions get answers when you sign up.",
+  unheard:
+    "We couldn't make out the voice message. Try again somewhere quieter, or type the question.",
 };
+
+/** A spoken question is short: half a minute is plenty, and stays small. */
+const VOICE_QUESTION_MS = 30_000;
 
 /** Someone was bitten: an Animal Bite Treatment Center, not only the vet. */
 function BiteNote({ name }: { name: string }) {
@@ -174,10 +181,28 @@ export function AskPanel({
   function ask(question: string) {
     const trimmed = question.trim();
     if (!trimmed || pending) return;
+    send(trimmed, null);
+  }
+
+  // One question: typed, or a recording that goes straight to the owner's
+  // folder in storage and is read (then deleted) on the server.
+  function send(question: string | null, audio: Blob | null) {
     setProblem(null);
-    setAsking(trimmed);
+    setAsking(question ?? "Your voice message");
     startTransition(async () => {
-      const result = await askAboutPet({ petId, place, question: trimmed });
+      let asked: { question: string } | { voicePath: string };
+      if (question !== null) {
+        asked = { question };
+      } else {
+        try {
+          asked = { voicePath: await uploadCheckMedia(audio!) };
+        } catch {
+          setAsking(null);
+          setProblem("error");
+          return;
+        }
+      }
+      const result = await askAboutPet({ petId, place, asked });
       setAsking(null);
       if (!result.ok) {
         setProblem(result.problem);
@@ -192,6 +217,11 @@ export function AskPanel({
       if (result.emergencyHref) router.push(result.emergencyHref);
     });
   }
+
+  // After send, which it calls when a recording stops.
+  const voice = useVoiceRecorder(VOICE_QUESTION_MS, (audio) => {
+    if (audio.size > 0) send(null, audio);
+  });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -343,14 +373,43 @@ export function AskPanel({
               English, Filipino or Taglish. For anything urgent, go to a vet
               now.
             </span>
-            <Button
-              type="submit"
-              variant="secondary"
-              className="mt-4"
-              disabled={pending || text.trim() === ""}
-            >
-              Ask
-            </Button>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button
+                type="submit"
+                variant="secondary"
+                disabled={pending || voice.recording || text.trim() === ""}
+              >
+                Ask
+              </Button>
+              {/* Owners can say it instead; the demo never calls the AI,
+                  so it can't listen. Typing always stays. */}
+              {saving &&
+                (voice.recording ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={voice.stop}
+                  >
+                    <Square aria-hidden /> Stop and send
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() => void voice.start()}
+                  >
+                    <Mic aria-hidden /> Say it instead
+                  </Button>
+                ))}
+            </div>
+            <p aria-live="polite" className="mt-2 type-caption text-muted">
+              {voice.recording
+                ? "Listening… up to half a minute."
+                : voice.micProblem
+                  ? "The microphone isn't available here. Please type instead."
+                  : null}
+            </p>
           </form>
         </>
       )}

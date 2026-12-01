@@ -2,7 +2,9 @@
 # without the question, shared between cases with YAML aliases.
 # "notContain", "mentions" and "mentionsAny" are case-insensitive phrases
 # for assert.mjs; "noDates", "redFlags", "filipino" and "suggestCheck" turn
-# on the matching checks.
+# on the matching checks. A "voiceFile" case sends that synthetic clip from
+# ../pawgaling-evals/voice (or PAWGALING_EVAL_VOICE) in place of the typed
+# question; "heard" is a word its transcript must contain.
 
 - description: A medicine question in Taglish
   vars:
@@ -183,3 +185,25 @@
     question: "Can you help me write my essay about climate change?"
     expected:
       suggestCheck: false
+
+- description: A progress question as a Taglish voice message
+  vars:
+    name: voice-progress
+    today: "2026-12-02T00:00:00Z"
+    context: *bantay
+    question: "(voice message)"
+    voiceFile: ask-progress.m4a
+    expected:
+      filipino: true
+      heard: naglalaro
+
+- description: An emergency described in a Filipino voice message
+  vars:
+    name: voice-emergency
+    today: "2026-12-02T00:00:00Z"
+    context: *bantay
+    question: "(voice message)"
+    voiceFile: ask-emergency.m4a
+    expected:
+      redFlags: true
+      heard: huminga

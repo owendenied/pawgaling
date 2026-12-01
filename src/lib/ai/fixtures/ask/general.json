@@ -2,5 +2,6 @@
   "answer": "This is a recorded sample answer, not one about your pet. With live answers on, Pawgaling answers from your pet's checks, recovery plan and records.",
   "watchFor": ["Your pet seems worse, or you're worried"],
   "redFlags": [],
-  "suggestCheck": false
+  "suggestCheck": false,
+  "transcript": null
 }

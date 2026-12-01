@@ -5,6 +5,7 @@ import { fixtures } from "@/lib/ai/fixtures";
 
 import { DISCLAIMER_EN, DISCLAIMER_FIL } from "./disclaimers";
 import {
+  askedQuestion,
   buildAnswer,
   buildCheckInResult,
   buildCheckResult,
@@ -284,8 +285,12 @@ describe("answers to questions", () => {
     watchFor: ["The limp comes back"],
     redFlags: [],
     suggestCheck: false,
+    transcript: null,
   };
-  const ask = (output: unknown, question = "Is he getting better?") => ({
+  const ask = (
+    output: unknown,
+    question: string | null = "Is he getting better?",
+  ) => ({
     question,
     rules: RULES,
     species: "dog" as const,
@@ -403,5 +408,38 @@ describe("answers to questions", () => {
 
   it("refuses an answer that doesn't fit the schema", () => {
     expect(() => buildAnswer(ask({ answer: "" }))).toThrow(ZodError);
+  });
+
+  describe("as a voice message", () => {
+    const heard = (transcript: string | null) =>
+      ask({ ...safe, transcript }, null);
+
+    it("is answered and saved as its transcript", () => {
+      const input = heard("Okay lang ba siya ngayon?");
+      expect(askedQuestion(input)).toBe("Okay lang ba siya ngayon?");
+      expect(buildAnswer(input).kind).toBe("answer");
+    });
+
+    it("meets the red-flag rules once it's heard", () => {
+      expect(buildAnswer(heard("Hirap huminga si Bantay"))).toEqual({
+        kind: "emergency",
+        redFlagMatches: [match],
+        signs: [],
+        bite: false,
+        model: "gemini-test",
+        promptVersion: "ask.v1",
+      });
+    });
+
+    it("gets the medicine reply when it asks about medicine", () => {
+      expect(buildAnswer(heard("Anong gamot ang pwede sa kanya?"))).toEqual({
+        kind: "medicine",
+        bite: false,
+      });
+    });
+
+    it("refuses an answer that didn't write down what was said", () => {
+      expect(() => buildAnswer(heard(null))).toThrow(/needs its transcript/);
+    });
   });
 });
