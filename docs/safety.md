@@ -12,7 +12,7 @@ Pawgaling is a companion to veterinary care, not a replacement for it. These rul
 6. **The avatar never delivers medical results.** Results are written in the app's neutral voice.
 7. **Emergency mode is calm and still:** no avatar, motion or sound, and one clear action, "Go to a vet now", plus a vet summary: the check's own, or the pet's when nothing could be saved (the demo, or a save that failed).
 
-8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center.
+8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center, with a map search for nearby centers inside the note. In emergency mode it stays an inline link, so "Go to a vet now" is still the one action.
 
 A result's main action follows its urgency. "See a vet within 24–48 hours" leads with "Make a vet summary", because the next step is the vet; "Monitor at home" leads with a recovery plan. A pet that already has a plan gets a link to it instead of a second one.
 
@@ -76,6 +76,10 @@ When a rule matched the owner's answers or description, no AI call is made: the 
 6. **Save, then show.** The result page reads only the saved result. The model's raw answer is kept in `ai_cache` (see [pipelines.md](pipelines.md#models-and-quota)).
 
 The saved `ai` keeps the AI's own urgency; the top-level `urgency` is the one shown.
+
+### The public safety page
+
+`/safety` explains these steps to owners and anyone reviewing the app, and runs three fixed cases through the real code with the live red-flag rules on each visit ([`scenarios.ts`](../src/lib/safety/scenarios.ts)): the owner's Taglish words name a danger sign (caught before the AI, which isn't called); an AI draft suggests a medicine (the filter takes the sentence out; the page shows the dose as "[a medicine and dose]", never a real one); and an AI draft says "monitor" while naming a danger sign (the re-check overrules it). Nothing is saved and no AI is called: the two AI answers are fixed drafts. Its "How we check our work" counts are dated; the rule count is read live.
 
 ### Medication filter
 

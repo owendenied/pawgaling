@@ -1,19 +1,30 @@
 {
   "urgency": "monitor",
-  "summary": "Mingming sneezed a few times but is otherwise acting like herself.",
+  "summary": "Mingming sneezed a few times during the clip, but otherwise appears bright, alert, and relaxed.",
   "reasoning": [
-    "The video shows two sneezes, with no discharge from the nose or eyes.",
-    "You said she is eating, playing and breathing normally.",
-    "Sneezing now and then, with no other signs, can be watched at home for a day."
+    "Mingming experienced a brief bout of sneezing in the video.",
+    "He returned to a calm and alert posture immediately after sneezing.",
+    "You mentioned that he is continuing to eat normally without other signs of distress."
   ],
-  "moments": [{ "time": "0:03", "observation": "Sneezes twice" }],
+  "moments": [
+    {
+      "time": "0:02",
+      "observation": "Mingming squints his eyes and begins sneezing."
+    },
+    {
+      "time": "0:04",
+      "observation": "Mingming finishes sneezing and recovers his alert posture."
+    }
+  ],
   "watchFor": [
-    "Sneezing that keeps going for more than a day or two",
-    "Discharge from the nose or eyes",
-    "Eating less, or less energy than usual",
-    "Any trouble breathing: go to a vet right away"
+    "Mingming stops eating or drinking normally",
+    "You notice discharge or swelling around his eyes or nose",
+    "His sneezing becomes severe, persistent, or frequent",
+    "He shows signs of difficulty breathing or open-mouth breathing"
   ],
-  "followUp": { "checkInAfterHours": 24 },
+  "followUp": {
+    "checkInAfterHours": 24
+  },
   "redFlags": [],
   "voiceNote": null
 }

@@ -14,7 +14,7 @@ import { choosePet } from "@/components/shell/pet-switcher";
 import { getViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
-import { getChecks, getNewestPhotoUrl } from "@/lib/data/checks";
+import { getChecks } from "@/lib/data/checks";
 import { getDailyCheckDays, getTodayDailyCheck } from "@/lib/data/measurements";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
@@ -68,14 +68,6 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
     activeRecovery(recovery);
 
-  // For the room contract (the Rive scene's wall frame), not drawn yet.
-  const newestPhoto = await getNewestPhotoUrl([
-    ...checks.map((check) => ({ at: check.createdAt, media: check.media })),
-    ...recovery.checkIns.map((item) => ({
-      at: item.completedAt ?? item.dueAt,
-      media: item.media,
-    })),
-  ]);
   const other = pets.find((item) => item.id !== pet.id);
 
   const status = homeStatus({ plan, nextCheckIn, checks }, now);
@@ -131,7 +123,9 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
             greet="wave"
             moments
             taps
-            framePhoto={newestPhoto ?? photoUrls[pet.id] ?? null}
+            // The profile photo only: a check or check-in photo can show a
+            // wound, which doesn't belong on the wall of the pet's room.
+            framePhoto={photoUrls[pet.id] ?? null}
             guest={
               other && {
                 id: other.id,

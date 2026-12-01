@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import type { SummaryLinkInfo } from "@/lib/data/summary";
+import type { QrCode } from "@/lib/summary/qr";
 import { formatFullDateAndTime } from "@/lib/format/dates";
 
 const DAYS_OPTIONS = [
@@ -30,6 +31,32 @@ const DAYS_OPTIONS = [
   { value: 7, label: "7 days" },
   { value: 30, label: "30 days" },
 ] as const;
+
+/**
+ * The share link as a QR code, so the vet can open it by pointing their
+ * phone's camera at the owner's screen. Black on white, crisp edges and a
+ * quiet zone, since a scanner needs all three. Drawn from the server's
+ * path data, so no QR library ships to the browser.
+ */
+function LinkQr({ qr }: { qr: QrCode }) {
+  return (
+    <figure className="mt-2 flex flex-col items-start gap-2">
+      <svg
+        viewBox={`0 0 ${qr.size} ${qr.size}`}
+        role="img"
+        aria-label="QR code of the share link"
+        shapeRendering="crispEdges"
+        className="size-48 rounded-xl bg-white"
+      >
+        <path d={qr.path} className="fill-black" />
+      </svg>
+      <figcaption className="text-muted">
+        At the clinic, your vet can scan this with their phone camera to open
+        the summary.
+      </figcaption>
+    </figure>
+  );
+}
 
 function RevokeButton({ link }: { link: SummaryLinkInfo }) {
   const [pending, startTransition] = useTransition();
@@ -89,9 +116,11 @@ export function SharePanel({
   saving: boolean;
 }) {
   const [days, setDays] = useState<1 | 7 | 30>(7);
-  const [made, setMade] = useState<{ url: string; expiresAt: string } | null>(
-    null,
-  );
+  const [made, setMade] = useState<{
+    url: string;
+    expiresAt: string;
+    qr: QrCode;
+  } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -120,10 +149,7 @@ export function SharePanel({
         setProblem(result.error);
         return;
       }
-      setMade({
-        url: new URL(result.path, window.location.origin).toString(),
-        expiresAt: result.expiresAt,
-      });
+      setMade(result);
     });
   }
 
@@ -181,6 +207,7 @@ export function SharePanel({
               it won&apos;t be shown again.
             </span>
           </div>
+          <LinkQr qr={made.qr} />
         </div>
       )}
       {links.length > 0 && (

@@ -1,10 +1,11 @@
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { createMockData, MOCK_IDS } from "@/lib/mock";
 import { bodyRegionNumber } from "@/lib/types/body-regions";
 
 import { AVATAR_MOODS } from "./types";
-import { avatarLabel, derivePetState } from "./use-pet-state";
+import { avatarLabel, derivePetState, usePetState } from "./use-pet-state";
 
 const data = createMockData(new Date("2026-10-04T02:00:00Z"));
 const bantay = data.pets.find((pet) => pet.id === MOCK_IDS.pets.bantay)!;
@@ -99,6 +100,20 @@ describe("derivePetState", () => {
     });
     expect(state.bandage).toBe(bodyRegionNumber("back_left_leg"));
     expect(state.mood).toBe(AVATAR_MOODS.neutral);
+  });
+});
+
+describe("usePetState", () => {
+  it("passes the plan's healing through, so the bandage shrinks", () => {
+    const { result, rerender } = renderHook(
+      ({ healing }: { healing: number }) =>
+        usePetState({ pet: bantay, activePlan: plan, healing }),
+      { initialProps: { healing: 0.25 } },
+    );
+    expect(result.current.healing).toBe(0.25);
+
+    rerender({ healing: 0.75 });
+    expect(result.current.healing).toBe(0.75);
   });
 });
 

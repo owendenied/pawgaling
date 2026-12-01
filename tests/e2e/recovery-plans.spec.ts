@@ -73,9 +73,7 @@ test("an owner starts a recovery plan from a check's result", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Pagaling ka, Kape!" }),
   ).toBeVisible();
-  await expect(
-    page.getByText("Not putting any weight on the leg at all"),
-  ).toBeVisible();
+  await expect(page.getByText(limp.watchFor[0])).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 2, name: /check-in$/ }),
   ).toBeVisible();
