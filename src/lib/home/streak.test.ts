@@ -36,8 +36,24 @@ function fullDays(...days: string[]): DoseLog[] {
 }
 
 describe("careStreak", () => {
-  it("is 0 without any medicine", () => {
+  it("is 0 without any medicine or daily check", () => {
     expect(careStreak({ medications: [], doseLogs: [] }, NOW)).toBe(0);
+  });
+
+  it("counts daily checks, so a pet with no medicine keeps a streak", () => {
+    const checkedDays = new Set(["2026-11-12", "2026-11-13", "2026-11-14"]);
+    expect(
+      careStreak({ medications: [], doseLogs: [], checkedDays }, NOW),
+    ).toBe(3);
+  });
+
+  it("counts a day with either the doses or the daily check", () => {
+    // Doses on the 12th, the daily check on the 13th.
+    const doseLogs = fullDays("2026-11-12");
+    const checkedDays = new Set(["2026-11-13"]);
+    expect(
+      careStreak({ medications: [medicine()], doseLogs, checkedDays }, NOW),
+    ).toBe(2);
   });
 
   it("counts the days in a row with every dose given", () => {

@@ -66,6 +66,8 @@ test("the demo's summary downloads as a PDF but can't be shared", async ({
   );
   expect(response.headers()["content-type"]).toBe("application/pdf");
   expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  // Clinics can have weak signal, so the page suggests saving the PDF.
+  await expect(page.getByText(/Download the PDF before you go/)).toBeVisible();
   await expect(
     page.getByText(/In the demo, summaries can't be shared/),
   ).toBeVisible();
@@ -159,6 +161,10 @@ test.describe("an owner's vet summary", () => {
       await page.getByRole("button", { name: "Make a share link" }).click();
       const url = await page.getByLabel("Your link").inputValue();
       expect(url).toMatch(/\/s\/[A-Za-z0-9_-]{43}$/);
+      // The same link as a QR code for the vet to scan.
+      await expect(
+        page.getByRole("img", { name: "QR code of the share link" }),
+      ).toBeVisible();
 
       const { data: links } = await admin
         .from("summary_links")

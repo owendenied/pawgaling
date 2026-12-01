@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AskPanel } from "@/components/ask/ask-panel";
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import { EmptyState } from "@/components/design/empty-state";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
@@ -14,16 +15,19 @@ import { DoseWeek } from "@/components/recovery/dose-week";
 import { StopPlanButton } from "@/components/recovery/end-plan-buttons";
 import { HealingTimeline } from "@/components/recovery/healing-timeline";
 import { NextUpCard } from "@/components/recovery/next-up-card";
+import { ThenAndNow } from "@/components/recovery/then-and-now";
 import { healingTimeline } from "@/components/recovery/timeline-model";
 import { Page } from "@/components/shell/page";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { IconTile, Row, RowGroup } from "@/components/ui/row";
 import { SummaryIcon, WatchIcon } from "@/components/icons/place-icons";
+import { askPanelProps } from "@/lib/ask/panel";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
+import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 
@@ -71,6 +75,7 @@ export default async function RecoveryPage({
   }
 
   const saving = viewer.kind === "owner";
+  const ask = await askPanelProps(pet, { planId: plan.id });
   const planIds = new Set(medications.map((item) => item.id));
   const logs = recovery.doseLogs.filter((log) => planIds.has(log.medicationId));
   const nowIso = now.toISOString();
@@ -89,6 +94,20 @@ export default async function RecoveryPage({
     // Set by a check-in's result on the way back, so its stop pops once.
     justDoneId: typeof query.done === "string" ? query.done : undefined,
   });
+
+  // Then and now: the clip that started the plan beside each finished
+  // check-in's, labeled by the timeline's own day names.
+  const done = checkIns
+    .filter((checkIn) => checkIn.completedAt !== null)
+    .sort((a, b) => Date.parse(a.completedAt!) - Date.parse(b.completedAt!));
+  const [source, doneMedia] = await Promise.all([
+    plan.sourceCheckId ? getCheck(plan.sourceCheckId) : null,
+    Promise.all(done.map((checkIn) => getCheckMediaUrls(checkIn))),
+  ]);
+  const sourceMedia = source ? await getCheckMediaUrls(source) : {};
+  const stopLabels = new Map(
+    timeline.stops.map((stop) => [stop.key, stop.label]),
+  );
 
   return (
     <DoseMarksProvider petId={pet.id}>
@@ -142,6 +161,24 @@ export default async function RecoveryPage({
               plan={ending}
               className="order-4 surface p-5 md:p-6"
             />
+            {done.length > 0 && (
+              <ThenAndNow
+                name={pet.name}
+                start={{
+                  key: "start",
+                  label: "Day 1",
+                  trend: null,
+                  url: sourceMedia.video ?? null,
+                }}
+                checkIns={done.map((checkIn, index) => ({
+                  key: checkIn.id,
+                  label: stopLabels.get(checkIn.id) ?? `Check-in ${index + 1}`,
+                  trend: checkIn.result?.ai?.trend ?? null,
+                  url: doneMedia[index].video ?? null,
+                }))}
+                className="order-5 surface p-5 md:p-6"
+              />
+            )}
             <DoseWeek
               medications={medications}
               logs={logs}
@@ -149,6 +186,14 @@ export default async function RecoveryPage({
               saving={saving}
               className="order-5 surface p-5 md:p-6"
             />
+            <div className="order-6">
+              <AskPanel
+                petId={pet.id}
+                name={pet.name}
+                place={{ planId: plan.id }}
+                {...ask}
+              />
+            </div>
           </div>
 
           <div className="contents lg:flex lg:flex-col lg:gap-7">

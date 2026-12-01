@@ -13,6 +13,8 @@ import {
 
 import { PetSpace, RoomContext } from "@/components/avatar/live-room";
 
+import { useTodayCheck } from "./today-check";
+
 // Long enough for the room to settle in, so the wave is seen, not missed.
 const WAVE_DELAY_MS = 600;
 
@@ -33,7 +35,9 @@ export function HomePet({
   /** Bump this to make the pet celebrate (a happy jump) once. */
   cheer?: number;
 }) {
-  const state = usePetState(input);
+  // Today's daily check answers show the moment both taps are in.
+  const { today } = useTodayCheck();
+  const state = usePetState({ ...input, today: today ?? input.today });
   const avatar = useRef<PetAvatarHandle>(null);
   const reduceMotion = useReducedMotionConfig() ?? false;
   const waved = useRef(false);

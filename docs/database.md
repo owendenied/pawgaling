@@ -28,6 +28,10 @@ erDiagram
     AUTH_USERS ||--o{ PUSH_SUBSCRIPTIONS : "gets push at"
     PETS ||--o| VET_SUMMARIES : "is summed up in"
     PETS ||--o{ SUMMARY_LINKS : "is shared through"
+    PETS ||--o{ PET_MEASUREMENTS : "is measured in"
+    PETS ||--o{ PET_QUESTIONS : "is asked about in"
+    SYMPTOM_CHECKS |o--o{ PET_QUESTIONS : "asked from"
+    RECOVERY_PLANS |o--o{ PET_QUESTIONS : "asked from"
 
     AUTH_USERS {
         uuid id PK
@@ -163,6 +167,27 @@ erDiagram
         timestamptz scheduled_for
         timestamptz given_at
     }
+    PET_MEASUREMENTS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        measurement_kind kind
+        numeric value
+        measurement_method method
+        breath_context context
+        timestamptz measured_at
+        date measured_on
+    }
+    MEASUREMENT_RULES {
+        uuid id PK
+        text code
+        measurement_kind kind
+        species species
+        breath_context context
+        numeric above
+        text source
+        boolean vet_reviewed
+    }
     RED_FLAG_RULES {
         uuid id PK
         text code
@@ -226,6 +251,19 @@ erDiagram
         timestamptz expires_at
         timestamptz revoked_at
     }
+    PET_QUESTIONS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        uuid check_id FK
+        uuid plan_id FK
+        text question
+        answer_kind kind
+        jsonb answer
+        text raw_output
+        boolean for_vet
+        timestamptz created_at
+    }
 ```
 
 `auth.users` belongs to Supabase Auth. Pawgaling only references it; it never stores passwords or copies the email address.
@@ -239,6 +277,7 @@ erDiagram
 - **Consents can't be edited or back-dated.** Owners may insert a row and choose only its `version`; `owner_id` and `accepted_at` always come from the database.
 - **The AI tables are the server's, not the owners'.** `ai_calls` and `ai_cache` have RLS on with no policies, and owners have no grants. Only the server reads and writes them, with the secret key ([`src/lib/supabase/admin.ts`](../src/lib/supabase/admin.ts)). An owner who could write to `ai_calls` could reset their own daily cap. The Security Advisor lists them as "RLS enabled, no policy" (info), which is intended.
 - **Summary links are made by the server, not owners.** A link freezes a vet summary built from the owner's own rows. Owners can read their links, revoke them (`revoked_at` is the only column they can change) and delete them, but can't add one, so a shared summary can't carry made-up checks or results. Anyone with the link reads it through the server, never the database.
+- **Answers to questions are written by the server, not owners.** Every answer goes through the safety steps first ([safety.md](safety.md#questions-about-a-pet)), so owners have no insert grant and can update only `for_vet`. They can't select `raw_output`, the model's unfiltered words: only the finalized answer reaches them.
 - `tests/db/rls.test.ts` proves all of this against the real project (see [testing.md](testing.md#database-tests)).
 
 ## Data dictionary
@@ -247,19 +286,23 @@ Dates are `date` (no time). Times are `timestamptz`, stored in UTC and shown in 
 
 ### Enums
 
-| Enum               | Values                                                                       |
-| ------------------ | ---------------------------------------------------------------------------- |
-| `species`          | `dog`, `cat`                                                                 |
-| `pet_sex`          | `male`, `female`, `unknown`                                                  |
-| `record_kind`      | `vaccine`, `deworming`, `vet_visit`                                          |
-| `record_source`    | `manual`, `scan`                                                             |
-| `reminder_kind`    | `vaccine`, `deworming`, `wellness_visit`, `check_in`, `medication`           |
-| `reminder_channel` | `email`, `push`                                                              |
-| `body_region`      | the 12 avatar regions, `head` … `tail` (see `src/lib/types/body-regions.ts`) |
-| `urgency`          | `go_now`, `see_vet_soon`, `monitor`                                          |
-| `check_status`     | `analyzing`, `done`, `failed`                                                |
-| `media_kind`       | `video`, `photo`, `voice_note`                                               |
-| `recovery_status`  | `active`, `recovered`, `stopped`                                             |
+| Enum                 | Values                                                                       |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `species`            | `dog`, `cat`                                                                 |
+| `pet_sex`            | `male`, `female`, `unknown`                                                  |
+| `record_kind`        | `vaccine`, `deworming`, `vet_visit`                                          |
+| `record_source`      | `manual`, `scan`                                                             |
+| `reminder_kind`      | `vaccine`, `deworming`, `wellness_visit`, `check_in`, `medication`           |
+| `reminder_channel`   | `email`, `push`                                                              |
+| `body_region`        | the 12 avatar regions, `head` … `tail` (see `src/lib/types/body-regions.ts`) |
+| `urgency`            | `go_now`, `see_vet_soon`, `monitor`                                          |
+| `check_status`       | `analyzing`, `done`, `failed`                                                |
+| `media_kind`         | `video`, `photo`, `voice_note`                                               |
+| `recovery_status`    | `active`, `recovered`, `stopped`                                             |
+| `measurement_kind`   | `energy_level`, `appetite_level`, `breaths_per_min`                          |
+| `measurement_method` | `daily_check`, `tap`                                                         |
+| `breath_context`     | `asleep`, `resting`, `awake`                                                 |
+| `answer_kind`        | `answer`, `medicine`, `emergency`                                            |
 
 ### `consents`
 
@@ -439,6 +482,48 @@ A dose the owner marked as given, for the medication streak. Unique on `(medicat
 | `given_at`      | timestamptz | default `now()`                                            |                        |
 | `created_at`    | timestamptz |                                                            |                        |
 
+### `pet_measurements`
+
+What an owner records between checks: the daily check's two answers on Home (energy and appetite, each a level: 2 normal, 1 lower or less, 0 very low or not eating), and breaths a minute counted by tapping for 30 seconds. One daily answer per kind, pet and Manila day (a partial unique index); answering again updates it. Deleted with the pet or the account.
+
+| Column        | Type                 | Rules                                                 | Meaning                                      |
+| ------------- | -------------------- | ----------------------------------------------------- | -------------------------------------------- |
+| `id`          | uuid                 | PK                                                    |                                              |
+| `owner_id`    | uuid                 | FK `auth.users`, default `auth.uid()`                 |                                              |
+| `pet_id`      | uuid                 | FK `pets (owner_id, id)`, deleted with the pet        |                                              |
+| `kind`        | `measurement_kind`   |                                                       | What was measured                            |
+| `value`       | numeric(5,1)         | levels 0–2 for daily answers; 4–150 for breaths       | The answer's level, or breaths a minute      |
+| `method`      | `measurement_method` | `daily_check` for levels, `tap` for breaths           | How it was recorded                          |
+| `context`     | `breath_context`     | set for breaths only                                  | Whether the pet was asleep, resting or awake |
+| `measured_at` | timestamptz          | default `now()`                                       |                                              |
+| `measured_on` | date                 | Manila day, set by the server (owners can't write it) | The day a daily answer counts for            |
+| `created_at`  | timestamptz          |                                                       |                                              |
+
+Owners read, add, correct (`value` only) and delete their own rows.
+
+### `measurement_rules`
+
+Thresholds a measurement is compared with, as safety data with a published source (see [safety.md](safety.md#measurement-rules)). A rule can only raise the urgency to `see_vet_soon`; anything that needs a vet now is a red-flag rule. Not linked to owners.
+
+| Column                       | Type               | Rules                                                         | Meaning                                                 |
+| ---------------------------- | ------------------ | ------------------------------------------------------------- | ------------------------------------------------------- |
+| `id`                         | uuid               | PK                                                            |                                                         |
+| `code`                       | text               | unique, lowercase letters, digits and `_`                     | Stable name, e.g. `sleeping_breaths_dog`                |
+| `kind`                       | `measurement_kind` |                                                               | What it applies to                                      |
+| `species`                    | `species`          | optional                                                      | Null when the rule is for dogs and cats                 |
+| `min_age_months`             | smallint           | default 12                                                    | Younger pets are left out                               |
+| `context`                    | `breath_context`   | set for breaths only                                          | The one context the source measured                     |
+| `above`                      | numeric(5,1)       |                                                               | A value above this raises the urgency                   |
+| `urgency`                    | `urgency`          | always `see_vet_soon`                                         |                                                         |
+| `message`                    | text               | 1–200 characters                                              | What the owner sees with the urgency, with no diagnosis |
+| `source`                     | text               | 1–400 characters                                              | The published reference                                 |
+| `vet_reviewed`               | boolean            | default false; true only with `reviewed_by` and `reviewed_on` | Always false (no vet review)                            |
+| `reviewed_by`, `reviewed_on` | text, date         | optional                                                      |                                                         |
+| `active`, `sort_order`       | boolean, smallint  |                                                               |                                                         |
+| `created_at`, `updated_at`   | timestamptz        |                                                               |                                                         |
+
+Everyone can read active rules, the demo included. No one but a migration can change them.
+
 ### `red_flag_rules`
 
 Signs that always mean "Go to a vet now". They are safety data, written by the team from published sources: the app reads them, and only migrations change them (see [safety.md](safety.md#changing-a-rule)). Not linked to owners.
@@ -558,6 +643,24 @@ A vet summary shared without an account: `/s/{token}` opens a read-only page and
 | `created_at` | timestamptz | default `now()`                             |                                                                           |
 | `expires_at` | timestamptz | after `created_at`, at most 30 days later   | 7 days unless the owner picks otherwise                                   |
 | `revoked_at` | timestamptz | optional; the only column owners can change | Set when the owner stops sharing                                          |
+
+### `pet_questions`
+
+"Ask about {name}": an owner's questions about one pet, each with its finalized answer. Written whole by the server after the safety steps (`finalizeAnswer`); owners read, delete and mark them for the vet. Deleted with the pet or the account.
+
+| Column       | Type          | Rules                                                                | Meaning                                                                |
+| ------------ | ------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `id`         | uuid          | PK                                                                   |                                                                        |
+| `owner_id`   | uuid          | FK `auth.users`                                                      | Set by the server                                                      |
+| `pet_id`     | uuid          | FK `pets (owner_id, id)` with `owner_id`                             |                                                                        |
+| `check_id`   | uuid          | optional; FK `symptom_checks (owner_id, id)`, null if deleted        | The check it was asked from                                            |
+| `plan_id`    | uuid          | optional; FK `recovery_plans (owner_id, id)`, null if deleted        | The recovery plan it was asked from                                    |
+| `question`   | text          | 1–500 characters                                                     | As the owner typed it                                                  |
+| `kind`       | `answer_kind` |                                                                      | `answer` (the AI's), `medicine` (the app's fixed reply), `emergency`   |
+| `answer`     | jsonb         | an object                                                            | The finalized answer (`petAnswerSchema` in `src/lib/types/ask.ts`)     |
+| `raw_output` | text          | set for every `answer`, never for `medicine`; owners can't select it | The model's output as it came back, for debugging and evaluation       |
+| `for_vet`    | boolean       | default false; the only column owners can change                     | "Add to vet questions": listed on the vet summary in the owner's words |
+| `created_at` | timestamptz   | default `now()`                                                      |                                                                        |
 
 ## Storage
 

@@ -1,0 +1,7 @@
+{
+  "answer": "Pawgaling can't suggest food or diets. Ask your vet what's right for Mingming at her wellness visit. Tell the vet if she starts eating less.",
+  "watchFor": ["She eats less or has less energy than usual"],
+  "redFlags": [],
+  "suggestCheck": false,
+  "transcript": null
+}

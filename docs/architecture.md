@@ -6,7 +6,7 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 
 | Folder                   | What's in it                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------- |
-| `src/app/(marketing)/`   | The landing page                                                                    |
+| `src/app/(marketing)/`   | The landing page, the privacy notice and the safety page (`/safety`)                |
 | `src/app/(app)/`         | The app's screens, inside the app shell                                             |
 | `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                     |
 | `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                    |
@@ -89,6 +89,13 @@ Owners add, edit and delete vaccines, deworming and vet visits from Records:
 - Saving and deleting are Server Actions ([`records/actions.ts`](<../src/app/(app)/records/actions.ts>)). They check the fields again with `recordFieldsSchema`, take only the pet and record ids from the browser, and redirect back to that pet's Records. Row-level security and the composite foreign key to `pets` mean an owner can only touch their own pets' records.
 - In the demo the forms open, but Save only says that nothing is saved, and there's no delete.
 - **Scan a card** (`/records/scan`) reads a vaccine or deworming card photo into lines the owner checks before saving them as records; see [pipelines.md](pipelines.md#card-photo--records). The form's fields are shared with each scanned line ([`record-fields.tsx`](../src/components/records/record-fields.tsx)).
+- **Count breaths** (`/records/breaths?pet=…`) counts breaths a minute by tapping, in the results mood ([`breath-counter.tsx`](../src/components/records/breath-counter.tsx)):
+  1. The breathing red-flag rule's signs come first. "Yes" goes straight to emergency mode (`/check/urgent?flags=breathing`), with no count.
+  2. The owner says whether the pet is asleep, resting or awake.
+  3. Thirty seconds of one tap per breath in. The time starts with the first tap; [`breathsPerMinute`](../src/lib/measurements/breaths.ts) doubles the taps.
+  4. The count in plain words. Only a count over a cited `measurement_rules` line shows the "See a vet within 24–48 hours" card ([`breathRuleFor`](../src/lib/safety/measurements.ts)); see [safety.md](safety.md). The danger signs stay in view whatever the count.
+
+  An owner's count is saved by a Server Action ([`breaths/actions.ts`](<../src/app/(app)/records/breaths/actions.ts>)), which checks it with Zod (4–150 a minute) and inserts only the grant's columns; the page lists the last five. The demo counts but saves nothing. The page reads the rules from the database and fails closed: if `measurement_rules` can't be read, it shows the error screen rather than a count with no comparison.
 
 ## Reminders
 
@@ -248,20 +255,22 @@ The server picks the path, so a browser can't write outside its owner's folder, 
 `/check` runs five steps in [`check-flow.tsx`](../src/components/check/check-flow.tsx):
 
 1. **Urgent signs**: the red-flag questions, before anything else (see [safety.md](safety.md#red-flag-rules)). Any ticked sign saves the check and opens emergency mode at once, with no AI call; "None of these" goes on.
-2. **Capture**: a clip or a photo. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone. Owners can skip this and just describe.
-3. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone.
+2. **Capture**: a clip or a photo, with three short filming tips (a limp from the side while walking; eyes, ears, mouth or skin close up in bright light; breathing from the side at rest). The tips show together because the where step comes after this one. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone; the screen says so while it works ("Removing location data and shrinking the clip…") and once it's done. Owners can skip this and just describe.
+3. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone. While a voice note records, a live meter ([`voice-levels.tsx`](../src/components/check/voice-levels.tsx)) shows the voice as bars from the browser's own audio analyser, moved with transforms only, and a timer toward the one-minute limit; with reduced motion the bars give way to a still dot.
 4. **Where**: tap the live avatar, or pick a region from the list.
 5. **Waiting**: the avatar is examined while the steps tick off. For owners each step is real, streamed from the triage route (below); the demo walks through them on a timer.
 
 The result page (`/check/[id]`) reads a finalized result, never raw AI output. It shows the saved files through signed links that last 15 minutes (`getCheckMediaUrls` in [`checks.ts`](../src/lib/data/checks.ts)):
 
-- **The clip**, with each moment the AI pointed out as a still frame from that point. Tapping one plays the clip from there ([`clip-moments.tsx`](../src/components/check/clip-moments.tsx)). The browser draws each still itself from the `#t=` time in the link, so nothing extra is stored. With no clip to play (the demo, or a clip that's gone), the moments are a plain list with the time as a quiet note, "(at 0:04 in the video)", never a chip that looks tappable.
+- **The clip**, with each moment the AI pointed out as a still frame from that point. Tapping one plays the clip from there ([`clip-moments.tsx`](../src/components/check/clip-moments.tsx)). The browser draws each still itself from the `#t=` time in the link, so nothing extra is stored. The demo's two sample checks play synthetic test clips (no real pets, people or homes) from `public/demo/`, mapped from their made-up storage paths in [`media.ts`](../src/lib/mock/media.ts); the demo never shows a delete button for them. With no clip to play (a clip that's gone, or a sample file the demo doesn't ship), the moments are a plain list with the time as a quiet note, "(at 0:04 in the video)", never a chip that looks tappable.
 - The photo, the typed description, and the voice note with a player, its transcript and its English summary.
 - The disclaimer saved with the result.
 
 Home shows the latest finished check from the last 72 hours, and the avatar on Home and the check screen mirrors it (see [design-system.md](design-system.md#from-app-data-to-props)).
 
-A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
+On a calm day (no plan, no recent check), Home asks the **daily check** ([`daily-check.tsx`](../src/components/home/daily-check.tsx)): "How's {name} today?", energy and eating in two taps with the check-in's options, in place of one of the two rows a phone shows. The pet shows the answers at once; an owner's are saved for the Manila day (`saveDailyCheck`, one per kind and day, answering again changes them), and the demo keeps them on the page. Anything other than normal says, in plain words, to keep an eye on the pet and to start a check or see the vet if it goes on; it points to Home's own "Start a check" rather than repeating it, and two taps never become an urgency. A day with the daily check answered counts toward the care streak, like a day with every dose given ([`careStreak`](../src/lib/home/streak.ts)), so a pet with no medicine can keep one.
+
+A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center: the note says so in plain words, then links to a Google Maps search for nearby bite centers inside the note, never as a second button next to "Go to a vet now".
 
 **Saving a check** (signed-in owners): when the owner taps "Check …", the clip or photo and the voice note upload straight to the private bucket with signed URLs, into `{owner}/checks/` (`uploadCheckMedia` in [`upload-media.ts`](../src/lib/media/upload-media.ts), the same way as pet photos). Then `saveCheck` ([`check/actions.ts`](<../src/app/(app)/check/actions.ts>)) saves the pet, region, description, bite answer and urgent-sign answers, with the media paths, and the flow opens `/check/[id]`. The check starts as `analyzing`; owners can never write its result (see [database.md](database.md#symptom_checks)). If an upload or the save fails, the owner lands back on the last step with a plain message.
 
@@ -304,6 +313,8 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
   - The first check-in is the first slot at least half the result's follow-up time away, so "check in again in 24 hours" lands on tomorrow morning ([`schedule.ts`](../src/lib/recovery/schedule.ts)).
   - One active plan per pet. A plan's urgency is written only by the server, so an owner can't lower it after a check-in raised it.
 - **Recovery plan** (`/recovery`): the plan's urgency, what to watch for and the next check-in, with a gentle nudge when one is missed. Each medicine appears exactly as entered, with today's doses and a streak (`doseStreak`).
+  - **Then and now** ([`then-and-now.tsx`](../src/components/recovery/then-and-now.tsx)): once a check-in is done, the clip from the check that started the plan sits beside a finished check-in's clip, labeled with the timeline's day names and that check-in's trend (icon, label and color). One button plays both from the start, muted; nothing plays by itself. The newest check-in is shown first, the others are a tap away, and a stop without a clip says so. The clips sit side by side only when the card is wide enough (a container query), so a desktop rail never squeezes them.
+  - In the demo, Bantay's finished check-in plays a synthetic day-4 clip from `public/demo/`, and the check-in page never offers to delete it.
 - **Medicines** (`/recovery/medicines/new`): the owner copies a medicine from the vet's prescription, word for word: its name, the instructions, the Manila times to give it, and the first and last days. Pawgaling never suggests a medicine or dose; it only records and reminds.
   - `addMedicine` ([`medicine-actions.ts`](<../src/app/(app)/recovery/medicine-actions.ts>)) gives each upcoming dose its own `reminders` row (kind `medication`), for up to two weeks ([`doseTimes`](../src/lib/recovery/schedule.ts)), sent like check-in reminders.
   - **Mark as given** saves a dose log, unique per dose time, and drops that dose's unsent reminder; **Undo** removes the log. The streak counts days with every dose marked.
@@ -324,6 +335,40 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
 - **Health Journal** (`/journal`): `journalEntries` gathers the pet's real checks, recoveries (a "Galing! All better" entry when one ends in recovery), check-ins and records, newest first; entries with media are polaroids.
 - **Vet summary** (`/summary/[id]`): see [Vet summary](#vet-summary).
 
+## Ask about {name}
+
+A check's result and a recovery plan end with **Ask about {name}** ([`ask-panel.tsx`](../src/components/ask/ask-panel.tsx)): a turn-based conversation about one pet, in the calm results mood with no sound. The pet never answers; answers are in the app's neutral voice. It isn't on emergency screens.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (AskPanel)
+    participant A as askAboutPet (Server Action)
+    participant S as src/lib/safety
+    participant G as Gemini (writing models)
+    participant D as Supabase
+    B->>A: question + the check or plan
+    A->>S: screenQuestion (red flags, medicine)
+    alt a rule decides it
+        S-->>A: emergency or the medicine reply
+    else
+        A->>D: askContext reads the check, plan, records, last questions
+        A->>G: runAsk: one call
+        G-->>A: answer
+    end
+    A->>S: finalizeAnswer
+    S->>D: saves the question and its answer
+    A-->>B: the answer, and emergency mode's link if it's one
+```
+
+- **One question, one server action** ([`ask/actions.ts`](<../src/app/(app)/ask/actions.ts>)), at most one AI call. The rules and the safety steps are in [safety.md](safety.md#questions-about-a-pet); the prompt is in [pipelines.md](pipelines.md#questions-about-a-pet).
+- **The context** comes from [`askContext`](../src/lib/ask/context.ts), read with the owner's own access: the check or plan the panel is on, the pet's records and the last three questions there. A check or plan that isn't the owner's is left out, so its id is never saved.
+- **Emergency mode:** an emergency answer opens `/check/urgent` straight away ([`emergencyHref`](../src/lib/ask/emergency.ts)): by rule code, like a ticked sign, or, for signs the AI listed that no rule matched, by the saved question's id, so the signs come from the database. The conversation then closes, with the "Go to a vet now" card in its place.
+- **Each answer** shows its "See a vet if…" signs, the bite note when someone was bitten, **Add to vet questions** (the owner's question, in their words, goes on the vet summary under "The owner's questions"; `for_vet` is the only column they can change) and, when the owner described something new, **Start a symptom check**, which carries the question into the check's description through session storage ([`prefill.ts`](../src/lib/ask/prefill.ts)), never the URL.
+- **The disclaimer** sits at the bottom of the panel once it holds an AI answer; before that, the result card above carries it.
+- **Owners** see their conversation there ([`getPetQuestions`](../src/lib/data/questions.ts)) and two suggestions before the first question. Problems (busy, a timeout, today's limit of 20) show a short message and keep the typed question.
+- **Say it instead:** owners can ask by voice, up to half a minute ([`use-voice-recorder.ts`](../src/lib/media/use-voice-recorder.ts)). The recording goes straight to their `checks/` folder with a signed upload URL (`uploadCheckMedia`), the action sends it with the question's context in the one call, and deletes it once answered; the transcript becomes the question. Typing always stays, and the demo, which never calls the AI, has no voice button.
+- **The demo** saves nothing. It suggests three questions per sample pet ([`src/lib/mock/questions.ts`](../src/lib/mock/questions.ts)), answered from recorded answers through the same safety steps, and runs the rules on anything typed: an emergency sign opens emergency mode and a medicine question gets the app's reply, with no AI. Other typed questions point back to the suggestions.
+
 ## From data to the avatar
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
@@ -340,12 +385,13 @@ Screens never set avatar props by hand. They pass the pet's data to `LivePetAvat
 
 `/summary/[id]` puts a pet's records together for the vet. The id can be a pet's (Records has "Vet summary for …"), a check's (the result's "Make a vet summary") or a recovery plan's; a check or plan makes sure that check is included. [`getVetSummary`](../src/lib/data/summary.ts) finds the pet, loads its checks, recovery ([`getPetRecovery`](../src/lib/data/recovery.ts)) and records, and [`buildVetSummary`](../src/lib/summary/build.ts) turns them into one plain-text shape, `VetSummary` ([`src/lib/types/summary.ts`](../src/lib/types/summary.ts)):
 
-| Part           | What's in it                                                                                                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The pet        | Name, species, breed (mixed or not), age and birth date (may be an estimate), sex, weight                                                                                                              |
-| Symptom checks | Finalized checks from the last 90 days, at most 5, newest first: urgency (label and color), the owner's words, where, a bite, urgent signs, what the check saw, the video's moments, what to watch for |
-| Recovery       | Plans active or ended in the last 90 days: urgency, status, dates, completed check-ins (trend, eating, energy), and each medicine as entered with doses given out of doses due so far                  |
-| Health records | Vaccines, deworming and vet visits, newest first, with next due dates                                                                                                                                  |
+| Part                  | What's in it                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The pet               | Name, species, breed (mixed or not), age and birth date (may be an estimate), sex, weight                                                                                                              |
+| Symptom checks        | Finalized checks from the last 90 days, at most 5, newest first: urgency (label and color), the owner's words, where, a bite, urgent signs, what the check saw, the video's moments, what to watch for |
+| Recovery              | Plans active or ended in the last 90 days: urgency, status, dates, completed check-ins (trend, eating, energy), and each medicine as entered with doses given out of doses due so far                  |
+| Health records        | Vaccines, deworming and vet visits, newest first, with next due dates                                                                                                                                  |
+| The owner's questions | Questions the owner added from "Ask about {name}", in their own words, oldest first (none in the demo or on older share links)                                                                         |
 
 - The shape holds no ids, file paths or owner details, so the same object can be printed, saved as a PDF or frozen into a share link. Dates are written out in full ("Mar 14, 2026, 9:00 AM"), never "Yesterday", since a vet may read it days later.
 - **Where the owner pointed** shows twice: "Where: Back left leg", and a plain side-view diagram of a pet with that region filled in ube ([`region-diagram.ts`](../src/lib/summary/region-diagram.ts)). It's deliberately neutral, not the cute avatar. The shapes are plain path data, drawn as SVG on the page and with react-pdf's own shapes in the PDF, so both match.
@@ -358,8 +404,9 @@ Above the records, the summary can have a short **overview, timeline and questio
 
 ### PDF and share links
 
-- **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too.
+- **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too. A line under the button suggests downloading it before the visit, since a saved PDF opens without signal and a share link doesn't.
 - **Share with your vet** makes a link that opens the summary without an account: `/s/{token}`, and `/s/{token}/pdf` for its PDF. The owner picks how long it works (1, **7** or 30 days) and can **stop sharing** any open link, which takes effect straight away.
+- **The QR code** shows the same link for the vet to scan from the owner's screen. `shareSummary` builds the full link from the page's origin and draws the code on the server ([`qr.ts`](../src/lib/summary/qr.ts), with `qrcode-generator`: no dependencies, level M error correction, a four-module quiet zone) as SVG path data, which the panel renders black on white. No QR library ships to the browser, and like the link, the code is shown once.
 
 ```mermaid
 sequenceDiagram

@@ -12,7 +12,7 @@ Pawgaling is a companion to veterinary care, not a replacement for it. These rul
 6. **The avatar never delivers medical results.** Results are written in the app's neutral voice.
 7. **Emergency mode is calm and still:** no avatar, motion or sound, and one clear action, "Go to a vet now", plus a vet summary: the check's own, or the pet's when nothing could be saved (the demo, or a save that failed).
 
-8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center.
+8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center, with a map search for nearby centers inside the note. In emergency mode it stays an inline link, so "Go to a vet now" is still the one action.
 
 A result's main action follows its urgency. "See a vet within 24–48 hours" leads with "Make a vet summary", because the next step is the vet; "Monitor at home" leads with a recovery plan. A pet that already has a plan gets a link to it instead of a second one.
 
@@ -52,6 +52,16 @@ Some breeds are prone to particular problems: flat-faced dogs and cats breathe l
 - **Mixed breeds, Aspin and Puspin included, get none:** a mix's risks can't be read from a breed name.
 - They are safety data, changed the same way as a red-flag rule (above): a migration, with its published source cited in [Sources](#sources).
 
+## Measurement rules
+
+Owners can record a few things between checks (see [database.md](database.md#pet_measurements)): the daily check's energy and appetite, and breaths a minute counted by tapping. A measurement is never turned into a diagnosis. It's only compared with the `measurement_rules` table ([`breathRuleFor`](../src/lib/safety/measurements.ts)):
+
+- **A rule can only raise the urgency to "See a vet within 24–48 hours".** Anything that needs a vet now is a red-flag rule, asked first (labored or open-mouth breathing goes straight to emergency mode before any count).
+- **A rule applies only the way its source measured.** The two starter rules cover breaths counted while asleep, in dogs and cats at least 12 months old. A count while resting or awake, or a young pet's count, is recorded and shown but never compared.
+- **Above the line means strictly above it.** At or under it, the app shows the count in plain words ("Recorded: 24 breaths a minute while asleep") with the "See a vet if…" signs, never "normal" or "fine".
+- **The daily check has no thresholds.** Any answer other than normal shows "See a vet if…" signs and a link to a symptom check; no rule turns two taps into an urgency.
+- Rules are safety data, changed like a red-flag rule: a migration, with the published source in the row's `source` and in [Sources](#sources).
+
 ## The finalize step
 
 [`finalizeCheck`](../src/lib/safety/finalize.ts) is the only code that saves a symptom check's result. Owners can't update checks at all (see [database.md](database.md#symptom_checks)), so it saves with the secret key, and only a check that is still being analyzed.
@@ -66,6 +76,10 @@ When a rule matched the owner's answers or description, no AI call is made: the 
 6. **Save, then show.** The result page reads only the saved result. The model's raw answer is kept in `ai_cache` (see [pipelines.md](pipelines.md#models-and-quota)).
 
 The saved `ai` keeps the AI's own urgency; the top-level `urgency` is the one shown.
+
+### The public safety page
+
+`/safety` explains these steps to owners and anyone reviewing the app, and runs three fixed cases through the real code with the live red-flag rules on each visit ([`scenarios.ts`](../src/lib/safety/scenarios.ts)): the owner's Taglish words name a danger sign (caught before the AI, which isn't called); an AI draft suggests a medicine (the filter takes the sentence out; the page shows the dose as "[a medicine and dose]", never a real one); and an AI draft says "monitor" while naming a danger sign (the re-check overrules it). Nothing is saved and no AI is called: the two AI answers are fixed drafts. Its "How we check our work" counts are dated; the rule count is read live.
 
 ### Medication filter
 
@@ -89,11 +103,28 @@ A recovery check-in's follow-up comparison goes through the same steps, in [`fin
 
 The recap on the "Galing!" card is AI-written too, so it goes through [`finalizeRecap`](../src/lib/safety/finalize.ts): validate, the medication filter, the disclaimer, then save. Only the server writes it. The prompt never sees medicine names, and the card shows the disclaimer under the story.
 
+### Questions about a pet
+
+"Ask about {name}" lets owners type a question, so it gets the most guards. One question is one AI call at most ([pipelines.md](pipelines.md#questions-about-a-pet)), and [`finalizeAnswer`](../src/lib/safety/finalize.ts) is the only code that saves an answer, with the secret key: owners can read, delete and mark their questions for the vet, never write an answer (see [database.md](database.md#pet_questions)).
+
+1. **Rules before the AI, on every question** (`screenQuestion`):
+   - **Red flags.** The rules run on the question. A match means emergency mode with the rule's message, and the AI is never asked.
+   - **Medicine questions.** Anything the medication filter catches, plus supplements, vitamins and "painumin", gets the app's fixed reply instead of the AI: "Ask your vet before giving any medicine. Pawgaling never suggests medicines or doses. If your vet already prescribed one, follow their instructions as written." The panel offers "Add to vet questions".
+   - **Bites.** A question that mentions a bite ("bit", "nakagat", not "a bit") marks the answer, so it also points to an Animal Bite Treatment Center.
+2. **Validate** against the ask schema, which has no field for medicine, diagnosis or urgency. **A voice message meets step 1 here:** the rules can't hear it before the call, so they run on its transcript now, and still win. "Hirap huminga" said aloud opens emergency mode, and a spoken medicine question gets the fixed reply, whatever the AI answered.
+3. **Red flags again,** on what the AI stated and the emergency signs it listed. Sentences about what might happen ("Go to a vet now if he collapses") are left out, like a result's "See a vet if…" signs. Any match, or any sign the AI listed, means emergency mode: the panel shows "Go to a vet now" with the rule's message or the sign, and none of the AI's other wording.
+4. **Answer filter** ([`answer-filter.ts`](../src/lib/safety/answer-filter.ts)): the medication filter's medicine, dose, treatment and "no vet needed" wording, plus **diagnosis wording**: named conditions (parvo, distemper, infection, fracture, allergy, the "-itis" and "-osis" words and more), guessed causes ("caused by a…", "a sign of a…") and "may sakit siyang…". Vaccine names are left alone so record answers survive. An answer left empty reads "Only a vet can say what's wrong or what care is right. Add this to your vet questions so you remember to ask."
+5. **Disclaimer** attached, the answer checked against `petAnswerSchema`, **saved, then shown.** The disclaimer is built into the panel, never a pop-up. The model's raw output is saved with the answer, in a column owners can't select.
+
+The answer is in the app's neutral voice in the calm results mood, with no sound; the pet never answers. A question never changes a result's urgency: when the owner describes something new, the answer offers a new symptom check instead.
+
 ## Sources
 
 The published references each red-flag rule and breed risk is based on. Add a row with every migration that adds or changes one.
 
-| Rows                                  | Added        | Source                                                          |
-| ------------------------------------- | ------------ | --------------------------------------------------------------- |
-| The 9 starter red-flag rules          | Oct 29, 2026 | Not cited yet: written by the team from common emergency signs  |
-| The 17 starter breed risks, 13 breeds | Oct 29, 2026 | Not cited yet: written by the team from well-known breed traits |
+| Rows                                                                         | Added        | Source                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The 9 starter red-flag rules                                                 | Oct 29, 2026 | Not cited yet: written by the team from common emergency signs                                                                                                                                       |
+| The 17 starter breed risks, 13 breeds                                        | Oct 29, 2026 | Not cited yet: written by the team from well-known breed traits                                                                                                                                      |
+| `sleeping_breaths_dog` (more than 30 a minute asleep, dogs 12 months and up) | Dec 2, 2026  | Ohad DG, Rishniw M, Ljungvall I, Porciello F, Häggström J. Sleeping and resting respiratory rates in dogs with subclinical heart disease. J Am Vet Med Assoc. 2013;243(6):839-843                    |
+| `sleeping_breaths_cat` (more than 30 a minute asleep, cats 12 months and up) | Dec 2, 2026  | Ljungvall I, Rishniw M, Porciello F, Ferasin L, Ohad DG. Sleeping and resting respiratory rates in healthy adult cats and cats with subclinical heart disease. J Feline Med Surg. 2014;16(4):281-290 |

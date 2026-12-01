@@ -23,6 +23,11 @@ import { ResultDisclaimer } from "./result-disclaimer";
 const NEARBY_VETS_URL =
   "https://www.google.com/maps/search/?api=1&query=veterinary%20clinic";
 
+// The same for Animal Bite Treatment Centers, the DOH-listed clinics
+// where people go after an animal bite.
+const NEARBY_BITE_CENTERS_URL =
+  "https://www.google.com/maps/search/?api=1&query=animal%20bite%20treatment%20center";
+
 interface ViewProps {
   pet: Pet;
   check: SymptomCheck;
@@ -39,6 +44,8 @@ interface ViewProps {
   hasActivePlan?: boolean;
   /** The owner may delete the check's files (never in the demo). */
   deletable?: boolean;
+  /** "Ask about {name}", last in the main column. */
+  askPanel?: ReactNode;
 }
 
 const MEDIA_NAMES: Record<MediaKind, string> = {
@@ -93,10 +100,21 @@ function BiteNotice({ pet }: { pet: Pet }) {
       className="flex gap-3 rounded-card border-2 border-ink bg-snow p-4"
     >
       <HeartPulse aria-hidden className="mt-0.5 size-5 shrink-0" />
+      {/* The sentence stands on its own, so it works without Maps. The
+          link is inline, never a second button beside "Go to a vet now". */}
       <p>
         <span className="font-extrabold">Someone was bitten.</span> They should
         go to an Animal Bite Treatment Center today, and {pet.name} should see a
-        vet too.
+        vet too.{" "}
+        <a
+          href={NEARBY_BITE_CENTERS_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-sm font-extrabold underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+        >
+          Find a bite center near you
+          <span className="sr-only"> (opens a map)</span>
+        </a>
       </p>
     </div>
   );
@@ -127,6 +145,7 @@ export function ResultView({
   media = {},
   hasActivePlan = false,
   deletable = false,
+  askPanel,
 }: ViewProps) {
   const ai = result.ai;
   const vetFirst = result.urgency === "see_vet_soon";
@@ -306,6 +325,12 @@ export function ResultView({
                 )}
               </div>
             </Part>
+          </div>
+        )}
+
+        {askPanel && (
+          <div className="order-5 lg:col-start-1 lg:row-start-3">
+            {askPanel}
           </div>
         )}
       </div>

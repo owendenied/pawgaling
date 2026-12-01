@@ -1,0 +1,10 @@
+{
+  "answer": "Tell the vet the limp is in Bantay's back left leg, when it started, and how each check-in went. The vet summary in Records puts his clips, check-ins and records together, with a link the clinic can open.",
+  "watchFor": [
+    "The limp comes back or gets worse",
+    "Swelling, or he cries when the leg is touched"
+  ],
+  "redFlags": [],
+  "suggestCheck": false,
+  "transcript": null
+}
