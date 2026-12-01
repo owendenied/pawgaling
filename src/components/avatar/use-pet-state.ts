@@ -115,7 +115,8 @@ export function derivePetState(
 export function usePetState(
   input: PetStateInput,
 ): PetAvatarTraits & PetAvatarState {
-  const { pet, activePlan, latestCheckIn, recentCheck, examining } = input;
+  const { pet, activePlan, latestCheckIn, recentCheck, examining, healing } =
+    input;
   return useMemo(
     () =>
       derivePetState({
@@ -124,8 +125,9 @@ export function usePetState(
         latestCheckIn,
         recentCheck,
         examining,
+        healing,
       }),
-    [pet, activePlan, latestCheckIn, recentCheck, examining],
+    [pet, activePlan, latestCheckIn, recentCheck, examining, healing],
   );
 }
 
