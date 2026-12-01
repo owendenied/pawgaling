@@ -261,7 +261,7 @@ The result page (`/check/[id]`) reads a finalized result, never raw AI output. I
 
 Home shows the latest finished check from the last 72 hours, and the avatar on Home and the check screen mirrors it (see [design-system.md](design-system.md#from-app-data-to-props)).
 
-A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center.
+A `go_now` result opens **emergency mode** instead: the emergency mood (white, still, no avatar), the plain instruction "Go to the nearest vet clinic or animal hospital now." (so it works without Maps), one "Go to a vet now" button that opens a Google Maps search for nearby clinics, and the vet summary button. If someone was bitten, both screens point to an Animal Bite Treatment Center: the note says so in plain words, then links to a Google Maps search for nearby bite centers inside the note, never as a second button next to "Go to a vet now".
 
 **Saving a check** (signed-in owners): when the owner taps "Check …", the clip or photo and the voice note upload straight to the private bucket with signed URLs, into `{owner}/checks/` (`uploadCheckMedia` in [`upload-media.ts`](../src/lib/media/upload-media.ts), the same way as pet photos). Then `saveCheck` ([`check/actions.ts`](<../src/app/(app)/check/actions.ts>)) saves the pet, region, description, bite answer and urgent-sign answers, with the media paths, and the flow opens `/check/[id]`. The check starts as `analyzing`; owners can never write its result (see [database.md](database.md#symptom_checks)). If an upload or the save fails, the owner lands back on the last step with a plain message.
 
@@ -358,8 +358,9 @@ Above the records, the summary can have a short **overview, timeline and questio
 
 ### PDF and share links
 
-- **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too.
+- **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too. A line under the button suggests downloading it before the visit, since a saved PDF opens without signal and a share link doesn't.
 - **Share with your vet** makes a link that opens the summary without an account: `/s/{token}`, and `/s/{token}/pdf` for its PDF. The owner picks how long it works (1, **7** or 30 days) and can **stop sharing** any open link, which takes effect straight away.
+- **The QR code** shows the same link for the vet to scan from the owner's screen. `shareSummary` builds the full link from the page's origin and draws the code on the server ([`qr.ts`](../src/lib/summary/qr.ts), with `qrcode-generator`: no dependencies, level M error correction, a four-module quiet zone) as SVG path data, which the panel renders black on white. No QR library ships to the browser, and like the link, the code is shown once.
 
 ```mermaid
 sequenceDiagram

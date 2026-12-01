@@ -12,7 +12,7 @@ Pawgaling is a companion to veterinary care, not a replacement for it. These rul
 6. **The avatar never delivers medical results.** Results are written in the app's neutral voice.
 7. **Emergency mode is calm and still:** no avatar, motion or sound, and one clear action, "Go to a vet now", plus a vet summary: the check's own, or the pet's when nothing could be saved (the demo, or a save that failed).
 
-8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center.
+8. **Bites:** if a person was bitten, the result also points them to an Animal Bite Treatment Center, with a map search for nearby centers inside the note. In emergency mode it stays an inline link, so "Go to a vet now" is still the one action.
 
 A result's main action follows its urgency. "See a vet within 24–48 hours" leads with "Make a vet summary", because the next step is the vet; "Monitor at home" leads with a recovery plan. A pet that already has a plan gets a link to it instead of a second one.
 
