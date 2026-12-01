@@ -1,0 +1,370 @@
+"use client";
+
+import { Check, HeartPulse, Plus, Siren } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState, useTransition, type FormEvent } from "react";
+
+import {
+  askAboutPet,
+  markForVet,
+  type AskProblem,
+} from "@/app/(app)/ask/actions";
+import { ResultDisclaimer } from "@/components/check/result-disclaimer";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CHIP, CHIP_IDLE, CHIP_INTERACTIVE } from "@/components/ui/chip";
+import { FIELD_HINT, FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
+import { queueCheckDescription } from "@/lib/ask/prefill";
+import { MEDICINE_REPLY } from "@/lib/safety/answer-filter";
+import {
+  QUESTION_MAX_LENGTH,
+  type PetAnswer,
+  type PetQuestion,
+} from "@/lib/types/ask";
+import { cn } from "@/lib/utils";
+
+/** One question in the conversation, with emergency mode's link if any. */
+export interface AskItem {
+  question: PetQuestion;
+  emergencyHref: string | null;
+}
+
+const PROBLEMS: Record<AskProblem, string> = {
+  invalid: "We couldn't read that question. Try typing it again.",
+  busy: "Pawgaling is busy right now. Try again in a moment.",
+  timeout: "That took too long to answer. Try again.",
+  limit: "You've asked a lot of questions today. Try again tomorrow.",
+  error: "We couldn't answer that. Try asking it another way.",
+  demo: "In the demo, Pawgaling answers the suggested questions above. Typed questions get answers when you sign up.",
+};
+
+/** Someone was bitten: an Animal Bite Treatment Center, not only the vet. */
+function BiteNote({ name }: { name: string }) {
+  return (
+    <div
+      role="note"
+      className="flex gap-3 rounded-2xl border-2 border-ink bg-snow p-4"
+    >
+      <HeartPulse aria-hidden className="mt-0.5 size-5 shrink-0" />
+      <p className="type-body">
+        <span className="font-extrabold">If someone was bitten,</span> they
+        should go to an Animal Bite Treatment Center today, and {name} should
+        see a vet too.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Still and plain, like emergency mode: the rule's message or the signs,
+ * and the one action. The conversation ends here.
+ */
+function EmergencyAnswer({
+  answer,
+  href,
+}: {
+  answer: Extract<PetAnswer, { kind: "emergency" }>;
+  href: string | null;
+}) {
+  const reasons = [
+    ...answer.redFlagMatches.map((match) => match.message),
+    ...(answer.signs.length > 0
+      ? [`Signs you described: ${answer.signs.join(", ")}.`]
+      : []),
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      {reasons.map((reason) => (
+        <div
+          key={reason}
+          className="flex gap-3 rounded-2xl border-2 border-gumamela bg-gumamela-tint p-4 text-ink"
+        >
+          <Siren aria-hidden className="mt-0.5 size-5 shrink-0" />
+          <p>{reason}</p>
+        </div>
+      ))}
+      {href && (
+        <Link
+          href={href}
+          className={buttonVariants({
+            variant: "emergency",
+            className: "w-full",
+          })}
+        >
+          Go to a vet now
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function VetQuestionButton({
+  forVet,
+  pending,
+  onToggle,
+}: {
+  forVet: boolean;
+  pending: boolean;
+  onToggle: () => void;
+}) {
+  // A toggle with one name: pressed shows the tick on calamansi ("done").
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant={forVet ? "success" : "secondary"}
+      aria-pressed={forVet}
+      disabled={pending}
+      onClick={onToggle}
+    >
+      {forVet ? <Check aria-hidden /> : <Plus aria-hidden />}
+      Add to vet questions
+    </Button>
+  );
+}
+
+/**
+ * "Ask about {name}": a turn-based conversation about one pet on a check's
+ * result or a recovery plan, in the calm results mood with no sound. Each
+ * question is one server action: the rules, at most one AI call, then the
+ * safety finalize step. The pet never answers; answers are in the app's
+ * neutral voice, with the disclaimer built into the panel.
+ *
+ * An emergency answer goes straight to emergency mode and closes the
+ * conversation. A medicine question gets the app's own reply. "Add to vet
+ * questions" puts the owner's question, in their words, on the vet
+ * summary; "Start a symptom check" takes it into a new check.
+ */
+export function AskPanel({
+  petId,
+  name,
+  place,
+  initial,
+  suggestions,
+  saving,
+}: {
+  petId: string;
+  name: string;
+  place: { checkId: string } | { planId: string };
+  /** The conversation so far, oldest first; empty in the demo. */
+  initial: readonly AskItem[];
+  /** Questions to tap: the demo's recorded ones, or a few to start with. */
+  suggestions: readonly string[];
+  /** True for a signed-in owner; false in the demo, which saves nothing. */
+  saving: boolean;
+}) {
+  const router = useRouter();
+  const id = useId();
+  const [items, setItems] = useState<AskItem[]>([...initial]);
+  const [text, setText] = useState("");
+  const [asking, setAsking] = useState<string | null>(null);
+  const [problem, setProblem] = useState<AskProblem | null>(null);
+  const [vetPending, setVetPending] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const closed = items.some(
+    (item) => item.question.answer.kind === "emergency",
+  );
+  // The disclaimer goes with the AI's answers: with none yet (or only the
+  // rules' replies), a result card above already carries it.
+  const fromAi = items.some((item) => item.question.answer.kind === "answer");
+  // A suggestion goes once it's been asked.
+  const asked = new Set(items.map((item) => item.question.question));
+  const open = suggestions.filter((suggestion) => !asked.has(suggestion));
+
+  function ask(question: string) {
+    const trimmed = question.trim();
+    if (!trimmed || pending) return;
+    setProblem(null);
+    setAsking(trimmed);
+    startTransition(async () => {
+      const result = await askAboutPet({ petId, place, question: trimmed });
+      setAsking(null);
+      if (!result.ok) {
+        setProblem(result.problem);
+        return;
+      }
+      setText("");
+      setItems((current) => [
+        ...current,
+        { question: result.question, emergencyHref: result.emergencyHref },
+      ]);
+      // A sign that needs a vet now: emergency mode, like a ticked sign.
+      if (result.emergencyHref) router.push(result.emergencyHref);
+    });
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    ask(text);
+  }
+
+  function toggleVet(item: PetQuestion) {
+    const forVet = !item.forVet;
+    const update = (value: boolean) =>
+      setItems((current) =>
+        current.map((entry) =>
+          entry.question.id === item.id
+            ? { ...entry, question: { ...entry.question, forVet: value } }
+            : entry,
+        ),
+      );
+    // Answer on press; put it back if the save fails.
+    update(forVet);
+    if (!saving) return;
+    setVetPending(item.id);
+    void markForVet({ questionId: item.id, forVet }).then((outcome) => {
+      setVetPending(null);
+      if ("error" in outcome) update(!forVet);
+    });
+  }
+
+  function startCheck(question: string) {
+    queueCheckDescription(petId, question);
+  }
+
+  return (
+    <section aria-labelledby={`${id}-title`} className="surface p-5 md:p-6">
+      <h2 id={`${id}-title`} className="type-section text-ink">
+        Ask about {name}
+      </h2>
+      <p className="mt-1 type-body text-muted">
+        Questions about this {"checkId" in place ? "check" : "plan"} or {name}
+        &apos;s records. Answers come from what Pawgaling knows about {name}; a
+        vet can tell you more.
+      </p>
+
+      {items.length > 0 && (
+        <ol className="mt-5 flex flex-col divide-y divide-line">
+          {items.map(({ question: item, emergencyHref }) => (
+            <li key={item.id} className="flex flex-col gap-3 py-4 first:pt-0">
+              <p className="type-body font-extrabold text-ink">
+                <span className="sr-only">You asked: </span>“{item.question}”
+              </p>
+              {item.answer.kind === "emergency" ? (
+                <EmergencyAnswer answer={item.answer} href={emergencyHref} />
+              ) : (
+                <>
+                  <p className="type-body">
+                    {item.answer.kind === "medicine"
+                      ? MEDICINE_REPLY
+                      : item.answer.text}
+                  </p>
+                  {item.answer.kind === "answer" && (
+                    <div className="rounded-2xl bg-cloud p-4">
+                      <p className="font-extrabold text-ink">See a vet if:</p>
+                      <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 type-body marker:text-muted">
+                        {item.answer.watchFor.map((sign) => (
+                          <li key={sign}>{sign}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {item.answer.bite && <BiteNote name={name} />}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <VetQuestionButton
+                      forVet={item.forVet}
+                      pending={vetPending === item.id}
+                      onToggle={() => toggleVet(item)}
+                    />
+                    {item.answer.kind === "answer" &&
+                      item.answer.suggestCheck && (
+                        <Link
+                          href={`/check?pet=${petId}`}
+                          onClick={() => startCheck(item.question)}
+                          className={buttonVariants({
+                            variant: "secondary",
+                            size: "sm",
+                          })}
+                        >
+                          Start a symptom check
+                        </Link>
+                      )}
+                  </div>
+                </>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div aria-live="polite" className="empty:hidden">
+        {asking && (
+          <div className="mt-5 flex flex-col gap-2">
+            <p className="type-body font-extrabold text-ink">“{asking}”</p>
+            <p className="type-body text-muted">Writing an answer…</p>
+          </div>
+        )}
+        {problem && (
+          <p className="mt-4 type-body text-ink">{PROBLEMS[problem]}</p>
+        )}
+      </div>
+
+      {closed ? (
+        <p className="mt-5 type-body">
+          This conversation stopped because of a sign that needs a vet now.
+        </p>
+      ) : (
+        <>
+          {open.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {open.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  disabled={pending}
+                  onClick={() => ask(suggestion)}
+                  className={cn(
+                    CHIP,
+                    CHIP_IDLE,
+                    CHIP_INTERACTIVE,
+                    "h-auto min-h-10 py-2 whitespace-normal",
+                  )}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          )}
+          <form onSubmit={submit} className="mt-5">
+            <label htmlFor={`${id}-question`} className={FIELD_LABEL}>
+              Your question
+            </label>
+            <textarea
+              id={`${id}-question`}
+              aria-describedby={`${id}-hint`}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              rows={2}
+              maxLength={QUESTION_MAX_LENGTH}
+              placeholder={`Hal. Pwede na ba maglakad si ${name}?`}
+              className={cn(TEXTAREA, "min-h-24")}
+            />
+            <span id={`${id}-hint`} className={FIELD_HINT}>
+              English, Filipino or Taglish. For anything urgent, go to a vet
+              now.
+            </span>
+            <Button
+              type="submit"
+              variant="secondary"
+              className="mt-4"
+              disabled={pending || text.trim() === ""}
+            >
+              Ask
+            </Button>
+          </form>
+        </>
+      )}
+
+      {(fromAi || !saving) && (
+        <div className="mt-5 flex flex-col gap-2 border-t-2 border-line pt-4">
+          {fromAi && <ResultDisclaimer />}
+          {!saving && (
+            <p className="type-caption text-muted">
+              In the demo, questions aren&apos;t saved.
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AskPanel } from "@/components/ask/ask-panel";
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
 import { EmptyState } from "@/components/design/empty-state";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
@@ -20,6 +21,7 @@ import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
 import { IconTile, Row, RowGroup } from "@/components/ui/row";
 import { SummaryIcon, WatchIcon } from "@/components/icons/place-icons";
+import { askPanelProps } from "@/lib/ask/panel";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
@@ -71,6 +73,7 @@ export default async function RecoveryPage({
   }
 
   const saving = viewer.kind === "owner";
+  const ask = await askPanelProps(pet, { planId: plan.id });
   const planIds = new Set(medications.map((item) => item.id));
   const logs = recovery.doseLogs.filter((log) => planIds.has(log.medicationId));
   const nowIso = now.toISOString();
@@ -149,6 +152,14 @@ export default async function RecoveryPage({
               saving={saving}
               className="order-5 surface p-5 md:p-6"
             />
+            <div className="order-6">
+              <AskPanel
+                petId={pet.id}
+                name={pet.name}
+                place={{ planId: plan.id }}
+                {...ask}
+              />
+            </div>
           </div>
 
           <div className="contents lg:flex lg:flex-col lg:gap-7">
