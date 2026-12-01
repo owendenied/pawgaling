@@ -68,6 +68,38 @@ describe("derivePetState", () => {
       true,
     );
   });
+
+  it("shows today's daily check gently, never as unwell", () => {
+    const normal = derivePetState({
+      pet: mingming,
+      today: { energy: "normal", eating: "normal" },
+    });
+    expect(normal.mood).toBe(AVATAR_MOODS.happy);
+
+    const lower = derivePetState({
+      pet: mingming,
+      today: { energy: "lower", eating: "normal" },
+    });
+    expect(lower.mood).toBe(AVATAR_MOODS.neutral);
+    expect(lower.energy).toBeLessThan(normal.energy);
+
+    const lowest = derivePetState({
+      pet: mingming,
+      today: { energy: "normal", eating: "not_eating" },
+    });
+    expect(lowest.mood).toBe(AVATAR_MOODS.worried);
+    expect(lowest.mood).not.toBe(AVATAR_MOODS.unwell);
+  });
+
+  it("lets a plan or a recent check outweigh the daily check", () => {
+    const state = derivePetState({
+      pet: bantay,
+      activePlan: plan,
+      today: { energy: "very_low", eating: "not_eating" },
+    });
+    expect(state.bandage).toBe(bodyRegionNumber("back_left_leg"));
+    expect(state.mood).toBe(AVATAR_MOODS.neutral);
+  });
 });
 
 describe("avatarLabel", () => {

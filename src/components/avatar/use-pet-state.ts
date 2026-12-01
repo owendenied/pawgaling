@@ -6,6 +6,7 @@ import {
   bodyRegionNumber,
 } from "@/lib/types/body-regions";
 import type { SymptomCheck } from "@/lib/types/check";
+import type { DailyCheck } from "@/lib/types/measurements";
 import type { Pet } from "@/lib/types/pet";
 import type {
   CheckIn,
@@ -32,6 +33,8 @@ export interface PetStateInput {
   examining?: boolean;
   /** How far the active plan has come, from `healingProgress`. */
   healing?: number;
+  /** Today's daily check, once both answers are in. */
+  today?: DailyCheck | null;
 }
 
 const HEALTHY = { health: 100, energy: 90, mood: AVATAR_MOODS.happy };
@@ -61,6 +64,9 @@ const TREND_STEP = 15;
  *   latest check-in's trend, with a bandage on the affected region that
  *   shrinks as the plan's days go by
  * - otherwise a recent check sets it by its urgency (no bandage yet)
+ * - otherwise today's daily check, when an answer isn't normal: a little
+ *   quieter, or a little worried for very low energy or not eating, but
+ *   never "unwell", which only a result can show
  * - otherwise the pet is happy and healthy
  *
  * Missed check-ins and doses deliberately change nothing: they get a
@@ -103,6 +109,19 @@ export function derivePetState(
     };
   }
 
+  const today = input.today;
+  if (today && (today.energy !== "normal" || today.eating !== "normal")) {
+    const lowest = today.energy === "very_low" || today.eating === "not_eating";
+    return {
+      ...traits,
+      health: lowest ? 70 : 85,
+      energy: ENERGY_FROM_ANSWER[today.energy],
+      mood: lowest ? AVATAR_MOODS.worried : AVATAR_MOODS.neutral,
+      bandage: 0,
+      examined,
+    };
+  }
+
   return { ...traits, ...HEALTHY, bandage: 0, examined };
 }
 
@@ -115,7 +134,15 @@ export function derivePetState(
 export function usePetState(
   input: PetStateInput,
 ): PetAvatarTraits & PetAvatarState {
-  const { pet, activePlan, latestCheckIn, recentCheck, examining } = input;
+  const {
+    pet,
+    activePlan,
+    latestCheckIn,
+    recentCheck,
+    examining,
+    healing,
+    today,
+  } = input;
   return useMemo(
     () =>
       derivePetState({
@@ -124,8 +151,10 @@ export function usePetState(
         latestCheckIn,
         recentCheck,
         examining,
+        healing,
+        today,
       }),
-    [pet, activePlan, latestCheckIn, recentCheck, examining],
+    [pet, activePlan, latestCheckIn, recentCheck, examining, healing, today],
   );
 }
 
