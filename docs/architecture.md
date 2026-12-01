@@ -358,8 +358,9 @@ Above the records, the summary can have a short **overview, timeline and questio
 
 ### PDF and share links
 
-- **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too.
+- **Download PDF** (`/summary/[id]/pdf`) makes the same summary as a PDF with react-pdf ([`pdf.tsx`](../src/lib/summary/pdf.tsx)): the same parts and words as the page (both use [`summary-words.ts`](../src/components/summary/summary-words.ts)), urgency as a colored dot with its label, and the AI disclaimer in English and Filipino plus page numbers on every page. It's named like `Bantay-vet-summary-2026-10-30.pdf` and uses Helvetica, which every PDF reader has. Print still works too. A line under the button suggests downloading it before the visit, since a saved PDF opens without signal and a share link doesn't.
 - **Share with your vet** makes a link that opens the summary without an account: `/s/{token}`, and `/s/{token}/pdf` for its PDF. The owner picks how long it works (1, **7** or 30 days) and can **stop sharing** any open link, which takes effect straight away.
+- **The QR code** shows the same link for the vet to scan from the owner's screen. `shareSummary` builds the full link from the page's origin and draws the code on the server ([`qr.ts`](../src/lib/summary/qr.ts), with `qrcode-generator`: no dependencies, level M error correction, a four-module quiet zone) as SVG path data, which the panel renders black on white. No QR library ships to the browser, and like the link, the code is shown once.
 
 ```mermaid
 sequenceDiagram
