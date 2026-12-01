@@ -52,6 +52,16 @@ Some breeds are prone to particular problems: flat-faced dogs and cats breathe l
 - **Mixed breeds, Aspin and Puspin included, get none:** a mix's risks can't be read from a breed name.
 - They are safety data, changed the same way as a red-flag rule (above): a migration, with its published source cited in [Sources](#sources).
 
+## Measurement rules
+
+Owners can record a few things between checks (see [database.md](database.md#pet_measurements)): the daily check's energy and appetite, and breaths a minute counted by tapping. A measurement is never turned into a diagnosis. It's only compared with the `measurement_rules` table ([`breathRuleFor`](../src/lib/safety/measurements.ts)):
+
+- **A rule can only raise the urgency to "See a vet within 24–48 hours".** Anything that needs a vet now is a red-flag rule, asked first (labored or open-mouth breathing goes straight to emergency mode before any count).
+- **A rule applies only the way its source measured.** The two starter rules cover breaths counted while asleep, in dogs and cats at least 12 months old. A count while resting or awake, or a young pet's count, is recorded and shown but never compared.
+- **Above the line means strictly above it.** At or under it, the app shows the count in plain words ("Recorded: 24 breaths a minute while asleep") with the "See a vet if…" signs, never "normal" or "fine".
+- **The daily check has no thresholds.** Any answer other than normal shows "See a vet if…" signs and a link to a symptom check; no rule turns two taps into an urgency.
+- Rules are safety data, changed like a red-flag rule: a migration, with the published source in the row's `source` and in [Sources](#sources).
+
 ## The finalize step
 
 [`finalizeCheck`](../src/lib/safety/finalize.ts) is the only code that saves a symptom check's result. Owners can't update checks at all (see [database.md](database.md#symptom_checks)), so it saves with the secret key, and only a check that is still being analyzed.
@@ -93,7 +103,9 @@ The recap on the "Galing!" card is AI-written too, so it goes through [`finalize
 
 The published references each red-flag rule and breed risk is based on. Add a row with every migration that adds or changes one.
 
-| Rows                                  | Added        | Source                                                          |
-| ------------------------------------- | ------------ | --------------------------------------------------------------- |
-| The 9 starter red-flag rules          | Oct 29, 2026 | Not cited yet: written by the team from common emergency signs  |
-| The 17 starter breed risks, 13 breeds | Oct 29, 2026 | Not cited yet: written by the team from well-known breed traits |
+| Rows                                                                         | Added        | Source                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The 9 starter red-flag rules                                                 | Oct 29, 2026 | Not cited yet: written by the team from common emergency signs                                                                                                                                       |
+| The 17 starter breed risks, 13 breeds                                        | Oct 29, 2026 | Not cited yet: written by the team from well-known breed traits                                                                                                                                      |
+| `sleeping_breaths_dog` (more than 30 a minute asleep, dogs 12 months and up) | Dec 2, 2026  | Ohad DG, Rishniw M, Ljungvall I, Porciello F, Häggström J. Sleeping and resting respiratory rates in dogs with subclinical heart disease. J Am Vet Med Assoc. 2013;243(6):839-843                    |
+| `sleeping_breaths_cat` (more than 30 a minute asleep, cats 12 months and up) | Dec 2, 2026  | Ljungvall I, Rishniw M, Porciello F, Ferasin L, Ohad DG. Sleeping and resting respiratory rates in healthy adult cats and cats with subclinical heart disease. J Feline Med Surg. 2014;16(4):281-290 |
