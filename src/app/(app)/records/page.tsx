@@ -1,4 +1,4 @@
-import { Camera, Pill, Stethoscope, Syringe } from "lucide-react";
+import { Camera, Pill, Stethoscope, Syringe, Wind } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -91,7 +91,7 @@ export default async function RecordsPage({
   const href = (to: View) => `/records?pet=${pet.id}&view=${to}`;
 
   const actions = <AddRecordSheet petId={pet.id} petName={pet.name} />;
-  // Scanning a card and the vet summary: two rows, wherever they show.
+  // Scanning a card, counting breaths and the vet summary, wherever they show.
   const shortcuts = (
     <RowGroup>
       <Row
@@ -100,6 +100,13 @@ export default async function RecordsPage({
         tone="ube"
         label="Scan a vaccine card"
         caption="Pawgaling reads the dates; you check them"
+      />
+      <Row
+        href={`/records/breaths?pet=${pet.id}`}
+        icon={<Wind />}
+        tone="sky"
+        label="Count breaths"
+        caption={`Half a minute while ${pet.name} sleeps`}
       />
       <Row
         href={`/summary/${pet.id}`}

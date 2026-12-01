@@ -214,6 +214,12 @@ export default function LandingPage() {
             <p className="mx-auto mt-10 max-w-[24em] font-heading text-[22px] leading-snug font-semibold text-mango lg:text-[26px]">
               A companion to veterinary care, never a replacement for it.
             </p>
+            <Link
+              href="/safety"
+              className="mt-6 inline-flex min-h-11 items-center rounded-lg text-[17px] font-extrabold text-white underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-solid"
+            >
+              See the rules at work
+            </Link>
           </Reveal>
         </section>
 

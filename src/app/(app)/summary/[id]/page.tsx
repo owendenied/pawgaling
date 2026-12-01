@@ -38,6 +38,11 @@ export default async function SummaryPage({
       {/* The toolbar sits under the title and its date, which a pet's
           name can make long, so it never splits the two. */}
       <SummaryActions pdfHref={`/summary/${id}/pdf`} />
+      {/* A share link needs signal at the clinic; a saved PDF doesn't. */}
+      <p className="mt-3 text-muted print:hidden">
+        Clinic signal can be weak. Download the PDF before you go, so it opens
+        on your phone without internet.
+      </p>
       <Card className="mt-6 print:hidden">
         <CardHeader>
           <CardTitle>

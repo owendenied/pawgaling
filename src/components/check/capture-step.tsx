@@ -1,6 +1,15 @@
 "use client";
 
-import { Camera, CircleAlert, Video } from "lucide-react";
+import {
+  Camera,
+  CircleAlert,
+  Eye,
+  Footprints,
+  ShieldCheck,
+  Video,
+  Wind,
+  type LucideIcon,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -22,6 +31,26 @@ const PROBLEMS: Record<string, string> = {
   unsupported:
     "This browser can't prepare videos. Use a photo instead, or update your browser.",
 };
+
+// How to film the three things owners check most. The where step comes
+// after this one, so all three show rather than one for a tapped area.
+const FILM_TIPS: readonly { Icon: LucideIcon; what: string; how: string }[] = [
+  {
+    Icon: Footprints,
+    what: "A limp or the way they walk",
+    how: "film from the side while they walk across the floor.",
+  },
+  {
+    Icon: Eye,
+    what: "Eyes, ears, mouth or skin",
+    how: "use bright light and get close enough to fill the screen.",
+  },
+  {
+    Icon: Wind,
+    what: "Breathing or the belly",
+    how: "film their side for 8 to 10 seconds while they rest.",
+  },
+];
 
 // The video library is large, so it's only loaded once a video is picked.
 const loadVideoTools = () => import("@/lib/media/prepare-video");
@@ -126,6 +155,23 @@ export function CaptureStep({
         walking, breathing or moving. Keep people&apos;s faces out.
       </p>
 
+      <div className="rounded-2xl bg-cloud p-4">
+        <h3 className="mb-2 font-extrabold text-ink">How to film it</h3>
+        <ul className="flex flex-col gap-2 type-body">
+          {FILM_TIPS.map(({ Icon, what, how }) => (
+            <li key={what} className="flex gap-3">
+              <Icon
+                aria-hidden
+                className="mt-0.5 size-5 shrink-0 text-ube-ink"
+              />
+              <span>
+                <span className="font-extrabold">{what}:</span> {how}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 md:gap-4">
         <div>
           <input
@@ -205,8 +251,16 @@ export function CaptureStep({
 
       <p aria-live="polite" className="type-caption text-muted empty:hidden">
         {progress !== null &&
-          `Preparing the clip… ${Math.round(progress * 100)}%`}
+          `Removing location data and shrinking the clip… ${Math.round(progress * 100)}%`}
       </p>
+      {/* Both paths re-encode the file in the browser (prepareVideo,
+          preparePhoto), which drops its metadata: say so once it's done. */}
+      {media && progress === null && (
+        <p className="flex items-center gap-2 type-caption text-muted">
+          <ShieldCheck aria-hidden className="size-4 shrink-0" />
+          Location and other hidden details removed on your phone.
+        </p>
+      )}
       {problem && (
         <p role="alert" className="flex gap-2 font-semibold text-ink">
           <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />

@@ -56,13 +56,15 @@ export function givenOn(
  * only the plan's existing medicines and dose marks, so it needs nothing
  * new saved.
  *
- * Today joins the streak once its doses are all in, and until then the
- * streak runs to yesterday, so it never looks broken while the day is
- * still going. A day with no medicine due ends the streak: it counts care
- * given, not days passed. A pet with no medicines has no streak, and the
- * badge then stays hidden rather than showing zero.
+ * A day counts when every dose due was given, or when the daily check was
+ * answered, so a pet with no medicine can keep a streak too. Today joins
+ * the streak once it counts, and until then the streak runs to yesterday,
+ * so it never looks broken while the day is still going. A day with
+ * neither ends the streak: it counts care given, not days passed. With no
+ * streak the badge stays hidden rather than showing zero.
  *
- * @param input - The active plan's medicines and their dose marks.
+ * @param input - The active plan's medicines, their dose marks, and the days
+ *   with a daily check answered.
  * @param now - The current time.
  * @returns The number of days, 0 when there's no streak.
  */
@@ -70,11 +72,14 @@ export function careStreak(
   input: {
     medications: readonly Medication[];
     doseLogs: readonly DoseLog[];
+    /** Manila days with a daily check answered. */
+    checkedDays?: ReadonlySet<string>;
   },
   now: Date,
 ): number {
-  const { medications, doseLogs } = input;
+  const { medications, doseLogs, checkedDays } = input;
   const complete = (day: string) => {
+    if (checkedDays?.has(day)) return true;
     const due = medications.filter((medication) => takenOn(medication, day));
     return (
       due.length > 0 &&

@@ -1,27 +1,34 @@
 {
   "urgency": "see_vet_soon",
-  "summary": "Bantay is favoring his back left leg.",
+  "summary": "Bantay is favoring his back left leg while standing and moving. Although he is still eating normally, a persistent limp should be checked by a veterinarian.",
   "reasoning": [
-    "The video shows him lifting the back left paw for a few steps at a time.",
-    "You said it started yesterday after he played outside, and he is still eating.",
-    "A limp that lasts more than a day is worth having a vet look at."
+    "Bantay is visibly favoring his back left leg in the clip.",
+    "The limping has continued since yesterday after outdoor activity.",
+    "Limping that persists for more than 24 hours warrants a veterinary exam to look for joint or soft tissue injury.",
+    "Maintaining an appetite is positive, but ongoing discomfort still requires professional attention."
   ],
   "moments": [
-    { "time": "0:04", "observation": "Lifts the back left paw while walking" },
     {
-      "time": "0:09",
-      "observation": "Puts only light weight on the leg when standing"
+      "time": "0:02",
+      "observation": "Bantay shifts his weight off his back left leg while standing."
+    },
+    {
+      "time": "0:05",
+      "observation": "Bantay takes a step forward while favoring his back left leg."
     }
   ],
   "watchFor": [
-    "Not putting any weight on the leg at all",
-    "Swelling, heat, or crying when the leg is touched",
-    "Not eating or drinking"
+    "He completely refuses to put any weight on the leg",
+    "The leg becomes visibly swollen, bruised, or warm",
+    "He whines, cries, or snaps when the leg is touched",
+    "He stops eating or drinking entirely"
   ],
-  "followUp": { "checkInAfterHours": 24 },
+  "followUp": {
+    "checkInAfterHours": 24
+  },
   "redFlags": [],
   "voiceNote": {
-    "transcript": "Kahapon pa siya paika-ika, after namin maglaro sa labas. Kumakain pa naman siya.",
-    "englishSummary": "He has been limping since yesterday, after playing outside. He is still eating."
+    "transcript": "Kahapon pa siya paika-ika matapos namin maglaro sa labas. Kumakain pa naman siya.",
+    "englishSummary": "He has been limping since yesterday after playing outside, but he is still eating."
   }
 }

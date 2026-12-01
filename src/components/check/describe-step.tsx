@@ -8,6 +8,8 @@ import { FIELD_HINT, FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
 import { OptionCard } from "@/components/ui/option-card";
 import { useObjectUrl } from "@/lib/media/use-object-url";
 
+import { VoiceLevels } from "./voice-levels";
+
 export interface Description {
   text: string;
   voiceNote: Blob | null;
@@ -41,6 +43,11 @@ export function DescribeStep({
 }) {
   const recorder = useRef<MediaRecorder | null>(null);
   const [recording, setRecording] = useState(false);
+  // The open microphone and when it started, for the live meter.
+  const [live, setLive] = useState<{
+    stream: MediaStream;
+    startedAt: number;
+  } | null>(null);
   const [micProblem, setMicProblem] = useState(false);
   const voiceUrl = useObjectUrl(value.voiceNote);
 
@@ -55,9 +62,11 @@ export function DescribeStep({
         stream.getTracks().forEach((track) => track.stop());
         onChange({ voiceNote: new Blob(chunks, { type: next.mimeType }) });
         setRecording(false);
+        setLive(null);
       };
       next.start();
       recorder.current = next;
+      setLive({ stream, startedAt: Date.now() });
       setRecording(true);
       window.setTimeout(() => {
         if (next.state === "recording") next.stop();
@@ -92,14 +101,15 @@ export function DescribeStep({
         <p className="text-[15px] font-extrabold text-ink">
           Or record a voice note
         </p>
-        {recording ? (
-          // The voice-note button becomes a recording bar while it listens.
+        {recording && live ? (
+          // The voice-note button becomes a recording bar while it listens,
+          // with a live meter so the owner can see they're being heard.
           <div className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-ube bg-ube-tint py-2 pr-2 pl-4 text-ube-ink">
-            <span
-              aria-hidden
-              className="size-3 shrink-0 animate-pulse rounded-full bg-ube reduce-motion:animate-none"
+            <VoiceLevels
+              stream={live.stream}
+              startedAt={live.startedAt}
+              limitMs={MAX_VOICE_NOTE_MS}
             />
-            <span className="flex-1 font-bold">Recording… up to a minute.</span>
             <Button
               variant="secondary"
               size="sm"
