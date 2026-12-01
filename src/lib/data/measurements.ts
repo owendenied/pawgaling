@@ -5,9 +5,11 @@ import { manilaDay } from "@/lib/format/dates";
 import { createClient } from "@/lib/supabase/server";
 import { DAILY_LEVELS, type DailyCheck } from "@/lib/types/measurements";
 
-// Postgres's "undefined table": the measurements migration isn't pushed
-// yet. The daily check is a nicety, so Home goes on without it.
-const NO_TABLE = "42P01";
+// The measurements migration isn't pushed yet: Supabase's API says so
+// with PGRST205 (no such table in its schema cache), Postgres with 42P01.
+// The daily check is a nicety, so Home goes on without it.
+const missingTable = (code: string | undefined) =>
+  code === "PGRST205" || code === "42P01";
 
 // Stored levels back to the answers the check-in options use.
 function answerFor<T extends Record<string, number>>(
@@ -42,7 +44,7 @@ export async function getTodayDailyCheck(
     .eq("pet_id", petId)
     .eq("method", "daily_check")
     .eq("measured_on", manilaDay(now));
-  if (error?.code === NO_TABLE) return null;
+  if (missingTable(error?.code)) return null;
   if (error) throw new Error(`Couldn't load the daily check: ${error.message}`);
 
   const level = (kind: string) => data.find((row) => row.kind === kind)?.value;
@@ -82,7 +84,7 @@ export async function getDailyCheckDays(
     .eq("pet_id", petId)
     .eq("method", "daily_check")
     .gte("measured_on", since);
-  if (error?.code === NO_TABLE) return new Set();
+  if (missingTable(error?.code)) return new Set();
   if (error) throw new Error(`Couldn't load daily checks: ${error.message}`);
   return new Set(data.map((row) => row.measured_on));
 }
