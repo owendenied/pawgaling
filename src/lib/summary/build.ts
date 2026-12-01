@@ -34,6 +34,8 @@ export interface SummaryInput {
   };
   records: readonly HealthRecord[];
   written: SummaryWritten | null;
+  /** "Add to vet questions" questions, in the owner's words, oldest first. */
+  ownerQuestions?: readonly string[];
   /** A check the summary was opened from; always included. */
   focusCheckId?: string | null;
 }
@@ -191,5 +193,6 @@ export function buildVetSummary(input: SummaryInput, now: Date): VetSummary {
         nextDueOn: record.nextDueOn,
       })),
     written: input.written,
+    ownerQuestions: [...(input.ownerQuestions ?? [])],
   };
 }

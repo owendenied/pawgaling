@@ -335,6 +335,39 @@ Screens read checks through `getCheck` and `getChecks` ([`src/lib/data/checks.ts
 - **Health Journal** (`/journal`): `journalEntries` gathers the pet's real checks, recoveries (a "Galing! All better" entry when one ends in recovery), check-ins and records, newest first; entries with media are polaroids.
 - **Vet summary** (`/summary/[id]`): see [Vet summary](#vet-summary).
 
+## Ask about {name}
+
+A check's result and a recovery plan end with **Ask about {name}** ([`ask-panel.tsx`](../src/components/ask/ask-panel.tsx)): a turn-based conversation about one pet, in the calm results mood with no sound. The pet never answers; answers are in the app's neutral voice. It isn't on emergency screens.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (AskPanel)
+    participant A as askAboutPet (Server Action)
+    participant S as src/lib/safety
+    participant G as Gemini (writing models)
+    participant D as Supabase
+    B->>A: question + the check or plan
+    A->>S: screenQuestion (red flags, medicine)
+    alt a rule decides it
+        S-->>A: emergency or the medicine reply
+    else
+        A->>D: askContext reads the check, plan, records, last questions
+        A->>G: runAsk: one call
+        G-->>A: answer
+    end
+    A->>S: finalizeAnswer
+    S->>D: saves the question and its answer
+    A-->>B: the answer, and emergency mode's link if it's one
+```
+
+- **One question, one server action** ([`ask/actions.ts`](<../src/app/(app)/ask/actions.ts>)), at most one AI call. The rules and the safety steps are in [safety.md](safety.md#questions-about-a-pet); the prompt is in [pipelines.md](pipelines.md#questions-about-a-pet).
+- **The context** comes from [`askContext`](../src/lib/ask/context.ts), read with the owner's own access: the check or plan the panel is on, the pet's records and the last three questions there. A check or plan that isn't the owner's is left out, so its id is never saved.
+- **Emergency mode:** an emergency answer opens `/check/urgent` straight away ([`emergencyHref`](../src/lib/ask/emergency.ts)): by rule code, like a ticked sign, or, for signs the AI listed that no rule matched, by the saved question's id, so the signs come from the database. The conversation then closes, with the "Go to a vet now" card in its place.
+- **Each answer** shows its "See a vet if…" signs, the bite note when someone was bitten, **Add to vet questions** (the owner's question, in their words, goes on the vet summary under "The owner's questions"; `for_vet` is the only column they can change) and, when the owner described something new, **Start a symptom check**, which carries the question into the check's description through session storage ([`prefill.ts`](../src/lib/ask/prefill.ts)), never the URL.
+- **The disclaimer** sits at the bottom of the panel once it holds an AI answer; before that, the result card above carries it.
+- **Owners** see their conversation there ([`getPetQuestions`](../src/lib/data/questions.ts)) and two suggestions before the first question. Problems (busy, a timeout, today's limit of 20) show a short message and keep the typed question.
+- **The demo** saves nothing. It suggests three questions per sample pet ([`src/lib/mock/questions.ts`](../src/lib/mock/questions.ts)), answered from recorded answers through the same safety steps, and runs the rules on anything typed: an emergency sign opens emergency mode and a medicine question gets the app's reply, with no AI. Other typed questions point back to the suggestions.
+
 ## From data to the avatar
 
 Screens never set avatar props by hand. They pass the pet's data to `LivePetAvatar`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to the avatar contract. The rules are in [design-system.md](design-system.md#avatar).
@@ -351,12 +384,13 @@ Screens never set avatar props by hand. They pass the pet's data to `LivePetAvat
 
 `/summary/[id]` puts a pet's records together for the vet. The id can be a pet's (Records has "Vet summary for …"), a check's (the result's "Make a vet summary") or a recovery plan's; a check or plan makes sure that check is included. [`getVetSummary`](../src/lib/data/summary.ts) finds the pet, loads its checks, recovery ([`getPetRecovery`](../src/lib/data/recovery.ts)) and records, and [`buildVetSummary`](../src/lib/summary/build.ts) turns them into one plain-text shape, `VetSummary` ([`src/lib/types/summary.ts`](../src/lib/types/summary.ts)):
 
-| Part           | What's in it                                                                                                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The pet        | Name, species, breed (mixed or not), age and birth date (may be an estimate), sex, weight                                                                                                              |
-| Symptom checks | Finalized checks from the last 90 days, at most 5, newest first: urgency (label and color), the owner's words, where, a bite, urgent signs, what the check saw, the video's moments, what to watch for |
-| Recovery       | Plans active or ended in the last 90 days: urgency, status, dates, completed check-ins (trend, eating, energy), and each medicine as entered with doses given out of doses due so far                  |
-| Health records | Vaccines, deworming and vet visits, newest first, with next due dates                                                                                                                                  |
+| Part                  | What's in it                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The pet               | Name, species, breed (mixed or not), age and birth date (may be an estimate), sex, weight                                                                                                              |
+| Symptom checks        | Finalized checks from the last 90 days, at most 5, newest first: urgency (label and color), the owner's words, where, a bite, urgent signs, what the check saw, the video's moments, what to watch for |
+| Recovery              | Plans active or ended in the last 90 days: urgency, status, dates, completed check-ins (trend, eating, energy), and each medicine as entered with doses given out of doses due so far                  |
+| Health records        | Vaccines, deworming and vet visits, newest first, with next due dates                                                                                                                                  |
+| The owner's questions | Questions the owner added from "Ask about {name}", in their own words, oldest first (none in the demo or on older share links)                                                                         |
 
 - The shape holds no ids, file paths or owner details, so the same object can be printed, saved as a PDF or frozen into a share link. Dates are written out in full ("Mar 14, 2026, 9:00 AM"), never "Yesterday", since a vet may read it days later.
 - **Where the owner pointed** shows twice: "Where: Back left leg", and a plain side-view diagram of a pet with that region filled in ube ([`region-diagram.ts`](../src/lib/summary/region-diagram.ts)). It's deliberately neutral, not the cute avatar. The shapes are plain path data, drawn as SVG on the page and with react-pdf's own shapes in the PDF, so both match.

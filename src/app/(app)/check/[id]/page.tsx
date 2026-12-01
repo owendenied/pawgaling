@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AskPanel } from "@/components/ask/ask-panel";
 import { FinishCheck } from "@/components/check/finish-check";
 import { EmergencyView, ResultView } from "@/components/check/result-views";
 import { Page } from "@/components/shell/page";
 import { buttonVariants } from "@/components/ui/button";
+import { askPanelProps } from "@/lib/ask/panel";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
@@ -97,9 +99,20 @@ export default async function CheckResultPage({
     // An owner can delete their own files; the demo's sample clips stay.
     deletable: viewer.kind === "owner" && Object.keys(media).length > 0,
   };
-  return check.result.urgency === "go_now" ? (
-    <EmergencyView {...props} />
-  ) : (
-    <ResultView {...props} />
+  if (check.result.urgency === "go_now") return <EmergencyView {...props} />;
+
+  const ask = await askPanelProps(pet, { checkId: check.id });
+  return (
+    <ResultView
+      {...props}
+      askPanel={
+        <AskPanel
+          petId={pet.id}
+          name={pet.name}
+          place={{ checkId: check.id }}
+          {...ask}
+        />
+      }
+    />
   );
 }

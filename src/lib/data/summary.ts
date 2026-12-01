@@ -12,6 +12,7 @@ import type { Pet } from "@/lib/types/pet";
 import type { SummaryWritten, VetSummary } from "@/lib/types/summary";
 
 import { getCheck, getChecks } from "./checks";
+import { getVetQuestions } from "./questions";
 import { getPetRecovery, getPlan } from "./recovery";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -115,12 +116,14 @@ export async function getVetSummary(
   }
   if (!pet) return null;
 
-  const [checks, recovery, { healthRecords }, written] = await Promise.all([
-    getChecks(pet.id),
-    getPetRecovery(pet.id),
-    getPetRecords(pet.id),
-    getWritten(pet.id, now),
-  ]);
+  const [checks, recovery, { healthRecords }, written, ownerQuestions] =
+    await Promise.all([
+      getChecks(pet.id),
+      getPetRecovery(pet.id),
+      getPetRecords(pet.id),
+      getWritten(pet.id, now),
+      getVetQuestions(pet.id),
+    ]);
   const summary = buildVetSummary(
     {
       pet,
@@ -128,6 +131,7 @@ export async function getVetSummary(
       recovery,
       records: healthRecords,
       written,
+      ownerQuestions,
       focusCheckId,
     },
     now,

@@ -47,6 +47,7 @@ export default function PrivacyPage() {
               and weight.
             </li>
             <li>The photos, videos and voice notes you add.</li>
+            <li>The questions you ask about your pets, with their answers.</li>
             <li>
               What you write in symptom checks and check-ins, and the records
               and medicines you enter.
@@ -69,8 +70,9 @@ export default function PrivacyPage() {
 
         <Section title="Who else handles it">
           <p>
-            Photos, videos, voice notes and descriptions are processed by
-            Google&apos;s Gemini API. We use its free tier: under{" "}
+            Photos, videos, voice notes, descriptions and the questions you ask
+            about your pets are processed by Google&apos;s Gemini API. We use
+            its free tier: under{" "}
             <a
               href={GEMINI_TERMS_URL}
               className="rounded-md font-extrabold text-ube underline underline-offset-4 outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"

@@ -44,6 +44,8 @@ interface ViewProps {
   hasActivePlan?: boolean;
   /** The owner may delete the check's files (never in the demo). */
   deletable?: boolean;
+  /** "Ask about {name}", last in the main column. */
+  askPanel?: ReactNode;
 }
 
 const MEDIA_NAMES: Record<MediaKind, string> = {
@@ -143,6 +145,7 @@ export function ResultView({
   media = {},
   hasActivePlan = false,
   deletable = false,
+  askPanel,
 }: ViewProps) {
   const ai = result.ai;
   const vetFirst = result.urgency === "see_vet_soon";
@@ -322,6 +325,12 @@ export function ResultView({
                 )}
               </div>
             </Part>
+          </div>
+        )}
+
+        {askPanel && (
+          <div className="order-5 lg:col-start-1 lg:row-start-3">
+            {askPanel}
           </div>
         )}
       </div>

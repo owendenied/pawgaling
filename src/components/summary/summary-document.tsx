@@ -248,6 +248,17 @@ export function SummaryDocument({
           </Section>
         )}
 
+      {/* Added from "Ask about {name}": the owner's words, as typed. */}
+      {summary.ownerQuestions.length > 0 && (
+        <Section title="The owner's questions">
+          <ul className="flex list-disc flex-col gap-1 pl-5">
+            {summary.ownerQuestions.map((question) => (
+              <li key={question}>{question}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       <footer className="flex flex-col gap-3 border-t-2 pt-4">
         <p className="text-sm text-muted">
           Prepared {formatFullDate(manilaDay(at))} from the owner&apos;s records

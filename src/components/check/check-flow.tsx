@@ -9,6 +9,7 @@ import { useCallback, useRef, useState } from "react";
 import { previewRedFlags, saveCheck } from "@/app/(app)/check/actions";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
+import { takeCheckDescription } from "@/lib/ask/prefill";
 import { Button } from "@/components/ui/button";
 import { mediaDuration } from "@/lib/media/duration";
 import { uploadCheckMedia } from "@/lib/media/upload-media";
@@ -112,6 +113,11 @@ export function CheckFlow({
   function go(next: Step) {
     setMoved(true);
     setStep(next);
+    // A question from "Ask about {name}" starts an empty description.
+    if (next === "describe" && description.text === "") {
+      const asked = takeCheckDescription(pet.id);
+      if (asked) setDescription((current) => ({ ...current, text: asked }));
+    }
   }
 
   const answers: CheckAnswers = Object.fromEntries(
