@@ -67,6 +67,10 @@ When a rule matched the owner's answers or description, no AI call is made: the 
 
 The saved `ai` keeps the AI's own urgency; the top-level `urgency` is the one shown.
 
+### The public safety page
+
+`/safety` explains these steps to owners and anyone reviewing the app, and runs three fixed cases through the real code with the live red-flag rules on each visit ([`scenarios.ts`](../src/lib/safety/scenarios.ts)): the owner's Taglish words name a danger sign (caught before the AI, which isn't called); an AI draft suggests a medicine (the filter takes the sentence out; the page shows the dose as "[a medicine and dose]", never a real one); and an AI draft says "monitor" while naming a danger sign (the re-check overrules it). Nothing is saved and no AI is called: the two AI answers are fixed drafts. Its "How we check our work" counts are dated; the rule count is read live.
+
 ### Medication filter
 
 [`medication-filter.ts`](../src/lib/safety/medication-filter.ts) removes every sentence the AI wrote that has:
