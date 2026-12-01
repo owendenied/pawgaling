@@ -5,7 +5,10 @@ import { MOCK_IDS } from "./ids";
 
 /**
  * The two sample pets: an Aspin and a Puspin, the default demo pets.
- * Their traits match the photo fixtures in src/lib/ai/fixtures/traits.
+ * Bantay wears the dog scene's own default look (the classic dog from the
+ * approved art: a solid orange coat with a cream chest, standard ears,
+ * tail and muzzle). Mingming's traits match her photo fixture in
+ * src/lib/ai/fixtures/traits.
  */
 export function createMockPets(now: Date): Pet[] {
   return [
@@ -20,11 +23,11 @@ export function createMockPets(now: Date): Pet[] {
       weightKg: 14,
       photoPath: null,
       traits: {
-        coatPrimary: "#C68642",
-        coatSecondary: "#F3E3C7",
-        pattern: 1,
-        ears: 1,
-        tail: 1,
+        coatPrimary: "#E8944F",
+        coatSecondary: "#FBE0C5",
+        pattern: 0,
+        ears: 0,
+        tail: 0,
         build: 1,
       },
       createdAt: manilaDateTime(now, -14, "19:30"),
