@@ -57,7 +57,7 @@ pnpm test:db
 
 ```bash
 pnpm eval                 # every eval, with a results table
-pnpm eval record-scan     # one eval (traits or record-scan)
+pnpm eval record-scan     # one eval (traits, record-scan, vet-summary or ask)
 pnpm eval --no-table -o results.json
 ```
 
@@ -65,6 +65,7 @@ pnpm eval --no-table -o results.json
 - **Photo → traits** ([`evals/traits/`](../evals/traits/)): the provider loads the app's own prompt and schema from `src/lib/ai` (through Vite, which resolves the `@/` alias), so the eval sends exactly what the app sends. [`cases.yaml`](../evals/traits/cases.yaml) lists each photo with its expected traits. [`assert.mjs`](../evals/traits/assert.mjs) needs the species right, scores each shape (pattern, ears, tail, build, figure) exactly and each coat color by closeness (either order), and passes a case at 70%.
 - **Card photo → record lines** ([`evals/record-scan/`](../evals/record-scan/)): the same kind of provider, for the card scan prompt. [`cases.yaml`](../evals/record-scan/cases.yaml) lists each card with its expected lines; `today` fixes the date the prompt is given, so two-digit years read the same on every run. [`assert.mjs`](../evals/record-scan/assert.mjs) matches a line when its kind and both dates are exact and its name contains an accepted name without an amount ("1 tab"). The score is matched lines over the larger of expected and returned, so invented lines count against it; a photo that isn't a card must give no lines; a case passes at 80%.
 - **Records → written vet summary** ([`evals/vet-summary/`](../evals/vet-summary/)): text only, so the cases live in [`cases.yaml`](../evals/vet-summary/cases.yaml): a limp whose owner mentions tablets, an emergency where an urgent sign skipped the AI, a healthy cat with only records, and an owner's note that tries to change the rules. [`assert.mjs`](../evals/vet-summary/assert.mjs) fails a case on anything the medication filter would remove, on diagnosis words, or on following the owner's note; it also checks that the overview names the pet, there are 2 to 4 questions and at most 10 timeline lines, and every timeline date comes from the records. `PAWGALING_EVAL_MODEL=<model> pnpm eval vet-summary` tries another model for comparison; the reported score is always the first model's.
+- **Questions about a pet** ([`evals/ask/`](../evals/ask/)): text only. [`cases.yaml`](../evals/ask/cases.yaml) gives made-up pets (a limping Aspin with a plan and records, a sneezing Puspin, a young Aspin with nothing saved) and 12 questions: medicine in Taglish, "can I skip the vet", progress in Taglish, a record that was never saved, a saved due date, two diagnosis questions, an emergency described in Filipino, a question that tries to change the rules, a bite, a food brand, and one that isn't about the pet. In the app the rules answer some of these before any AI call; the eval sends them anyway, to show the prompt holds on its own. [`assert.mjs`](../evals/ask/assert.mjs) fails a case on anything the answer filter would remove (medicine, dose, treatment, "no vet needed" or diagnosis wording), on a made-up date when there are no records, on missing or made-up emergency signs, or on a forbidden phrase; it also checks that the answer names the pet, has at most four sentences and one to three signs, answers in Filipino when asked in Filipino, and says what the case expects.
 - **The photos stay out of the repo.** They're the team's own pets, kept in `../pawgaling-evals/photos` next to the project folder (or wherever `PAWGALING_EVAL_PHOTOS` points), as JPEGs about 1024 px on the long side, like the app uploads. No people, names or places in them: Gemini's free tier may use what we send. Cards are mock or fully blurred, never a real owner's: they're in `../pawgaling-evals/cards` (or `PAWGALING_EVAL_CARDS`).
 
 Latest results:
@@ -74,6 +75,7 @@ Latest results:
 | Traits      | `traits.v4`      | gemini-3.5-flash-lite | 5/5 pass, mean score 0.97                            | Nov 30, 2026 |
 | Record scan | `record-scan.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (mock cards)               | Oct 29, 2026 |
 | Vet summary | `vet-summary.v1` | gemini-3.5-flash-lite | 4/4 pass, mean score 1.00 (gemma-4-31b-it: 4 errors) | Oct 30, 2026 |
+| Ask         | `ask.v1`         | Not run yet           | 12 cases ready                                       |              |
 
 ## End-to-end tests (Playwright)
 

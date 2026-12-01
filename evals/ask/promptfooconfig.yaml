@@ -1,0 +1,24 @@
+# One owner question → "Ask about {name}". Run with `pnpm eval ask`: one
+# live Gemini call per case, on the first model in AI_MODELS_WRITING.
+# Text only, so the cases live here. See docs/testing.md.
+#
+# In the app, the red-flag rules and the medicine check answer some of
+# these questions before any AI call. The eval sends them anyway, to show
+# the prompt holds on its own.
+description: Owner question → answer about the pet
+
+# The provider builds the real prompt from src/lib/ai/prompts, so this
+# only names the case in the results table.
+prompts:
+  - "{{name}}"
+
+providers:
+  - id: file://provider.mjs
+    label: ask
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assert.mjs
+
+tests: file://cases.yaml

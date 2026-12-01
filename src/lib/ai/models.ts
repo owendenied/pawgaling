@@ -12,6 +12,7 @@ export const AI_TASKS = [
   "followup",
   "vet_summary",
   "recovery_recap",
+  "ask",
 ] as const;
 export type AiTask = (typeof AI_TASKS)[number];
 
@@ -23,6 +24,8 @@ const MODELS_VARIABLE: Record<AiTask, string> = {
   followup: "AI_MODELS_FOLLOWUP",
   vet_summary: "AI_MODELS_WRITING",
   recovery_recap: "AI_MODELS_WRITING",
+  // Text only, so it shares the writing models' larger Flash-Lite quota.
+  ask: "AI_MODELS_WRITING",
 };
 
 /**
@@ -36,6 +39,8 @@ export const OWNER_DAILY_CAP: Record<AiTask, number> = {
   followup: 5,
   vet_summary: 10,
   recovery_recap: 5,
+  // One per question; a conversation takes several.
+  ask: 20,
 };
 
 /** When fewer calls than this share of a task's day are left, warn. */
