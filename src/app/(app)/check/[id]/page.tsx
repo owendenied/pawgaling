@@ -6,6 +6,7 @@ import { FinishCheck } from "@/components/check/finish-check";
 import { EmergencyView, ResultView } from "@/components/check/result-views";
 import { Page } from "@/components/shell/page";
 import { buttonVariants } from "@/components/ui/button";
+import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
@@ -79,9 +80,10 @@ export default async function CheckResultPage({
     );
   }
 
-  const [media, recovery] = await Promise.all([
+  const [media, recovery, viewer] = await Promise.all([
     getCheckMediaUrls(check),
     getPetRecovery(pet.id),
+    requireViewer(),
   ]);
   const props = {
     pet,
@@ -92,8 +94,8 @@ export default async function CheckResultPage({
     when: formatDayAndTime(check.createdAt, now),
     media,
     hasActivePlan: activeRecovery(recovery).plan !== null,
-    // Only an owner's files get signed links, so any file shown is theirs.
-    deletable: Object.keys(media).length > 0,
+    // An owner can delete their own files; the demo's sample clips stay.
+    deletable: viewer.kind === "owner" && Object.keys(media).length > 0,
   };
   return check.result.urgency === "go_now" ? (
     <EmergencyView {...props} />
