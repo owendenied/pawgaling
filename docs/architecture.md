@@ -6,7 +6,7 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 
 | Folder                   | What's in it                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------- |
-| `src/app/(marketing)/`   | The landing page                                                                    |
+| `src/app/(marketing)/`   | The landing page, the privacy notice and the safety page (`/safety`)                |
 | `src/app/(app)/`         | The app's screens, inside the app shell                                             |
 | `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                     |
 | `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                    |
