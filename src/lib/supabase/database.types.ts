@@ -366,6 +366,66 @@ export type Database = {
           },
         ];
       };
+      measurement_rules: {
+        Row: {
+          above: number;
+          active: boolean;
+          code: string;
+          context: Database["public"]["Enums"]["breath_context"] | null;
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["measurement_kind"];
+          message: string;
+          min_age_months: number;
+          reviewed_by: string | null;
+          reviewed_on: string | null;
+          sort_order: number;
+          source: string;
+          species: Database["public"]["Enums"]["species"] | null;
+          updated_at: string;
+          urgency: Database["public"]["Enums"]["urgency"];
+          vet_reviewed: boolean;
+        };
+        Insert: {
+          above: number;
+          active?: boolean;
+          code: string;
+          context?: Database["public"]["Enums"]["breath_context"] | null;
+          created_at?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["measurement_kind"];
+          message: string;
+          min_age_months?: number;
+          reviewed_by?: string | null;
+          reviewed_on?: string | null;
+          sort_order?: number;
+          source: string;
+          species?: Database["public"]["Enums"]["species"] | null;
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["urgency"];
+          vet_reviewed?: boolean;
+        };
+        Update: {
+          above?: number;
+          active?: boolean;
+          code?: string;
+          context?: Database["public"]["Enums"]["breath_context"] | null;
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["measurement_kind"];
+          message?: string;
+          min_age_months?: number;
+          reviewed_by?: string | null;
+          reviewed_on?: string | null;
+          sort_order?: number;
+          source?: string;
+          species?: Database["public"]["Enums"]["species"] | null;
+          updated_at?: string;
+          urgency?: Database["public"]["Enums"]["urgency"];
+          vet_reviewed?: boolean;
+        };
+        Relationships: [];
+      };
       medications: {
         Row: {
           created_at: string;
@@ -409,6 +469,53 @@ export type Database = {
             columns: ["owner_id", "plan_id"];
             isOneToOne: false;
             referencedRelation: "recovery_plans";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      pet_measurements: {
+        Row: {
+          context: Database["public"]["Enums"]["breath_context"] | null;
+          created_at: string;
+          id: string;
+          kind: Database["public"]["Enums"]["measurement_kind"];
+          measured_at: string;
+          measured_on: string;
+          method: Database["public"]["Enums"]["measurement_method"];
+          owner_id: string;
+          pet_id: string;
+          value: number;
+        };
+        Insert: {
+          context?: Database["public"]["Enums"]["breath_context"] | null;
+          created_at?: string;
+          id?: string;
+          kind: Database["public"]["Enums"]["measurement_kind"];
+          measured_at?: string;
+          measured_on?: string;
+          method: Database["public"]["Enums"]["measurement_method"];
+          owner_id?: string;
+          pet_id: string;
+          value: number;
+        };
+        Update: {
+          context?: Database["public"]["Enums"]["breath_context"] | null;
+          created_at?: string;
+          id?: string;
+          kind?: Database["public"]["Enums"]["measurement_kind"];
+          measured_at?: string;
+          measured_on?: string;
+          method?: Database["public"]["Enums"]["measurement_method"];
+          owner_id?: string;
+          pet_id?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_measurements_owner_id_pet_id_fkey";
+            columns: ["owner_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
             referencedColumns: ["owner_id", "id"];
           },
         ];
@@ -849,7 +956,10 @@ export type Database = {
         | "back_left_leg"
         | "back_right_leg"
         | "tail";
+      breath_context: "asleep" | "resting" | "awake";
       check_status: "analyzing" | "done" | "failed";
+      measurement_kind: "energy_level" | "appetite_level" | "breaths_per_min";
+      measurement_method: "daily_check" | "tap";
       media_kind: "video" | "photo" | "voice_note";
       pet_sex: "male" | "female" | "unknown";
       record_kind: "vaccine" | "deworming" | "vet_visit";
@@ -1010,7 +1120,10 @@ export const Constants = {
         "back_right_leg",
         "tail",
       ],
+      breath_context: ["asleep", "resting", "awake"],
       check_status: ["analyzing", "done", "failed"],
+      measurement_kind: ["energy_level", "appetite_level", "breaths_per_min"],
+      measurement_method: ["daily_check", "tap"],
       media_kind: ["video", "photo", "voice_note"],
       pet_sex: ["male", "female", "unknown"],
       record_kind: ["vaccine", "deworming", "vet_visit"],
