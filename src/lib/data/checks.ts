@@ -6,7 +6,7 @@ import { createMockData } from "@/lib/mock";
 import type { Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { symptomCheckSchema, type SymptomCheck } from "@/lib/types/check";
-import type { Media, MediaKind } from "@/lib/types/media";
+import type { MediaKind } from "@/lib/types/media";
 
 type CheckRow = Tables<"symptom_checks"> & {
   check_media: Tables<"check_media">[];
@@ -119,34 +119,4 @@ export async function getCheckMediaUrls(check: {
     }),
   );
   return Object.fromEntries(links.filter(([, url]) => url));
-}
-
-/**
- * A short-lived link to the pet's newest photo from its checks and
- * check-ins, for the frame on the wall of Home's room. Videos and voice
- * notes don't count.
- *
- * @param sources - The pet's checks and check-ins, each with its time
- *   and files.
- * @returns The link, or null in the demo (its sample files are made up),
- *   without a photo, or when the link can't be made.
- */
-export async function getNewestPhotoUrl(
-  sources: readonly { at: string; media: readonly Media[] }[],
-): Promise<string | null> {
-  const newest = sources
-    .flatMap(({ at, media }) =>
-      media
-        .filter((item) => item.kind === "photo")
-        .map((item) => ({ at, path: item.path })),
-    )
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
-  if (!newest) return null;
-  const viewer = await requireViewer();
-  if (viewer.kind === "demo") return null;
-  const supabase = await createClient();
-  const { data } = await supabase.storage
-    .from(PET_MEDIA_BUCKET)
-    .createSignedUrl(newest.path, MEDIA_URL_SECONDS);
-  return data?.signedUrl ?? null;
 }
