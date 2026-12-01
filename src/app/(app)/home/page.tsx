@@ -3,16 +3,17 @@ import { redirect } from "next/navigation";
 
 import { LiveRoom } from "@/components/avatar/live-room";
 import { ScreenMood } from "@/components/design/screen-mood";
+import { StreakBadge } from "@/components/design/streak-badge";
 import { ComingUp } from "@/components/home/coming-up";
 import { PetStage } from "@/components/home/pet-stage";
 import { RecoveryCard } from "@/components/home/recovery-card";
-import { StreakBadge } from "@/components/design/streak-badge";
+import type { BowlState, KeepsakeLinks } from "@/components/home/room-art";
 import { StatusCard } from "@/components/home/status-card";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { getViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
-import { getChecks, getNewestPhotoUrl } from "@/lib/data/checks";
+import { getChecks } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { greeting, skyAt } from "@/lib/format/time-of-day";
@@ -55,14 +56,8 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
     activeRecovery(recovery);
 
-  // For the room contract (the Rive scene's wall frame), not drawn yet.
-  const newestPhoto = await getNewestPhotoUrl([
-    ...checks.map((check) => ({ at: check.createdAt, media: check.media })),
-    ...recovery.checkIns.map((item) => ({
-      at: item.completedAt ?? item.dueAt,
-      media: item.media,
-    })),
-  ]);
+  // Frame uses the pet's profile photo ONLY—never a check or wound photo.
+  const profilePhotoUrl = photoUrls[pet.id] ?? null;
   const other = pets.find((item) => item.id !== pet.id);
 
   const status = homeStatus({ plan, nextCheckIn, checks }, now);
@@ -89,6 +84,45 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
 
   const firstName = viewer?.kind === "owner" ? viewer.firstName : null;
   const sky = skyAt(now);
+  const nowIso = now.toISOString();
+  const keepsakes = earnedKeepsakes(recovery);
+
+  // Map the latest eating answer to the room's food bowl state.
+  const eating = latestCheckIn?.answers?.eating;
+  const bowl: BowlState =
+    eating === "less" ? "half" : eating === "not_eating" ? "untouched" : "full";
+  const bowlHref = plan ? `/recovery?pet=${pet.id}` : `/check?pet=${pet.id}`;
+
+  const recoveredPlans = recovery.plans
+    .filter((item) => item.status === "recovered")
+    .sort((a, b) =>
+      (a.endedOn ?? a.startedOn).localeCompare(b.endedOn ?? b.startedOn),
+    );
+  const firstRecovered = recoveredPlans[0];
+  const secondRecovered = recoveredPlans[1] ?? firstRecovered;
+  const keepsakeLinks: KeepsakeLinks = {
+    medal: {
+      href: firstRecovered
+        ? `/recovery/galing?pet=${pet.id}&plan=${firstRecovered.id}`
+        : `/recovery?pet=${pet.id}`,
+      label: firstRecovered
+        ? `Recovery medal: ${firstRecovered.title}`
+        : "Recovery medal — view recovery",
+    },
+    star: {
+      href: `/recovery?pet=${pet.id}`,
+      label: "Care streak star — view recovery plan",
+    },
+    cup: {
+      href: secondRecovered
+        ? `/recovery/galing?pet=${pet.id}&plan=${secondRecovered.id}`
+        : `/recovery?pet=${pet.id}`,
+      label: secondRecovered
+        ? `Two-recovery cup: ${secondRecovered.title}`
+        : "Two-recovery cup — view recovery",
+    },
+  };
+
   const petInput = {
     pet,
     activePlan: plan,
@@ -107,22 +141,30 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
         <LiveRoom
           key={pet.id}
           sky={sky}
+          nowIso={nowIso}
+          bowl={bowl}
           greet="wave"
           moments
           taps
-          framePhoto={newestPhoto ?? photoUrls[pet.id] ?? null}
+          framePhoto={profilePhotoUrl}
           guest={
             other && {
               id: other.id,
               traits: { species: other.species, ...other.traits },
             }
           }
-          keepsakes={earnedKeepsakes(recovery)}
+          keepsakes={keepsakes}
           {...petInput}
         >
           <PetStage
             key={pet.id}
             sky={sky}
+            nowIso={nowIso}
+            profilePhotoUrl={profilePhotoUrl}
+            bowl={bowl}
+            bowlHref={bowlHref}
+            keepsakes={keepsakes}
+            keepsakeLinks={keepsakeLinks}
             plate={
               // The app greets the owner; the pet never talks. Below
               // 1024px the plate is also the pet switch: the chevron's tap
