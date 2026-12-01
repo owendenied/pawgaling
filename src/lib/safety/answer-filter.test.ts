@@ -80,12 +80,14 @@ describe("filterAskOutput", () => {
         watchFor: ["The limp gets worse"],
         redFlags: [],
         suggestCheck: false,
+        transcript: null,
       }),
     ).toEqual({
       answer: "Keep doing his check-ins.",
       watchFor: ["The limp gets worse"],
       redFlags: [],
       suggestCheck: false,
+      transcript: null,
     });
   });
 
@@ -95,6 +97,7 @@ describe("filterAskOutput", () => {
       watchFor: ["He gets worse"],
       redFlags: [],
       suggestCheck: false,
+      transcript: null,
     });
     expect(answer).toBe("Watch him for a day.");
   });
@@ -106,12 +109,14 @@ describe("filterAskOutput", () => {
         watchFor: ["Give the antibiotics"],
         redFlags: [],
         suggestCheck: true,
+        transcript: null,
       }),
     ).toEqual({
       answer: ANSWER_REMOVED,
       watchFor: [FALLBACK_WATCH_FOR],
       redFlags: [],
       suggestCheck: true,
+      transcript: null,
     });
   });
 });

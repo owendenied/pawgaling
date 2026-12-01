@@ -94,3 +94,23 @@ describe("askPrompt", () => {
     expect(text).toContain("No records saved.");
   });
 });
+
+describe("askPrompt with a voice message", () => {
+  it("sends the audio after the context, with no typed question", () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const { system, messages } = askPrompt(
+      { ...input, question: null, voice: { type: "audio/webm", bytes } },
+      TODAY,
+    );
+    expect(system).toMatch(/transcript: for a voice message/);
+    const [text, audio] = messages[0].content as unknown[];
+    expect((text as { text: string }).text).toMatch(
+      /The owner's question is in this voice message:$/,
+    );
+    expect(audio).toEqual({
+      type: "file",
+      data: bytes,
+      mediaType: "audio/webm",
+    });
+  });
+});

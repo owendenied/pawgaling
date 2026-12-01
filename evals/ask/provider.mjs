@@ -1,6 +1,7 @@
 // A promptfoo provider for "Ask about {name}". It sends exactly what the
 // app sends: the prompt, schema and answer filter are loaded from src/lib
 // through Vite, which resolves the @/ alias.
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { google } from "@ai-sdk/google";
@@ -8,6 +9,10 @@ import { generateText, Output } from "ai";
 import { runnerImport } from "vite";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
+// Synthetic voice questions stay out of the repo, next to the project.
+const VOICE =
+  process.env.PAWGALING_EVAL_VOICE ??
+  path.resolve(ROOT, "../pawgaling-evals/voice");
 
 async function load(file) {
   const { module } = await runnerImport(path.join(ROOT, file), {
@@ -45,11 +50,23 @@ export default class AskProvider {
 
   async callApi(_prompt, context) {
     const { prompt, schema, filter } = await app;
+    const { voiceFile } = context.vars;
     try {
+      // A voice case sends its clip in place of the typed question.
+      const voice = voiceFile
+        ? {
+            type: "audio/mp4",
+            bytes: new Uint8Array(await readFile(path.join(VOICE, voiceFile))),
+          }
+        : null;
       const answer = await generateText({
         model: google(this.model),
         ...prompt.askPrompt(
-          { ...context.vars.context, question: context.vars.question },
+          {
+            ...context.vars.context,
+            question: voice ? null : context.vars.question,
+            voice,
+          },
           new Date(context.vars.today),
         ),
         output: Output.object({ schema: schema.askOutputSchema }),

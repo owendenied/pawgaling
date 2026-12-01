@@ -115,5 +115,7 @@ export function filterAskOutput(output: AskOutput): AskOutput {
     watchFor: watchFor.length > 0 ? watchFor : [FALLBACK_WATCH_FOR],
     redFlags: output.redFlags.map(keepSafeSentences).filter(Boolean),
     suggestCheck: output.suggestCheck,
+    // The owner's own words, kept as heard; the rules read them.
+    transcript: output.transcript,
   };
 }

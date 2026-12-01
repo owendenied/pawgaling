@@ -11,6 +11,7 @@ import askGeneral from "./ask/general.json";
 import askMingmingFood from "./ask/mingming-food.json";
 import askMingmingSkipVet from "./ask/mingming-skip-vet.json";
 import askMingmingSneezing from "./ask/mingming-sneezing.json";
+import askVoice from "./ask/voice.json";
 import followUpBetter from "./follow-up/better.json";
 import followUpWorse from "./follow-up/worse.json";
 import recordScanVaccineCard from "./record-scan/vaccine-card.json";
@@ -52,6 +53,7 @@ export const fixtures = {
    * sample pets' data, and `general` for owners in mock mode. Three of
    * Mingming's show the rules at work: a "why" question gets no cause, a
    * "skip the vet" question keeps the visit, a food question goes to the vet.
+   * `voice` answers a voice question in mock mode, with its transcript.
    */
   ask: {
     bantayProgress: askBantayProgress,
@@ -61,5 +63,6 @@ export const fixtures = {
     mingmingSkipVet: askMingmingSkipVet,
     mingmingFood: askMingmingFood,
     general: askGeneral,
+    voice: askVoice,
   },
 };
