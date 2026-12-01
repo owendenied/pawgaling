@@ -4,19 +4,21 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { aiMode } from "@/lib/ai/models";
-import { mockAsk, runAsk } from "@/lib/ai/pipelines/ask";
+import { mockAsk, runAsk, type ValidAskAnswer } from "@/lib/ai/pipelines/ask";
 import { AiUnavailableError } from "@/lib/ai/router";
 import { askContext } from "@/lib/ask/context";
 import { emergencyHref } from "@/lib/ask/emergency";
 import { requireOwnerId, requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getRedFlagRules } from "@/lib/data/red-flags";
+import { removeMedia } from "@/lib/media/delete";
+import { readStoredFiles } from "@/lib/media/read-files";
+import { checkFolder, typeOfPath } from "@/lib/media/storage";
 import { suggestedQuestions } from "@/lib/mock/questions";
 import {
   buildAnswer,
   finalizeAnswer,
   screenQuestion,
-  type AskAnswer,
 } from "@/lib/safety/finalize";
 import { createClient } from "@/lib/supabase/server";
 import { QUESTION_MAX_LENGTH, type PetQuestion } from "@/lib/types/ask";
@@ -28,7 +30,11 @@ const inputSchema = z.object({
     z.object({ checkId: idSchema }),
     z.object({ planId: idSchema }),
   ]),
-  question: z.string().trim().min(1).max(QUESTION_MAX_LENGTH),
+  /** Typed, or a voice message already uploaded to the owner's folder. */
+  asked: z.union([
+    z.object({ question: z.string().trim().min(1).max(QUESTION_MAX_LENGTH) }),
+    z.object({ voicePath: z.string().min(1).max(200) }),
+  ]),
 });
 
 /** Why a question got no answer, as the panel explains it. */
@@ -39,7 +45,9 @@ export type AskProblem =
   | "limit"
   | "error"
   /** The demo answers only its suggested questions and the rules. */
-  | "demo";
+  | "demo"
+  /** A voice message the AI couldn't make out. */
+  | "unheard";
 
 export type AskResult =
   | {
@@ -65,18 +73,26 @@ const PROBLEMS: Record<AiUnavailableError["reason"], AskProblem> = {
  * questions from recorded answers and runs the same rules on anything
  * typed, without the AI.
  *
- * @param input - The pet, the check or plan it's asked from, the question.
+ * A voice message is read from the owner's folder, sent with the context
+ * in the same single call, which writes down what was said, and deleted
+ * once it's answered: only the transcript is kept. The rules then run on
+ * the transcript (in `buildAnswer`), since they couldn't hear it before.
+ *
+ * @param input - The pet, the check or plan it's asked from, and the typed
+ *   question or the uploaded voice message.
  * @returns The saved question with its answer and, for an emergency,
  *   where emergency mode is; or why there's no answer.
  */
 export async function askAboutPet(input: {
   petId: string;
   place: { checkId: string } | { planId: string };
-  question: string;
+  asked: { question: string } | { voicePath: string };
 }): Promise<AskResult> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, problem: "invalid" };
-  const { petId, place, question } = parsed.data;
+  const { petId, place, asked } = parsed.data;
+  const question = "question" in asked ? asked.question : null;
+  const voicePath = "voicePath" in asked ? asked.voicePath : null;
 
   const viewer = await requireViewer();
   const pet = (await getPets()).find((item) => item.id === petId);
@@ -84,6 +100,8 @@ export async function askAboutPet(input: {
   const rules = await getRedFlagRules();
 
   if (viewer.kind === "demo") {
+    // The demo never calls the AI, so it can't hear a voice message.
+    if (question === null) return { ok: false, problem: "invalid" };
     const suggestion = suggestedQuestions(pet.id).find(
       (item) => item.question === question,
     );
@@ -112,20 +130,44 @@ export async function askAboutPet(input: {
     };
   }
 
+  // Only an audio file in the owner's own checks folder.
+  if (
+    voicePath !== null &&
+    (!voicePath.startsWith(checkFolder(viewer.userId)) ||
+      !typeOfPath(voicePath)?.startsWith("audio/"))
+  ) {
+    return { ok: false, problem: "invalid" };
+  }
+
   const { context, check, plan } = await askContext(pet, place);
-  let answer: AskAnswer | null = null;
-  if (!screenQuestion(question, rules, pet.species)) {
+  let answer: ValidAskAnswer | null = null;
+  if (question === null || !screenQuestion(question, rules, pet.species)) {
     try {
-      answer =
-        aiMode() === "live"
-          ? await runAsk({ ...context, question, ownerId: viewer.userId })
-          : mockAsk();
+      if (aiMode() !== "live") {
+        answer = mockAsk(voicePath ? "voice" : "general");
+      } else {
+        const [voice] = voicePath
+          ? await readStoredFiles([{ kind: "voice_note", path: voicePath }])
+          : [];
+        answer = await runAsk({
+          ...context,
+          question,
+          voice: voice ?? null,
+          ownerId: viewer.userId,
+        });
+      }
     } catch (error) {
       if (error instanceof AiUnavailableError) {
         return { ok: false, problem: PROBLEMS[error.reason] };
       }
       throw error;
+    } finally {
+      // The recording isn't kept, answered or not: the transcript is.
+      if (voicePath) await removeMedia(await createClient(), [voicePath]);
     }
+  }
+  if (voicePath && !answer?.output.transcript) {
+    return { ok: false, problem: "unheard" };
   }
   const saved = await finalizeAnswer({
     question,
