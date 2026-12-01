@@ -450,10 +450,125 @@ describe("visitors who aren't signed in", () => {
       "check_in_media",
       "medications",
       "dose_logs",
+      "pet_measurements",
     ] as const) {
       const { data } = await anon.from(table).select("id");
       expect(data ?? []).toEqual([]);
     }
+  });
+});
+
+describe("measurements", () => {
+  it("are their owner's only, one daily answer per kind and day", async () => {
+    const energy = await a.client
+      .from("pet_measurements")
+      .insert({
+        pet_id: petOfA,
+        kind: "energy_level",
+        value: 1,
+        method: "daily_check",
+      })
+      .select("id, measured_on")
+      .single();
+    expect(energy.error).toBeNull();
+
+    // A second answer today is an update, not a new row.
+    const again = await a.client.from("pet_measurements").insert({
+      pet_id: petOfA,
+      kind: "energy_level",
+      value: 2,
+      method: "daily_check",
+    });
+    expect(again.error?.code).toBe("23505");
+    const changed = await a.client
+      .from("pet_measurements")
+      .update({ value: 2 })
+      .eq("id", energy.data!.id)
+      .select("value")
+      .single();
+    expect(changed.data?.value).toBe(2);
+
+    const seenByB = await b.client.from("pet_measurements").select("id");
+    expect(seenByB.data).toEqual([]);
+    const changedByB = await b.client
+      .from("pet_measurements")
+      .update({ value: 0 })
+      .eq("id", energy.data!.id)
+      .select("id");
+    expect(changedByB.data).toEqual([]);
+    const deletedByB = await b.client
+      .from("pet_measurements")
+      .delete()
+      .eq("id", energy.data!.id)
+      .select("id");
+    expect(deletedByB.data).toEqual([]);
+  });
+
+  it("can't be added for another owner's pet or with impossible values", async () => {
+    const forA = await b.client.from("pet_measurements").insert({
+      pet_id: petOfA,
+      kind: "breaths_per_min",
+      value: 24,
+      method: "tap",
+      context: "asleep",
+    });
+    expect(forA.error).not.toBeNull();
+
+    for (const row of [
+      // A breath count needs what the pet was doing.
+      { kind: "breaths_per_min", value: 24, method: "tap" },
+      // Outside what a pet can breathe.
+      { kind: "breaths_per_min", value: 400, method: "tap", context: "asleep" },
+      // A daily answer is a level, 0 to 2.
+      { kind: "appetite_level", value: 5, method: "daily_check" },
+    ] as const) {
+      const { error } = await a.client
+        .from("pet_measurements")
+        .insert({ pet_id: petOfA, ...row });
+      expect(error?.code).toBe("23514");
+    }
+  });
+
+  it("take their day from the server, never the owner", async () => {
+    const backdated = await a.client.from("pet_measurements").insert({
+      pet_id: petOfA,
+      kind: "breaths_per_min",
+      value: 20,
+      method: "tap",
+      context: "asleep",
+      measured_on: "2026-01-01",
+    });
+    expect(backdated.error?.code).toBe("42501");
+  });
+});
+
+describe("measurement rules", () => {
+  it("are read by everyone, with their source, and changed only by migrations", async () => {
+    const { data } = await anon
+      .from("measurement_rules")
+      .select("code, above, source, vet_reviewed");
+    expect(data?.map((rule) => rule.code)).toEqual(
+      expect.arrayContaining(["sleeping_breaths_dog", "sleeping_breaths_cat"]),
+    );
+    for (const rule of data ?? []) {
+      expect(rule.source.length).toBeGreaterThan(20);
+      expect(rule.vet_reviewed).toBe(false);
+    }
+
+    const added = await a.client.from("measurement_rules").insert({
+      code: "made_up",
+      kind: "breaths_per_min",
+      context: "asleep",
+      above: 10,
+      message: "Made up",
+      source: "Made up",
+    });
+    expect(added.error?.code).toBe("42501");
+    const loosened = await a.client
+      .from("measurement_rules")
+      .update({ above: 99 })
+      .eq("code", "sleeping_breaths_dog");
+    expect(loosened.error?.code).toBe("42501");
   });
 });
 
