@@ -31,6 +31,19 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
     page.getByRole("button", { name: /^Given: .* Undo$/ }),
   ).toBeVisible();
 
+  // Then and now: day 1's clip beside the finished check-in's, with one
+  // button for both. (Playwright's browsers can't all play H.264, so
+  // playback itself isn't checked here.)
+  const thenAndNow = page.locator("section", {
+    has: page.getByRole("heading", { name: "Then and now" }),
+  });
+  await expect(thenAndNow.getByLabel("Bantay on Day 1")).toBeVisible();
+  await expect(thenAndNow.getByLabel("Bantay on Day 2")).toBeVisible();
+  await expect(thenAndNow.getByText("Better")).toBeVisible();
+  await expect(
+    thenAndNow.getByRole("button", { name: "Play both" }),
+  ).toBeVisible();
+
   // The next check-in's card holds the screen's one main action.
   await expect(
     page.getByRole("heading", { level: 2, name: "Day 4 check-in" }),

@@ -56,7 +56,7 @@ export function createMockRecovery(now: Date): {
             id: MOCK_IDS.media.checkInVideo,
             kind: "video",
             path: "mock/bantay/check-in-1.mp4",
-            durationSeconds: 10,
+            durationSeconds: 8,
           },
         ],
         result: {
