@@ -7,12 +7,13 @@ import { createMockData } from "./index";
 import { demoMediaUrl } from "./media";
 
 describe("demoMediaUrl", () => {
-  const checks = createMockData(new Date("2026-10-04T02:00:00Z")).checks;
-  const clips = checks.flatMap((check) =>
-    check.media.filter((item) => item.kind === "video"),
+  const data = createMockData(new Date("2026-10-04T02:00:00Z"));
+  const clips = [...data.checks, ...data.checkIns].flatMap((item) =>
+    item.media.filter((file) => file.kind === "video"),
   );
 
-  it("gives every sample check's clip a public file", () => {
+  it("gives every sample check's and check-in's clip a public file", () => {
+    expect(clips.length).toBeGreaterThanOrEqual(3);
     for (const clip of clips) {
       const url = demoMediaUrl(clip.path);
       expect(url).toMatch(/^\/demo\/.+\.mp4$/);
