@@ -2,7 +2,7 @@ import "server-only";
 
 import { requireViewer } from "@/lib/auth/viewer";
 import { PET_MEDIA_BUCKET } from "@/lib/media/storage";
-import { createMockData } from "@/lib/mock";
+import { createMockData, demoMediaUrl } from "@/lib/mock";
 import type { Tables } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { symptomCheckSchema, type SymptomCheck } from "@/lib/types/check";
@@ -97,17 +97,26 @@ const MEDIA_URL_SECONDS = 15 * 60;
 /**
  * Short-lived links to a check's or check-in's files, for showing and
  * playing them on its page. The bucket is private, so every link is
- * signed as the owner.
+ * signed as the owner. The demo gets the sample clips it ships in
+ * `public/demo` instead.
  *
  * @param check - A check from `getCheck`, or a check-in.
- * @returns A link per kind of file; none in the demo, whose sample checks
- *   have no files, and none for a file whose link couldn't be made.
+ * @returns A link per kind of file; in the demo, only files it ships a
+ *   clip for; never a link for a file whose link couldn't be made.
  */
 export async function getCheckMediaUrls(check: {
   media: readonly Pick<SymptomCheck["media"][number], "kind" | "path">[];
 }): Promise<Partial<Record<MediaKind, string>>> {
   const viewer = await requireViewer();
-  if (viewer.kind === "demo" || check.media.length === 0) return {};
+  if (viewer.kind === "demo") {
+    return Object.fromEntries(
+      check.media.flatMap(({ kind, path }) => {
+        const url = demoMediaUrl(path);
+        return url ? [[kind, url]] : [];
+      }),
+    );
+  }
+  if (check.media.length === 0) return {};
 
   const supabase = await createClient();
   const links = await Promise.all(
