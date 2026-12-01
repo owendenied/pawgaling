@@ -3,7 +3,11 @@ import "server-only";
 import { requireViewer } from "@/lib/auth/viewer";
 import { manilaDay } from "@/lib/format/dates";
 import { createClient } from "@/lib/supabase/server";
-import { DAILY_LEVELS, type DailyCheck } from "@/lib/types/measurements";
+import {
+  DAILY_LEVELS,
+  type BreathContext,
+  type DailyCheck,
+} from "@/lib/types/measurements";
 
 // The measurements migration isn't pushed yet: Supabase's API says so
 // with PGRST205 (no such table in its schema cache), Postgres with 42P01.
@@ -87,4 +91,51 @@ export async function getDailyCheckDays(
   if (missingTable(error?.code)) return new Set();
   if (error) throw new Error(`Couldn't load daily checks: ${error.message}`);
   return new Set(data.map((row) => row.measured_on));
+}
+
+/** A breath count the owner saved. */
+export interface BreathCount {
+  id: string;
+  perMinute: number;
+  context: BreathContext;
+  measuredAt: string;
+}
+
+/**
+ * The pet's latest breath counts, newest first, for the counter's page.
+ *
+ * @param petId - One of the owner's pets.
+ * @param limit - How many to return.
+ * @returns The counts; none in the demo, which saves nothing.
+ */
+export async function getRecentBreathCounts(
+  petId: string,
+  limit = 5,
+): Promise<BreathCount[]> {
+  const viewer = await requireViewer();
+  if (viewer.kind === "demo") return [];
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("pet_measurements")
+    .select("id, value, context, measured_at")
+    .eq("owner_id", viewer.userId)
+    .eq("pet_id", petId)
+    .eq("kind", "breaths_per_min")
+    .order("measured_at", { ascending: false })
+    .limit(limit);
+  if (missingTable(error?.code)) return [];
+  if (error) throw new Error(`Couldn't load breath counts: ${error.message}`);
+  return data.flatMap((row) =>
+    row.context
+      ? [
+          {
+            id: row.id,
+            perMinute: Number(row.value),
+            context: row.context,
+            measuredAt: row.measured_at,
+          },
+        ]
+      : [],
+  );
 }

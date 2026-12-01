@@ -89,6 +89,13 @@ Owners add, edit and delete vaccines, deworming and vet visits from Records:
 - Saving and deleting are Server Actions ([`records/actions.ts`](<../src/app/(app)/records/actions.ts>)). They check the fields again with `recordFieldsSchema`, take only the pet and record ids from the browser, and redirect back to that pet's Records. Row-level security and the composite foreign key to `pets` mean an owner can only touch their own pets' records.
 - In the demo the forms open, but Save only says that nothing is saved, and there's no delete.
 - **Scan a card** (`/records/scan`) reads a vaccine or deworming card photo into lines the owner checks before saving them as records; see [pipelines.md](pipelines.md#card-photo--records). The form's fields are shared with each scanned line ([`record-fields.tsx`](../src/components/records/record-fields.tsx)).
+- **Count breaths** (`/records/breaths?pet=…`) counts breaths a minute by tapping, in the results mood ([`breath-counter.tsx`](../src/components/records/breath-counter.tsx)):
+  1. The breathing red-flag rule's signs come first. "Yes" goes straight to emergency mode (`/check/urgent?flags=breathing`), with no count.
+  2. The owner says whether the pet is asleep, resting or awake.
+  3. Thirty seconds of one tap per breath in. The time starts with the first tap; [`breathsPerMinute`](../src/lib/measurements/breaths.ts) doubles the taps.
+  4. The count in plain words. Only a count over a cited `measurement_rules` line shows the "See a vet within 24–48 hours" card ([`breathRuleFor`](../src/lib/safety/measurements.ts)); see [safety.md](safety.md). The danger signs stay in view whatever the count.
+
+  An owner's count is saved by a Server Action ([`breaths/actions.ts`](<../src/app/(app)/records/breaths/actions.ts>)), which checks it with Zod (4–150 a minute) and inserts only the grant's columns; the page lists the last five. The demo counts but saves nothing. The page reads the rules from the database and fails closed: if `measurement_rules` can't be read, it shows the error screen rather than a count with no comparison.
 
 ## Reminders
 
