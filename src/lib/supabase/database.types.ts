@@ -473,6 +473,48 @@ export type Database = {
           },
         ];
       };
+      pet_questions: {
+        Row: {
+          answer: Json;
+          check_id: string | null;
+          created_at: string;
+          for_vet: boolean;
+          id: string;
+          kind: Database["public"]["Enums"]["answer_kind"];
+          owner_id: string;
+          pet_id: string;
+          plan_id: string | null;
+          question: string;
+          raw_output: string | null;
+        };
+        Insert: {
+          answer: Json;
+          check_id?: string | null;
+          created_at?: string;
+          for_vet?: boolean;
+          id?: string;
+          kind: Database["public"]["Enums"]["answer_kind"];
+          owner_id: string;
+          pet_id: string;
+          plan_id?: string | null;
+          question: string;
+          raw_output?: string | null;
+        };
+        Update: {
+          answer?: Json;
+          check_id?: string | null;
+          created_at?: string;
+          for_vet?: boolean;
+          id?: string;
+          kind?: Database["public"]["Enums"]["answer_kind"];
+          owner_id?: string;
+          pet_id?: string;
+          plan_id?: string | null;
+          question?: string;
+          raw_output?: string | null;
+        };
+        Relationships: [];
+      };
       pet_measurements: {
         Row: {
           context: Database["public"]["Enums"]["breath_context"] | null;
@@ -942,7 +984,9 @@ export type Database = {
         | "triage"
         | "followup"
         | "vet_summary"
-        | "recovery_recap";
+        | "recovery_recap"
+        | "ask";
+      answer_kind: "answer" | "medicine" | "emergency";
       body_region:
         | "head"
         | "eyes"
@@ -1105,7 +1149,9 @@ export const Constants = {
         "followup",
         "vet_summary",
         "recovery_recap",
+        "ask",
       ],
+      answer_kind: ["answer", "medicine", "emergency"],
       body_region: [
         "head",
         "eyes",

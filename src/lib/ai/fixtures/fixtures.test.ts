@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 
+import { askOutputSchema } from "@/lib/ai/schemas/ask";
 import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
 import { recordScanOutputSchema } from "@/lib/ai/schemas/record-scan";
 import { traitsOutputSchema } from "@/lib/ai/schemas/traits";
@@ -34,6 +35,7 @@ const cases: Case[] = [
   ...casesFor("followUp", fixtures.followUp, followUpOutputSchema),
   ...casesFor("writing", { vetSummary }, vetSummaryOutputSchema),
   ...casesFor("writing", { recoveryRecap }, recoveryRecapOutputSchema),
+  ...casesFor("ask", fixtures.ask, askOutputSchema),
 ];
 
 // A light guard so recorded examples never model unsafe output. The real

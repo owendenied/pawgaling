@@ -29,6 +29,9 @@ erDiagram
     PETS ||--o| VET_SUMMARIES : "is summed up in"
     PETS ||--o{ SUMMARY_LINKS : "is shared through"
     PETS ||--o{ PET_MEASUREMENTS : "is measured in"
+    PETS ||--o{ PET_QUESTIONS : "is asked about in"
+    SYMPTOM_CHECKS |o--o{ PET_QUESTIONS : "asked from"
+    RECOVERY_PLANS |o--o{ PET_QUESTIONS : "asked from"
 
     AUTH_USERS {
         uuid id PK
@@ -248,6 +251,19 @@ erDiagram
         timestamptz expires_at
         timestamptz revoked_at
     }
+    PET_QUESTIONS {
+        uuid id PK
+        uuid owner_id FK
+        uuid pet_id FK
+        uuid check_id FK
+        uuid plan_id FK
+        text question
+        answer_kind kind
+        jsonb answer
+        text raw_output
+        boolean for_vet
+        timestamptz created_at
+    }
 ```
 
 `auth.users` belongs to Supabase Auth. Pawgaling only references it; it never stores passwords or copies the email address.
@@ -261,6 +277,7 @@ erDiagram
 - **Consents can't be edited or back-dated.** Owners may insert a row and choose only its `version`; `owner_id` and `accepted_at` always come from the database.
 - **The AI tables are the server's, not the owners'.** `ai_calls` and `ai_cache` have RLS on with no policies, and owners have no grants. Only the server reads and writes them, with the secret key ([`src/lib/supabase/admin.ts`](../src/lib/supabase/admin.ts)). An owner who could write to `ai_calls` could reset their own daily cap. The Security Advisor lists them as "RLS enabled, no policy" (info), which is intended.
 - **Summary links are made by the server, not owners.** A link freezes a vet summary built from the owner's own rows. Owners can read their links, revoke them (`revoked_at` is the only column they can change) and delete them, but can't add one, so a shared summary can't carry made-up checks or results. Anyone with the link reads it through the server, never the database.
+- **Answers to questions are written by the server, not owners.** Every answer goes through the safety steps first ([safety.md](safety.md#questions-about-a-pet)), so owners have no insert grant and can update only `for_vet`. They can't select `raw_output`, the model's unfiltered words: only the finalized answer reaches them.
 - `tests/db/rls.test.ts` proves all of this against the real project (see [testing.md](testing.md#database-tests)).
 
 ## Data dictionary
@@ -285,6 +302,7 @@ Dates are `date` (no time). Times are `timestamptz`, stored in UTC and shown in 
 | `measurement_kind`   | `energy_level`, `appetite_level`, `breaths_per_min`                          |
 | `measurement_method` | `daily_check`, `tap`                                                         |
 | `breath_context`     | `asleep`, `resting`, `awake`                                                 |
+| `answer_kind`        | `answer`, `medicine`, `emergency`                                            |
 
 ### `consents`
 
@@ -625,6 +643,24 @@ A vet summary shared without an account: `/s/{token}` opens a read-only page and
 | `created_at` | timestamptz | default `now()`                             |                                                                           |
 | `expires_at` | timestamptz | after `created_at`, at most 30 days later   | 7 days unless the owner picks otherwise                                   |
 | `revoked_at` | timestamptz | optional; the only column owners can change | Set when the owner stops sharing                                          |
+
+### `pet_questions`
+
+"Ask about {name}": an owner's questions about one pet, each with its finalized answer. Written whole by the server after the safety steps (`finalizeAnswer`); owners read, delete and mark them for the vet. Deleted with the pet or the account.
+
+| Column       | Type          | Rules                                                                | Meaning                                                                |
+| ------------ | ------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `id`         | uuid          | PK                                                                   |                                                                        |
+| `owner_id`   | uuid          | FK `auth.users`                                                      | Set by the server                                                      |
+| `pet_id`     | uuid          | FK `pets (owner_id, id)` with `owner_id`                             |                                                                        |
+| `check_id`   | uuid          | optional; FK `symptom_checks (owner_id, id)`, null if deleted        | The check it was asked from                                            |
+| `plan_id`    | uuid          | optional; FK `recovery_plans (owner_id, id)`, null if deleted        | The recovery plan it was asked from                                    |
+| `question`   | text          | 1–500 characters                                                     | As the owner typed it                                                  |
+| `kind`       | `answer_kind` |                                                                      | `answer` (the AI's), `medicine` (the app's fixed reply), `emergency`   |
+| `answer`     | jsonb         | an object                                                            | The finalized answer (`petAnswerSchema` in `src/lib/types/ask.ts`)     |
+| `raw_output` | text          | set for every `answer`, never for `medicine`; owners can't select it | The model's output as it came back, for debugging and evaluation       |
+| `for_vet`    | boolean       | default false; the only column owners can change                     | "Add to vet questions": listed on the vet summary in the owner's words |
+| `created_at` | timestamptz   | default `now()`                                                      |                                                                        |
 
 ## Storage
 

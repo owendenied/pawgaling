@@ -103,6 +103,21 @@ A recovery check-in's follow-up comparison goes through the same steps, in [`fin
 
 The recap on the "Galing!" card is AI-written too, so it goes through [`finalizeRecap`](../src/lib/safety/finalize.ts): validate, the medication filter, the disclaimer, then save. Only the server writes it. The prompt never sees medicine names, and the card shows the disclaimer under the story.
 
+### Questions about a pet
+
+"Ask about {name}" lets owners type a question, so it gets the most guards. One question is one AI call at most ([pipelines.md](pipelines.md#questions-about-a-pet)), and [`finalizeAnswer`](../src/lib/safety/finalize.ts) is the only code that saves an answer, with the secret key: owners can read, delete and mark their questions for the vet, never write an answer (see [database.md](database.md#pet_questions)).
+
+1. **Rules before the AI, on every question** (`screenQuestion`):
+   - **Red flags.** The rules run on the question. A match means emergency mode with the rule's message, and the AI is never asked.
+   - **Medicine questions.** Anything the medication filter catches, plus supplements, vitamins and "painumin", gets the app's fixed reply instead of the AI: "Ask your vet before giving any medicine. Pawgaling never suggests medicines or doses. If your vet already prescribed one, follow their instructions as written." The panel offers "Add to vet questions".
+   - **Bites.** A question that mentions a bite ("bit", "nakagat", not "a bit") marks the answer, so it also points to an Animal Bite Treatment Center.
+2. **Validate** against the ask schema, which has no field for medicine, diagnosis or urgency.
+3. **Red flags again,** on what the AI stated and the emergency signs it listed. Sentences about what might happen ("Go to a vet now if he collapses") are left out, like a result's "See a vet if…" signs. Any match, or any sign the AI listed, means emergency mode: the panel shows "Go to a vet now" with the rule's message or the sign, and none of the AI's other wording.
+4. **Answer filter** ([`answer-filter.ts`](../src/lib/safety/answer-filter.ts)): the medication filter's medicine, dose, treatment and "no vet needed" wording, plus **diagnosis wording**: named conditions (parvo, distemper, infection, fracture, allergy, the "-itis" and "-osis" words and more), guessed causes ("caused by a…", "a sign of a…") and "may sakit siyang…". Vaccine names are left alone so record answers survive. An answer left empty reads "Only a vet can say what's wrong or what care is right. Add this to your vet questions so you remember to ask."
+5. **Disclaimer** attached, the answer checked against `petAnswerSchema`, **saved, then shown.** The disclaimer is built into the panel, never a pop-up. The model's raw output is saved with the answer, in a column owners can't select.
+
+The answer is in the app's neutral voice in the calm results mood, with no sound; the pet never answers. A question never changes a result's urgency: when the owner describes something new, the answer offers a new symptom check instead.
+
 ## Sources
 
 The published references each red-flag rule and breed risk is based on. Add a row with every migration that adds or changes one.

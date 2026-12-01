@@ -1,0 +1,10 @@
+{
+  "answer": "Mingming's yearly wellness visit is due soon, so keep it even if the sneezing stops. Until then, keep checking in. See a vet sooner if any of these signs show up.",
+  "watchFor": [
+    "Sneezing keeps going for more than a day or two",
+    "Discharge from her nose or eyes",
+    "She eats less or has less energy than usual"
+  ],
+  "redFlags": [],
+  "suggestCheck": false
+}

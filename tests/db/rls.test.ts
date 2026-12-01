@@ -451,6 +451,7 @@ describe("visitors who aren't signed in", () => {
       "medications",
       "dose_logs",
       "pet_measurements",
+      "pet_questions",
     ] as const) {
       const { data } = await anon.from(table).select("id");
       expect(data ?? []).toEqual([]);
@@ -978,5 +979,130 @@ describe("pet media", () => {
         contentType: "image/png",
       });
     expect(upload.error).not.toBeNull();
+  });
+});
+
+describe("questions about a pet", () => {
+  const answer = {
+    kind: "answer",
+    text: "Keep doing his check-ins.",
+    watchFor: ["The limp comes back"],
+    suggestCheck: false,
+    bite: false,
+    model: "rls-test",
+    promptVersion: "ask.v1",
+  };
+
+  // Only the server writes questions, after the safety steps.
+  async function serverAsks(owner: Owner, petId: string) {
+    return admin
+      .from("pet_questions")
+      .insert({
+        owner_id: owner.id,
+        pet_id: petId,
+        question: "Is he getting better?",
+        kind: "answer",
+        answer,
+        raw_output: JSON.stringify(answer),
+      })
+      .select("id")
+      .single();
+  }
+
+  it("are written by the server only and read by their owner only", async () => {
+    const forged = await a.client.from("pet_questions").insert({
+      owner_id: a.id,
+      pet_id: petOfA,
+      question: "Is he getting better?",
+      kind: "answer",
+      answer,
+    });
+    expect(forged.error?.code).toBe("42501");
+
+    const { data, error } = await serverAsks(a, petOfA);
+    expect(error).toBeNull();
+
+    const own = await a.client
+      .from("pet_questions")
+      .select("id, question, answer, for_vet")
+      .eq("id", data!.id);
+    expect(own.data).toMatchObject([{ id: data!.id, for_vet: false }]);
+    const other = await b.client
+      .from("pet_questions")
+      .select("id")
+      .eq("id", data!.id);
+    expect(other.data).toEqual([]);
+  });
+
+  it("keep the model's raw output from owners", async () => {
+    const { data } = await serverAsks(a, petOfA);
+    const raw = await a.client
+      .from("pet_questions")
+      .select("raw_output")
+      .eq("id", data!.id);
+    expect(raw.error?.code).toBe("42501");
+  });
+
+  it("can be marked for the vet and deleted by their owner, never rewritten", async () => {
+    const { data } = await serverAsks(a, petOfA);
+    const id = data!.id;
+
+    const rewrite = await a.client
+      .from("pet_questions")
+      .update({ answer: { ...answer, text: "Made up." } })
+      .eq("id", id);
+    expect(rewrite.error?.code).toBe("42501");
+
+    const byB = await b.client
+      .from("pet_questions")
+      .update({ for_vet: true })
+      .eq("id", id)
+      .select("id");
+    expect(byB.data).toEqual([]);
+    const deletedByB = await b.client
+      .from("pet_questions")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    expect(deletedByB.data).toEqual([]);
+
+    const marked = await a.client
+      .from("pet_questions")
+      .update({ for_vet: true })
+      .eq("id", id)
+      .select("for_vet");
+    expect(marked.data).toEqual([{ for_vet: true }]);
+    const deleted = await a.client
+      .from("pet_questions")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    expect(deleted.data).toEqual([{ id }]);
+  });
+
+  it("can't be tied to another owner's pet, even by the server", async () => {
+    const { error } = await serverAsks(b, petOfA);
+    expect(error?.code).toBe("23503");
+  });
+
+  it("keep the model's output with every AI answer and never with the medicine reply", async () => {
+    const noRaw = await admin.from("pet_questions").insert({
+      owner_id: a.id,
+      pet_id: petOfA,
+      question: "Is he getting better?",
+      kind: "answer",
+      answer,
+    });
+    expect(noRaw.error?.code).toBe("23514");
+
+    const medicineWithRaw = await admin.from("pet_questions").insert({
+      owner_id: a.id,
+      pet_id: petOfA,
+      question: "Can I give him paracetamol?",
+      kind: "medicine",
+      answer: { kind: "medicine", bite: false },
+      raw_output: "{}",
+    });
+    expect(medicineWithRaw.error?.code).toBe("23514");
   });
 });
