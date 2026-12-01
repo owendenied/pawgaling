@@ -248,8 +248,8 @@ The server picks the path, so a browser can't write outside its owner's folder, 
 `/check` runs five steps in [`check-flow.tsx`](../src/components/check/check-flow.tsx):
 
 1. **Urgent signs**: the red-flag questions, before anything else (see [safety.md](safety.md#red-flag-rules)). Any ticked sign saves the check and opens emergency mode at once, with no AI call; "None of these" goes on.
-2. **Capture**: a clip or a photo. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone. Owners can skip this and just describe.
-3. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone.
+2. **Capture**: a clip or a photo, with three short filming tips (a limp from the side while walking; eyes, ears, mouth or skin close up in bright light; breathing from the side at rest). The tips show together because the where step comes after this one. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone; the screen says so while it works ("Removing location data and shrinking the clip…") and once it's done. Owners can skip this and just describe.
+3. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone. While a voice note records, a live meter ([`voice-levels.tsx`](../src/components/check/voice-levels.tsx)) shows the voice as bars from the browser's own audio analyser, moved with transforms only, and a timer toward the one-minute limit; with reduced motion the bars give way to a still dot.
 4. **Where**: tap the live avatar, or pick a region from the list.
 5. **Waiting**: the avatar is examined while the steps tick off. For owners each step is real, streamed from the triage route (below); the demo walks through them on a timer.
 
