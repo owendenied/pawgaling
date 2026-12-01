@@ -14,7 +14,7 @@
 ## Checklist
 
 - [ ] Title follows Conventional Commits (e.g. `feat(check): …`)
-- [ ] Small and focused: one feature or fix
+- [ ] Focused: one feature or fix, with nothing unrelated mixed in
 - [ ] Commits are clean and follow Conventional Commits
 - [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass
 - [ ] Docs updated in this PR (README, `docs/…`, TSDoc), or not needed because: <!-- say why -->
