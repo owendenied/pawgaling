@@ -110,6 +110,28 @@ pnpm exec playwright test --ui    # step through tests in a window
 - [`security.spec.ts`](../tests/e2e/security.spec.ts) checks the security headers on pages, a 404, the manifest, `/sw.js` (which keeps its own script policy) and share links (`no-referrer`), once, since they come from the server. [`voice-note.spec.ts`](../tests/e2e/voice-note.spec.ts) records a voice note on the check screen under the `Permissions-Policy` header, with Chromium's fake microphone (`--use-fake-device-for-media-stream` and `--use-fake-ui-for-media-stream`), so it skips on the iPhone.
 - Config: [`playwright.config.ts`](../playwright.config.ts).
 
+## Load performance (checked Dec 2026)
+
+Measured on Dec 1, 2026 against `https://www.pawgaling.app/`.
+
+### Pages (PageSpeed Insights, mobile tab, median of 3 runs)
+
+| Page       | Performance | LCP   | TBT       | CLS | Total transfer size |
+| ---------- | ----------- | ----- | --------- | --- | ------------------- |
+| `/`        | 100         | 0.9 s | 60 ms     | 0   | 5,247 KiB           |
+| `/sign-in` | 61          | 0.9 s | 22,910 ms | 0   | 4,679 KiB           |
+
+### Rive files (Demo Home on Slow 4G)
+
+| File      | Visit             | Size (transferred / decoded) | Slow 4G download time | Time until Rive pet shows |
+| --------- | ----------------- | ---------------------------- | --------------------- | ------------------------- |
+| `dog.riv` | First (cache off) | 3.04 MiB / 10.72 MiB         | 27.85 s               | 28.90 s                   |
+| `dog.riv` | Second (cache on) | 86 B (304 revalidation)      | 1.25 s                | 4.44 s                    |
+| `cat.riv` | First (cache off) | 2.42 MiB / 8.06 MiB          | 24.33 s               | 25.37 s                   |
+| `cat.riv` | Second (cache on) | 80 B (304 revalidation)      | 1.22 s                | 5.39 s                    |
+
+Measured at `390x844` under CDP Slow 4G (`180,000 B/s` down, `84,375 B/s` up, `150 ms` RTT): total Demo Home transfer size was `4,777,918 B` (`4.56 MiB`) on first visit with `dog.riv` vs `28,902 B` (`28.2 KiB`) on second visit, and `4,127,321 B` (`3.94 MiB`) on first visit with `cat.riv` vs `26,456 B` (`25.8 KiB`) on second visit.
+
 ## Troubleshooting
 
 - **`pnpm typecheck` fails with "Cannot find module .../src/app/page.js"** (or another page) after a page was moved or deleted: the dev server's generated route types are stale. Delete `.next/dev/types` and run it again. `next dev` regenerates them.
