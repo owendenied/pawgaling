@@ -122,7 +122,7 @@ export type PressTarget =
   | { kind: "pet"; point: ScenePoint }
   /** Elsewhere in the room: a floor click at the same x. */
   | { kind: "floor"; point: ScenePoint }
-  /** Straight above or below the pet: no walk to make, and no poke. */
+  /** Straight above the pet: no walk to make, and no poke. */
   | { kind: "none" };
 
 /** Decides what a press at `point` means to the pet scene. */
@@ -132,10 +132,13 @@ export function pressTarget(point: ScenePoint, pet: PetPlace): PressTarget {
   if (level && point.y > PET_SCENE.petTop && point.y < PET_SCENE.petBottom) {
     return { kind: "pet", point };
   }
-  if (level) return { kind: "none" };
+  if (level && point.y < PET_SCENE.petBottom) return { kind: "none" };
   const x = Math.min(
     PET_SCENE.floorMaxX,
     Math.max(PET_SCENE.floorMinX, point.x),
   );
-  return { kind: "floor", point: { x, y: PET_SCENE.floorY } };
+  // A tap on the open floor below the paws can be a short walk. Keep its
+  // forwarded event below the body, where it cannot also trigger a poke.
+  const y = level ? PET_SCENE.petBottom + 40 : PET_SCENE.floorY;
+  return { kind: "floor", point: { x, y } };
 }

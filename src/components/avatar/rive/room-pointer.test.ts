@@ -90,6 +90,16 @@ describe("pressTarget", () => {
     expect(pressTarget({ x: 1200, y: 100 }, home)).toEqual({ kind: "none" });
   });
 
+  it("lets a nearby floor tap walk a short distance beneath the paws", () => {
+    const point = { x: home.x + 200, y: PET_SCENE.petBottom + 60 };
+    const target = pressTarget(point, home);
+    expect(target.kind).toBe("floor");
+    if (target.kind === "floor") {
+      expect(target.point.x).toBe(point.x);
+      expect(target.point.y).toBeGreaterThan(PET_SCENE.petBottom);
+    }
+  });
+
   it("follows the pet when it has walked", () => {
     const walked = { x: 1750, facing: 1 as const };
     expect(pressTarget({ x: 1750, y: 1200 }, walked).kind).toBe("pet");
