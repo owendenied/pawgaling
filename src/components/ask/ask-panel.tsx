@@ -44,6 +44,15 @@ const PROBLEMS: Record<AskProblem, string> = {
     "Pawgaling's consent now covers questions. Agree to it first, then ask again.",
 };
 
+/** Problems where a question got no answer at all. */
+const NO_ANSWER = new Set<AskProblem>([
+  "busy",
+  "timeout",
+  "limit",
+  "error",
+  "unheard",
+]);
+
 /** A spoken question is short: half a minute is plenty, and stays small. */
 const VOICE_QUESTION_MS = 30_000;
 
@@ -333,7 +342,13 @@ export function AskPanel({
           </div>
         )}
         {problem && (
-          <p className="mt-4 type-body text-ink">{PROBLEMS[problem]}</p>
+          <p className="mt-4 type-body text-ink">
+            {PROBLEMS[problem]}
+            {/* Like every screen where an answer didn't come: the owner
+                may have described an emergency the rules didn't catch. */}
+            {NO_ANSWER.has(problem) &&
+              ` If ${name} seems in danger, go to a vet now.`}
+          </p>
         )}
       </div>
 
