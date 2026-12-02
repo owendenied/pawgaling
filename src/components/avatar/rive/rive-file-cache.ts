@@ -10,6 +10,8 @@ RuntimeLoader.setWasmUrl(
 );
 
 const files = new Map<string, Promise<RiveFile>>();
+// Scenes downloaded ahead (see warmRiveFiles) but not parsed yet.
+const downloads = new Map<string, Promise<ArrayBuffer>>();
 
 /**
  * One parsed copy of each `.riv` scene for the whole visit, shared by every
@@ -37,7 +39,10 @@ export function loadRiveFile(src: string): Promise<RiveFile> {
   const cached = files.get(src);
   if (cached) return cached;
 
-  const loading = fetchScene(src).then(
+  const download = downloads.get(src) ?? fetchScene(src);
+  // The parsed file keeps its own copy; the download isn't needed again.
+  downloads.delete(src);
+  const loading = download.then(
     (buffer) =>
       new Promise<RiveFile>((resolve, reject) => {
         const file = new RiveFile({ buffer });
@@ -67,7 +72,27 @@ async function fetchScene(src: string): Promise<ArrayBuffer> {
   return buffer;
 }
 
+/**
+ * Downloads these scenes ahead, so a pet that appears later finds the file
+ * here instead of waiting for it. Only downloads: parsing a scene blocks
+ * the page for up to a second, so that waits until a pet needs it. A
+ * failed download is forgotten, and the pet fetches it again.
+ *
+ * @param srcs - Scene URLs, e.g. from `rivePetConfig(species).src`.
+ */
+export function warmRiveFiles(srcs: readonly string[]): void {
+  for (const src of new Set(srcs)) {
+    if (files.has(src) || downloads.has(src)) continue;
+    const download = fetchScene(src);
+    download.catch(() => {
+      if (downloads.get(src) === download) downloads.delete(src);
+    });
+    downloads.set(src, download);
+  }
+}
+
 /** Empties the cache. Tests only: the app keeps files for the visit. */
 export function clearRiveFiles(): void {
   files.clear();
+  downloads.clear();
 }

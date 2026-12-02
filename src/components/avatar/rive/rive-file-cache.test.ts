@@ -29,7 +29,7 @@ vi.mock("@rive-app/react-webgl2", () => ({
   },
 }));
 
-import { clearRiveFiles, loadRiveFile } from "./rive-file-cache";
+import { clearRiveFiles, loadRiveFile, warmRiveFiles } from "./rive-file-cache";
 import { clearStills, sceneVersion } from "./still-store";
 
 const fetchMock = vi.fn();
@@ -119,5 +119,35 @@ describe("loadRiveFile", () => {
     void loadRiveFile("/rive/dog.riv");
     await fetched();
     expect(files).toHaveLength(2);
+  });
+
+  it("warms each scene once, quietly", async () => {
+    respond(null, false);
+    warmRiveFiles(["/rive/dog.riv", "/rive/dog.riv"]);
+    await fetched();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("downloads ahead but parses only when a pet needs the scene", async () => {
+    respond('"a1"');
+    warmRiveFiles(["/rive/dog.riv"]);
+    await fetched();
+    expect(files).toHaveLength(0);
+
+    void loadRiveFile("/rive/dog.riv");
+    await fetched();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(files).toHaveLength(1);
+  });
+
+  it("fetches again after a failed download ahead", async () => {
+    respond(null, false);
+    warmRiveFiles(["/rive/dog.riv"]);
+    await fetched();
+    respond('"a1"');
+    void loadRiveFile("/rive/dog.riv");
+    await fetched();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(files).toHaveLength(1);
   });
 });
