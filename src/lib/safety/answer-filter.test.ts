@@ -103,6 +103,23 @@ describe("filterAskOutput", () => {
     expect(answer).toBe("Watch him for a day.");
   });
 
+  it("gives an answer with no signs the neutral one, and keeps at most three", () => {
+    const answer = (watchFor: string[]) =>
+      filterAskOutput({
+        answer: "I can only help with questions about Kape.",
+        watchFor,
+        redFlags: [],
+        suggestCheck: false,
+        transcript: null,
+      }).watchFor;
+    expect(answer([])).toEqual([FALLBACK_WATCH_FOR]);
+    expect(answer(["one", "two", "three", "four"])).toEqual([
+      "one",
+      "two",
+      "three",
+    ]);
+  });
+
   it("keeps its shape when everything goes", () => {
     expect(
       filterAskOutput({

@@ -114,7 +114,7 @@ export function filterAskOutput(output: AskOutput): AskOutput {
   const watchFor = output.watchFor.map(keepSafeSentences).filter(Boolean);
   return {
     answer: keepSafeSentences(output.answer) || ANSWER_REMOVED,
-    watchFor: watchFor.length > 0 ? watchFor : [FALLBACK_WATCH_FOR],
+    watchFor: watchFor.length > 0 ? watchFor.slice(0, 3) : [FALLBACK_WATCH_FOR],
     redFlags: output.redFlags.map(keepSafeSentences).filter(Boolean),
     suggestCheck: output.suggestCheck,
     // The owner's own words, kept as heard; the rules read them.

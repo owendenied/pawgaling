@@ -9,8 +9,13 @@ import { z } from "zod";
 export const askOutputSchema = z.object({
   /** One to four short sentences, in the language the owner used. */
   answer: z.string().min(1).max(800),
-  /** One to three signs that mean the owner should see a vet sooner. */
-  watchFor: z.array(z.string().min(1)).min(1).max(3),
+  /**
+   * Signs that mean the owner should see a vet sooner. Any number is
+   * accepted: an off-topic question rightly gets none, and rejecting that
+   * threw the whole answer away. The safety finalize step keeps at most
+   * three and adds the neutral sign when none are left.
+   */
+  watchFor: z.array(z.string().min(1)),
   /** Emergency signs the owner describes; empty when there are none. */
   redFlags: z.array(z.string().min(1)),
   /** True when the owner describes a new or changed problem to check. */
