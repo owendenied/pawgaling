@@ -7,6 +7,7 @@ import { SEATED_CONTOURS } from "../artwork/seated-contours";
 import { AVATAR_MOODS } from "../types";
 
 import { mixHex } from "./coat";
+import { pivot } from "./pivot";
 import { SEATED_MUZZLES } from "./seated-anatomy";
 
 const EYE_CENTERS = {
@@ -86,7 +87,7 @@ export function SeatedFace({
                 }
               >
                 <motion.g
-                  style={{ transformOrigin: `${x}px ${y}px` }}
+                  style={pivot(x, y)}
                   animate={
                     idle && !tired
                       ? {

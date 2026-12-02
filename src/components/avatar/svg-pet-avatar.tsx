@@ -27,6 +27,7 @@ import {
 } from "./parts/anatomy";
 import { CoatPattern } from "./parts/coat-art";
 import { coatPalette, coatTone, mixHex } from "./parts/coat";
+import { pivot } from "./parts/pivot";
 import { TapRegions } from "./parts/regions";
 import {
   Bandage,
@@ -301,7 +302,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
 
             {/* Near legs (the pet's left), in white socks; the front one
                 waves. */}
-            <motion.g animate={paw} style={{ originX: 0.5, originY: 0 }}>
+            <motion.g animate={paw} style={pivot(92, 142)}>
               <rect
                 x={NEAR_LEGS[0]}
                 y="142"

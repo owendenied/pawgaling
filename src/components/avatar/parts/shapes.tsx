@@ -10,6 +10,7 @@ import { AVATAR_MOODS } from "../types";
 
 import type { earShape, muzzleShape, tailShape } from "./anatomy";
 import type { CoatTone } from "./coat";
+import { pivot } from "./pivot";
 
 /*
  * The SVG pet, in the vinyl-toy style: chunky shapes in a 240 × 200 box,
@@ -43,7 +44,7 @@ export function Tail({
   return (
     <motion.g
       data-tail={shape.name}
-      style={{ originX: 0, originY: 1 }}
+      style={pivot(...shape.pivot)}
       animate={wagging ? { rotate: [-8, 8] } : { rotate: 0 }}
       transition={
         wagging

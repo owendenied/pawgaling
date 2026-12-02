@@ -35,6 +35,7 @@ import {
   flickTailTip,
   seatedBody,
 } from "./parts/seated-anatomy";
+import { pivot } from "./parts/pivot";
 import { SeatedFace } from "./parts/seated-face";
 import { Bandage, Collar, HEAD_REGIONS, variantOf } from "./parts/shapes";
 import type { SvgPetAvatarProps } from "./svg-pet-avatar";
@@ -309,7 +310,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
         >
           <motion.g animate={jump} data-coat={fur}>
             <motion.g
-              style={{ transformOrigin: "760px 1195px" }}
+              style={pivot(760, 1195)}
               animate={
                 wagging
                   ? {
@@ -368,7 +369,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
               </g>
             </motion.g>
             <motion.g
-              style={{ transformOrigin: "536px 1257px" }}
+              style={pivot(536, 1257)}
               animate={breathe}
               transition={
                 allowMotion
@@ -416,9 +417,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
               <motion.g
                 key={paw}
                 animate={i === 0 ? wave : undefined}
-                style={{
-                  transformOrigin: i === 0 ? "447px 1163px" : "622px 1163px",
-                }}
+                style={i === 0 ? pivot(447, 1163) : pivot(622, 1163)}
               >
                 <path
                   d={paw}
@@ -436,7 +435,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
             <g transform={`translate(0 ${headY})`}>
               <motion.g animate={nod}>
                 <motion.g
-                  style={{ transformOrigin: "536px 715px" }}
+                  style={pivot(536, 715)}
                   animate={
                     lively && dog
                       ? { rotate: [0, 0, -5, 1.2, 0] }
@@ -469,10 +468,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
                     {earPaths.map((path, i) => (
                       <motion.g
                         key={i}
-                        style={{
-                          transformOrigin:
-                            i === 0 ? "301px 333px" : "756px 348px",
-                        }}
+                        style={i === 0 ? pivot(301, 333) : pivot(756, 348)}
                         animate={
                           lively && dog
                             ? {
