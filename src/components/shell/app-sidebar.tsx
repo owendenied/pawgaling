@@ -106,7 +106,6 @@ export function AppSidebar({
       <div className="flex h-full [scrollbar-width:none] flex-col gap-6 overflow-x-hidden overflow-y-auto px-3 py-6 [&::-webkit-scrollbar]:hidden">
         <Link
           href="/home"
-          aria-label="pawgaling, home"
           className={cn(
             "relative flex h-10 items-center rounded-lg px-2.5",
             FOCUS,
@@ -130,6 +129,7 @@ export function AppSidebar({
                 : "pointer-events-none opacity-0 duration-100",
             )}
           />
+          <span className="sr-only">, home</span>
         </Link>
 
         <nav aria-label="Main">

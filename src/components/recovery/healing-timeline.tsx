@@ -197,7 +197,6 @@ function Stop({ stop, calm }: { stop: TimelineStop; calm: boolean }) {
   return stop.href && stop.prominentWide ? (
     <Link
       href={stop.href}
-      aria-label={stop.name}
       title={title}
       className={cn(
         column,
@@ -208,6 +207,7 @@ function Stop({ stop, calm }: { stop: TimelineStop; calm: boolean }) {
       )}
     >
       <Face stop={stop} calm={calm} />
+      <span className="sr-only">{stop.name}</span>
     </Link>
   ) : (
     <span className={column} title={title}>
