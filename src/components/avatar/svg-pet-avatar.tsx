@@ -5,7 +5,7 @@ import {
   useAnimationControls,
   useReducedMotionConfig,
 } from "motion/react";
-import { useId, useImperativeHandle } from "react";
+import { useEffect, useId, useImperativeHandle } from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
@@ -106,6 +106,16 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
   const paw = useAnimationControls();
   const gestures =
     !reduceMotion && rules.motion === "full" && !examined && !onRegionTap;
+
+  useEffect(() => {
+    if (gestures) return;
+    jump.stop();
+    head.stop();
+    paw.stop();
+    jump.set({ y: 0 });
+    head.set({ y: 0 });
+    paw.set({ rotate: 0 });
+  }, [gestures, jump, head, paw]);
 
   useImperativeHandle(
     ref,
