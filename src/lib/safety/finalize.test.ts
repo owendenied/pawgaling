@@ -5,11 +5,14 @@ import { fixtures } from "@/lib/ai/fixtures";
 
 import { DISCLAIMER_EN, DISCLAIMER_FIL } from "./disclaimers";
 import {
+  askedQuestion,
+  buildAnswer,
   buildCheckInResult,
   buildCheckResult,
   buildRecap,
   type CheckInResultInput,
   type ResultInput,
+  screenQuestion,
 } from "./finalize";
 import { REMOVED_TEXT } from "./medication-filter";
 import type { RedFlagRule } from "./red-flags";
@@ -273,5 +276,170 @@ describe("recovery recaps", () => {
     expect(() => buildRecap(answer({ ...recap, highlights: [] }))).toThrow(
       ZodError,
     );
+  });
+});
+
+describe("answers to questions", () => {
+  const safe = {
+    answer: "Bantay's first check-in went better. Keep doing his check-ins.",
+    watchFor: ["The limp comes back"],
+    redFlags: [],
+    suggestCheck: false,
+    transcript: null,
+  };
+  const ask = (
+    output: unknown,
+    question: string | null = "Is he getting better?",
+  ) => ({
+    question,
+    rules: RULES,
+    species: "dog" as const,
+    answer: {
+      output,
+      raw: JSON.stringify(output),
+      model: "gemini-test",
+      promptVersion: "ask.v1",
+    },
+  });
+
+  it("goes to emergency mode on a red flag in the question, without the AI", () => {
+    expect(
+      screenQuestion("Hirap huminga si Bantay, ano gagawin ko?", RULES, "dog"),
+    ).toEqual({
+      kind: "emergency",
+      redFlagMatches: [match],
+      signs: [],
+      bite: false,
+      model: null,
+      promptVersion: null,
+    });
+  });
+
+  it("answers a medicine question itself, without the AI", () => {
+    expect(screenQuestion("Can I give him paracetamol?", RULES, "dog")).toEqual(
+      { kind: "medicine", bite: false },
+    );
+  });
+
+  it("sends other questions to the AI", () => {
+    expect(screenQuestion("Is he getting better?", RULES, "dog")).toBeNull();
+  });
+
+  it("lets the rules win over an AI answer", () => {
+    expect(buildAnswer(ask(safe, "He ate chocolate, is he okay?")).kind).toBe(
+      "emergency",
+    );
+  });
+
+  it("keeps a safe answer and attaches the disclaimer", () => {
+    expect(buildAnswer(ask(safe))).toEqual({
+      kind: "answer",
+      text: safe.answer,
+      watchFor: safe.watchFor,
+      suggestCheck: false,
+      bite: false,
+      model: "gemini-test",
+      promptVersion: "ask.v1",
+      disclaimer: { en: DISCLAIMER_EN, fil: DISCLAIMER_FIL },
+    });
+  });
+
+  it("goes to emergency mode on a red flag the AI states", () => {
+    const answer = buildAnswer(
+      ask({ ...safe, answer: "He is struggling to breathe right now." }),
+    );
+    expect(answer).toMatchObject({
+      kind: "emergency",
+      redFlagMatches: [match],
+    });
+  });
+
+  it("doesn't treat an 'if…' sentence as an emergency", () => {
+    const answer = buildAnswer(
+      ask({
+        ...safe,
+        answer:
+          "Keep watching him. Go to a vet now if he is struggling to breathe.",
+      }),
+    );
+    expect(answer.kind).toBe("answer");
+  });
+
+  it("goes to emergency mode on a sign the AI listed, and shows none of its words", () => {
+    const answer = buildAnswer(
+      ask({ ...safe, redFlags: ["Pale gums"], answer: "Some advice." }),
+    );
+    expect(answer).toEqual({
+      kind: "emergency",
+      redFlagMatches: [],
+      signs: ["Pale gums"],
+      bite: false,
+      model: "gemini-test",
+      promptVersion: "ask.v1",
+    });
+  });
+
+  it("filters diagnosis and medicine wording out of the answer", () => {
+    const answer = buildAnswer(
+      ask({
+        ...safe,
+        answer:
+          "It sounds like arthritis. Give him a painkiller. Keep doing his check-ins.",
+      }),
+    );
+    expect(answer).toMatchObject({
+      kind: "answer",
+      text: "Keep doing his check-ins.",
+    });
+  });
+
+  it("notes a bite so the answer points to a bite center", () => {
+    expect(buildAnswer(ask(safe, "He bit my son, is he okay?"))).toMatchObject({
+      kind: "answer",
+      bite: true,
+    });
+  });
+
+  it("refuses a question the rules didn't answer without an AI answer", () => {
+    expect(() => buildAnswer({ ...ask(safe), answer: null })).toThrow(
+      /needs an AI answer/,
+    );
+  });
+
+  it("refuses an answer that doesn't fit the schema", () => {
+    expect(() => buildAnswer(ask({ answer: "" }))).toThrow(ZodError);
+  });
+
+  describe("as a voice message", () => {
+    const heard = (transcript: string | null) =>
+      ask({ ...safe, transcript }, null);
+
+    it("is answered and saved as its transcript", () => {
+      const input = heard("Okay lang ba siya ngayon?");
+      expect(askedQuestion(input)).toBe("Okay lang ba siya ngayon?");
+      expect(buildAnswer(input).kind).toBe("answer");
+    });
+
+    it("meets the red-flag rules once it's heard", () => {
+      expect(buildAnswer(heard("Hirap huminga si Bantay"))).toEqual({
+        kind: "emergency",
+        redFlagMatches: [match],
+        signs: [],
+        bite: false,
+        model: "gemini-test",
+        promptVersion: "ask.v1",
+      });
+    });
+
+    it("gets the medicine reply when it asks about medicine", () => {
+      expect(buildAnswer(heard("Anong gamot ang pwede sa kanya?"))).toEqual({
+        kind: "medicine",
+        bite: false,
+      });
+    });
+
+    it("refuses an answer that didn't write down what was said", () => {
+      expect(() => buildAnswer(heard(null))).toThrow(/needs its transcript/);
+    });
   });
 });

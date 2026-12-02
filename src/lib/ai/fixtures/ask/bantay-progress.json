@@ -1,0 +1,10 @@
+{
+  "answer": "Bantay's first check-in went better: he put more weight on his back left leg than at the start. Keep doing his check-ins so each one can be compared with the last. Keep his vet visit as his result says.",
+  "watchFor": [
+    "The limp comes back or gets worse",
+    "Swelling, or he cries when the leg is touched"
+  ],
+  "redFlags": [],
+  "suggestCheck": false,
+  "transcript": null
+}

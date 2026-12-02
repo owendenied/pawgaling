@@ -1,10 +1,21 @@
 "use client";
 
-import { Camera, CircleAlert, Video } from "lucide-react";
+import {
+  Camera,
+  CircleAlert,
+  Eye,
+  Footprints,
+  ShieldCheck,
+  Video,
+  Wind,
+  type LucideIcon,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { FaceBlurOutcome } from "@/lib/media/blur-faces";
 import { preparePhoto } from "@/lib/media/prepare-photo";
+import type { PrepareVideoStage } from "@/lib/media/prepare-video";
 import { MAX_CLIP_SECONDS } from "@/lib/media/video-limits";
 import { useObjectUrl } from "@/lib/media/use-object-url";
 import { cn } from "@/lib/utils";
@@ -22,6 +33,26 @@ const PROBLEMS: Record<string, string> = {
   unsupported:
     "This browser can't prepare videos. Use a photo instead, or update your browser.",
 };
+
+// How to film the three things owners check most. The where step comes
+// after this one, so all three show rather than one for a tapped area.
+const FILM_TIPS: readonly { Icon: LucideIcon; what: string; how: string }[] = [
+  {
+    Icon: Footprints,
+    what: "A limp or the way they walk",
+    how: "film from the side while they walk across the floor.",
+  },
+  {
+    Icon: Eye,
+    what: "Eyes, ears, mouth or skin",
+    how: "use bright light and get close enough to fill the screen.",
+  },
+  {
+    Icon: Wind,
+    what: "Breathing or the belly",
+    how: "film their side for 8 to 10 seconds while they rest.",
+  },
+];
 
 // The video library is large, so it's only loaded once a video is picked.
 const loadVideoTools = () => import("@/lib/media/prepare-video");
@@ -79,30 +110,42 @@ export function CaptureStep({
   } | null>(null);
   const [start, setStart] = useState(0);
   const [progress, setProgress] = useState<number | null>(null);
+  const [stage, setStage] = useState<PrepareVideoStage | null>(null);
+  const [blurOutcome, setBlurOutcome] = useState<FaceBlurOutcome | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const preview = useObjectUrl(media?.blob ?? null);
   const longClipPreview = useObjectUrl(longClip?.file ?? null);
 
   async function prepareClip(file: File, from: number) {
     setProgress(0);
+    setStage("loading-blur");
+    setBlurOutcome(null);
     try {
       const { prepareVideo } = await loadVideoTools();
+      let summaryOutcome: FaceBlurOutcome = "skipped";
       const blob = await prepareVideo(file, {
         start: from,
+        onStage: setStage,
         onProgress: setProgress,
+        onBlurSummary: (summary) => {
+          summaryOutcome = summary.outcome;
+        },
       });
+      setBlurOutcome(summaryOutcome);
       onMedia({ kind: "video", blob });
       setLongClip(null);
     } catch (error) {
       setProblem(problemOf(error));
     } finally {
       setProgress(null);
+      setStage(null);
     }
   }
 
   async function pick(file: File | undefined, kind: CheckMedia["kind"]) {
     if (!file) return;
     setProblem(null);
+    setBlurOutcome(null);
     onMedia(null);
     try {
       if (kind === "photo") {
@@ -123,8 +166,26 @@ export function CaptureStep({
     <div className="flex flex-col gap-5">
       <p className="type-body">
         A short video helps most: up to {MAX_CLIP_SECONDS} seconds of your pet
-        walking, breathing or moving. Keep people&apos;s faces out.
+        walking, breathing or moving. Keep people&apos;s faces out — we also
+        check and blur faces on your phone when supported.
       </p>
+
+      <div className="rounded-2xl bg-cloud p-4">
+        <h3 className="mb-2 font-extrabold text-ink">How to film it</h3>
+        <ul className="flex flex-col gap-2 type-body">
+          {FILM_TIPS.map(({ Icon, what, how }) => (
+            <li key={what} className="flex gap-3">
+              <Icon
+                aria-hidden
+                className="mt-0.5 size-5 shrink-0 text-ube-ink"
+              />
+              <span>
+                <span className="font-extrabold">{what}:</span> {how}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 md:gap-4">
         <div>
@@ -205,8 +266,22 @@ export function CaptureStep({
 
       <p aria-live="polite" className="type-caption text-muted empty:hidden">
         {progress !== null &&
-          `Preparing the clip… ${Math.round(progress * 100)}%`}
+          (stage === "loading-blur"
+            ? "Removing location data and starting on-phone face check…"
+            : `Removing location data, checking and blurring people's faces, and shrinking the clip… ${Math.round(progress * 100)}%`)}
       </p>
+      {/* Both paths re-encode the file in the browser (prepareVideo,
+          preparePhoto), which drops its metadata: say so once it's done. */}
+      {media && progress === null && (
+        <p className="flex items-center gap-2 type-caption text-muted">
+          <ShieldCheck aria-hidden className="size-4 shrink-0" />
+          {media.kind === "video" && blurOutcome === "blurred"
+            ? "Location data removed and people's faces blurred on your phone."
+            : media.kind === "video" && blurOutcome === "checked"
+              ? "Location data removed and checked for people's faces on your phone."
+              : "Location and other hidden details removed on your phone."}
+        </p>
+      )}
       {problem && (
         <p role="alert" className="flex gap-2 font-semibold text-ink">
           <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />

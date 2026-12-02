@@ -339,6 +339,14 @@ export function SummaryPdf({ summary }: { summary: VetSummary }) {
           </Section>
         )}
 
+        {summary.ownerQuestions.length > 0 && (
+          <Section title="The owner's questions">
+            {summary.ownerQuestions.map((question) => (
+              <Bullet key={question}>{question}</Bullet>
+            ))}
+          </Section>
+        )}
+
         <View style={styles.footer} fixed>
           <Text>{DISCLAIMER_EN}</Text>
           <Text>{DISCLAIMER_FIL}</Text>

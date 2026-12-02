@@ -87,6 +87,7 @@ export function Row({
   // caption as its description, so voice control and screen readers
   // hear "Vet summary", not the whole sentence under it.
   const id = useId();
+  const isLink = Boolean(href);
   const body = (
     <>
       {icon && <IconTile tone={tone}>{icon}</IconTile>}
@@ -100,13 +101,21 @@ export function Row({
         {caption && (
           <span
             id={`${id}-caption`}
+            aria-hidden={isLink || undefined}
             className="mt-0.5 block text-sm font-semibold text-muted"
           >
             {caption}
           </span>
         )}
       </span>
-      {trailing}
+      {trailing &&
+        (isLink ? (
+          <span aria-hidden className="contents">
+            {trailing}
+          </span>
+        ) : (
+          trailing
+        ))}
     </>
   );
   const base = "flex min-h-16 items-center gap-3.5 px-4 py-3";
@@ -114,7 +123,6 @@ export function Row({
     return (
       <Link
         href={href}
-        aria-labelledby={`${id}-label`}
         aria-describedby={caption ? `${id}-caption` : undefined}
         className={cn(
           base,

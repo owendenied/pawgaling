@@ -60,20 +60,18 @@ export function TopBar({
       <div className="min-w-0 emergency:hidden">
         <Suspense
           fallback={
-            <Link href="/home" aria-label="pawgaling, home" className={FOCUS}>
+            <Link href="/home" className={FOCUS}>
               <Wordmark className="text-[24px]" />
+              <span className="sr-only">, home</span>
             </Link>
           }
         >
           <TopBarPet pets={pets} />
         </Suspense>
       </div>
-      <Link
-        href="/home"
-        aria-label="pawgaling, home"
-        className={cn("hidden emergency:block", FOCUS)}
-      >
+      <Link href="/home" className={cn("hidden emergency:block", FOCUS)}>
         <Wordmark className="text-[24px]" />
+        <span className="sr-only">, home</span>
       </Link>
 
       <Link

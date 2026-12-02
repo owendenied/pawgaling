@@ -41,7 +41,22 @@ test("a voice note records on the check screen", async ({ page }) => {
   await page.getByRole("button", { name: "Continue" }).click();
 
   await page.getByRole("button", { name: "Record a voice note" }).click();
-  await expect(page.getByText("Recording… up to a minute.")).toBeVisible();
+  // The live meter: a timer counting toward the one-minute limit, and bars
+  // that rise with the fake microphone's beeping tone.
+  await expect(page.getByText(/0:0[1-9]\s*\/\s*1:00/)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Math.max(
+          ...[
+            ...document.querySelectorAll<HTMLElement>('[style*="scaleY"]'),
+          ].map((bar) =>
+            Number(/scaleY\(([\d.]+)\)/.exec(bar.style.transform)?.[1] ?? 0),
+          ),
+        ),
+      ),
+    )
+    .toBeGreaterThan(0.08);
   await page.getByRole("button", { name: "Stop recording" }).click();
   await expect(page.getByLabel("Your voice note")).toBeVisible();
   await expect(page.getByText(/Recording isn.t available here/)).toHaveCount(0);

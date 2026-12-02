@@ -1,0 +1,11 @@
+{
+  "answer": "Pawgaling can't tell why Mingming is sneezing; only a vet can find out. Her check saw a few sneezes, and she's eating and playing like herself. Tell the vet how often it happens and since when.",
+  "watchFor": [
+    "Sneezing keeps going for more than a day or two",
+    "Discharge from her nose or eyes",
+    "She eats less or has less energy than usual"
+  ],
+  "redFlags": [],
+  "suggestCheck": false,
+  "transcript": null
+}

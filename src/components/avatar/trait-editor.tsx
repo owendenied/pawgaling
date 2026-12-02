@@ -1,7 +1,7 @@
 "use client";
 
-import { motion } from "motion/react";
-import { useId, useState, type Ref } from "react";
+import { motion, useReducedMotionConfig } from "motion/react";
+import { useEffect, useId, useRef, useState, type Ref } from "react";
 
 import { useMoodTransition } from "@/components/design/screen-mood";
 
@@ -36,13 +36,35 @@ const BOX = "size-5 accent-ube";
 
 // The look, in four small groups so the editor never becomes a wall of
 // fields. Every group stays mounted (only hidden), so nothing resets.
-const GROUPS = [
+export const TRAIT_GROUPS = [
   { key: "shape", label: "Shape" },
   { key: "coat", label: "Coat" },
   { key: "face", label: "Face" },
   { key: "extras", label: "Extras" },
 ] as const;
-type Group = (typeof GROUPS)[number]["key"];
+
+export type TraitGroup = (typeof TRAIT_GROUPS)[number]["key"];
+export type TraitPart = "build" | "ears" | "tail" | "coatColor" | "pattern";
+
+export interface TraitFocusRequest {
+  group: TraitGroup;
+  part?: TraitPart;
+  /** Incrementing value so tapping the same pill again still focuses it. */
+  nonce: number;
+}
+
+/**
+ * Type guard for URL query parameters targeting a `TraitEditor` tab.
+ *
+ * @param value - Candidate tab name.
+ * @returns True when `value` matches a valid tab key.
+ */
+export function isTraitGroup(value: string): value is TraitGroup {
+  return TRAIT_GROUPS.some((item) => item.key === value);
+}
+
+const PART_FOCUS =
+  "rounded-xl outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 function ColorField({
   label,
@@ -98,15 +120,49 @@ export function TraitEditor({
   onChange,
   id,
   headingRef,
+  initialGroup = "shape",
+  focusTarget = null,
 }: {
   species: Species;
   traits: AvatarTraits;
   onChange: (traits: AvatarTraits) => void;
   id?: string;
   headingRef?: Ref<HTMLHeadingElement>;
+  initialGroup?: TraitGroup;
+  focusTarget?: TraitFocusRequest | null;
 }) {
   const heading = useId();
-  const [group, setGroup] = useState<Group>("shape");
+  const sectionRef = useRef<HTMLElement>(null);
+  const reduceMotion = useReducedMotionConfig() ?? false;
+  const [group, setGroup] = useState<TraitGroup>(
+    focusTarget?.group ?? initialGroup,
+  );
+  const [handledNonce, setHandledNonce] = useState<number | null>(
+    focusTarget ? focusTarget.nonce : null,
+  );
+  if (focusTarget && focusTarget.nonce !== handledNonce) {
+    setGroup(focusTarget.group);
+    setHandledNonce(focusTarget.nonce);
+  }
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    const root = sectionRef.current;
+    if (!root) return;
+    const partEl = focusTarget.part
+      ? root.querySelector<HTMLElement>(
+          `[data-trait-part="${focusTarget.part}"]`,
+        )
+      : null;
+    const target = partEl ?? root.querySelector<HTMLElement>("h2");
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView?.({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "center",
+    });
+  }, [focusTarget, reduceMotion]);
+
   const slide = useMoodTransition("snappy");
   const appearance = avatarTraitsSchema.parse(traits);
   const set = (changes: Partial<AvatarTraits>) =>
@@ -132,7 +188,7 @@ export function TraitEditor({
     />
   );
 
-  const panel = (key: Group) => ({
+  const panel = (key: TraitGroup) => ({
     role: "tabpanel" as const,
     id: `${heading}-${key}-panel`,
     "aria-labelledby": `${heading}-${key}-tab`,
@@ -141,7 +197,12 @@ export function TraitEditor({
   });
 
   return (
-    <section id={id} aria-labelledby={heading} className="flex flex-col gap-5">
+    <section
+      ref={sectionRef}
+      id={id}
+      aria-labelledby={heading}
+      className="flex flex-col gap-5"
+    >
       <h2
         ref={headingRef}
         id={heading}
@@ -156,7 +217,7 @@ export function TraitEditor({
         aria-label="Parts of the look"
         className="flex gap-1 rounded-2xl bg-ink/6 p-1"
       >
-        {GROUPS.map(({ key, label }) => {
+        {TRAIT_GROUPS.map(({ key, label }) => {
           const current = key === group;
           return (
             <button
@@ -188,15 +249,21 @@ export function TraitEditor({
 
       <div {...panel("shape")}>
         {pills("figure", "Figure", FIGURE_OPTIONS)}
-        {pills("build", "Size", BUILD_OPTIONS)}
-        <ChoicePills
-          legend="Ears"
-          name={`${heading}-ears`}
-          options={EAR_OPTIONS[species]}
-          value={appearance.ears}
-          onChange={(ears) => set({ ears })}
-        />
-        {pills("tail", "Tail", TAIL_OPTIONS[species])}
+        <div data-trait-part="build" tabIndex={-1} className={PART_FOCUS}>
+          {pills("build", "Size", BUILD_OPTIONS)}
+        </div>
+        <div data-trait-part="ears" tabIndex={-1} className={PART_FOCUS}>
+          <ChoicePills
+            legend="Ears"
+            name={`${heading}-ears`}
+            options={EAR_OPTIONS[species]}
+            value={appearance.ears}
+            onChange={(ears) => set({ ears })}
+          />
+        </div>
+        <div data-trait-part="tail" tabIndex={-1} className={PART_FOCUS}>
+          {pills("tail", "Tail", TAIL_OPTIONS[species])}
+        </div>
       </div>
 
       <div {...panel("coat")}>
@@ -216,9 +283,15 @@ export function TraitEditor({
             ))}
           </select>
         </label>
-        {pills("pattern", "Coat pattern", PATTERN_OPTIONS[species])}
+        <div data-trait-part="pattern" tabIndex={-1} className={PART_FOCUS}>
+          {pills("pattern", "Coat pattern", PATTERN_OPTIONS[species])}
+        </div>
         {pills("coatType", "Coat texture", COAT_TYPE_OPTIONS[species])}
-        <fieldset className="flex flex-col gap-4">
+        <fieldset
+          data-trait-part="coatColor"
+          tabIndex={-1}
+          className={cn("flex flex-col gap-4", PART_FOCUS)}
+        >
           <legend className="mb-2 font-extrabold">Colors</legend>
           <ColorField
             label="Main coat"

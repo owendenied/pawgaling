@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+// The sample plan's "See a vet if…" signs come from the recorded limp.
+import limp from "../../src/lib/ai/fixtures/triage/see-vet-soon-limp.json";
+
 test("the recovery plan tracks doses and leads to a check-in", async ({
   page,
 }) => {
@@ -28,6 +31,19 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
     page.getByRole("button", { name: /^Given: .* Undo$/ }),
   ).toBeVisible();
 
+  // Then and now: day 1's clip beside the finished check-in's, with one
+  // button for both. (Playwright's browsers can't all play H.264, so
+  // playback itself isn't checked here.)
+  const thenAndNow = page.locator("section", {
+    has: page.getByRole("heading", { name: "Then and now" }),
+  });
+  await expect(thenAndNow.getByLabel("Bantay on Day 1")).toBeVisible();
+  await expect(thenAndNow.getByLabel("Bantay on Day 2")).toBeVisible();
+  await expect(thenAndNow.getByText("Better")).toBeVisible();
+  await expect(
+    thenAndNow.getByRole("button", { name: "Play both" }),
+  ).toBeVisible();
+
   // The next check-in's card holds the screen's one main action.
   await expect(
     page.getByRole("heading", { level: 2, name: "Day 4 check-in" }),
@@ -51,9 +67,7 @@ test("the recovery plan tracks doses and leads to a check-in", async ({
   await page.getByLabel("Lower", { exact: true }).check();
   await next(/noticed any of these/);
   // The watch question lists the plan's "See a vet if…" signs.
-  await expect(
-    page.getByText("Not putting any weight on the leg at all"),
-  ).toBeVisible();
+  await expect(page.getByText(limp.watchFor[0])).toBeVisible();
   await page.getByLabel("No", { exact: true }).check();
   await next(/clip or photo/);
 
@@ -163,10 +177,7 @@ test.describe("on a phone", () => {
     await expect(
       page.getByRole("heading", { level: 2, name: "See a vet if:" }),
     ).toBeVisible();
-    for (const sign of [
-      "Not putting any weight on the leg at all",
-      "Not eating or drinking",
-    ]) {
+    for (const sign of limp.watchFor) {
       const item = page.getByText(sign, { exact: true });
       await item.scrollIntoViewIfNeeded();
       await expect(item).toBeVisible();

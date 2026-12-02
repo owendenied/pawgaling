@@ -43,10 +43,10 @@ export function LandingHeader({ watchId }: { watchId: string }) {
       <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-3 px-4 md:h-[76px] md:px-8">
         <Link
           href="/"
-          aria-label="pawgaling, home"
           className="rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
         >
           <Wordmark className="text-[28px] md:text-[34px]" />
+          <span className="sr-only">, home</span>
         </Link>
         <div className="ml-auto grid items-center justify-items-end md:flex md:gap-3">
           <span

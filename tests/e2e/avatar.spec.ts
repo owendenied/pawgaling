@@ -60,6 +60,12 @@ test.describe("avatar scenes", () => {
     await page.getByLabel("No", { exact: true }).check();
     await page.getByRole("button", { name: "Continue" }).click();
 
+    const exam = page.locator("[data-exam-renderer]").first();
+    await expect(exam).toBeVisible();
+    const switchTo2d = page.getByRole("button", { name: "2D pet" });
+    if (await switchTo2d.isVisible()) {
+      await switchTo2d.click();
+    }
     const pet = page.getByRole("img", { name: /^Bantay, / });
     await expect(pet).toHaveAttribute("data-renderer", "svg");
     await pet.locator('[data-region="back_left_leg"]').click();

@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { EmergencyView } from "@/components/check/result-views";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { getPets } from "@/lib/data";
+import { getPetQuestion } from "@/lib/data/questions";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 import { buildCheckResult } from "@/lib/safety/finalize";
@@ -14,13 +15,41 @@ export const metadata: Metadata = { title: "Go to a vet now" };
  * Emergency mode for urgent signs that weren't saved: the demo's red-flag
  * matches, and the fallback when an owner's urgent check can't be saved.
  * The rules come from the database by code, never from the URL's text.
+ *
+ * It also shows an owner's question whose answer listed emergency signs
+ * no rule matched, read back from the saved question by its id.
  */
 export default async function UrgentPage({
   searchParams,
 }: PageProps<"/check/urgent">) {
-  const { pet: petId, flags, bitten } = await searchParams;
+  const { pet: petId, flags, bitten, question } = await searchParams;
   const pet = choosePet(await getPets(), petId);
   if (!pet) notFound();
+
+  if (typeof question === "string") {
+    const asked = await getPetQuestion(question);
+    if (asked?.petId !== pet.id || asked.answer.kind !== "emergency") {
+      notFound();
+    }
+    const { redFlagMatches, signs } = asked.answer;
+    return (
+      <EmergencyView
+        pet={pet}
+        check={null}
+        result={{
+          redFlagMatches,
+          disclaimer: DISCLAIMERS,
+          // The signs came from the AI's answer (filtered), so the
+          // disclaimer shows with them.
+          ai:
+            signs.length > 0
+              ? { summary: `Signs you described: ${signs.join(", ")}.` }
+              : null,
+        }}
+        bitten={bitten === "1"}
+      />
+    );
+  }
 
   const codes = String(flags ?? "")
     .split(",")

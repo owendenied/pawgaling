@@ -99,6 +99,11 @@ export const vetSummarySchema = z.object({
     }),
   ),
   written: summaryWrittenSchema.nullable(),
+  /**
+   * Questions the owner added from "Ask about {name}", in their own
+   * words, oldest first. Links shared before there were any have none.
+   */
+  ownerQuestions: z.array(z.string().min(1)).default([]),
 });
 export type VetSummary = z.infer<typeof vetSummarySchema>;
 

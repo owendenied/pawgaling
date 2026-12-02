@@ -4,14 +4,23 @@
  * models come from .env.local; promptfoo's telemetry and update checks
  * stay off. Extra arguments go to `promptfoo eval`.
  *
- * Usage: pnpm eval, or pnpm eval record-scan for one eval (see
+ * Usage: pnpm eval, or pnpm eval <name> for one eval (traits, record-scan,
+ * vet-summary, triage, follow-up, recovery-recap, or ask; see
  * docs/testing.md)
  */
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
-const EVALS = ["traits", "record-scan", "vet-summary"];
+const EVALS = [
+  "traits",
+  "record-scan",
+  "vet-summary",
+  "triage",
+  "follow-up",
+  "recovery-recap",
+  "ask",
+];
 const require = createRequire(import.meta.url);
 
 // A first argument naming an eval runs only that one, which saves quota.

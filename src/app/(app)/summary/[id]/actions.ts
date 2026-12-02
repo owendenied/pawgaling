@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 
 import { aiMode } from "@/lib/ai/models";
@@ -14,6 +15,7 @@ import type { VetSummaryOutput } from "@/lib/ai/schemas/writing";
 import { getViewer } from "@/lib/auth/viewer";
 import { getVetSummary } from "@/lib/data/summary";
 import { createSummaryLink, SHARE_DAYS } from "@/lib/summary/links";
+import { qrCode, type QrCode } from "@/lib/summary/qr";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/types/common";
 import { writtenInputSchema, type WrittenInput } from "@/lib/types/summary";
@@ -25,7 +27,14 @@ const shareSchema = z.object({
 });
 
 export type ShareResult =
-  { path: string; expiresAt: string } | { error: string };
+  { url: string; expiresAt: string; qr: QrCode } | { error: string };
+
+// The address the owner is using, so the link and its QR code open the
+// same site; the share link itself never depends on it.
+async function siteOrigin(): Promise<string> {
+  const origin = (await headers()).get("origin");
+  return origin ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+}
 
 /**
  * Makes a link to the summary as it is now, for the vet. The summary is
@@ -33,8 +42,8 @@ export type ShareResult =
  * frozen into the link.
  *
  * @param input - The summary page's id and how many days the link works.
- * @returns The link's path (with its token, shown once) and when it stops
- *   working, or an error to show.
+ * @returns The link (with its token, shown once), a QR code of it for the
+ *   vet to scan, and when it stops working; or an error to show.
  */
 export async function shareSummary(input: {
   id: string;
@@ -57,7 +66,8 @@ export async function shareSummary(input: {
       days: parsed.data.days,
     });
     refresh();
-    return { path: `/s/${token}`, expiresAt };
+    const url = new URL(`/s/${token}`, await siteOrigin()).toString();
+    return { url, expiresAt, qr: qrCode(url) };
   } catch (error) {
     console.error(error);
     return {

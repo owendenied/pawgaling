@@ -1,9 +1,17 @@
 import "server-only";
 
+import { askOutputSchema } from "@/lib/ai/schemas/ask";
 import { followUpOutputSchema } from "@/lib/ai/schemas/follow-up";
 import { triageOutputSchema, type TriageOutput } from "@/lib/ai/schemas/triage";
 import { recoveryRecapOutputSchema } from "@/lib/ai/schemas/writing";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  petAnswerSchema,
+  petQuestionSchema,
+  QUESTION_MAX_LENGTH,
+  type PetAnswer,
+  type PetQuestion,
+} from "@/lib/types/ask";
 import { checkResultSchema, type CheckResult } from "@/lib/types/check";
 import type { Species } from "@/lib/types/common";
 import {
@@ -16,6 +24,11 @@ import {
 import type { RedFlagMatch } from "@/lib/types/results";
 import { URGENCY_LEVELS, type Urgency } from "@/lib/types/urgency";
 
+import {
+  filterAskOutput,
+  isMedicineQuestion,
+  mentionsBite,
+} from "./answer-filter";
 import { DISCLAIMERS } from "./disclaimers";
 import {
   filterFollowUpOutput,
@@ -370,4 +383,219 @@ export async function finalizeRecap(input: {
     throw new Error(`Plan ${input.planId} isn't waiting for a recap`);
   }
   return recap;
+}
+
+/** An answer to a question, with the model's own words for the record. */
+export type AskAnswer = TriageAnswer & { raw: string };
+
+export interface AnswerInput {
+  /** The typed question; null when it came as a voice message. */
+  question: string | null;
+  rules: readonly RedFlagRule[];
+  species: Species;
+  /**
+   * The AI's answer; null when `screenQuestion` answered the question and
+   * no AI call was made.
+   */
+  answer: AskAnswer | null;
+}
+
+/*
+ * Sentences that describe what might happen ("Go to a vet now if he
+ * collapses") name emergencies that haven't happened, like a result's
+ * "See a vet if…" signs, so the re-check leaves them out. Emergencies the
+ * owner describes are in the AI's redFlags, which always count.
+ */
+const CONDITIONAL = /\b(if|unless|in case|kung|kapag|pag|sakaling)\b/i;
+
+function statements(text: string): string[] {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !CONDITIONAL.test(sentence));
+}
+
+/**
+ * The rules that run on a question before any AI call, in order:
+ *
+ * 1. The red-flag rules: a match means "Go to a vet now", and the AI is
+ *    never asked.
+ * 2. A medicine, dose, supplement or treatment question gets the app's
+ *    fixed reply, `MEDICINE_REPLY`, without the AI.
+ *
+ * A bite is noted either way, so the answer also points to an Animal Bite
+ * Treatment Center.
+ *
+ * @param question - The owner's question.
+ * @param rules - The active red-flag rules.
+ * @param species - The pet's species.
+ * @returns The answer when the rules decide it; null when the question
+ *   goes to the AI.
+ */
+export function screenQuestion(
+  question: string,
+  rules: readonly RedFlagRule[],
+  species: Species,
+): PetAnswer | null {
+  const bite = mentionsBite(question);
+  const redFlagMatches = matchRedFlags(rules, {
+    species,
+    answers: {},
+    texts: [question],
+  });
+  if (redFlagMatches.length > 0) {
+    return petAnswerSchema.parse({
+      kind: "emergency",
+      redFlagMatches,
+      signs: [],
+      bite,
+      model: null,
+      promptVersion: null,
+    });
+  }
+  if (isMedicineQuestion(question)) {
+    return petAnswerSchema.parse({ kind: "medicine", bite });
+  }
+  return null;
+}
+
+/**
+ * The question as the owner asked it: typed, or a voice message's
+ * transcript, which the same AI call wrote down. Kept within the table's
+ * 500 characters.
+ *
+ * @param input - The question and the AI's answer.
+ * @returns The question's words.
+ * @throws Error when a voice question came back without a transcript.
+ */
+export function askedQuestion(input: AnswerInput): string {
+  if (input.question !== null) return input.question;
+  const heard = input.answer
+    ? askOutputSchema.parse(input.answer.output).transcript
+    : null;
+  if (!heard) throw new Error("A voice question needs its transcript");
+  return heard.slice(0, QUESTION_MAX_LENGTH);
+}
+
+/**
+ * Builds a finalized answer, in the order the safety rules set:
+ *
+ * 1. `screenQuestion`: the red-flag rules and the medicine check on a
+ *    typed question. When they decide it, the AI's answer is never used.
+ * 2. The AI's answer is validated against the ask schema. A voice
+ *    question meets `screenQuestion` now, on its transcript: the rules
+ *    couldn't hear it before the call, and they still win.
+ * 3. The red-flag rules run again on what the AI stated (not on "if…"
+ *    sentences) and its own emergency signs. Any match or sign means
+ *    emergency mode, and none of its wording is shown.
+ * 4. The answer filter removes medicine, dose, treatment, "no vet needed"
+ *    and diagnosis wording.
+ * 5. The bilingual disclaimer is attached, and the whole answer is
+ *    validated against `petAnswerSchema`.
+ *
+ * @param input - The question, the rules, the species and the AI's answer.
+ * @returns The answer as it will be saved and shown.
+ * @throws Error when a question the rules didn't decide has no AI answer.
+ * @throws ZodError when the answer doesn't fit its schema.
+ */
+export function buildAnswer(input: AnswerInput): PetAnswer {
+  if (input.question !== null) {
+    const screened = screenQuestion(input.question, input.rules, input.species);
+    if (screened) return screened;
+  }
+  if (!input.answer) {
+    throw new Error("A question the rules didn't answer needs an AI answer");
+  }
+
+  const ai = askOutputSchema.parse(input.answer.output);
+  const asked = askedQuestion(input);
+  if (input.question === null) {
+    const heard = screenQuestion(asked, input.rules, input.species);
+    if (heard?.kind === "emergency") {
+      return petAnswerSchema.parse({
+        ...heard,
+        model: input.answer.model,
+        promptVersion: input.answer.promptVersion,
+      });
+    }
+    if (heard) return heard;
+  }
+  const bite = mentionsBite(asked);
+  const redFlagMatches = matchRedFlags(input.rules, {
+    species: input.species,
+    answers: {},
+    texts: [...statements(ai.answer), ...ai.redFlags],
+  });
+  const filtered = filterAskOutput(ai);
+  if (redFlagMatches.length > 0 || ai.redFlags.length > 0) {
+    return petAnswerSchema.parse({
+      kind: "emergency",
+      redFlagMatches,
+      // A sign the filter emptied still counts; it just isn't quoted.
+      signs:
+        filtered.redFlags.length > 0 || redFlagMatches.length > 0
+          ? filtered.redFlags
+          : ["The signs you described"],
+      bite,
+      model: input.answer.model,
+      promptVersion: input.answer.promptVersion,
+    });
+  }
+  return petAnswerSchema.parse({
+    kind: "answer",
+    text: filtered.answer,
+    watchFor: filtered.watchFor,
+    suggestCheck: filtered.suggestCheck,
+    bite,
+    model: input.answer.model,
+    promptVersion: input.answer.promptVersion,
+    disclaimer: DISCLAIMERS,
+  });
+}
+
+/**
+ * Finalizes an owner's question and saves it with its answer: the only
+ * code that writes one. Owners can't insert questions, so it saves with
+ * the secret key; the composite foreign keys tie the pet, check and plan
+ * to the same owner. The model's raw output is saved next to the answer.
+ *
+ * @param input - The question and its answer, the owner, the pet, and the
+ *   check or plan it was asked from.
+ * @returns The saved question.
+ * @throws Error when the save fails.
+ */
+export async function finalizeAnswer(
+  input: AnswerInput & {
+    ownerId: string;
+    petId: string;
+    checkId: string | null;
+    planId: string | null;
+  },
+): Promise<PetQuestion> {
+  const answer = buildAnswer(input);
+  const { data, error } = await createAdminClient()
+    .from("pet_questions")
+    .insert({
+      owner_id: input.ownerId,
+      pet_id: input.petId,
+      check_id: input.checkId,
+      plan_id: input.planId,
+      question: askedQuestion(input),
+      kind: answer.kind,
+      answer,
+      raw_output:
+        answer.kind === "medicine" ? null : (input.answer?.raw ?? null),
+    })
+    .select("id, created_at")
+    .single();
+  if (error) throw new Error(`Couldn't save the answer: ${error.message}`);
+  return petQuestionSchema.parse({
+    id: data.id,
+    petId: input.petId,
+    checkId: input.checkId,
+    planId: input.planId,
+    question: askedQuestion(input),
+    answer,
+    forVet: false,
+    askedAt: data.created_at,
+  });
 }

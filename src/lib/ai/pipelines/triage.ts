@@ -11,7 +11,7 @@ import {
   TRIAGE_PROMPT_VERSION,
   triagePrompt,
   type TriagePromptInput,
-} from "../prompts/triage.v2";
+} from "../prompts/triage.v3";
 import { triageOutputSchema, type TriageOutput } from "../schemas/triage";
 
 /**

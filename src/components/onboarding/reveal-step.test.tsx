@@ -1,9 +1,17 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { MotionConfig } from "motion/react";
 import { expect, it, vi } from "vitest";
 
 import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
 
 import { RevealStep } from "./reveal-step";
+import { TWIN_REVEAL_STAGES, TWIN_STAGE_MS } from "./twin-reveal-sequence";
 
 vi.mock("@/app/(onboarding)/onboarding/actions", () => ({}));
 // jsdom has no Web Animations API; the burst is decoration anyway.
@@ -131,4 +139,85 @@ it("names the species the photo shows when it isn't the owner's", async () => {
   expect(
     screen.getByRole("button", { name: "Change the photo or species" }),
   ).toBeDefined();
+});
+
+it("sequences the twin reveal part by part beside the photo and opens matching editor tabs from trait pills", async () => {
+  const { container } = render(
+    <RevealStep
+      name="Kape"
+      species="dog"
+      photoUrl="blob:kape"
+      read={async () => ({ status: "found", traits: TRAITS, confidence: 0.9 })}
+      onBack={() => {}}
+      onChoosePhoto={() => {}}
+    />,
+  );
+
+  expect(
+    await screen.findByRole("heading", { name: "Meet Kape!" }),
+  ).toBeDefined();
+  // Photo sits beside the avatar in the reveal stage.
+  expect(screen.getByAltText("Photo of Kape")).toBeDefined();
+
+  // Wait for the assembly stages to finish through "wag".
+  await waitFor(
+    () => {
+      expect(
+        container
+          .querySelector("[data-reveal-stage]")
+          ?.getAttribute("data-reveal-stage"),
+      ).toBe("wag");
+    },
+    { timeout: TWIN_STAGE_MS * TWIN_REVEAL_STAGES.length + 1500 },
+  );
+
+  // Clicking the coat pill opens the editor directly on the Coat tab.
+  fireEvent.click(screen.getByRole("button", { name: /Tan coat/i }));
+  expect(
+    screen.getByRole("heading", { name: "Adjust the look" }),
+  ).toBeDefined();
+  expect(
+    screen.getByRole("tab", { name: "Coat" }).getAttribute("aria-selected"),
+  ).toBe("true");
+
+  // Clicking the ears pill switches to Shape and keeps Compare with photo available.
+  fireEvent.click(screen.getByRole("button", { name: /Pointy ears/i }));
+  expect(
+    screen.getByRole("tab", { name: "Shape" }).getAttribute("aria-selected"),
+  ).toBe("true");
+
+  const compare = screen.getByRole("button", { name: "Compare with photo" });
+  expect(compare.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(compare);
+  expect(compare.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.queryByAltText("Photo of Kape")).toBeNull();
+});
+
+it("shows the twin whole right away under reduced motion", async () => {
+  const { container } = render(
+    <MotionConfig reducedMotion="always">
+      <RevealStep
+        name="Kape"
+        species="dog"
+        photoUrl="blob:kape"
+        read={async () => ({
+          status: "found",
+          traits: TRAITS,
+          confidence: 0.9,
+        })}
+        onBack={() => {}}
+        onChoosePhoto={() => {}}
+      />
+    </MotionConfig>,
+  );
+
+  expect(
+    await screen.findByRole("heading", { name: "Meet Kape!" }),
+  ).toBeDefined();
+  expect(
+    container
+      .querySelector("[data-reveal-stage]")
+      ?.getAttribute("data-reveal-stage"),
+  ).toBe("wag");
+  expect(screen.queryByText(/Shaping body/)).toBeNull();
 });
