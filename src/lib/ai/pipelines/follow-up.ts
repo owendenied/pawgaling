@@ -19,12 +19,18 @@ import {
 } from "../schemas/follow-up";
 
 /**
- * How long each model gets. A triage clip with a voice note took 3.6
- * Flash about 10 s; under heavy demand a model can hang for minutes, so
- * past this the next one is tried. The route allows for three models
- * timing out in turn.
+ * How long the last model left gets; earlier ones get FAIL_FAST_MS. A
+ * triage clip with a voice note took 3.6 Flash about 10 s; under heavy
+ * demand a model can hang for minutes, so past this the next one is
+ * tried. The route allows for every model in turn.
  */
 const TIMEOUT_MS = 45_000;
+
+/**
+ * How long each model but the last gets. A check-in comparison usually
+ * comes back within this; past it the next model starts.
+ */
+const FAIL_FAST_MS = 20_000;
 
 /** Mock answers wait a moment, so the waiting screen shows its steps. */
 const MOCK_DELAY_MS = 1500;
@@ -118,13 +124,16 @@ export async function runFollowUp(
   const { result, model } = await routeCall({
     task: "followup",
     ownerId: input.ownerId,
-    call: async (languageModel) => {
+    timeoutMs: TIMEOUT_MS,
+    failFastMs: FAIL_FAST_MS,
+    call: async (languageModel, attempt) => {
       const answer = await generateText({
         model: languageModel,
         ...followUpPrompt(input, new Date()),
         output: Output.object({ schema: followUpOutputSchema }),
         maxRetries: 0,
-        timeout: TIMEOUT_MS,
+        timeout: attempt.timeoutMs,
+        providerOptions: attempt.providerOptions,
       });
       return { output: answer.output, raw: answer.text };
     },

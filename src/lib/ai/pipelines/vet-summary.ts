@@ -24,6 +24,12 @@ import {
 const TIMEOUT_MS = 30_000;
 
 /**
+ * How long each model but the last gets. A summary usually comes back
+ * in a few seconds; past this the next model starts.
+ */
+const FAIL_FAST_MS = 10_000;
+
+/**
  * The recorded draft for the demo's sample pet (Bantay's limp), through
  * the medication filter like a live answer.
  *
@@ -116,13 +122,16 @@ export async function writeVetSummary(input: {
   const { result, model } = await routeCall({
     task: "vet_summary",
     ownerId: input.ownerId,
-    call: async (languageModel) => {
+    timeoutMs: TIMEOUT_MS,
+    failFastMs: FAIL_FAST_MS,
+    call: async (languageModel, attempt) => {
       const answer = await generateText({
         model: languageModel,
         ...vetSummaryPrompt(input.summary),
         output: Output.object({ schema: vetSummaryOutputSchema }),
         maxRetries: 0,
-        timeout: TIMEOUT_MS,
+        timeout: attempt.timeoutMs,
+        providerOptions: attempt.providerOptions,
       });
       return { output: answer.output, raw: answer.text };
     },

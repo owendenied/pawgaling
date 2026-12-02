@@ -21,6 +21,12 @@ import {
 /** Gemini usually answers in a few seconds; past this, offer a retry. */
 const TIMEOUT_MS = 30_000;
 
+/**
+ * How long each model but the last gets. A card photo usually comes
+ * back in a few seconds; past this the next model starts.
+ */
+const FAIL_FAST_MS = 10_000;
+
 /** More lines than any real card; the rest is ignored. */
 const MAX_ITEMS = 30;
 
@@ -131,13 +137,16 @@ export async function scanRecordCard(input: {
   const { result, model } = await routeCall({
     task: "record_scan",
     ownerId: input.ownerId,
-    call: async (languageModel) => {
+    timeoutMs: TIMEOUT_MS,
+    failFastMs: FAIL_FAST_MS,
+    call: async (languageModel, attempt) => {
       const answer = await generateText({
         model: languageModel,
         ...recordScanPrompt(input.pet, input.photo, new Date()),
         output: Output.object({ schema: recordScanOutputSchema }),
         maxRetries: 0,
-        timeout: TIMEOUT_MS,
+        timeout: attempt.timeoutMs,
+        providerOptions: attempt.providerOptions,
       });
       return { output: answer.output, raw: answer.text };
     },

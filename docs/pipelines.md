@@ -56,17 +56,33 @@ flowchart TD
     cap -- yes --> next{"Next model in the list"}
     next -- "none left, one timed out" --> timeout["timeout: try again"]
     next -- "none left" --> busy["busy: try again in a moment"]
-    next --> skip{"Used up today, or busy or timed out in the last minute?"}
+    next --> skip{"Used up today, or busy or timed out in the last 15 minutes?"}
     skip -- yes --> next
-    skip -- no --> call["generateText, no SDK retries, with a timeout"]
+    skip -- no --> call["generateText, no SDK retries: a short timeout, or the full one for the last model left"]
     call -- "429, or a 500, 502, 503 or 504 on the model's side" --> next
     call -- "no answer before the timeout" --> next
     call -- "answer fits the schema" --> ok["Result + the model that answered"]
     call -- "answer doesn't fit" --> invalid["invalid: owner sets it by hand"]
 ```
 
-- Every attempt is logged in `ai_calls` (see [database.md](database.md#ai_calls)) with its model, outcome and time, and the raw text when an answer didn't fit. A refused or failed attempt (429, 500, 502, 503 or 504) is logged as `busy`: it gave no answer, so it doesn't count against the model's quota, and the model is skipped for a minute.
-- An attempt with no answer before its timeout is logged as `timeout` and moves on to the next model too. It counts against the model's quota and the owner's cap, since Gemini may still have run it, and the model is skipped for a minute, so a retry doesn't wait on it again. Each model gets the pipeline's full timeout, so a route's `maxDuration` allows for every model timing out in turn.
+- Every attempt is logged in `ai_calls` (see [database.md](database.md#ai_calls)) with its model, outcome and time, and the raw text when an answer didn't fit. A refused or failed attempt (429, 500, 502, 503 or 504) is logged as `busy`: it gave no answer, so it doesn't count against the model's quota, and the model is skipped for 15 minutes.
+- An attempt with no answer before its timeout is logged as `timeout` and moves on to the next model too. It counts against the model's quota and the owner's cap, since Gemini may still have run it, and the model is skipped for 15 minutes, so the next calls don't wait on it again.
+- **Fail fast:** every model but the last one left gets a short try (`failFastMs`: 20 s for triage and follow-ups, 10 s for the text and photo tasks); only the last gets the pipeline's full timeout (45 s, or 20–30 s for text). A model stuck under demand then costs seconds, not the whole timeout. A route's `maxDuration` allows for every model in turn.
+- **Thinking level:** Gemini 3 and later models think before answering, by default a lot (high for Gemini 4 Hydrogen). The router asks them for `thinkingLevel: "low"` ([`src/lib/ai/settings.ts`](../src/lib/ai/settings.ts)); Flash-Lite, which doesn't think by default, and Gemma keep their defaults. The evals send the same settings, so they score the calls the app makes.
+
+**Why (Dec 2, 2026).** `ai_calls` showed triage's first model, 3.8 Flash, answering 0 of 11 calls (8 timeouts, 3 busy), so every live check waited out its 45 s before 3.6 Flash answered in about 7 s. Probing every model our key can call the same day:
+
+| Model                                                    | Free tier | Result                                                          |
+| -------------------------------------------------------- | --------- | --------------------------------------------------------------- |
+| Gemini 3.5 Flash-Lite                                    | yes, 500  | valid answer in 1.5 s, every time                               |
+| Gemini 3.1 Flash-Lite                                    | yes, 500  | valid answer in 4.2 s                                           |
+| Gemini 4 Hydrogen (GA Nov 12, 2026)                      | yes       | valid answer in 8.7 s with low thinking; "high demand" at times |
+| Gemini 3.6 Flash                                         | yes, 20   | 16.7 s with default thinking (660 thinking tokens); timeouts    |
+| Gemini 3.8, 3.7 and 3.5 Flash, Gemma 4                   | yes       | "high demand" or timed out on every try                         |
+| Gemini 4 Neon, Argon and Carbon; Gemini Omni 1.1 and 1.2 | no        | refused at once: not on the free tier                           |
+
+Which model leads triage and follow-ups (Hydrogen, 3.6 Flash or 3.5 Flash-Lite) is settled by the triage and follow-up evals, run on each with `PAWGALING_EVAL_MODEL`; see [testing.md](testing.md#ai-evaluations-promptfoo).
+
 - **Owner caps per task per day** (`OWNER_DAILY_CAP`): traits and record scans 10, triage and follow-ups 5, vet summaries 10, recaps 5, questions about a pet 20. The team shares every quota, so no single owner can use one up.
 - A bad answer isn't retried on the next model. The owner gets a friendly retry state instead, so one action never costs more than one answered call.
 - `quotaLow` is true when under 10% of the task's daily calls are left across its models, so the UI can warn.
