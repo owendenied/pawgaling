@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { CheckFlow } from "@/components/check/check-flow";
+import { collectPastRegions } from "@/components/check/exam-body-3d-helpers";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { aiMode } from "@/lib/ai/models";
 import { taskNearlyUsedUp } from "@/lib/ai/router";
@@ -71,6 +72,7 @@ export default async function CheckPage({ searchParams }: PageProps<"/check">) {
       demoResultId={demoResult?.id ?? null}
       busyToday={viewer.kind === "owner" && (await triageBusy())}
       earlierChecks={checks.length > 0}
+      pastRegions={collectPastRegions(checks, recovery.plans)}
       consentFirst={
         viewer.kind === "owner" && !(await hasCurrentConsent())
           ? consentHref(`/check?pet=${pet.id}`)

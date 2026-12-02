@@ -20,6 +20,7 @@ import {
 } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
+import { ExamBody3D } from "@/components/check/exam-body-3d";
 import { rivePetSupports } from "@/components/avatar/rive/pet-view-model";
 import {
   CHARM_OPTIONS,
@@ -2128,7 +2129,99 @@ export function DesignPreview({
       <Section title="Avatar">
         <AvatarPlayground dog={dog} cat={cat} />
         <RivePetSample dog={dog} cat={cat} />
+        <ExamBody3DSample dog={dog} cat={cat} />
       </Section>
     </div>
+  );
+}
+
+function ExamBody3DSample({
+  dog,
+  cat,
+}: {
+  dog: PetAvatarTraits;
+  cat: PetAvatarTraits;
+}) {
+  const [species, setSpecies] = useState<"dog" | "cat">("dog");
+  const [region, setRegion] = useState<BodyRegion | null>("back_left_leg");
+  const [showPast, setShowPast] = useState(true);
+  const traits = species === "dog" ? dog : cat;
+  const pastRegions: readonly BodyRegion[] = showPast
+    ? species === "dog"
+      ? ["back_left_leg", "ears"]
+      : ["eyes", "mouth"]
+    : [];
+
+  return (
+    <Sub
+      title="3D exam body"
+      note="Lazy-loaded low-poly GLB used only on the symptom check's where step. Falls back to the 2D pet on reduced motion, Simple pet, or without WebGL."
+    >
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+        <div className="w-full max-w-sm">
+          <ExamBody3D
+            species={species}
+            petName={species === "dog" ? "Bantay" : "Mingming"}
+            selectedRegion={region}
+            pastRegions={pastRegions}
+            onRegionTap={setRegion}
+            fallback={
+              <PetAvatar
+                {...traits}
+                health={85}
+                energy={80}
+                mood={AVATAR_MOODS.neutral}
+                bandage={0}
+                examined={false}
+                selectedRegion={region}
+                onRegionTap={setRegion}
+                aria-label="3D exam body 2D fallback"
+                className="mx-auto w-full"
+              />
+            }
+          />
+        </div>
+        <div className="flex flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(["dog", "cat"] as const).map((next) => (
+              <button
+                key={next}
+                type="button"
+                aria-pressed={species === next}
+                onClick={() => setSpecies(next)}
+                className={cn(
+                  CHIP,
+                  CHIP_INTERACTIVE,
+                  species === next
+                    ? "text-ube-press border-ube bg-ube-tint"
+                    : CHIP_IDLE,
+                )}
+              >
+                {next === "dog" ? "Exam dog" : "Exam cat"}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={showPast}
+              onClick={() => setShowPast((value) => !value)}
+              className={cn(
+                CHIP,
+                CHIP_INTERACTIVE,
+                showPast ? "text-ube-press border-ube bg-ube-tint" : CHIP_IDLE,
+              )}
+            >
+              {showPast ? "Past glow on" : "Past glow off"}
+            </button>
+          </div>
+          <ChoicePills
+            name="design-exam-region"
+            legend="Exam region"
+            options={REGION_OPTIONS}
+            value={region ?? "head"}
+            onChange={setRegion}
+          />
+        </div>
+      </div>
+    </Sub>
   );
 }
