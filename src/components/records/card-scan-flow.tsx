@@ -19,6 +19,10 @@ import {
   preparePhoto,
   type PhotoProblem,
 } from "@/lib/media/prepare-photo";
+import type {
+  CardPiiDetectionResult,
+  RedactionBox,
+} from "@/lib/media/redact-card";
 import { useObjectUrl } from "@/lib/media/use-object-url";
 import { discardCard } from "@/lib/records/card-actions";
 import { uploadCard } from "@/lib/records/upload-card";
@@ -26,6 +30,7 @@ import type { Species } from "@/lib/types/common";
 import type { RecordFields } from "@/lib/types/records";
 import { cn } from "@/lib/utils";
 
+import { CardRedactionPreview } from "./card-redaction-preview";
 import { FieldProblem } from "./record-fields";
 import {
   completeRecords,
@@ -47,6 +52,10 @@ const SCAN_TIPS = [
 
 // Cards have small handwriting, so they keep more pixels than pet photos.
 const CARD_MAX_SIDE = 1600;
+const MANUAL_HEADER_ID = "manual-header";
+
+// On-device OCR and blackout helpers stay out of the initial page bundle.
+const loadRedactionTools = () => import("@/lib/media/redact-card");
 
 const PHOTO_PROBLEMS: Record<PhotoProblem, string> = {
   "not-image": "That file isn't a photo. Choose a JPG or PNG.",
@@ -135,19 +144,59 @@ export function CardScanFlow({
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [photoProblem, setPhotoProblem] = useState<PhotoProblem | null>(null);
+  const [redactionBoxes, setRedactionBoxes] = useState<RedactionBox[]>([]);
+  const [piiStatus, setPiiStatus] = useState<
+    CardPiiDetectionResult["status"] | null
+  >(null);
+  const [checkingPii, setCheckingPii] = useState(false);
+  const [photoDims, setPhotoDims] = useState({ width: 0, height: 0 });
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [today] = useState(() => manilaDay(new Date()));
   const photoUrl = useObjectUrl(photo);
-  // The uploaded photo's path, kept so a retry doesn't upload it again.
-  const uploaded = useRef<{ photo: Blob; path: string } | null>(null);
+  // Ignores stale on-phone OCR results if the owner picks another photo.
+  const scanToken = useRef(0);
+  // The uploaded photo's path, kept so a retry doesn't upload it again
+  // unless the owner changed the photo or its blackout boxes.
+  const uploaded = useRef<{
+    photo: Blob;
+    redactionKey: string;
+    path: string;
+  } | null>(null);
 
   async function pick(file: File | undefined) {
     if (!file) return;
     setPreparing(true);
     setPhotoProblem(null);
+    const token = ++scanToken.current;
+    setRedactionBoxes([]);
+    setPiiStatus(null);
+    setPhotoDims({ width: 0, height: 0 });
     try {
-      setPhoto(await preparePhoto(file, CARD_MAX_SIDE));
+      const cleaned = await preparePhoto(file, CARD_MAX_SIDE);
+      if (scanToken.current !== token) return;
+      setPhoto(cleaned);
+      setCheckingPii(true);
+      void (async () => {
+        try {
+          const { detectCardPii } = await loadRedactionTools();
+          const result = await detectCardPii(cleaned);
+          if (scanToken.current !== token) return;
+          setPiiStatus(result.status);
+          setRedactionBoxes(result.boxes);
+          if (result.imageWidth > 0 && result.imageHeight > 0) {
+            setPhotoDims({
+              width: result.imageWidth,
+              height: result.imageHeight,
+            });
+          }
+        } catch {
+          if (scanToken.current !== token) return;
+          setPiiStatus("unavailable");
+        } finally {
+          if (scanToken.current === token) setCheckingPii(false);
+        }
+      })();
     } catch (error) {
       setPhotoProblem(
         error instanceof PhotoError ? error.problem : "unreadable",
@@ -155,6 +204,36 @@ export function CardScanFlow({
     } finally {
       setPreparing(false);
     }
+  }
+
+  function toggleBox(id: string) {
+    setRedactionBoxes((prev) =>
+      prev.map((box) =>
+        box.id === id ? { ...box, enabled: !box.enabled } : box,
+      ),
+    );
+  }
+
+  function setAllBoxes(enabled: boolean) {
+    setRedactionBoxes((prev) => prev.map((box) => ({ ...box, enabled })));
+  }
+
+  async function toggleHeaderCover() {
+    const exists = redactionBoxes.some((box) => box.id === MANUAL_HEADER_ID);
+    if (exists) {
+      setRedactionBoxes((prev) =>
+        prev.filter((box) => box.id !== MANUAL_HEADER_ID),
+      );
+      return;
+    }
+    if (photoDims.width <= 0 || photoDims.height <= 0) return;
+    const { createHeaderCoverBox } = await loadRedactionTools();
+    const headerBox = createHeaderCoverBox(
+      photoDims.width,
+      photoDims.height,
+      MANUAL_HEADER_ID,
+    );
+    setRedactionBoxes((prev) => [headerBox, ...prev]);
   }
 
   // The demo's made-up card (no real names), which matches the recorded
@@ -177,9 +256,28 @@ export function CardScanFlow({
     setStep({ name: "reading" });
     let path: string | null = null;
     if (saving) {
-      if (uploaded.current?.photo !== photo) {
+      const activeBoxes = redactionBoxes.filter((box) => box.enabled);
+      const redactionKey = activeBoxes
+        .map((box) => `${box.x},${box.y},${box.width},${box.height}`)
+        .join("|");
+      if (
+        uploaded.current?.photo !== photo ||
+        uploaded.current.redactionKey !== redactionKey
+      ) {
+        const previousPath = uploaded.current?.path;
+        if (previousPath) void discardCard(previousPath);
         try {
-          uploaded.current = { photo, path: await uploadCard(photo) };
+          const photoToUpload =
+            activeBoxes.length > 0
+              ? await (
+                  await loadRedactionTools()
+                ).applyRedactionBoxes(photo, redactionBoxes)
+              : photo;
+          uploaded.current = {
+            photo,
+            redactionKey,
+            path: await uploadCard(photoToUpload),
+          };
         } catch {
           setStep({ name: "problem", problem: "upload" });
           return;
@@ -216,11 +314,16 @@ export function CardScanFlow({
   }
 
   function startOver() {
+    scanToken.current += 1;
     const path = uploaded.current?.path;
     uploaded.current = null;
     // Best effort: a card nobody saved records from shouldn't linger.
     if (path) void discardCard(path);
     setPhoto(null);
+    setRedactionBoxes([]);
+    setPiiStatus(null);
+    setCheckingPii(false);
+    setPhotoDims({ width: 0, height: 0 });
     setStep({ name: "photo" });
   }
 
@@ -372,13 +475,25 @@ export function CardScanFlow({
             </p>
           )}
           {photoUrl && (
-            // A local preview of the cleaned photo; there's nothing for the
-            // image optimizer to do with a blob URL.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={photoUrl}
-              alt={`Photo of ${petName}'s card`}
-              className="max-h-96 w-full rounded-card bg-cloud object-contain"
+            <CardRedactionPreview
+              photoUrl={photoUrl}
+              petName={petName}
+              imageWidth={photoDims.width}
+              imageHeight={photoDims.height}
+              checking={checkingPii}
+              status={piiStatus}
+              boxes={redactionBoxes}
+              onToggleBox={toggleBox}
+              onSetAllBoxes={setAllBoxes}
+              onToggleHeaderCover={() => void toggleHeaderCover()}
+              hasHeaderCover={redactionBoxes.some(
+                (box) => box.id === MANUAL_HEADER_ID,
+              )}
+              onDimensionsLoaded={(width, height) =>
+                setPhotoDims((prev) =>
+                  prev.width > 0 && prev.height > 0 ? prev : { width, height },
+                )
+              }
             />
           )}
           <input

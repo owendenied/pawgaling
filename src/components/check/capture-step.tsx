@@ -13,7 +13,9 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import type { FaceBlurOutcome } from "@/lib/media/blur-faces";
 import { preparePhoto } from "@/lib/media/prepare-photo";
+import type { PrepareVideoStage } from "@/lib/media/prepare-video";
 import { MAX_CLIP_SECONDS } from "@/lib/media/video-limits";
 import { useObjectUrl } from "@/lib/media/use-object-url";
 import { cn } from "@/lib/utils";
@@ -108,30 +110,42 @@ export function CaptureStep({
   } | null>(null);
   const [start, setStart] = useState(0);
   const [progress, setProgress] = useState<number | null>(null);
+  const [stage, setStage] = useState<PrepareVideoStage | null>(null);
+  const [blurOutcome, setBlurOutcome] = useState<FaceBlurOutcome | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const preview = useObjectUrl(media?.blob ?? null);
   const longClipPreview = useObjectUrl(longClip?.file ?? null);
 
   async function prepareClip(file: File, from: number) {
     setProgress(0);
+    setStage("loading-blur");
+    setBlurOutcome(null);
     try {
       const { prepareVideo } = await loadVideoTools();
+      let summaryOutcome: FaceBlurOutcome = "skipped";
       const blob = await prepareVideo(file, {
         start: from,
+        onStage: setStage,
         onProgress: setProgress,
+        onBlurSummary: (summary) => {
+          summaryOutcome = summary.outcome;
+        },
       });
+      setBlurOutcome(summaryOutcome);
       onMedia({ kind: "video", blob });
       setLongClip(null);
     } catch (error) {
       setProblem(problemOf(error));
     } finally {
       setProgress(null);
+      setStage(null);
     }
   }
 
   async function pick(file: File | undefined, kind: CheckMedia["kind"]) {
     if (!file) return;
     setProblem(null);
+    setBlurOutcome(null);
     onMedia(null);
     try {
       if (kind === "photo") {
@@ -152,7 +166,8 @@ export function CaptureStep({
     <div className="flex flex-col gap-5">
       <p className="type-body">
         A short video helps most: up to {MAX_CLIP_SECONDS} seconds of your pet
-        walking, breathing or moving. Keep people&apos;s faces out.
+        walking, breathing or moving. Keep people&apos;s faces out — we also
+        check and blur faces on your phone when supported.
       </p>
 
       <div className="rounded-2xl bg-cloud p-4">
@@ -251,14 +266,20 @@ export function CaptureStep({
 
       <p aria-live="polite" className="type-caption text-muted empty:hidden">
         {progress !== null &&
-          `Removing location data and shrinking the clip… ${Math.round(progress * 100)}%`}
+          (stage === "loading-blur"
+            ? "Removing location data and starting on-phone face check…"
+            : `Removing location data, checking and blurring people's faces, and shrinking the clip… ${Math.round(progress * 100)}%`)}
       </p>
       {/* Both paths re-encode the file in the browser (prepareVideo,
           preparePhoto), which drops its metadata: say so once it's done. */}
       {media && progress === null && (
         <p className="flex items-center gap-2 type-caption text-muted">
           <ShieldCheck aria-hidden className="size-4 shrink-0" />
-          Location and other hidden details removed on your phone.
+          {media.kind === "video" && blurOutcome === "blurred"
+            ? "Location data removed and people's faces blurred on your phone."
+            : media.kind === "video" && blurOutcome === "checked"
+              ? "Location data removed and checked for people's faces on your phone."
+              : "Location and other hidden details removed on your phone."}
         </p>
       )}
       {problem && (
