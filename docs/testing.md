@@ -114,7 +114,53 @@ pnpm exec playwright test --ui    # step through tests in a window
 - [`ask.spec.ts`](../tests/e2e/ask.spec.ts) asks about the sample pets: a suggested question gets its recorded answer with the "See a vet if…" signs and the disclaimer, the suggestion goes once asked, and "Add to vet questions" toggles; a typed medicine question gets the app's own reply; "Hirap huminga" goes straight to emergency mode; and any other typed question points back to the suggestions. As a real owner in mock mode: a question on a saved check is answered, marked for the vet, still there after a reload (with its raw output kept), and listed on the vet summary under "The owner's questions". The owner test skips until the `pet_questions` migration is pushed. Questions are typed key by key: WebKit's iPhone emulation fills a textarea without React's change event. [`ask-voice.spec.ts`](../tests/e2e/ask-voice.spec.ts) asks by voice with Chromium's fake microphone (so it skips elsewhere): mock mode answers with the recorded voice answer, the transcript is saved as the question, and the recording is gone from storage. It skips until the migration is pushed too.
 - [`security.spec.ts`](../tests/e2e/security.spec.ts) checks the security headers on pages, a 404, the manifest, `/sw.js` (which keeps its own script policy) and share links (`no-referrer`), once, since they come from the server. [`voice-note.spec.ts`](../tests/e2e/voice-note.spec.ts) records a voice note on the check screen under the `Permissions-Policy` header, with Chromium's fake microphone (`--use-fake-device-for-media-stream` and `--use-fake-ui-for-media-stream`), so it skips on the iPhone.
 - [`safety.spec.ts`](../tests/e2e/safety.spec.ts) opens the public safety page signed out and steps through its three cases: the owner's words caught before the AI (which is never called), the medicine sentence taken out with no dose ever printed, and a "monitor" draft overruled by the rules; no page errors.
+- [`a11y.spec.ts`](../tests/e2e/a11y.spec.ts) runs `@axe-core/playwright` (`AxeBuilder` with tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) across 13 screens (`/`, `/sign-in`, `/home`, `/check`, `/check/urgent?flags=poisoning`, `/recovery`, `/records`, `/records/breaths`, `/journal`, `/settings`, `/safety`, `/privacy`, and the demo vet summary), asserts zero WCAG 2.2 AA violations and zero console or page errors, and verifies emergency-mode stillness (hidden avatar, no mounted canvas, visible vet action).
 - Config: [`playwright.config.ts`](../playwright.config.ts).
+
+## Accessibility audit (WCAG 2.2 AA, checked Dec 2026)
+
+Measured on Dec 2, 2026 against the production build (`pnpm build`, `pnpm start`) across all three Playwright projects (`mobile` Pixel 7 Chromium, `iphone` iPhone 15 WebKit, `desktop` Desktop Chrome) using `@axe-core/playwright` (`axe-core` 4.14.0) with tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`.
+
+| Check                                                       | Mobile (Pixel 7) | iPhone 15 (WebKit) | Desktop (Chrome) |
+| ----------------------------------------------------------- | ---------------- | ------------------ | ---------------- |
+| `/` (Landing)                                               | 0 violations     | 0 violations       | 0 violations     |
+| `/sign-in` (Sign in)                                        | 0 violations     | 0 violations       | 0 violations     |
+| `/home` (Home)                                              | 0 violations     | 0 violations       | 0 violations     |
+| `/check` (Symptom check)                                    | 0 violations     | 0 violations       | 0 violations     |
+| `/check/urgent?flags=poisoning` (Emergency)                 | 0 violations     | 0 violations       | 0 violations     |
+| `/recovery` (Recovery plan)                                 | 0 violations     | 0 violations       | 0 violations     |
+| `/records` (Health records)                                 | 0 violations     | 0 violations       | 0 violations     |
+| `/records/breaths` (Sleeping breaths)                       | 0 violations     | 0 violations       | 0 violations     |
+| `/journal` (Health journal)                                 | 0 violations     | 0 violations       | 0 violations     |
+| `/settings` (Settings)                                      | 0 violations     | 0 violations       | 0 violations     |
+| `/safety` (Safety explainer)                                | 0 violations     | 0 violations       | 0 violations     |
+| `/privacy` (Privacy notice)                                 | 0 violations     | 0 violations       | 0 violations     |
+| `/summary/<petId>` (Vet summary)                            | 0 violations     | 0 violations       | 0 violations     |
+| Emergency mode check (hidden avatar, no canvas, vet action) | Pass             | Pass               | Pass             |
+
+Total: **42/42 tests passed** (`0` critical, `0` serious, `0` moderate, `0` minor WCAG 2.2 AA violations; `0` console or page errors). The initial audit caught WCAG 2.5.3 (`label-content-name-mismatch`) on wordmark links, recovery timeline stop links, and linked `Row` items; all three were fixed and re-verified at 0 violations.
+
+## Load performance (checked Dec 2026)
+
+Measured on Dec 1, 2026 against `https://www.pawgaling.app/`.
+
+### Pages (PageSpeed Insights, mobile tab, median of 3 runs)
+
+| Page       | Performance | LCP   | TBT       | CLS | Total transfer size |
+| ---------- | ----------- | ----- | --------- | --- | ------------------- |
+| `/`        | 100         | 0.9 s | 60 ms     | 0   | 5,247 KiB           |
+| `/sign-in` | 61          | 0.9 s | 22,910 ms | 0   | 4,679 KiB           |
+
+### Rive files (Demo Home on Slow 4G)
+
+| File      | Visit             | Size (transferred / decoded) | Slow 4G download time | Time until Rive pet shows |
+| --------- | ----------------- | ---------------------------- | --------------------- | ------------------------- |
+| `dog.riv` | First (cache off) | 3.04 MiB / 10.72 MiB         | 27.85 s               | 28.90 s                   |
+| `dog.riv` | Second (cache on) | 86 B (304 revalidation)      | 1.25 s                | 4.44 s                    |
+| `cat.riv` | First (cache off) | 2.42 MiB / 8.06 MiB          | 24.33 s               | 25.37 s                   |
+| `cat.riv` | Second (cache on) | 80 B (304 revalidation)      | 1.22 s                | 5.39 s                    |
+
+Measured at `390x844` under CDP Slow 4G (`180,000 B/s` down, `84,375 B/s` up, `150 ms` RTT): total Demo Home transfer size was `4,777,918 B` (`4.56 MiB`) on first visit with `dog.riv` vs `28,902 B` (`28.2 KiB`) on second visit, and `4,127,321 B` (`3.94 MiB`) on first visit with `cat.riv` vs `26,456 B` (`25.8 KiB`) on second visit.
 
 ## Troubleshooting
 

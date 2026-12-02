@@ -1,19 +1,28 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Columns2 } from "lucide-react";
 import { motion, useReducedMotionConfig } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import type { TraitsReading } from "@/app/(onboarding)/onboarding/actions";
 import { PetAvatar } from "@/components/avatar/pet-avatar";
-import { TraitEditor } from "@/components/avatar/trait-editor";
-import { AVATAR_MOODS, type PetAvatarHandle } from "@/components/avatar/types";
+import {
+  TraitEditor,
+  type TraitFocusRequest,
+} from "@/components/avatar/trait-editor";
+import type { PetAvatarHandle } from "@/components/avatar/types";
 import { Confetti } from "@/components/design/confetti";
 import { PawLoader } from "@/components/design/paw-loader";
 import { useMoodTransition } from "@/components/design/screen-mood";
 import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  CHIP,
+  CHIP_IDLE,
+  CHIP_INTERACTIVE,
+  CHIP_PICKED,
+} from "@/components/ui/chip";
 import { Tick } from "@/components/ui/option-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { enter } from "@/lib/design/motion";
@@ -24,6 +33,17 @@ import { cn } from "@/lib/utils";
 
 import { FOOTER_BUTTON, FOOTER_PRIMARY, StepFooter } from "./step-footer";
 import { TraitsProblem } from "./traits-problem";
+import {
+  describeFoundTraits,
+  moodForRevealStage,
+  stageIndex,
+  TWIN_REVEAL_STAGES,
+  TWIN_STAGE_LABELS,
+  TWIN_STAGE_MS,
+  traitsForRevealStage,
+  type FoundTraitPill,
+  type TwinRevealStage,
+} from "./twin-reveal-sequence";
 
 // Below this, the owner is asked to check each trait, so the editor opens
 // by itself.
@@ -45,23 +65,27 @@ type Mode = "found" | "unsure" | "by-hand";
 function Polaroid({
   photoUrl,
   name,
+  caption,
   reading = false,
   className,
 }: {
   photoUrl: string;
   name: string;
-  /** Slides a light band across the photo while it's being read. */
+  /** Short Fredoka label tucked under the photo, when room allows. */
+  caption?: string;
+  /** Slides a calm shimmer across the photo while traits load. */
   reading?: boolean;
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        "rounded-xl border-2 border-line bg-snow p-2.5 pb-8",
+        "rounded-xl border-2 border-line bg-snow p-2 shadow-polaroid",
+        caption ? "pb-2.5" : "pb-6",
         className,
       )}
     >
-      <div className="relative overflow-hidden rounded-lg">
+      <div className="relative overflow-hidden rounded-lg bg-cloud">
         {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
         <img
           src={photoUrl}
@@ -72,11 +96,16 @@ function Polaroid({
           <Skeleton className="absolute inset-0 rounded-none bg-transparent" />
         )}
       </div>
+      {caption && (
+        <p className="mt-1.5 truncate text-center font-heading text-[13px] font-semibold text-muted">
+          {caption}
+        </p>
+      )}
     </div>
   );
 }
 
-/** While the photo is read: the polaroid, the paw loader and the checklist. */
+/** While the photo is read: the framed polaroid with a calm shimmer and checklist. */
 function Reading({
   name,
   photoUrl,
@@ -98,6 +127,7 @@ function Reading({
           <Polaroid
             photoUrl={photoUrl}
             name={name}
+            caption={name}
             reading
             className="w-56 -rotate-2 md:w-64"
           />
@@ -158,11 +188,11 @@ function Reading({
 }
 
 /**
- * The big moment: the polaroid pops into the corner, the avatar scales in
- * on the celebrate spring, confetti falls and the pet celebrates. With
- * reduced motion everything only fades in, and there's no confetti or
- * celebration, just the final scene. A look set by hand gets no
- * celebration either: the owner is still making it.
+ * The twin reveal stage: when a photo was provided, it sits in a polaroid
+ * frame beside the living twin as the avatar builds itself part by part
+ * (body, coat colour, ears, tail, then a wag/celebration) via Rive view-model
+ * sequencing. Under reduced motion or manual creation, the twin appears whole
+ * immediately with no hop, sequence timers, or confetti.
  */
 function RevealedPet({
   name,
@@ -170,7 +200,10 @@ function RevealedPet({
   photoUrl,
   traits,
   mode,
+  stage,
   compact,
+  showPhoto,
+  onTogglePhoto,
 }: {
   name: string;
   species: Species;
@@ -178,76 +211,142 @@ function RevealedPet({
   photoUrl: string | null;
   traits: AvatarTraits;
   mode: Mode;
+  stage: TwinRevealStage;
   /** Smaller while the editor is open, so the avatar stays in view. */
   compact: boolean;
+  /** Whether the photo frame stays visible beside the twin while editing. */
+  showPhoto: boolean;
+  onTogglePhoto: () => void;
 }) {
   const avatar = useRef<PetAvatarHandle>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const celebratedRef = useRef(false);
   const reduce = useReducedMotionConfig() ?? false;
   const pop = useMoodTransition("bouncy");
   const celebrate = useMoodTransition("celebrate");
   const celebrates = mode !== "by-hand" && !reduce;
+  const displayTraits = traitsForRevealStage(traits, stage);
+  const displayMood = moodForRevealStage(stage);
+  const building = celebrates && stage !== "wag";
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
   }, []);
 
+  useEffect(() => {
+    if (!celebrates || stage !== "wag" || celebratedRef.current) return;
+    celebratedRef.current = true;
+    avatar.current?.celebrate();
+  }, [celebrates, stage]);
+
+  const showSideBySide = Boolean(photoUrl) && (!compact || showPhoto);
+
   return (
     <>
       {/* Confetti checks the device's setting only; this also respects the
           in-app reduced motion setting. */}
-      {celebrates && <Confetti />}
-      {/* The size switches in one step, not animated: the 3D pet's canvas
-          redraws for each new size, and a size that keeps changing could
-          leave it drawn at an old one, the pet off centre or cut off. */}
+      {celebrates && stage === "wag" && <Confetti />}
       <div
+        data-reveal-stage={stage}
         className={cn(
-          "relative mx-auto w-full",
-          compact ? "max-w-[220px]" : "max-w-[320px] md:max-w-[360px]",
+          "mx-auto w-full rounded-stage bg-wall/55",
+          compact
+            ? "max-w-[360px] p-2.5"
+            : showSideBySide
+              ? "max-w-[520px] p-3.5 md:p-5"
+              : "max-w-[340px] p-3.5 md:max-w-[380px]",
         )}
       >
-        <span
-          aria-hidden
-          className="absolute inset-x-[8%] top-[2%] aspect-square rounded-full bg-ube-tint"
-        />
-        {photoUrl && (
-          <motion.div
-            variants={{
-              hidden: { ...enter.pop.hidden, rotate: -8 },
-              shown: { ...enter.pop.shown, rotate: -8 },
-            }}
-            initial="hidden"
-            animate="shown"
-            transition={pop}
-            className="absolute -top-2 -left-5 z-10 w-[26%]"
-          >
-            <Polaroid photoUrl={photoUrl} name={name} className="p-1.5 pb-5" />
-          </motion.div>
-        )}
-        <motion.div
-          variants={enter.pop}
-          initial="hidden"
-          animate="shown"
-          transition={{ ...celebrate, delay: 0.12 }}
-          onAnimationComplete={() => {
-            if (celebrates) avatar.current?.celebrate();
-          }}
-          className="relative"
+        <div
+          className={cn(
+            showSideBySide
+              ? compact
+                ? "grid grid-cols-[92px_minmax(0,1fr)] items-center gap-3"
+                : "grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 md:gap-5"
+              : "mx-auto w-full",
+            !showSideBySide &&
+              (compact ? "max-w-[180px]" : "max-w-[300px] md:max-w-[340px]"),
+          )}
         >
-          <PetAvatar
-            stage
-            ref={avatar}
-            species={species}
-            {...traits}
-            health={100}
-            energy={90}
-            mood={AVATAR_MOODS.happy}
-            bandage={0}
-            examined={false}
-            aria-label={`${name}'s avatar`}
-          />
-        </motion.div>
+          {showSideBySide && photoUrl && (
+            <motion.div
+              variants={{
+                hidden: { ...enter.pop.hidden, rotate: compact ? 0 : -2 },
+                shown: { ...enter.pop.shown, rotate: compact ? 0 : -2 },
+              }}
+              initial={reduce ? false : "hidden"}
+              animate="shown"
+              transition={pop}
+            >
+              <Polaroid
+                photoUrl={photoUrl}
+                name={name}
+                caption={compact ? undefined : name}
+                className={cn(compact && "p-1.5 pb-3")}
+              />
+            </motion.div>
+          )}
+
+          {/* The size switches in one step, not animated, so the canvas
+              never redraws mid-resize. */}
+          <div className="relative w-full">
+            <span
+              aria-hidden
+              className="absolute inset-x-[8%] top-[2%] aspect-square rounded-full bg-ube-tint/80"
+            />
+            <motion.div
+              variants={enter.pop}
+              initial={reduce ? false : "hidden"}
+              animate="shown"
+              transition={{ ...celebrate, delay: reduce ? 0 : 0.08 }}
+              className="relative"
+            >
+              <PetAvatar
+                stage
+                ref={avatar}
+                species={species}
+                {...displayTraits}
+                health={100}
+                energy={90}
+                mood={displayMood}
+                bandage={0}
+                examined={false}
+                aria-label={`${name}'s avatar`}
+              />
+            </motion.div>
+          </div>
+        </div>
+
+        {building && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-2 text-center type-caption text-ube-ink"
+          >
+            {TWIN_STAGE_LABELS[stage]}…
+          </p>
+        )}
+
+        {compact && photoUrl && (
+          <div className="mt-2.5 flex justify-center">
+            <button
+              type="button"
+              aria-pressed={showPhoto}
+              onClick={onTogglePhoto}
+              className={cn(
+                CHIP,
+                CHIP_INTERACTIVE,
+                "h-8 px-3 text-[13px]",
+                showPhoto ? CHIP_PICKED : CHIP_IDLE,
+              )}
+            >
+              <Columns2 aria-hidden className="size-3.5" />
+              Compare with photo
+            </button>
+          </div>
+        )}
       </div>
+
       <h1
         ref={heading}
         tabIndex={-1}
@@ -260,19 +359,81 @@ function RevealedPet({
 }
 
 /**
- * Reads the optional photo, then reveals the avatar. While reading, the
- * photo sits in a polaroid with a checklist ticking off, and the owner can
- * switch to setting the look by hand; then the avatar arrives with one
- * sentence and one main button. Without a photo, the editor opens on the
- * chosen breed's starting look. The trait editor waits behind "Adjust the
- * look", and opens by itself when the reading isn't sure or the owner sets
- * the look by hand. When the photo gives no traits, it says why and offers
- * a retry or setting the look by hand.
- *
- * `read` asks for the traits (once per attempt). `onSave` saves the pet
- * with the confirmed traits and resolves to an error to show, if any.
- * Without it (the demo), nothing is saved. `onReady` reports that the
- * avatar is on screen, so the flow can fill its progress bar.
+ * Clickable pills for the traits found in the photo. Each pill lights up as
+ * its part builds on the twin and jumps straight to that control inside the
+ * avatar editor when tapped.
+ */
+function FoundTraitPills({
+  name,
+  pills,
+  stage,
+  activePart,
+  editing,
+  onSelect,
+}: {
+  name: string;
+  pills: readonly FoundTraitPill[];
+  stage: TwinRevealStage;
+  activePart: FoundTraitPill["part"] | null;
+  editing: boolean;
+  onSelect: (pill: FoundTraitPill) => void;
+}) {
+  const reduce = useReducedMotionConfig() ?? false;
+  const snappy = useMoodTransition("snappy");
+  const currentStageIndex = stageIndex(stage);
+
+  return (
+    <div
+      role="group"
+      aria-label={`Traits found for ${name}`}
+      className="mt-4 flex flex-wrap justify-center gap-2"
+    >
+      {pills.map((pill) => {
+        const revealed = reduce || stageIndex(pill.stage) <= currentStageIndex;
+        const selected = editing && activePart === pill.part;
+        return (
+          <motion.button
+            key={pill.id}
+            type="button"
+            onClick={() => onSelect(pill)}
+            initial={reduce ? false : { opacity: 0.45, scale: 0.96 }}
+            animate={
+              revealed
+                ? { opacity: 1, scale: 1 }
+                : { opacity: 0.45, scale: 0.96 }
+            }
+            transition={snappy}
+            className={cn(
+              CHIP,
+              CHIP_INTERACTIVE,
+              "h-9 px-3.5 text-[14px]",
+              selected ? CHIP_PICKED : CHIP_IDLE,
+            )}
+          >
+            {pill.swatch && (
+              <span
+                aria-hidden
+                className="size-3.5 shrink-0 rounded-full border border-line"
+                style={{ backgroundColor: pill.swatch }}
+              />
+            )}
+            <span>{pill.label}</span>
+            <span className="sr-only"> — edit in {pill.group}</span>
+          </motion.button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Reads the optional photo, then reveals the avatar beside it as a living
+ * twin built part by part. While reading, the photo sits in a polaroid with
+ * a calm shimmer and checklist ticking off, and the owner can switch to
+ * setting the look by hand; then the twin builds itself (body, coat, ears,
+ * tail, wag) and shows the found traits as clickable pills that jump right
+ * into that part of the editor. Without a photo, the editor opens on the
+ * chosen breed's starting look.
  */
 export function RevealStep({
   name,
@@ -295,6 +456,7 @@ export function RevealStep({
   onSave?: (traits: AvatarTraits) => Promise<string | null>;
   onReady?: (ready: boolean) => void;
 }) {
+  const reduce = useReducedMotionConfig() ?? false;
   const [reading, setReading] = useState<TraitsReading | "reading" | "by-hand">(
     photoUrl ? "reading" : "by-hand",
   );
@@ -304,16 +466,34 @@ export function RevealStep({
     photoUrl ? null : defaultAvatarTraits(species, breed),
   );
   const [editing, setEditing] = useState(photoUrl === null);
+  const [showPhoto, setShowPhoto] = useState(true);
+  const [revealIndex, setRevealIndex] = useState(0);
+  const [sequenceSkipped, setSequenceSkipped] = useState(false);
+  const [focusTarget, setFocusTarget] = useState<TraitFocusRequest | null>(
+    null,
+  );
   const pinned = useRef<HTMLDivElement>(null);
   usePinnedScrollPadding(pinned, editing);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const editorHeading = useRef<HTMLHeadingElement>(null);
-  // Only an owner's tap moves focus to the editor; when it opens by
-  // itself, focus stays on the headline.
+  // Only "Adjust the look" moves focus to the heading; clicking a trait pill
+  // focuses that specific control instead.
   const openedByTap = useRef(false);
   const beat = useRef<number | undefined>(undefined);
   const startedAttempt = useRef<number | null>(null);
+
+  const isFoundReveal =
+    reading !== "reading" &&
+    reading !== "by-hand" &&
+    reading.status === "found";
+
+  const activeStage: TwinRevealStage =
+    !isFoundReveal || reduce || sequenceSkipped
+      ? "wag"
+      : TWIN_REVEAL_STAGES[
+          Math.min(revealIndex, TWIN_REVEAL_STAGES.length - 1)
+        ];
 
   // Tick the first lines while the photo is read; the last waits.
   useEffect(() => {
@@ -327,6 +507,19 @@ export function RevealStep({
     );
     return () => window.clearInterval(timer);
   }, [reading]);
+
+  // Sequence the twin's parts (body -> coat -> ears -> tail -> wag) once
+  // traits arrive. Reduced motion skips straight to the whole pet.
+  useEffect(() => {
+    if (!isFoundReveal || reduce || sequenceSkipped) return;
+    if (revealIndex >= TWIN_REVEAL_STAGES.length - 1) return;
+    const timer = window.setTimeout(() => {
+      setRevealIndex((current) =>
+        Math.min(current + 1, TWIN_REVEAL_STAGES.length - 1),
+      );
+    }, TWIN_STAGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [isFoundReveal, reduce, sequenceSkipped, revealIndex]);
 
   useEffect(() => () => window.clearTimeout(beat.current), []);
 
@@ -352,6 +545,8 @@ export function RevealStep({
         }
         setTraits(result.traits);
         setEditing(result.confidence < SURE_ENOUGH);
+        setRevealIndex(0);
+        setSequenceSkipped(false);
         setTicked(CHECKLIST.length);
         beat.current = window.setTimeout(() => {
           setReading(result);
@@ -383,6 +578,9 @@ export function RevealStep({
 
   function retry() {
     setTicked(0);
+    setRevealIndex(0);
+    setSequenceSkipped(false);
+    setFocusTarget(null);
     setReading("reading");
     setAttempt((count) => count + 1);
   }
@@ -393,8 +591,20 @@ export function RevealStep({
     window.clearTimeout(beat.current);
     setTraits(defaultAvatarTraits(species, breed));
     setEditing(true);
+    setSequenceSkipped(true);
     setReading("by-hand");
     onReady?.(true);
+  }
+
+  function handleSelectPill(pill: FoundTraitPill) {
+    setSequenceSkipped(true);
+    openedByTap.current = false;
+    setEditing(true);
+    setFocusTarget((current) => ({
+      group: pill.group,
+      part: pill.part,
+      nonce: (current?.nonce ?? 0) + 1,
+    }));
   }
 
   if (reading === "reading" && photoUrl) {
@@ -431,6 +641,9 @@ export function RevealStep({
         ? "unsure"
         : "found";
 
+  const foundPills =
+    mode !== "by-hand" ? describeFoundTraits(species, traits) : [];
+
   return (
     <>
       <div className="flex flex-col">
@@ -447,16 +660,30 @@ export function RevealStep({
             photoUrl={photoUrl}
             traits={traits}
             mode={mode}
+            stage={activeStage}
             compact={editing}
+            showPhoto={showPhoto}
+            onTogglePhoto={() => setShowPhoto((current) => !current)}
           />
           <p className="mx-auto mt-2 max-w-md animate-fade-up text-center type-body [animation-delay:240ms] reduce-motion:animate-fade-in">
             {mode === "by-hand"
               ? `Pick the colors and shapes that look like ${name}.`
               : mode === "unsure"
                 ? "We're not sure about this one. Check each part below and change anything that's off."
-                : "Pawgaling drew this look from your photo."}
+                : "Pawgaling drew this look from your photo. Tap any trait to fine-tune it."}
           </p>
         </div>
+
+        {foundPills.length > 0 && (
+          <FoundTraitPills
+            name={name}
+            pills={foundPills}
+            stage={activeStage}
+            activePart={focusTarget?.part ?? null}
+            editing={editing}
+            onSelect={handleSelectPill}
+          />
+        )}
 
         {editing && (
           <fieldset
@@ -468,7 +695,11 @@ export function RevealStep({
               headingRef={editorHeading}
               species={species}
               traits={traits}
-              onChange={setTraits}
+              focusTarget={focusTarget}
+              onChange={(next) => {
+                setSequenceSkipped(true);
+                setTraits(next);
+              }}
             />
           </fieldset>
         )}
@@ -495,6 +726,8 @@ export function RevealStep({
             className={FOOTER_BUTTON}
             aria-expanded={false}
             onClick={() => {
+              setSequenceSkipped(true);
+              setFocusTarget(null);
               openedByTap.current = true;
               setEditing(true);
             }}

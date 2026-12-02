@@ -9,6 +9,7 @@ const PET = {
   breed: "Aspin",
   isMixedBreed: true,
   birthDate: "2024-03-01",
+  sex: "female" as const,
 };
 const bytes = new Uint8Array([1]);
 
@@ -56,4 +57,16 @@ it("answers a cat's check with the recorded sneeze", async () => {
     media: [{ kind: "video", type: "video/mp4", bytes }],
   });
   expect(output.summary).toBe(fixtures.triage.monitorSneeze.summary);
+});
+
+it("accepts male, female, and unknown pet sex values", async () => {
+  for (const sex of ["male", "female", "unknown"] as const) {
+    const { output, model, promptVersion } = await answer({
+      pet: { ...PET, sex },
+      media: [{ kind: "video", type: "video/mp4", bytes }],
+    });
+    expect(output.urgency).toBe("see_vet_soon");
+    expect(model).toBe("mock");
+    expect(promptVersion).toBe("mock");
+  }
 });

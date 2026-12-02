@@ -52,10 +52,10 @@ export default async function SafetyPage({
       <header className="mx-auto max-w-3xl px-4 py-4">
         <Link
           href="/"
-          aria-label="pawgaling, home"
           className="inline-flex rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
         >
           <Wordmark className="text-[28px]" />
+          <span className="sr-only">, home</span>
         </Link>
       </header>
 

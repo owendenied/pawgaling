@@ -1,24 +1,48 @@
 "use client";
 
+import { Columns2, X } from "lucide-react";
 import {
   AnimatePresence,
   motion,
   useAnimationControls,
   useReducedMotionConfig,
 } from "motion/react";
-import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-import type { PetStateInput } from "@/components/avatar/use-pet-state";
-import { useMoodTransition } from "@/components/design/screen-mood";
+import { PetAvatar } from "@/components/avatar/pet-avatar";
+import {
+  usePetState,
+  type PetStateInput,
+} from "@/components/avatar/use-pet-state";
+import {
+  useMoodTransition,
+  useScreenMood,
+} from "@/components/design/screen-mood";
 import { useSound } from "@/components/design/use-sound";
+import { MOOD_RULES } from "@/lib/design/moods";
 import type { Sky } from "@/lib/format/time-of-day";
+import type { Keepsake } from "@/lib/recovery/keepsakes";
 import { cn } from "@/lib/utils";
 
 import { HomePet } from "./home-pet";
-import { BanigMat, CapizWindow, Floor, Plant, WallPolaroid } from "./room-art";
+import {
+  RoomDecor,
+  WallPolaroid,
+  bowlFromEating,
+  roomLightingAt,
+  roomLightingFromSky,
+  type BowlState,
+  type KeepsakeLinks,
+  type RoomLighting,
+} from "./room-art";
+import { useTodayCheck } from "./today-check";
 
 // Every third tap the pet jumps for joy instead of a small hop.
 const CHEER_EVERY = 3;
+
+const FOCUS_RING =
+  "outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 /** A small drawn heart, in the place icons' rounded style. */
 function Heart({ className }: { className?: string }) {
@@ -46,34 +70,200 @@ function Heart({ className }: { className?: string }) {
 }
 
 /**
- * Home's stage: the pet's own room, drawn flat from the room pieces (a
- * capiz window whose sky follows Manila time, the floor, a banig mat to
- * stand on, a plant and a polaroid on the wall), sized by the stage's own
- * width so it reads the same on a phone and on desktop.
+ * Side-by-side preview inside the stage comparing the pet's profile photo
+ * with its living twin, without altering the stage avatar's accessible label.
+ */
+function PhotoComparePopover({
+  id,
+  petName,
+  coat,
+  profilePhotoUrl,
+  avatarHref,
+  input,
+  reduce,
+  onClose,
+}: {
+  id: string;
+  petName: string;
+  coat: string;
+  profilePhotoUrl?: string | null;
+  avatarHref: string;
+  input: PetStateInput;
+  reduce: boolean;
+  onClose: () => void;
+}) {
+  const transition = useMoodTransition("snappy");
+  const avatarState = usePetState(input);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showPhoto = Boolean(profilePhotoUrl) && failedUrl !== profilePhotoUrl;
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      id={id}
+      role="dialog"
+      aria-label={`Compare ${petName} with photo`}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+      animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+      transition={reduce ? { duration: 0.12 } : transition}
+      className="absolute inset-x-3 top-16 z-20 mx-auto max-w-[336px] rounded-card border-2 border-line bg-snow p-3.5 shadow-float md:inset-x-auto md:top-20 md:right-4 md:w-[320px]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-heading text-[16px] font-semibold text-ink">
+          Photo &amp; living twin
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close photo comparison"
+          className={cn(
+            "flex size-8 press items-center justify-center rounded-xl text-muted hover:bg-cloud hover:text-ink",
+            FOCUS_RING,
+          )}
+        >
+          <X className="size-4" aria-hidden />
+        </button>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <figure className="flex flex-col items-center gap-1.5">
+          <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border-2 border-line bg-cloud">
+            {showPhoto ? (
+              // Signed Supabase URLs expire, so keep a plain <img>.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profilePhotoUrl ?? undefined}
+                alt={`${petName}'s profile photo`}
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                className="size-full object-cover"
+                onError={() => setFailedUrl(profilePhotoUrl ?? null)}
+                ref={(image) => {
+                  if (image?.complete && image.naturalWidth === 0) {
+                    setFailedUrl(profilePhotoUrl ?? null);
+                  }
+                }}
+              />
+            ) : (
+              <div className="flex size-full flex-col items-center justify-center p-2 text-center">
+                <WallPolaroid
+                  coat={coat}
+                  caption="No photo yet"
+                  scene="portrait"
+                  decorative
+                  className="w-20 shadow-none"
+                />
+              </div>
+            )}
+          </div>
+          <figcaption className="type-caption text-muted">Photo</figcaption>
+        </figure>
+
+        <figure className="flex flex-col items-center gap-1.5">
+          {/* Hidden from screen readers so HomePet keeps the one avatarLabel. */}
+          <div
+            aria-hidden
+            className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl border-2 border-line bg-wall-light p-2"
+          >
+            <PetAvatar {...avatarState} aria-label="" className="w-full" />
+          </div>
+          <figcaption className="type-caption text-muted">
+            Living twin
+          </figcaption>
+        </figure>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between border-t-2 border-line pt-2.5">
+        <Link
+          href={avatarHref}
+          className={cn(
+            "rounded-lg px-1 py-0.5 text-[14px] font-bold text-ube-ink underline-offset-4 hover:underline",
+            FOCUS_RING,
+          )}
+        >
+          Edit {petName}&apos;s look
+        </Link>
+        <button
+          type="button"
+          onClick={onClose}
+          className={cn(
+            "rounded-lg px-2 py-1 text-[13px] font-bold text-muted hover:text-ink",
+            FOCUS_RING,
+          )}
+        >
+          Done
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+/**
+ * Home's stage: the pet's own room, drawn flat from the shared `RoomDecor`
+ * pieces (Manila-time ambient light, a capiz window, framed profile photo
+ * link, earned keepsakes shelf, food bowl, plant, floor and banig mat),
+ * sized by the stage's own width so it reads the same on a phone and on
+ * desktop.
  *
  * The pet never talks. A tap answers at once with its body: it crouches
  * on press and hops when released (up in 160ms easing out, down in 120ms
  * accelerating, then a quick settle), a drawn ube heart rises and fades
  * on its own layer, and every third tap it jumps for joy. With reduced
- * motion it doesn't hop and the hearts only fade. The greeting belongs
- * to the app, on the plate.
- *
- * `plate` (the greeting and the room's name, which is also the pet
- * switch on phones) and `topRight` (the araw streak) sit over the room.
+ * motion it doesn't hop and the hearts only fade. In emergency mode the
+ * room and avatar both step aside.
  */
 export function PetStage({
   sky,
+  lighting,
+  nowIso,
+  profilePhotoUrl,
+  bowl,
+  bowlHref,
+  onBowlTap,
+  keepsakes,
+  keepsakeLinks,
+  onKeepsakeTap,
   plate,
   topRight,
   className,
   ...input
 }: PetStateInput & {
   sky: Sky;
+  /** Four-part Manila-time ambient light; derived from `nowIso` or `sky` when omitted. */
+  lighting?: RoomLighting;
+  /** Server ISO timestamp so SSR and hydration resolve the same Manila light. */
+  nowIso?: string;
+  /** Profile photo URL ONLY (never a check or wound photo). */
+  profilePhotoUrl?: string | null;
+  /** Food bowl level driven by today's daily check or latest check-in. */
+  bowl?: BowlState | null;
+  /** Destination when tapping the food bowl. */
+  bowlHref?: string;
+  /** Optional handler when tapping the food bowl. */
+  onBowlTap?: () => void;
+  /** Earned keepsakes to display on the wall shelf. */
+  keepsakes?: readonly string[];
+  /** Link destinations per keepsake (opens that recovery's recap/plan). */
+  keepsakeLinks?: KeepsakeLinks;
+  /** Optional handler when tapping a keepsake. */
+  onKeepsakeTap?: (keepsake: Keepsake) => void;
   /** The greeting and the room's title, on a snow plate. */
   plate?: ReactNode;
   topRight?: ReactNode;
   className?: string;
 }) {
+  const rules = MOOD_RULES[useScreenMood()];
+  // Subscribe to today's daily check so answering it updates the food bowl immediately.
+  const { today } = useTodayCheck();
   const name = input.pet.name;
   const reduce = useReducedMotionConfig() ?? false;
   const body = useAnimationControls();
@@ -82,7 +272,24 @@ export function PetStage({
   const petButton = useRef<HTMLButtonElement>(null);
   const [cheer, setCheer] = useState(0);
   const [hearts, setHearts] = useState<{ key: number; side: number }[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const compareId = useId();
   const play = useSound();
+
+  if (!rules.avatar) return null;
+
+  const resolvedToday = today ?? input.today;
+  const resolvedBowl: BowlState | null | undefined =
+    bowl === null
+      ? null
+      : today
+        ? bowlFromEating(today.eating)
+        : (bowl ??
+          (input.today ? bowlFromEating(input.today.eating) : undefined));
+  const resolvedLighting =
+    lighting ??
+    (nowIso ? roomLightingAt(new Date(nowIso)) : roomLightingFromSky(sky));
+  const avatarHref = `/settings/pets/${input.pet.id}/avatar`;
 
   // The Rive pet answers the pointer inside its own scene (a poke hop, a
   // head pat, walking where the floor is clicked), so the drawn pet's hop
@@ -147,34 +354,67 @@ export function PetStage({
       aria-label={`${name}'s room`}
       // The Rive pet takes pointer events from anywhere in its room.
       data-pet-room
+      data-lighting={resolvedLighting}
       className={cn(
         "@container relative isolate overflow-hidden bg-wall-light",
         className,
       )}
     >
-      {/* The room. Decoration only: the plate names the place. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <CapizWindow
-          sky={sky}
-          className="absolute top-[24cqw] left-[8cqw] w-[30cqw] max-w-[260px] md:top-[max(6rem,15cqw)] md:w-[20cqw] xl:w-[34cqw]"
-        />
-        <WallPolaroid
-          coat={input.pet.traits.coatPrimary}
-          caption={name}
-          scene="portrait"
-          className="absolute top-[27cqw] right-[10cqw] w-[17cqw] max-w-[130px] rotate-[5deg] md:top-[max(7rem,17cqw)] md:w-[13cqw] xl:w-[17cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]"
-        />
-        <Plant className="absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px] md:bottom-[15cqw] md:w-[8cqw] xl:bottom-[21cqw] xl:w-[11cqw]" />
-        <Floor className="absolute inset-x-0 bottom-0 h-[26cqw] w-full md:h-[19cqw] xl:h-[26cqw]" />
-        <BanigMat className="absolute bottom-[4cqw] left-1/2 w-[70cqw] max-w-[540px] -translate-x-1/2 md:bottom-[3cqw] md:w-[52cqw] xl:bottom-[4cqw] xl:w-[70cqw]" />
-      </div>
+      <RoomDecor
+        sky={sky}
+        lighting={resolvedLighting}
+        variant="home"
+        coat={input.pet.traits.coatPrimary}
+        petName={name}
+        profilePhotoUrl={profilePhotoUrl}
+        photoHref={avatarHref}
+        photoAction={
+          <button
+            type="button"
+            onClick={() => setComparing((open) => !open)}
+            aria-label="Compare with photo"
+            aria-expanded={comparing}
+            aria-controls={compareId}
+            className={cn(
+              "inline-flex press items-center gap-1 rounded-full border-2 border-line bg-snow px-2.5 py-1 text-[12px] font-bold text-ink shadow-polaroid",
+              FOCUS_RING,
+            )}
+          >
+            <Columns2 className="size-3.5 text-ube-ink" aria-hidden />
+            <span aria-hidden>
+              Compare <span className="sr-only sm:not-sr-only">with photo</span>
+            </span>
+          </button>
+        }
+        bowl={resolvedBowl}
+        bowlHref={bowlHref}
+        onBowlTap={onBowlTap}
+        keepsakes={keepsakes}
+        keepsakeLinks={keepsakeLinks}
+        onKeepsakeTap={onKeepsakeTap}
+      />
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 md:p-4">
         <div className="min-w-0">{plate}</div>
         {topRight && <div className="shrink-0">{topRight}</div>}
       </div>
 
-      <div className="absolute inset-x-0 bottom-[6cqw] flex justify-center md:bottom-[4cqw] xl:bottom-[6cqw]">
+      <AnimatePresence>
+        {comparing && (
+          <PhotoComparePopover
+            id={compareId}
+            petName={name}
+            coat={input.pet.traits.coatPrimary}
+            profilePhotoUrl={profilePhotoUrl}
+            avatarHref={avatarHref}
+            input={{ ...input, today: resolvedToday }}
+            reduce={reduce}
+            onClose={() => setComparing(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-[6cqw] z-[6] flex justify-center md:bottom-[4cqw] xl:bottom-[6cqw]">
         <motion.button
           ref={petButton}
           type="button"
@@ -192,7 +432,7 @@ export function PetStage({
           }}
           animate={body}
           aria-label={`Pet ${name}`}
-          className="relative w-[50cqw] max-w-[420px] origin-bottom cursor-pointer rounded-[40%] outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid md:w-[30cqw] xl:w-[50cqw]"
+          className="pointer-events-auto relative w-[50cqw] max-w-[420px] origin-bottom cursor-pointer rounded-[40%] outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid md:w-[30cqw] xl:w-[50cqw]"
         >
           <HomePet {...input} cheer={cheer} className="w-full" />
         </motion.button>

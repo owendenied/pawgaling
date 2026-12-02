@@ -1,14 +1,25 @@
 "use client";
 
+import { Columns2 } from "lucide-react";
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useState } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
-import { TraitEditor } from "@/components/avatar/trait-editor";
+import { TraitEditor, type TraitGroup } from "@/components/avatar/trait-editor";
 import { AVATAR_MOODS } from "@/components/avatar/types";
+import { useMoodTransition } from "@/components/design/screen-mood";
 import { Button } from "@/components/ui/button";
+import {
+  CHIP,
+  CHIP_IDLE,
+  CHIP_INTERACTIVE,
+  CHIP_PICKED,
+} from "@/components/ui/chip";
 import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
+import { enter } from "@/lib/design/motion";
 import type { Species } from "@/lib/types/common";
 import { avatarTraitsSchema, type AvatarTraits } from "@/lib/types/pet";
+import { cn } from "@/lib/utils";
 
 import { readSavedAvatarPhoto, removePetPhoto, saveAvatar } from "./actions";
 
@@ -19,6 +30,9 @@ export function ProfileAvatarEditor({
   name,
   species,
   initialTraits,
+  photoUrl = null,
+  initialGroup = "shape",
+  initialCompare = false,
   saving,
   canReadPhoto,
 }: {
@@ -26,14 +40,26 @@ export function ProfileAvatarEditor({
   name: string;
   species: Species;
   initialTraits: AvatarTraits;
+  /** Short-lived signed URL for the pet's saved profile photo, when present. */
+  photoUrl?: string | null;
+  /** Optional starting tab when opened from a specific trait link. */
+  initialGroup?: TraitGroup;
+  /** Opens side-by-side comparison immediately when a saved photo exists. */
+  initialCompare?: boolean;
   saving: boolean;
   canReadPhoto: boolean;
 }) {
   const [traits, setTraits] = useState(() =>
     avatarTraitsSchema.parse(initialTraits),
   );
+  const [comparing, setComparing] = useState(
+    Boolean(photoUrl) && initialCompare,
+  );
   const [pending, setPending] = useState<"save" | "photo" | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const reduceMotion = useReducedMotionConfig() ?? false;
+  const gentle = useMoodTransition("gentle");
+  const showingPhoto = Boolean(photoUrl) && comparing;
 
   async function save() {
     if (pending || !saving) return;
@@ -101,9 +127,43 @@ export function ProfileAvatarEditor({
   return (
     // The pet stays in view while the owner edits: a short strip stuck
     // under the top bar on phones, its own sticky column on desktop.
-    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-10">
-      <div className="sticky top-16 z-10 -mx-4 flex flex-col gap-4 bg-canvas px-4 pb-2 lg:top-8 lg:mx-0 lg:bg-transparent lg:px-0">
-        <div className="rounded-stage bg-sky-tint p-3">
+    <div
+      className={cn(
+        "flex flex-col gap-6 lg:grid lg:items-start lg:gap-10",
+        showingPhoto
+          ? "lg:grid-cols-[380px_minmax(0,1fr)]"
+          : "lg:grid-cols-[340px_minmax(0,1fr)]",
+      )}
+    >
+      <div className="sticky top-16 z-10 -mx-4 flex flex-col gap-3 bg-canvas px-4 pb-2 lg:top-8 lg:mx-0 lg:bg-transparent lg:px-0">
+        <div
+          data-compare-photo={showingPhoto ? "on" : "off"}
+          className={cn(
+            "rounded-stage bg-sky-tint p-3",
+            showingPhoto && "grid grid-cols-2 items-center gap-3",
+          )}
+        >
+          {showingPhoto && photoUrl && (
+            <motion.figure
+              variants={enter.pop}
+              initial={reduceMotion ? false : "hidden"}
+              animate="shown"
+              transition={gentle}
+              className="rounded-xl border-2 border-line bg-snow p-1.5 pb-2.5 shadow-polaroid"
+            >
+              <div className="overflow-hidden rounded-lg bg-cloud">
+                {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed storage photo */}
+                <img
+                  src={photoUrl}
+                  alt={`Photo of ${name}`}
+                  className="aspect-square w-full object-cover"
+                />
+              </div>
+              <figcaption className="mt-1.5 truncate text-center font-heading text-[13px] font-semibold text-muted">
+                Photo
+              </figcaption>
+            </motion.figure>
+          )}
           <PetAvatar
             stage
             {...traits}
@@ -114,9 +174,28 @@ export function ProfileAvatarEditor({
             bandage={0}
             examined={false}
             aria-label={`${name}'s avatar`}
-            className="mx-auto max-w-40 lg:max-w-xs"
+            className={cn(
+              "mx-auto",
+              showingPhoto ? "max-w-36 lg:max-w-44" : "max-w-40 lg:max-w-xs",
+            )}
           />
         </div>
+        {photoUrl && (
+          <button
+            type="button"
+            aria-pressed={showingPhoto}
+            onClick={() => setComparing((current) => !current)}
+            className={cn(
+              CHIP,
+              CHIP_INTERACTIVE,
+              "self-center",
+              showingPhoto ? CHIP_PICKED : CHIP_IDLE,
+            )}
+          >
+            <Columns2 aria-hidden className="size-4" />
+            Compare with photo
+          </button>
+        )}
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         {canReadPhoto && (
@@ -147,6 +226,7 @@ export function ProfileAvatarEditor({
           <TraitEditor
             species={species}
             traits={traits}
+            initialGroup={initialGroup}
             onChange={(next) => {
               setTraits(avatarTraitsSchema.parse(next));
               setFeedback(null);

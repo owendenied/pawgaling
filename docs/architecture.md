@@ -4,31 +4,31 @@ How the code is organized. The system diagram, the symptom check flow and backgr
 
 ## Code layout
 
-| Folder                   | What's in it                                                                        |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| `src/app/(marketing)/`   | The landing page, the privacy notice and the safety page (`/safety`)                |
-| `src/app/(app)/`         | The app's screens, inside the app shell                                             |
-| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                     |
-| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                    |
-| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                             |
-| `src/components/avatar/` | `<PetAvatar />`, `<LiveRoom />`, SVG fallback artwork and the data-to-props mapping |
-| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings         |
-| `src/lib/ai/`            | Prompts, schemas, pipelines, model routing and cache; mock-mode fixtures            |
-| `src/lib/mock/`          | Sample data for building screens before the backend exists                          |
-| `src/lib/design/`        | Motion presets, mood rules, the preferences store                                   |
-| `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types          |
-| `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules           |
-| `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise              |
-| `src/lib/media/`         | Photo clean-up in the browser and signed uploads to private storage                 |
-| `src/lib/pets/`          | Breed choices and the pet details form rules                                        |
-| `src/lib/records/`       | The record form's rules; scanned card photos                                        |
-| `src/lib/reminders/`     | Planning reminders from records, scheduling and sending them                        |
-| `src/lib/inngest/`       | The Inngest client, the reminder event and the background jobs                      |
-| `src/lib/notifications/` | Reminder emails (Resend) and push notifications                                     |
-| `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in               |
-| `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens            |
-| `supabase/`              | CLI config and migrations (see [database.md](database.md))                          |
-| `evals/`                 | promptfoo AI evaluations (see [testing.md](testing.md#ai-evaluations-promptfoo))    |
+| Folder                   | What's in it                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `src/app/(marketing)/`   | The landing page, the privacy notice and the safety page (`/safety`)                         |
+| `src/app/(app)/`         | The app's screens, inside the app shell                                                      |
+| `src/components/ui/`     | shadcn/ui components, restyled (buttons, cards)                                              |
+| `src/components/shell/`  | The app shell, navigation and the `Page` wrapper                                             |
+| `src/components/design/` | Screen moods, motion preferences, the `/design` preview                                      |
+| `src/components/avatar/` | `<PetAvatar />`, `<LiveRoom />`, SVG fallback artwork and the data-to-props mapping          |
+| `src/lib/types/`         | Zod schemas for every data shape: pets, checks, recovery, records, settings                  |
+| `src/lib/ai/`            | Prompts, schemas, pipelines, model routing and cache; mock-mode fixtures                     |
+| `src/lib/mock/`          | Sample data for building screens before the backend exists                                   |
+| `src/lib/design/`        | Motion presets, mood rules, the preferences store                                            |
+| `src/lib/supabase/`      | Supabase clients (browser, server, proxy) and the generated database types                   |
+| `src/lib/auth/`          | Who is using the app (owner or demo), sign-in Server Actions, route rules                    |
+| `src/lib/data/`          | What screens read: sample data in the demo, the owner's rows otherwise                       |
+| `src/lib/media/`         | On-phone photo/video cleanup, optional face blur, vaccine card redaction, and signed uploads |
+| `src/lib/pets/`          | Breed choices and the pet details form rules                                                 |
+| `src/lib/records/`       | The record form's rules; scanned card photos                                                 |
+| `src/lib/reminders/`     | Planning reminders from records, scheduling and sending them                                 |
+| `src/lib/inngest/`       | The Inngest client, the reminder event and the background jobs                               |
+| `src/lib/notifications/` | Reminder emails (Resend) and push notifications                                              |
+| `src/app/(auth)/`        | Sign-in and sign-up screens; `src/app/auth/callback` finishes sign-in                        |
+| `src/proxy.ts`           | Runs before every request: refreshes the session, guards the app screens                     |
+| `supabase/`              | CLI config and migrations (see [database.md](database.md))                                   |
+| `evals/`                 | promptfoo AI evaluations (see [testing.md](testing.md#ai-evaluations-promptfoo))             |
 
 ## Supabase clients
 
@@ -88,7 +88,7 @@ Owners add, edit and delete vaccines, deworming and vet visits from Records:
 - One form serves both ([`record-form.tsx`](../src/components/records/record-form.tsx)): the kind, the name as written on the card (common Philippine names are suggested), the date given and an optional next due date. [`src/lib/records/form.ts`](../src/lib/records/form.ts) holds its rules: the date given can't be in the future, and next due can't be before it.
 - Saving and deleting are Server Actions ([`records/actions.ts`](<../src/app/(app)/records/actions.ts>)). They check the fields again with `recordFieldsSchema`, take only the pet and record ids from the browser, and redirect back to that pet's Records. Row-level security and the composite foreign key to `pets` mean an owner can only touch their own pets' records.
 - In the demo the forms open, but Save only says that nothing is saved, and there's no delete.
-- **Scan a card** (`/records/scan`) reads a vaccine or deworming card photo into lines the owner checks before saving them as records; see [pipelines.md](pipelines.md#card-photo--records). The form's fields are shared with each scanned line ([`record-fields.tsx`](../src/components/records/record-fields.tsx)).
+- **Scan a card** (`/records/scan`) reads a vaccine or deworming card photo into lines the owner checks before saving them as records; see [pipelines.md](pipelines.md#card-photo--records). Before upload, [`redact-card.ts`](../src/lib/media/redact-card.ts) (lazy-loading `tesseract.js` via dynamic `import()`) suggests blackout boxes over detected names, addresses, phone numbers and emails on the device that the owner can toggle or confirm, with graceful fallback if browser OCR is unavailable. The form's fields are shared with each scanned line ([`record-fields.tsx`](../src/components/records/record-fields.tsx)).
 - **Count breaths** (`/records/breaths?pet=…`) counts breaths a minute by tapping, in the results mood ([`breath-counter.tsx`](../src/components/records/breath-counter.tsx)):
   1. The breathing red-flag rule's signs come first. "Yes" goes straight to emergency mode (`/check/urgent?flags=breathing`), with no count.
   2. The owner says whether the pet is asleep, resting or awake.
@@ -224,7 +224,7 @@ The `X-Powered-By: Next.js` header is turned off (`poweredByHeader: false`). Whe
 2. **Consent**, before anything is uploaded (the photo comes next). It names the Gemini free-tier terms in plain words and links to them, says that deleting can't recall copies Google may have kept and that an endangered pet goes to a vet now, and links the privacy notice at `/privacy`. Continue only works once both boxes are checked; the second also confirms the owner is 18 or older (or has a parent's or guardian's permission). For a signed-in owner, Continue saves a row in `consents` with the current `CONSENT_VERSION` ([`src/lib/consent.ts`](../src/lib/consent.ts)) and the database's timestamp; the step is skipped next time unless the version has changed. Every signed upload URL (pet photo, check media, card photo) is refused until the owner has a consent row with the current version (`hasCurrentConsent`, [`consent-status.ts`](../src/lib/consent-status.ts)). When the wording changes, owners are asked again at `/consent`, which shows the same two screens and returns them to where they were: the symptom check and check-in ask after the urgent-signs step, so an emergency is never held up, and card scanning asks when it opens.
 3. **Photo** (optional). `preparePhoto` re-encodes the photo in the browser (at most 1024 px, JPEG), which drops all metadata, including location. For a signed-in owner, the photo starts uploading when they continue.
 4. **Details**: breed, birthday or a rough age, sex, and an optional weight ([`src/lib/pets/details.ts`](../src/lib/pets/details.ts)). Breed is Aspin (dogs) or Puspin (cats), another mix, or a named breed with suggestions. The first two are saved as mixed breeds, so no breed-specific risks are assumed. A rough age becomes an estimated birth date, which is all triage needs.
-5. **Reveal**: the photo is read for avatar traits (live Gemini for owners when `AI_MODE=live`, the fixture otherwise; see [pipelines.md](pipelines.md#photo--avatar-traits)), then the owner can fix any trait. If the photo can't be read, they can try again or set the look themselves. "Looks like …!" saves the pet with the confirmed traits (`savePet`) and opens Home on it. If the photo upload failed, it's retried then.
+5. **Reveal**: the photo is read for avatar traits (live Gemini for owners when `AI_MODE=live`, the fixture otherwise; see [pipelines.md](pipelines.md#photo--avatar-traits)). [`reveal-step.tsx`](../src/components/onboarding/reveal-step.tsx) and [`twin-reveal-sequence.ts`](../src/components/onboarding/twin-reveal-sequence.ts) progressively build the twin part by part beside the framed photo (body → coat → ears → tail → wag, or whole immediately under reduced motion) and surface clickable trait pills that open the matching part in `TraitEditor`, plus a `"Compare with photo"` toggle shared with `/settings/pets/[petId]/avatar` ([`profile-avatar-editor.tsx`](<../src/app/(app)/settings/pets/[petId]/avatar/profile-avatar-editor.tsx>)). If the photo can't be read, owners can try again or set the look themselves. "Looks like …!" saves the pet with the confirmed traits (`savePet`) and opens Home on it. If the photo upload failed, it's retried then.
 
 In the demo nothing is saved: not the consent, the photo or the pet.
 
@@ -255,7 +255,7 @@ The server picks the path, so a browser can't write outside its owner's folder, 
 `/check` runs five steps in [`check-flow.tsx`](../src/components/check/check-flow.tsx):
 
 1. **Urgent signs**: the red-flag questions, before anything else (see [safety.md](safety.md#red-flag-rules)). Any ticked sign saves the check and opens emergency mode at once, with no AI call; "None of these" goes on.
-2. **Capture**: a clip or a photo, with three short filming tips (a limp from the side while walking; eyes, ears, mouth or skin close up in bright light; breathing from the side at rest). The tips show together because the where step comes after this one. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone; the screen says so while it works ("Removing location data and shrinking the clip…") and once it's done. Owners can skip this and just describe.
+2. **Capture**: a clip or a photo, with three short filming tips (a limp from the side while walking; eyes, ears, mouth or skin close up in bright light; breathing from the side at rest). The tips show together because the where step comes after this one. Clips over 15 s get a slider to choose which 15 s to keep. `prepareVideo` and `preparePhoto` clean everything in the browser, so no location data leaves the phone; during video prep, [`blur-faces.ts`](../src/lib/media/blur-faces.ts) (lazy-loading `@mediapipe/tasks-vision` via dynamic `import()`) can also detect and blur human faces on the device, falling back cleanly to metadata stripping and compression if browser WASM/model loading isn't available. The screen reports each on-phone privacy step while it works and once it's done. Owners can skip this and just describe.
 3. **Describe**: words in English, Filipino or Taglish, or a voice note (typing is always offered), plus whether the pet bit someone. While a voice note records, a live meter ([`voice-levels.tsx`](../src/components/check/voice-levels.tsx)) shows the voice as bars from the browser's own audio analyser, moved with transforms only, and a timer toward the one-minute limit; with reduced motion the bars give way to a still dot.
 4. **Where**: tap the live avatar, or pick a region from the list.
 5. **Waiting**: the avatar is examined while the steps tick off. For owners each step is real, streamed from the triage route (below); the demo walks through them on a timer.
@@ -377,8 +377,9 @@ Screens never set avatar props by hand. They pass the pet's data to `LivePetAvat
 
 `<PetAvatar />` and `<LiveRoom />` wrap the pet and its five rooms (living room, clinic corner, scrapbook nook, entryway, and backyard). The page's main pet is drawn by the Rive dog scene (`public/rive/dog.riv`) when it is a dog the scene supports; every other pet, and every room, is the lightweight SVG pet and drawn 2D art. See [design-system.md](design-system.md#avatar) for when each renderer is used.
 
-- **Single state contract:** screens pass pet data to `LivePetAvatar` / `LiveRoom`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to `PetAvatarProps`.
-- **Fallbacks & safety:** the SVG pet and drawn rooms stay available for reduced motion, the "Simple pet" setting, calm screens, and while (or if) the Rive file loads. Emergency mode hides the avatar completely, unmounting the Rive canvas.
+- **Single state contract:** screens pass pet data to `LivePetAvatar` / `LiveRoom`, and [`use-pet-state.ts`](../src/components/avatar/use-pet-state.ts) maps it to `PetAvatarProps`. `LiveRoom` also carries `framePhoto`, `bowl`, `keepsakes`, `lighting`, and `nowIso` so the 2D `RoomDecor` layer and future Rive full scenes share one contract.
+- **Room decor, bowl & wall frame:** [`RoomDecor`](../src/components/home/room-art.tsx) is shared by Home's [`PetStage`](../src/components/home/pet-stage.tsx) and [`GalingCelebration`](../src/components/recovery/galing-celebration.tsx). It renders four-part Manila-time ambient lighting, an earned `KeepsakeShelf` (linking to finished recovery recaps/plans), a `FoodBowl` wired live to `TodayCheckProvider` on calm days (`#daily-check`) or the latest recovery check-in's eating answer (`/recovery`), and a profile-photo-only wall frame linking to `/settings/pets/[petId]/avatar` (never a check or wound photo) paired with a `"Compare with photo"` popover.
+- **Fallbacks & safety:** the SVG pet and drawn rooms stay available for reduced motion, the "Simple pet" setting, calm screens, and while (or if) the Rive file loads. Emergency mode hides the avatar and room decor completely, unmounting the Rive canvas.
 - **Life & moments:** [`pet-moments.ts`](../src/components/avatar/pet-moments.ts) queues one-off moments (eating after a dose, waving after a good check-in); [`healing.ts`](../src/lib/recovery/healing.ts) scales recovery state; [`keepsakes.ts`](../src/lib/recovery/keepsakes.ts) derives earned keepsakes.
 
 ## Vet summary
