@@ -81,13 +81,9 @@ test.describe("asking about a sample pet", () => {
     await page.goto("/recovery");
     await waitForHydration(page);
     await type(page, "Bantay", "Hirap huminga si Bantay ngayon");
-    // The rules answer it, with the still emergency card in the panel…
-    await expect(
-      panel(page, "Bantay").getByText(
-        "This conversation stopped because of a sign that needs a vet now.",
-      ),
-    ).toBeVisible({ timeout: 15_000 });
-    // …and the page moves to emergency mode on its own.
+    // The rules answer it and the page moves to emergency mode on its own.
+    // On a fast server it leaves before the panel's emergency card can be
+    // seen, so only where it lands is checked.
     await expect(page).toHaveURL(/\/check\/urgent\?.*flags=breathing/, {
       timeout: 45_000,
     });
