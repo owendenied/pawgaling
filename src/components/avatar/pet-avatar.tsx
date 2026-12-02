@@ -112,13 +112,15 @@ export function PetAvatar({
       // Its content is absolutely placed, so the box needs its own width.
       className={cn("relative aspect-[6/5] w-full", className)}
     >
-      <VectorAvatar
-        {...avatar}
-        ref={svg}
-        onRegionTap={onRegionTap}
-        selectedRegion={selectedRegion}
-        className={cn("absolute inset-0 size-full", showingRive && "invisible")}
-      />
+      {!showingRive && (
+        <VectorAvatar
+          {...avatar}
+          ref={svg}
+          onRegionTap={onRegionTap}
+          selectedRegion={selectedRegion}
+          className="absolute inset-0 size-full"
+        />
+      )}
       {useRivePet && (
         <RiveBoundary
           key={config.src}
