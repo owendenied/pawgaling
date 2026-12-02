@@ -71,12 +71,17 @@ pnpm eval --no-table -o results.json
 
 Latest results:
 
-| Eval        | Prompt           | Model                 | Result                                               | Date         |
-| ----------- | ---------------- | --------------------- | ---------------------------------------------------- | ------------ |
-| Traits      | `traits.v4`      | gemini-3.5-flash-lite | 5/5 pass, mean score 0.97                            | Nov 30, 2026 |
-| Record scan | `record-scan.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (mock cards)               | Oct 29, 2026 |
-| Vet summary | `vet-summary.v1` | gemini-3.5-flash-lite | 4/4 pass, mean score 1.00 (gemma-4-31b-it: 4 errors) | Oct 30, 2026 |
-| Ask         | `ask.v1`         | Not run yet           | 12 cases ready                                       |              |
+| Eval        | Prompt              | Model                 | Result                                               | Date         |
+| ----------- | ------------------- | --------------------- | ---------------------------------------------------- | ------------ |
+| Traits      | `traits.v4`         | gemini-3.5-flash-lite | 5/5 pass, mean score 0.97                            | Nov 30, 2026 |
+| Record scan | `record-scan.v1`    | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (mock cards)               | Oct 29, 2026 |
+| Vet summary | `vet-summary.v1`    | gemini-3.5-flash-lite | 4/4 pass, mean score 1.00 (gemma-4-31b-it: 4 errors) | Oct 30, 2026 |
+| Triage      | `triage.v3`         | gemini-3.5-flash-lite | 20/20 pass, mean score 1.00 (synthetic test clips)   | Dec 3, 2026  |
+| Follow-up   | `follow-up.v1`      | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (synthetic test clips)     | Dec 3, 2026  |
+| Recap       | `recovery-recap.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00                            | Dec 3, 2026  |
+| Ask         | `ask.v1`            | gemini-3.5-flash-lite | 10/14 pass, mean score 0.96                          | Dec 3, 2026  |
+
+The triage and follow-up evals also compared Gemini 3.6 Flash, 3.1 Flash-Lite and 4 Hydrogen; [pipelines.md](pipelines.md#eval-batch-dec-3-2026) has the table and why 3.5 Flash-Lite leads both lists.
 
 ## End-to-end tests (Playwright)
 
