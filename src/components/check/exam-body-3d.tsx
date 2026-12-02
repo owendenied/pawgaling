@@ -157,7 +157,7 @@ export function ExamBody3D({
           <div
             role="group"
             aria-label="Exam view"
-            className="bg-surface inline-flex rounded-full p-0.5 ring-1 ring-line"
+            className="inline-flex rounded-full bg-snow p-0.5 ring-1 ring-line"
           >
             {(["3d", "2d"] as const).map((mode) => (
               <button
@@ -166,7 +166,7 @@ export function ExamBody3D({
                 aria-pressed={viewMode === mode}
                 onClick={() => setViewMode(mode)}
                 className={cn(
-                  "min-h-8 rounded-full px-3 text-[13px] font-bold transition-colors",
+                  "min-h-8 rounded-full px-3 text-[14px] font-bold transition-colors",
                   FOCUS_RING,
                   viewMode === mode
                     ? "text-ube-press bg-ube-tint"
@@ -183,7 +183,7 @@ export function ExamBody3D({
               type="button"
               onClick={() => setResetSignal((count) => count + 1)}
               className={cn(
-                "bg-surface inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-bold text-muted ring-1 ring-line hover:text-ink",
+                "inline-flex min-h-8 items-center gap-1.5 rounded-full bg-snow px-3 text-[14px] font-bold text-muted ring-1 ring-line hover:text-ink",
                 FOCUS_RING,
               )}
             >
@@ -198,7 +198,7 @@ export function ExamBody3D({
         <div
           aria-hidden="true"
           data-exam-3d-ready={ready ? "true" : "false"}
-          className="bg-surface/60 relative aspect-square w-full max-w-72 overflow-hidden rounded-2xl md:max-w-80"
+          className="relative aspect-square w-full max-w-72 overflow-hidden rounded-2xl bg-snow/60 md:max-w-80"
         >
           <CanvasErrorBoundary fallback={fallback} onError={handleError}>
             <Suspense
@@ -228,7 +228,7 @@ export function ExamBody3D({
       <p className="mt-2 text-center type-caption text-muted">{caption}</p>
 
       {show3D && pastRegions.length > 0 && (
-        <p className="mt-1.5 flex items-center justify-center gap-1.5 text-center text-[12px] font-semibold text-muted">
+        <p className="mt-1.5 flex items-center justify-center gap-1.5 text-center type-caption text-muted">
           <span
             aria-hidden
             className="inline-block size-2.5 rounded-full bg-mango ring-1 ring-ink/15"
@@ -242,7 +242,7 @@ export function ExamBody3D({
       )}
 
       {show3D && (
-        <p className="mt-1 text-center text-[11px] text-muted">
+        <p className="mt-1 text-center type-caption text-muted">
           3D model: &ldquo;{credit.creditTitle}&rdquo; by {credit.creditAuthor}{" "}
           (CC-BY 4.0)
         </p>
