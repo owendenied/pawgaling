@@ -24,6 +24,10 @@ async function load(file) {
   return module;
 }
 
+// The same per-model settings the app's router uses (its thinking level),
+// so the eval scores the calls the app makes.
+const settings = load("src/lib/ai/settings.ts");
+
 const app = Promise.all([
   load("src/lib/ai/prompts/ask.v1.ts"),
   load("src/lib/ai/schemas/ask.ts"),
@@ -71,6 +75,7 @@ export default class AskProvider {
         ),
         output: Output.object({ schema: schema.askOutputSchema }),
         maxRetries: 1,
+        providerOptions: (await settings).providerOptionsFor(this.model),
         timeout: 60_000,
       });
       const output = answer.output;

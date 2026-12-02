@@ -24,6 +24,10 @@ async function load(file) {
   return module;
 }
 
+// The same per-model settings the app's router uses (its thinking level),
+// so the eval scores the calls the app makes.
+const settings = load("src/lib/ai/settings.ts");
+
 const app = Promise.all([
   load("src/lib/ai/prompts/record-scan.v1.ts"),
   load("src/lib/ai/schemas/record-scan.ts"),
@@ -58,6 +62,7 @@ export default class RecordScanProvider {
         ...prompt.recordScanPrompt(pet, card, new Date(vars.today)),
         output: Output.object({ schema: schema.recordScanOutputSchema }),
         maxRetries: 1,
+        providerOptions: (await settings).providerOptionsFor(this.model),
         timeout: 60_000,
       });
       return {
