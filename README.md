@@ -62,21 +62,20 @@ Checked December 2026. Verified runs and remaining pre-release evaluations are s
 
 | Category               | Metric / suite                                                 | Status / result                                                                                                                                                                                                          |
 | ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Unit & safety**      | Vitest (`pnpm test`)                                           | **756+ unit tests** (red-flag negation, EN/FIL medication & diagnosis filters, Zod schemas, fixtures, reminder diffing, room & avatar helpers)                                                                           |
-| **Browser privacy**    | Vitest Browser Mode (`pnpm test:browser`, Chromium)            | **Passing** — proves WebCodecs video re-encoding strips GPS/EXIF metadata before upload                                                                                                                                  |
-| **Row-level security** | Database RLS suite (`pnpm test:db`)                            | **42 RLS tests** — proves zero cross-owner reads/writes across tables and private storage                                                                                                                                |
+| **Unit & safety**      | Vitest (`pnpm test`)                                           | **833+ unit tests** (red-flag negation, EN/FIL medication & diagnosis filters, Zod schemas, fixtures, reminder diffing, 3D exam helpers, room & avatar helpers)                                                          |
+| **Browser privacy**    | Vitest Browser Mode (`pnpm test:browser`, Chromium)            | **5/5 passing** — proves WebCodecs video re-encoding strips GPS/EXIF metadata and blurs human faces on-device before upload                                                                                              |
+| **Row-level security** | Database RLS suite (`pnpm test:db`)                            | **42/42 RLS tests** — proves zero cross-owner reads/writes across tables and private storage                                                                                                                             |
 | **Cross-device E2E**   | Playwright (`Pixel 7`, `iPhone 15 WebKit`, `Desktop Chrome`)   | **3-device suite** covering onboarding, checks, recovery, records, breaths, ask, summary, push, security headers, and `/safety`                                                                                          |
 | **AI pipelines**       | 7 Gemini pipelines (`promptfoo`, first model per pool)         | **Traits (`traits.v4`):** 5/5 (0.97) · **Card scan (`record-scan.v1`):** 5/5 (1.00, mock cards) · **Vet summary (`vet-summary.v1`):** 4/4 (1.00) · **Triage (`triage.v3`), Follow-up, Recap & Ask:** Pending final batch |
 | **Mobile performance** | PageSpeed Insights (`https://www.pawgaling.app/`, Dec 1, 2026) | Landing `/`: **100** Performance (**0.9 s** LCP, **60 ms** TBT, **0** CLS) · `/sign-in`: 61 (see [docs/testing.md](docs/testing.md#load-performance-checked-dec-2026))                                                   |
-| **Accessibility**      | `@axe-core/playwright` (WCAG 2.2 AA, 390×844 & 1440×900)       | Pending final batch (tracked in [docs/testing.md](docs/testing.md))                                                                                                                                                      |
-| **Usability study**    | Filipino pet owners, 5 core tasks (completion & SUS)           | Pending final batch                                                                                                                                                                                                      |
+| **Accessibility**      | `@axe-core/playwright` (WCAG 2.2 AA, 390×844 & 1440×900)       | **42/42 passed, 0 WCAG 2.2 AA violations**, 0 console errors across 13 screens on 3 devices (see [docs/testing.md](docs/testing.md#accessibility-audit-wcag-22-aa-checked-dec-2026))                                     |
 | **Operating cost**     | Production deployment                                          | **₱0 / month** across Vercel Hobby, Supabase Free, Gemini Free Tier, Inngest Free, and Resend Free                                                                                                                       |
 
 _Note on video evaluations:_ Video triage and follow-up test suites use **synthetic test clips** (no real animals, people, or locations). Their evaluation scores measure pipeline behavior and safety adherence on synthetic test clips, never real-world clinical accuracy.
 
 ## Architecture and tech stack
 
-- **Frontend & PWA:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui (`base-nova`) · Motion · Rive (`@rive-app/react-webgl2` + SVG fallback) · Mediabunny (WebCodecs) · `@mediapipe/tasks-vision` & `tesseract.js` (lazy-loaded on-phone privacy tools) · `@react-pdf/renderer`
+- **Frontend & PWA:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui (`base-nova`) · Motion · Rive (`@rive-app/react-webgl2` + SVG fallback) · Three.js & React Three Fiber (lazy-loaded low-poly 3D exam body on the check's where step only, self-hosted Draco) · Mediabunny (WebCodecs) · `@mediapipe/tasks-vision` & `tesseract.js` (lazy-loaded on-phone privacy tools) · `@react-pdf/renderer`
 - **Backend & data:** Supabase (PostgreSQL + Row-Level Security, Auth with Email/Google PKCE, Private `pet-media` Storage with signed URLs) · `src/proxy.ts` session guard
 - **AI & orchestration:** Google Gemini API via Vercel AI SDK 6 (`ai`, `@ai-sdk/google`) · Zod 4 structured outputs · multi-model fallback router + SHA-256 `ai_cache` + per-owner daily caps (7 pipelines)
 - **Jobs & delivery:** Inngest (rolling 36-hour reminder scheduling + daily Supabase keep-alive) · Resend (`send.pawgaling.app`) · Web Push (VAPID)
@@ -158,3 +157,10 @@ While building screens, open [`/design`](http://localhost:3000/design) for a liv
 ## License
 
 The source code is released under the [MIT License](LICENSE). The Pawgaling name, logo, avatar artwork, and illustrations are **not** covered by the MIT License. All rights reserved.
+
+### Third-party 3D asset credits
+
+The symptom check's low-poly 3D exam models (`public/3d/exam-dog.glb` and `public/3d/exam-cat.glb`) are adapted under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) from:
+
+- **"Dog from Lamps"** by `Flightyfelon` via Sketchfab (CC-BY 4.0)
+- **"Toon Cat FREE"** by `Omabuarts Studio` via Sketchfab (CC-BY 4.0)
