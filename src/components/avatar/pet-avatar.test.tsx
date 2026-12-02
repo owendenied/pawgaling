@@ -104,6 +104,26 @@ describe("PetAvatar", () => {
     },
   );
 
+  it.each([AVATAR_FIGURES.side, AVATAR_FIGURES.seated])(
+    "keeps the Turkish Van's coloured tail and clear torso in figure %d",
+    (figure) => {
+      const traits = getAvatarPreset("cat", "Turkish Van")!;
+      const { container } = renderStill(
+        <PetAvatar {...props} {...traits} species="cat" figure={figure} />,
+      );
+      const tail = container.querySelector("[data-tail] path")!;
+      expect([
+        tail.getAttribute("fill"),
+        tail.getAttribute("stroke"),
+      ]).toContain(traits.coatSecondary.toLowerCase());
+      const overlays = container.querySelectorAll(
+        `[data-pattern="${AVATAR_PATTERNS.saddle}"]`,
+      );
+      expect(overlays[0].childElementCount).toBe(0);
+      expect(overlays[1].childElementCount).toBeGreaterThan(0);
+    },
+  );
+
   it("shows the scanning ring only while examined", () => {
     const { container, rerender } = renderStill(<PetAvatar {...props} />);
     expect(container.querySelector("[data-examined]")).toBeNull();

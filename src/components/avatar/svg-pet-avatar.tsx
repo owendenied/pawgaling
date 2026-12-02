@@ -254,7 +254,12 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
             <Tail
               species={species}
               shape={tailArt}
-              color={pointed ? secondary : tailColor}
+              color={
+                pointed ||
+                (species === "cat" && pattern === AVATAR_PATTERNS.saddle)
+                  ? secondary
+                  : tailColor
+              }
               tip={pattern === AVATAR_PATTERNS.custom ? accent : undefined}
               wagging={wagging}
             >

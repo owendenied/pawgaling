@@ -226,7 +226,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
   const face = pale
     ? mixHex(primary, "#746257", 0.1)
     : mixHex(primary, "#FFFFFF", dog ? 0.09 : 0.11);
-  const faceMask = (pattern === P.mask && !darkMask) || pointed;
+  const faceMask = (dog && pattern === P.mask && !darkMask) || pointed;
   const paws = markings.includes("socks")
     ? coatTertiary
       ? accent
@@ -244,7 +244,8 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
     : dog
       ? mixHex(primary, "#562E20", 0.55)
       : primary;
-  const tailColor = pointed ? secondary : primary;
+  const tailColor =
+    pointed || (!dog && pattern === P.saddle) ? secondary : primary;
   const withCollar =
     customSkin?.bandana ||
     (customSkin?.charm ?? DEFAULT_AVATAR_SKIN.charm) !== "none";
