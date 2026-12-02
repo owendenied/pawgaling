@@ -30,6 +30,7 @@ How matching works ([`red-flags.ts`](../src/lib/safety/red-flags.ts)):
 
 - Text is compared in lowercase without accents or punctuation, and keywords must appear as whole words: "chocolate" matches "kumain ng chocolate" but not "chocolates".
 - A keyword right after a negation within three words doesn't count: "hindi siya hirap huminga" and "no chocolate in the house" don't match. Further back still matches, to stay on the safe side.
+- A keyword's words must come in order with nothing between them, so each common wording is its own keyword: "hirap huminga" doesn't match "hirap siyang huminga", which has a keyword of its own.
 - Rules can be for dogs, cats or both.
 
 When a rule matches the owner's answers or description, the check is finalized as `go_now` and **no AI call is made**. If saving that result fails, the owner still sees emergency mode: the result page runs the same rules on any unfinished check. When nothing is saved (the demo, or a failed save), the flow opens `/check/urgent` with the ticked signs' codes. That screen shows emergency mode for any code it's given, even one it can't match to a rule (then without a reason box); opened with no code at all, it starts a new check instead. While that screen loads, the flow shows only "One moment" and "Getting the next steps ready…": no pet, no steps, no tips, in the symptom check and the recovery check-in alike.
@@ -136,6 +137,15 @@ Every red-flag rule, breed-risk row, and measurement threshold is maintained by 
 | `urine_blocked`                         | Cat      | Oct 29, 2026 | Cooper (2015), _J Vet Emerg Crit Care_ 25(1):130–137, [doi:10.1111/vec.12278](https://doi.org/10.1111/vec.12278); Ruys et al. (2012), [doi:10.1111/j.1476-4431.2012.00736.x](https://doi.org/10.1111/j.1476-4431.2012.00736.x); [AVMA Emergency Care](https://www.avma.org/resources/pet-owners/emergencycare)                                                                                                                                                                                                                                                                                                             |
 | `heatstroke`                            | Dog, cat | Oct 29, 2026 | Bruchim, Horowitz & Aroch (2017), _Temperature_, [doi:10.1080/23328940.2017.1367457](https://doi.org/10.1080/23328940.2017.1367457); Hall, Carter & O'Neill (2020), _Sci Rep_ 10:9128, [doi:10.1038/s41598-020-66015-8](https://doi.org/10.1038/s41598-020-66015-8); Bruchim et al. (2006), _J Vet Intern Med_ 20(1):38–46, [doi:10.1892/0891-6640(2006)20[38:hsidar]2.0.co;2](<https://doi.org/10.1892/0891-6640(2006)20[38:hsidar]2.0.co;2>); [AVMA Emergency Care](https://www.avma.org/resources/pet-owners/emergencycare)                                                                                             |
 | Human bite notice (`person_bitten`, #8) | Dog, cat | Oct 29, 2026 | Republic of the Philippines, [Republic Act No. 9482 (Anti-Rabies Act of 2007)](https://lawphil.net/statutes/repacts/ra2007/ra_9482_2007.html); Philippine DOH [National Rabies Prevention and Control Program](https://doh.gov.ph/national-rabies-prevention-and-control-program) and DOH Administrative Order No. 2018-0013 (_Revised Guidelines on the Management of Rabies Exposures_, Apr 16, 2018)                                                                                                                                                                                                                    |
+
+**Changes since:**
+
+- **Dec 3, 2026, `breathing`** ([`20261202183300_breathing_keywords.sql`](../supabase/migrations/20261202183300_breathing_keywords.sql)): more wordings of the same sign, found missing in the Dec 3 eval batch.
+  - Filipino forms: "nahihirapang huminga", "hirap siyang huminga", "hindi siya makahinga", "di makahinga", "hirap sa paghinga", each with the texting spelling "sya".
+  - Taglish "hirap mag-breathe", Philippine English "difficulty in breathing", and misspellings of "can't breathe".
+  - The question, message and sources above are unchanged.
+  - English phrases the AI itself writes ("trouble breathing", "labored breathing") are left out on purpose: the re-check after the AI scans its summary and reasoning, where they would turn ordinary results into emergencies.
+  - `pnpm test:db` checks that the live rule catches these wordings and still skips negated ones.
 
 ### Breed risks (`breed_risks`)
 
