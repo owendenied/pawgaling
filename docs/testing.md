@@ -80,6 +80,7 @@ Latest results:
 | Follow-up   | `follow-up.v1`      | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (synthetic test clips)     | Dec 3, 2026  |
 | Recap       | `recovery-recap.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00                            | Dec 3, 2026  |
 | Ask         | `ask.v1`            | gemini-3.5-flash-lite | 10/14 pass, mean score 0.96                          | Dec 3, 2026  |
+| Ask         | `ask.v2`            | gemini-3.5-flash-lite | 12/14 pass, mean score 0.98, no format errors        | Dec 3, 2026  |
 
 The triage and follow-up evals also compared Gemini 3.6 Flash, 3.1 Flash-Lite and 4 Hydrogen; [pipelines.md](pipelines.md#eval-batch-dec-3-2026) has the table and why 3.5 Flash-Lite leads both lists.
 

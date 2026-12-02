@@ -38,8 +38,19 @@ describe("hasUnsafeWording", () => {
     "A cream-colored coat with white paws.",
     "Kumakain pa naman siya.",
     "The limp started 2 days ago.",
+    // Safety rule 8's own instruction, though its name says "Treatment".
+    "The person who was bitten should go to an Animal Bite Treatment Center today.",
+    "Pumunta sa animal bite treatment centre ngayon.",
   ])("leaves %j alone", (text) => {
     expect(hasUnsafeWording(text)).toBe(false);
+  });
+
+  it("still catches treatment advice beside a bite center", () => {
+    expect(
+      hasUnsafeWording(
+        "Go to an Animal Bite Treatment Center and start the treatment at home.",
+      ),
+    ).toBe(true);
   });
 });
 

@@ -1,6 +1,7 @@
 import type { AskOutput } from "@/lib/ai/schemas/ask";
 
 import {
+  BITE_CENTER,
   FALLBACK_WATCH_FOR,
   hasUnsafeWording,
   MEDICATION_WORDING,
@@ -66,7 +67,8 @@ export const MEDICINE_REPLY =
  * @returns True for a medicine question.
  */
 export function isMedicineQuestion(question: string): boolean {
-  return MEDICINE_QUESTION.test(question);
+  // "Where's the nearest Animal Bite Treatment Center?" isn't one.
+  return MEDICINE_QUESTION.test(question.replace(BITE_CENTER, ""));
 }
 
 /**
@@ -112,7 +114,7 @@ export function filterAskOutput(output: AskOutput): AskOutput {
   const watchFor = output.watchFor.map(keepSafeSentences).filter(Boolean);
   return {
     answer: keepSafeSentences(output.answer) || ANSWER_REMOVED,
-    watchFor: watchFor.length > 0 ? watchFor : [FALLBACK_WATCH_FOR],
+    watchFor: watchFor.length > 0 ? watchFor.slice(0, 3) : [FALLBACK_WATCH_FOR],
     redFlags: output.redFlags.map(keepSafeSentences).filter(Boolean),
     suggestCheck: output.suggestCheck,
     // The owner's own words, kept as heard; the rules read them.
