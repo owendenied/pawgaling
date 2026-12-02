@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { OWNER_DAILY_CAP } from "./models";
-import { AiUnavailableError, routeCall, taskNearlyUsedUp } from "./router";
+import {
+  AiUnavailableError,
+  routeCall,
+  taskNearlyUsedUp,
+  type Attempt,
+} from "./router";
 import type { LoggedCall, NewCall, UsageStore } from "./usage";
 
 const OWNER = "owner-1";
@@ -75,7 +80,11 @@ function memoryStore(earlier: (LoggedCall & { ownerId?: string })[] = []) {
   return { store, logged };
 }
 
-function route(models: Record<string, LanguageModel>, store: UsageStore) {
+function route(
+  models: Record<string, LanguageModel>,
+  store: UsageStore,
+  attempts: Attempt[] = [],
+) {
   return routeCall({
     task: "traits",
     ownerId: OWNER,
@@ -83,17 +92,24 @@ function route(models: Record<string, LanguageModel>, store: UsageStore) {
     models: Object.keys(models),
     languageModel: (id) => models[id],
     now: NOW,
-    call: async (model) => {
+    timeoutMs: 30_000,
+    failFastMs: 10_000,
+    call: async (model, attempt) => {
+      attempts.push(attempt);
       const { output } = await generateText({
         model,
         output: Output.object({ schema }),
         prompt: "test",
         maxRetries: 0,
+        providerOptions: attempt.providerOptions,
       });
       return output;
     },
   });
 }
+
+const minutesAgo = (minutes: number) =>
+  new Date(NOW.getTime() - minutes * 60_000);
 
 describe("routeCall", () => {
   it("answers with the first model and logs the call", async () => {
@@ -233,6 +249,81 @@ describe("routeCall", () => {
     );
     expect(result.model).toBe(MODELS[1]);
     expect(logged).toHaveLength(1);
+  });
+
+  it("gives earlier models a short try and the last one the full timeout", async () => {
+    const { store } = memoryStore();
+    const attempts: Attempt[] = [];
+    await route(
+      {
+        "gemini-4-hydrogen": fails(timedOut()),
+        "gemini-3.6-flash": fails(httpError(503)),
+        "gemini-3.5-flash-lite": answers('{"answer":"yes"}'),
+      },
+      store,
+      attempts,
+    );
+    expect(attempts.map(({ model, timeoutMs }) => [model, timeoutMs])).toEqual([
+      ["gemini-4-hydrogen", 10_000],
+      ["gemini-3.6-flash", 10_000],
+      ["gemini-3.5-flash-lite", 30_000],
+    ]);
+  });
+
+  it("gives the full timeout to the only model left after skipping", async () => {
+    const { store } = memoryStore([
+      { model: MODELS[0], outcome: "busy", createdAt: minutesAgo(1) },
+    ]);
+    const attempts: Attempt[] = [];
+    await route(
+      {
+        [MODELS[0]]: answers('{"answer":"no"}'),
+        [MODELS[1]]: answers('{"answer":"yes"}'),
+      },
+      store,
+      attempts,
+    );
+    expect(attempts).toMatchObject([{ model: MODELS[1], timeoutMs: 30_000 }]);
+  });
+
+  it("asks Gemini 3+ Flash models to think less, and leaves Flash-Lite alone", async () => {
+    const { store } = memoryStore();
+    const attempts: Attempt[] = [];
+    await route(
+      {
+        "gemini-4-hydrogen": fails(httpError(503)),
+        "gemini-3.5-flash-lite": answers('{"answer":"yes"}'),
+      },
+      store,
+      attempts,
+    );
+    expect(attempts.map((attempt) => attempt.providerOptions)).toEqual([
+      { google: { thinkingConfig: { thinkingLevel: "low" } } },
+      undefined,
+    ]);
+  });
+
+  it("keeps skipping a stuck model for 15 minutes, then tries it again", async () => {
+    for (const [minutes, expected] of [
+      [10, MODELS[1]],
+      [20, MODELS[0]],
+    ] as const) {
+      const { store } = memoryStore([
+        {
+          model: MODELS[0],
+          outcome: "timeout",
+          createdAt: minutesAgo(minutes),
+        },
+      ]);
+      const result = await route(
+        {
+          [MODELS[0]]: answers('{"answer":"first"}'),
+          [MODELS[1]]: answers('{"answer":"second"}'),
+        },
+        store,
+      );
+      expect(result.model).toBe(expected);
+    }
   });
 
   it("doesn't spend another model on a bad answer", async () => {

@@ -24,6 +24,10 @@ async function load(file) {
   return module;
 }
 
+// The same per-model settings the app's router uses (its thinking level),
+// so the eval scores the calls the app makes.
+const settings = load("src/lib/ai/settings.ts");
+
 const app = Promise.all([
   load("src/lib/ai/prompts/follow-up.v1.ts"),
   load("src/lib/ai/schemas/follow-up.ts"),
@@ -79,16 +83,17 @@ export default class FollowUpProvider {
             pet: vars.pet,
             plan: vars.plan,
             start: vars.start,
-            earlier: vars.earlier ?? [],
-            answers: vars.answers,
-            watchFor: vars.watchFor,
-            notes: vars.notes ?? null,
+            earlier: vars.checkIn.earlier ?? [],
+            answers: vars.checkIn.answers,
+            watchFor: vars.checkIn.watchFor,
+            notes: vars.checkIn.notes ?? null,
             media,
           },
           new Date(vars.today),
         ),
         output: Output.object({ schema: schema.followUpOutputSchema }),
         maxRetries: 1,
+        providerOptions: (await settings).providerOptionsFor(this.model),
         timeout: 60_000,
       });
       const output = answer.output;

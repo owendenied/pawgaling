@@ -16,6 +16,7 @@ import {
   quotaDayStart,
   type AiTask,
 } from "./models";
+import { providerOptionsFor } from "./settings";
 import {
   supabaseUsageStore,
   usedPerModel,
@@ -25,10 +26,12 @@ import {
 
 /**
  * How long a model that just said "busy" or didn't answer in time is
- * skipped, so an owner's retry goes to the next model instead of waiting
- * on the same one again.
+ * skipped, so the next calls go straight to a model that's answering
+ * instead of waiting on the same one again. Free-tier demand spikes last
+ * well past a minute: on Dec 2, 2026 the same Flash models were still
+ * refusing minutes apart, while Flash-Lite answered in under 2 s.
  */
-const SKIP_FOR_MS = 60_000;
+const SKIP_FOR_MS = 15 * 60_000;
 
 /** Outcomes that send the call on to the next model. */
 const MOVE_ON = new Set<AiCallOutcome>(["busy", "timeout"]);
@@ -59,14 +62,34 @@ export class AiUnavailableError extends Error {
   }
 }
 
+/** One try at a call, with what this model should get. */
+export interface Attempt {
+  /** The model ID from the AI_MODELS_* list. */
+  model: string;
+  /** How long this try may take: short unless it's the last model left. */
+  timeoutMs: number;
+  /** The model's generation settings (its thinking level), if any. */
+  providerOptions: ReturnType<typeof providerOptionsFor>;
+}
+
 export interface RouteOptions<T> {
   task: AiTask;
   ownerId: string;
   /**
-   * Makes the one call with the given model. It must pass `maxRetries: 0`
-   * and a timeout to `generateText`: the router decides what to retry.
+   * Makes the one call with the given model. It must pass `maxRetries: 0`,
+   * `timeout: attempt.timeoutMs` and `providerOptions:
+   * attempt.providerOptions` to `generateText`: the router decides what to
+   * retry, how long each try gets, and how each model should think.
    */
-  call: (model: LanguageModel) => Promise<T>;
+  call: (model: LanguageModel, attempt: Attempt) => Promise<T>;
+  /** The pipeline's timeout, which the last model left gets in full. */
+  timeoutMs: number;
+  /**
+   * How long each earlier model gets. A model that's going to answer
+   * usually has by then; past it, the next one starts, so a model stuck
+   * under heavy demand costs seconds instead of the whole timeout.
+   */
+  failFastMs: number;
   /** For tests; defaults to the ai_calls table. */
   store?: UsageStore;
   /** For tests; defaults to the task's AI_MODELS_* list. */
@@ -124,8 +147,9 @@ const REASONS: Record<
  * owner gets a friendly retry screen instead, so one action never costs
  * more than one answered call.
  *
- * Each model gets the call's own timeout, so a route must allow for every
- * model in the list timing out in turn.
+ * Models still in the running get `failFastMs` each, except the last, which
+ * gets the full `timeoutMs`; a route must allow for all of them in turn.
+ * Each model is called with its own thinking level (`providerOptionsFor`).
  *
  * @param options - The task, the owner and the call to make.
  * @returns The call's result and the model that answered.
@@ -150,22 +174,32 @@ export async function routeCall<T>(
   const calls = await store.modelCalls(models, since);
   const used = usedPerModel(calls);
 
-  let timedOut = false;
-  for (const model of models) {
+  // The models still in the running: not used up today, and not busy or
+  // stuck in the last few minutes.
+  const ready = models.filter((model) => {
     const recentlyStuck = calls.some(
       (logged) =>
         logged.model === model &&
         MOVE_ON.has(logged.outcome) &&
         now.getTime() - logged.createdAt.getTime() < SKIP_FOR_MS,
     );
-    if ((used.get(model) ?? 0) >= dailyLimit(model) || recentlyStuck) {
-      continue;
-    }
+    return (used.get(model) ?? 0) < dailyLimit(model) && !recentlyStuck;
+  });
 
+  let timedOut = false;
+  for (const [index, model] of ready.entries()) {
+    const last = index === ready.length - 1;
+    const attempt: Attempt = {
+      model,
+      timeoutMs: last
+        ? options.timeoutMs
+        : Math.min(options.failFastMs, options.timeoutMs),
+      providerOptions: providerOptionsFor(model),
+    };
     const started = Date.now();
     let result: T;
     try {
-      result = await call(languageModel(model));
+      result = await call(languageModel(model), attempt);
     } catch (error) {
       const cause = unwrap(error);
       const outcome = outcomeOf(cause);
