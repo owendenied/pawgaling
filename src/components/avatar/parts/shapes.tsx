@@ -45,14 +45,14 @@ export function Tail({
     <motion.g
       data-tail={shape.name}
       style={pivot(...shape.pivot)}
-      animate={wagging ? { rotate: [-8, 8] } : { rotate: 0 }}
+      animate={wagging ? { rotate: [0, 8, -8, 0] } : { rotate: 0 }}
       transition={
         wagging
           ? {
-              duration: species === "dog" ? 0.35 : 1.6,
+              duration: species === "dog" ? 0.7 : 3.2,
+              times: [0, 0.25, 0.75, 1],
+              ease: ["easeOut", "easeInOut", "easeIn"],
               repeat: Infinity,
-              repeatType: "reverse",
-              ease: "easeInOut",
             }
           : undefined
       }
