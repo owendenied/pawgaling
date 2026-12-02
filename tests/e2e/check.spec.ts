@@ -51,7 +51,11 @@ test("a check goes from photo to a result with the disclaimer", async ({
   await page.getByLabel("Yes", { exact: true }).check();
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("img", { name: /^Bantay, / })).toBeVisible();
+  // The pet to tap: the 3D exam body where the browser has WebGL (as in
+  // CI), the drawn pet otherwise. Its caption names Bantay either way.
+  await expect(
+    page.getByText(/^(Drag to rotate Bantay|Tap Bantay), /),
+  ).toBeVisible();
   await page.getByText("Back left leg", { exact: true }).click();
   await expect(
     page.getByRole("radio", { name: "Back left leg" }),
