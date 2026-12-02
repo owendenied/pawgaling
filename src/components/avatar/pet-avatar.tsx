@@ -85,7 +85,7 @@ export function PetAvatar({
     !simplePet &&
     !onRegionTap &&
     !riveFailed &&
-    rivePetSupports(avatar, avatar.bandage);
+    rivePetSupports(avatar);
   const showingRive = useRivePet && riveReady;
 
   useImperativeHandle(ref, () => {
