@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { AskPromptInput } from "@/lib/ai/prompts/ask.v1";
+import type { AskPromptInput } from "@/lib/ai/prompts/ask.v2";
 import { getPetRecords } from "@/lib/data";
 import { getCheck } from "@/lib/data/checks";
 import { getPetQuestions } from "@/lib/data/questions";

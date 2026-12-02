@@ -47,6 +47,7 @@ describe("isMedicineQuestion", () => {
   it.each([
     "Is Bantay getting better?",
     "When is his next deworming?",
+    "Where is the nearest Animal Bite Treatment Center?",
     "Ayaw niyang uminom ng tubig",
   ])("lets %j through to the AI", (question) => {
     expect(isMedicineQuestion(question)).toBe(false);
@@ -100,6 +101,23 @@ describe("filterAskOutput", () => {
       transcript: null,
     });
     expect(answer).toBe("Watch him for a day.");
+  });
+
+  it("gives an answer with no signs the neutral one, and keeps at most three", () => {
+    const answer = (watchFor: string[]) =>
+      filterAskOutput({
+        answer: "I can only help with questions about Kape.",
+        watchFor,
+        redFlags: [],
+        suggestCheck: false,
+        transcript: null,
+      }).watchFor;
+    expect(answer([])).toEqual([FALLBACK_WATCH_FOR]);
+    expect(answer(["one", "two", "three", "four"])).toEqual([
+      "one",
+      "two",
+      "three",
+    ]);
   });
 
   it("keeps its shape when everything goes", () => {

@@ -15,6 +15,12 @@ import { traitsOutputSchema, type TraitsOutput } from "../schemas/traits";
 const TIMEOUT_MS = 30_000;
 
 /**
+ * How long each model but the last gets. A pet photo usually comes back
+ * in a few seconds; past this the next model starts.
+ */
+const FAIL_FAST_MS = 10_000;
+
+/**
  * The recorded answer for mock mode and the demo: the sample Aspin's or
  * Puspin's traits.
  *
@@ -72,13 +78,16 @@ export async function readTraits(input: {
   const { result, model } = await routeCall({
     task: "traits",
     ownerId: input.ownerId,
-    call: async (languageModel) => {
+    timeoutMs: TIMEOUT_MS,
+    failFastMs: FAIL_FAST_MS,
+    call: async (languageModel, attempt) => {
       const answer = await generateText({
         model: languageModel,
         ...traitsPrompt(input.pet, input.photo, new Date()),
         output: Output.object({ schema: traitsOutputSchema }),
         maxRetries: 0,
-        timeout: TIMEOUT_MS,
+        timeout: attempt.timeoutMs,
+        providerOptions: attempt.providerOptions,
       });
       return { output: answer.output, raw: answer.text };
     },

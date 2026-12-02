@@ -9,7 +9,7 @@ import {
   ASK_PROMPT_VERSION,
   askPrompt,
   type AskPromptInput,
-} from "../prompts/ask.v1";
+} from "../prompts/ask.v2";
 import { routeCall } from "../router";
 import { askOutputSchema, type AskOutput } from "../schemas/ask";
 
@@ -18,6 +18,12 @@ import { askOutputSchema, type AskOutput } from "../schemas/ask";
  * Two writing models in turn still finish well inside a minute.
  */
 const TIMEOUT_MS = 20_000;
+
+/**
+ * How long each model but the last gets. A text answer usually comes
+ * back in 2 s; past this the next model starts.
+ */
+const FAIL_FAST_MS = 10_000;
 
 /** A recorded answer: a demo question's, or `general` for mock mode. */
 export type AskFixture = keyof typeof fixtures.ask;
@@ -63,13 +69,16 @@ export async function runAsk(input: AskInput): Promise<ValidAskAnswer> {
   const { result, model } = await routeCall({
     task: "ask",
     ownerId: input.ownerId,
-    call: async (languageModel) => {
+    timeoutMs: TIMEOUT_MS,
+    failFastMs: FAIL_FAST_MS,
+    call: async (languageModel, attempt) => {
       const answer = await generateText({
         model: languageModel,
         ...askPrompt(input, new Date()),
         output: Output.object({ schema: askOutputSchema }),
         maxRetries: 0,
-        timeout: TIMEOUT_MS,
+        timeout: attempt.timeoutMs,
+        providerOptions: attempt.providerOptions,
       });
       return { output: answer.output, raw: answer.text };
     },

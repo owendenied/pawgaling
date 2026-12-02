@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { matchRedFlags, redFlagRuleSchema } from "@/lib/safety/red-flags";
 import type { Database } from "@/lib/supabase/database.types";
 
 /*
@@ -865,6 +866,41 @@ describe("red-flag rules", () => {
       .update({ active: false })
       .eq("code", "breathing");
     expect(switchedOff.error?.code).toBe("42501");
+  });
+
+  // Keywords match whole words in order, so each common wording needs its
+  // own keyword. These are the ones the Dec 3, 2026 eval batch found missing.
+  it("catch the Filipino and Taglish wordings of trouble breathing", async () => {
+    const { data, error } = await anon
+      .from("red_flag_rules")
+      .select("id, code, species, question, keywords, message, vet_reviewed")
+      .eq("code", "breathing");
+    expect(error).toBeNull();
+    const rules = (data ?? []).map((row) =>
+      redFlagRuleSchema.parse({ ...row, vetReviewed: row.vet_reviewed }),
+    );
+    const flagged = (text: string) =>
+      matchRedFlags(rules, { species: "dog", answers: {}, texts: [text] })
+        .length > 0;
+
+    for (const text of [
+      "Nahihirapang huminga si Bantay kanina.",
+      "Hirap siyang huminga pag gabi.",
+      "Parang hindi siya makahinga.",
+      "Di sya makahinga, ano gagawin ko?",
+      "Hirap sa paghinga, nakabuka ang bibig.",
+      "Hirap mag-breathe si Mingming.",
+      "She has difficulty in breathing.",
+      "My dog cant breathe!",
+    ]) {
+      expect(flagged(text), text).toBe(true);
+    }
+    for (const text of [
+      "Hindi siya nahihirapang huminga.",
+      "Wala namang hirap sa paghinga.",
+    ]) {
+      expect(flagged(text), text).toBe(false);
+    }
   });
 });
 

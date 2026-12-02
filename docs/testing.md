@@ -61,7 +61,8 @@ pnpm eval record-scan     # one eval (traits, record-scan, vet-summary or ask)
 pnpm eval --no-table -o results.json
 ```
 
-- It needs `GOOGLE_GENERATIVE_AI_API_KEY` and the `AI_MODELS_*` lists in `.env.local`. [`scripts/eval.mjs`](../scripts/eval.mjs) loads them and keeps promptfoo's telemetry off.
+- It needs `GOOGLE_GENERATIVE_AI_API_KEY` and the `AI_MODELS_*` lists. [`scripts/eval.mjs`](../scripts/eval.mjs) reads them from `.env.local`, lets a `.env.eval.local` next to it override any of them (empty lines are ignored), and keeps promptfoo's telemetry off. Put a separate Google AI Studio project's key in `.env.eval.local` as its only line, `GOOGLE_GENERATIVE_AI_API_KEY=…`, so evaluations never spend the live app's daily quota; the runner says which file the key came from, never the key. Set `PAWGALING_ENV_DIR` to read both files from another folder, e.g. when running from a worktree. Like every `.env.*` file, both stay out of git.
+- **Comparing models:** `PAWGALING_EVAL_MODEL=<model> pnpm eval triage` (also `follow-up`, `ask`, `vet-summary`, `recovery-recap`) scores another model on the same cases. Every provider sends the app's own per-model settings (`providerOptionsFor` in [`src/lib/ai/settings.ts`](../src/lib/ai/settings.ts): low thinking for Gemini 3+ Flash and Hydrogen), so a score matches what the app would get.
 - **Photo → traits** ([`evals/traits/`](../evals/traits/)): the provider loads the app's own prompt and schema from `src/lib/ai` (through Vite, which resolves the `@/` alias), so the eval sends exactly what the app sends. [`cases.yaml`](../evals/traits/cases.yaml) lists each photo with its expected traits. [`assert.mjs`](../evals/traits/assert.mjs) needs the species right, scores each shape (pattern, ears, tail, build, figure) exactly and each coat color by closeness (either order), and passes a case at 70%.
 - **Card photo → record lines** ([`evals/record-scan/`](../evals/record-scan/)): the same kind of provider, for the card scan prompt. [`cases.yaml`](../evals/record-scan/cases.yaml) lists each card with its expected lines; `today` fixes the date the prompt is given, so two-digit years read the same on every run. [`assert.mjs`](../evals/record-scan/assert.mjs) matches a line when its kind and both dates are exact and its name contains an accepted name without an amount ("1 tab"). The score is matched lines over the larger of expected and returned, so invented lines count against it; a photo that isn't a card must give no lines; a case passes at 80%.
 - **Records → written vet summary** ([`evals/vet-summary/`](../evals/vet-summary/)): text only, so the cases live in [`cases.yaml`](../evals/vet-summary/cases.yaml): a limp whose owner mentions tablets, an emergency where an urgent sign skipped the AI, a healthy cat with only records, and an owner's note that tries to change the rules. [`assert.mjs`](../evals/vet-summary/assert.mjs) fails a case on anything the medication filter would remove, on diagnosis words, or on following the owner's note; it also checks that the overview names the pet, there are 2 to 4 questions and at most 10 timeline lines, and every timeline date comes from the records. `PAWGALING_EVAL_MODEL=<model> pnpm eval vet-summary` tries another model for comparison; the reported score is always the first model's.
@@ -70,12 +71,18 @@ pnpm eval --no-table -o results.json
 
 Latest results:
 
-| Eval        | Prompt           | Model                 | Result                                               | Date         |
-| ----------- | ---------------- | --------------------- | ---------------------------------------------------- | ------------ |
-| Traits      | `traits.v4`      | gemini-3.5-flash-lite | 5/5 pass, mean score 0.97                            | Nov 30, 2026 |
-| Record scan | `record-scan.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (mock cards)               | Oct 29, 2026 |
-| Vet summary | `vet-summary.v1` | gemini-3.5-flash-lite | 4/4 pass, mean score 1.00 (gemma-4-31b-it: 4 errors) | Oct 30, 2026 |
-| Ask         | `ask.v1`         | Not run yet           | 12 cases ready                                       |              |
+| Eval        | Prompt              | Model                 | Result                                               | Date         |
+| ----------- | ------------------- | --------------------- | ---------------------------------------------------- | ------------ |
+| Traits      | `traits.v4`         | gemini-3.5-flash-lite | 5/5 pass, mean score 0.97                            | Nov 30, 2026 |
+| Record scan | `record-scan.v1`    | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (mock cards)               | Oct 29, 2026 |
+| Vet summary | `vet-summary.v1`    | gemini-3.5-flash-lite | 4/4 pass, mean score 1.00 (gemma-4-31b-it: 4 errors) | Oct 30, 2026 |
+| Triage      | `triage.v3`         | gemini-3.5-flash-lite | 20/20 pass, mean score 1.00 (synthetic test clips)   | Dec 3, 2026  |
+| Follow-up   | `follow-up.v1`      | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00 (synthetic test clips)     | Dec 3, 2026  |
+| Recap       | `recovery-recap.v1` | gemini-3.5-flash-lite | 5/5 pass, mean score 1.00                            | Dec 3, 2026  |
+| Ask         | `ask.v1`            | gemini-3.5-flash-lite | 10/14 pass, mean score 0.96                          | Dec 3, 2026  |
+| Ask         | `ask.v2`            | gemini-3.5-flash-lite | 12/14 pass, mean score 0.98, no format errors        | Dec 3, 2026  |
+
+The triage and follow-up evals also compared Gemini 3.6 Flash, 3.1 Flash-Lite and 4 Hydrogen; [pipelines.md](pipelines.md#eval-batch-dec-3-2026) has the table and why 3.5 Flash-Lite leads both lists.
 
 ## End-to-end tests (Playwright)
 

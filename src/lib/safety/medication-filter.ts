@@ -40,6 +40,13 @@ export const VET_AVOIDANCE_WORDING = new RegExp(
   "i",
 );
 
+/**
+ * Where safety rule 8 sends a person who was bitten. Its name has
+ * "Treatment" in it, but it's an instruction the app must give, not care
+ * advice, so the checks skip it.
+ */
+export const BITE_CENTER = /\banimal bite treatment cent(?:er|re)s?\b/gi;
+
 /** Shown in place of AI text that the filter removed entirely. */
 export const REMOVED_TEXT =
   "Part of this answer was left out because it gave care advice only a vet should give.";
@@ -54,7 +61,10 @@ export const FALLBACK_WATCH_FOR = "Your pet seems worse, or you're worried";
  * @returns True when the text must not be shown as it is.
  */
 export function hasUnsafeWording(text: string): boolean {
-  return MEDICATION_WORDING.test(text) || VET_AVOIDANCE_WORDING.test(text);
+  const checked = text.replace(BITE_CENTER, "");
+  return (
+    MEDICATION_WORDING.test(checked) || VET_AVOIDANCE_WORDING.test(checked)
+  );
 }
 
 /**
