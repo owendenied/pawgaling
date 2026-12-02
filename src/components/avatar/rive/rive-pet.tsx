@@ -5,15 +5,14 @@ import {
   EventType,
   Fit,
   Layout,
-  RuntimeLoader,
   useRive,
   type RiveFile,
   type ViewModelInstance,
 } from "@rive-app/react-webgl2";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { parseHex } from "../parts/coat";
 import type { PetAvatarHandle } from "../types";
+import { applyRiveValues } from "./apply-values";
 import {
   RIVE_DOG,
   type RivePetConfig,
@@ -30,29 +29,6 @@ import {
   type PressTarget,
   type ScenePoint,
 } from "./room-pointer";
-
-// Serve the runtime's WASM from our own origin, not the default CDN: one
-// less third-party request, and it always matches the installed runtime.
-RuntimeLoader.setWasmUrl(
-  new URL("@rive-app/webgl2/rive.wasm", import.meta.url).href,
-);
-
-function apply(instance: ViewModelInstance, values: RivePetValues) {
-  // Properties not declared by an older `.riv` scene (such as `eyeRight`
-  // before heterochromia binding lands) safely no-op via optional chaining.
-  for (const [name, hex] of Object.entries(values.colors)) {
-    const rgb = parseHex(hex);
-    if (rgb) instance.color(name)?.argb(255, rgb.r, rgb.g, rgb.b);
-  }
-  for (const [name, value] of Object.entries(values.numbers)) {
-    const property = instance.number(name);
-    if (property) property.value = value;
-  }
-  for (const [name, value] of Object.entries(values.booleans)) {
-    const property = instance.boolean(name);
-    if (property) property.value = value;
-  }
-}
 
 export interface RivePetProps {
   /** Which published `.riv` scene to load (`RIVE_DOG` or `RIVE_CAT`). */
@@ -136,7 +112,7 @@ export default function RivePet({
       readyRef.current(false);
       return;
     }
-    apply(next, latest.current);
+    applyRiveValues(next, latest.current);
     rive.bindViewModelInstance(next);
     instance.current = next;
     // The selectors and pose bindings take effect on advance. Until that
@@ -156,7 +132,7 @@ export default function RivePet({
   // Later changes (mood, healing, a new coat) go straight to the scene.
   useEffect(() => {
     latest.current = values;
-    if (instance.current) apply(instance.current, values);
+    if (instance.current) applyRiveValues(instance.current, values);
     // `key` stands for `values`: a new object each render, same content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
