@@ -1,6 +1,7 @@
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import type { Species } from "@/lib/types/common";
 import {
+  AVATAR_BUILDS,
   AVATAR_CHARMS,
   AVATAR_COAT_TYPES,
   AVATAR_EARS,
@@ -60,6 +61,8 @@ const CAT_TAILS = new Set<number>(Object.values(AVATAR_TAILS.cat));
 const MUZZLES = new Set<number>(Object.values(AVATAR_MUZZLES));
 const COATS = new Set<number>(Object.values(AVATAR_COAT_TYPES));
 const FIGURES = new Set<number>(Object.values(AVATAR_FIGURES));
+const BUILDS = new Set<number>(Object.values(AVATAR_BUILDS));
+const PATTERNS = new Set<number>(Object.values(AVATAR_PATTERNS));
 
 /**
  * Whether the live Rive scene for this pet's species is enabled and can
@@ -92,6 +95,7 @@ export function rivePetSceneSupports(traits: PetAvatarTraits): boolean {
   const muzzle = traits.muzzle ?? AVATAR_MUZZLES.standard;
   const coatType = traits.coatType ?? AVATAR_COAT_TYPES.smooth;
   const figure = traits.figure ?? AVATAR_FIGURES.side;
+  if (!BUILDS.has(traits.build) || !PATTERNS.has(traits.pattern)) return false;
 
   if (traits.species === "cat") {
     return (

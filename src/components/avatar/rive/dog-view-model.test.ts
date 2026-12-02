@@ -162,6 +162,11 @@ describe("rivePetSupports & rivePetSceneSupports", () => {
     expect(rivePetSceneSupports({ ...CAT_BASE, tail: 99 })).toBe(false);
   });
 
+  it("keeps unknown builds and patterns on the drawn pet", () => {
+    expect(rivePetSceneSupports({ ...CAT_BASE, build: 3 })).toBe(false);
+    expect(rivePetSceneSupports({ ...DOG_BASE, pattern: 99 })).toBe(false);
+  });
+
   it("supports muzzleMask on all 5 cat muzzles", () => {
     for (const muzzle of Object.values(AVATAR_MUZZLES)) {
       expect(
