@@ -255,7 +255,11 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
       const [x, y, angle] = bandage === "tail" ? tailArt.spot : SPOTS[bandage];
       return (
         <g transform={`translate(${x} ${y}) scale(5.2)`} pointerEvents="none">
-          <Bandage region={bandage} spot={[0, 0, angle]} />
+          <Bandage
+            region={bandage}
+            spot={[0, 0, angle]}
+            healing={props.healing}
+          />
         </g>
       );
     })();

@@ -194,7 +194,11 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
           : undefined;
 
   const bandage = bandageRegion && (
-    <Bandage region={bandageRegion} spot={bandageSpot} />
+    <Bandage
+      region={bandageRegion}
+      spot={bandageSpot}
+      healing={props.healing}
+    />
   );
   const headShape = fur.head ? <path d={fur.head} /> : <circle {...HEAD} />;
   const bodyShape = fur.body ? <path d={fur.body} /> : <rect {...BODY} />;

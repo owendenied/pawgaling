@@ -578,14 +578,19 @@ export const HEAD_REGIONS: readonly BodyRegion[] = [
 export function Bandage({
   region,
   spot = BANDAGE_SPOTS[region],
+  healing = 0,
 }: {
   region: BodyRegion;
   spot?: readonly [number, number, number];
+  healing?: number;
 }) {
   const [x, y, rotation] = spot;
+  // Both Rive scenes shrink around the dressing's centre, down to 20%.
+  const scale = 1 - 0.8 * Math.max(0, Math.min(1, healing));
+  const transform = `translate(${x} ${y}) rotate(${rotation}) scale(${scale})`;
   if (LEG_REGIONS.includes(region)) {
     return (
-      <g data-bandage={region} transform={`translate(${x} ${y})`}>
+      <g data-bandage={region} transform={transform}>
         <rect
           x="-12"
           y="-7"
@@ -613,10 +618,7 @@ export function Bandage({
     );
   }
   return (
-    <g
-      data-bandage={region}
-      transform={`translate(${x} ${y}) rotate(${rotation})`}
-    >
+    <g data-bandage={region} transform={transform}>
       <rect
         x="-14"
         y="-6"
