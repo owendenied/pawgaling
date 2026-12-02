@@ -13,8 +13,12 @@
 
 /** Where the zones sit in both pet scenes, in artboard units. */
 export const PET_SCENE = {
-  width: 2400,
+  width: 3360,
   height: 2060,
+  // Floor and character positions are local to the stage inside the artboard.
+  // Both sides reserve room for ears, paws and tails during a running turn.
+  stageLeft: 480,
+  homeX: 1200,
   /**
    * A height inside the floor zone, which spans the full width from
    * y 1680 to 2060 (the scene's 300 of headroom above it included). The
@@ -67,7 +71,10 @@ function placement(rect: CanvasRect) {
   );
   return {
     scale,
-    left: rect.left + (rect.width - PET_SCENE.width * scale) / 2,
+    left:
+      rect.left +
+      (rect.width - PET_SCENE.width * scale) / 2 +
+      PET_SCENE.stageLeft * scale,
     top: rect.top + rect.height - PET_SCENE.height * scale,
   };
 }

@@ -8,14 +8,13 @@ import {
   sceneToClient,
 } from "./room-pointer";
 
-// A canvas twice as wide as the artboard's shape: contain fits by height
-// and centres the artboard.
+// Contain fits the artboard by height and centres it horizontally.
 const rect = { left: 100, top: 50, width: 480, height: 206 };
 const home = { x: 1200, facing: 1 as const };
 
 describe("clientToScene / sceneToClient", () => {
   it("maps the canvas with contain, bottom centre", () => {
-    // Scale 0.1: the artboard is 240 x 206, centred in the 480 width.
+    // At scale 0.1 the 240-wide walkable stage is centred in the 480 width.
     expect(clientToScene(rect, 220, 256)).toEqual({ x: 0, y: 2060 });
     expect(clientToScene(rect, 340, 50)).toEqual({ x: 1200, y: 0 });
   });
@@ -23,6 +22,14 @@ describe("clientToScene / sceneToClient", () => {
   it("maps positions outside the canvas outside the artboard", () => {
     const point = clientToScene(rect, 0, 256);
     expect(point?.x).toBeLessThan(0);
+  });
+
+  it("maps the padded artboard to the floor's local coordinates when width limits the fit", () => {
+    const narrow = { left: 10, top: 0, width: 336, height: 300 };
+    expect(clientToScene(narrow, 58, 94)).toEqual({ x: 0, y: 0 });
+    expect(
+      sceneToClient(narrow, { x: PET_SCENE.homeX, y: PET_SCENE.floorY }),
+    ).toEqual({ clientX: 178, clientY: 281 });
   });
 
   it("round-trips", () => {

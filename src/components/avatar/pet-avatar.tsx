@@ -133,11 +133,12 @@ export function PetAvatar({
             handleRef={rive}
             values={rivePetValues(avatar, avatar)}
             onReady={handleRiveReady}
-            // The scene keeps headroom for the celebrate jump, so its canvas
-            // reaches 23% above the box: the resting pet then fills the box
-            // as the drawn pet does (90% of its height, feet near the floor).
+            // The scene keeps headroom for the celebrate jump (23% above the
+            // box) and 480 units on each side for ears and tails in a running
+            // turn, so the canvas overhangs the box: the resting pet then
+            // fills it as the drawn pet does (feet near the floor).
             className={cn(
-              "absolute right-[-10%] bottom-[-4%] left-[-20%] h-[123%]",
+              "absolute right-[-36%] bottom-[-4%] left-[-46%] h-[123%]",
               !riveReady && "invisible",
             )}
           />

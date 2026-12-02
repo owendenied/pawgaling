@@ -180,7 +180,7 @@ export default function RivePet({
 
     const place = (): PetPlace => {
       const current = instance.current;
-      const x = current?.number("characterX")?.value ?? PET_SCENE.width / 2;
+      const x = current?.number("characterX")?.value ?? PET_SCENE.homeX;
       // The scene flips the pet to face left after a trip to the left.
       const trip = current?.number("tripDiff")?.value ?? 0;
       return { x, facing: trip < 0 ? -1 : 1 };
