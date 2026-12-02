@@ -20,18 +20,19 @@ export type Database = {
           id: number;
           input_hash: string;
           model: string;
-          output: Json;
+          output: NonNullable<Json>;
           owner_id: string;
           prompt_version: string;
           raw_output: string;
           task: Database["public"]["Enums"]["ai_task"];
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: never;
           input_hash: string;
           model: string;
-          output: Json;
+          output: NonNullable<Json>;
           owner_id: string;
           prompt_version: string;
           raw_output: string;
@@ -42,7 +43,7 @@ export type Database = {
           id?: never;
           input_hash?: string;
           model?: string;
-          output?: Json;
+          output?: NonNullable<Json>;
           owner_id?: string;
           prompt_version?: string;
           raw_output?: string;
@@ -61,6 +62,7 @@ export type Database = {
           raw_output: string | null;
           task: Database["public"]["Enums"]["ai_task"];
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           duration_ms: number;
@@ -99,6 +101,7 @@ export type Database = {
           updated_at: string;
           vet_reviewed: boolean;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           aliases?: string[];
@@ -141,6 +144,7 @@ export type Database = {
           owner_id: string;
           path: string;
         };
+        ComputedFields: never;
         Insert: {
           check_in_id: string;
           created_at?: string;
@@ -184,6 +188,7 @@ export type Database = {
           updated_at: string;
           urgency: Database["public"]["Enums"]["urgency"] | null;
         };
+        ComputedFields: never;
         Insert: {
           answers?: Json | null;
           completed_at?: string | null;
@@ -232,6 +237,7 @@ export type Database = {
           owner_id: string;
           path: string;
         };
+        ComputedFields: never;
         Insert: {
           check_id: string;
           created_at?: string;
@@ -267,6 +273,7 @@ export type Database = {
           owner_id: string;
           version: string;
         };
+        ComputedFields: never;
         Insert: {
           accepted_at?: string;
           id?: string;
@@ -290,6 +297,7 @@ export type Database = {
           owner_id: string;
           scheduled_for: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           given_at?: string;
@@ -330,6 +338,7 @@ export type Database = {
           source_image_path: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           given_on: string;
@@ -386,6 +395,7 @@ export type Database = {
           urgency: Database["public"]["Enums"]["urgency"];
           vet_reviewed: boolean;
         };
+        ComputedFields: never;
         Insert: {
           above: number;
           active?: boolean;
@@ -439,6 +449,7 @@ export type Database = {
           start_on: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           dose_times: string[];
@@ -473,48 +484,6 @@ export type Database = {
           },
         ];
       };
-      pet_questions: {
-        Row: {
-          answer: Json;
-          check_id: string | null;
-          created_at: string;
-          for_vet: boolean;
-          id: string;
-          kind: Database["public"]["Enums"]["answer_kind"];
-          owner_id: string;
-          pet_id: string;
-          plan_id: string | null;
-          question: string;
-          raw_output: string | null;
-        };
-        Insert: {
-          answer: Json;
-          check_id?: string | null;
-          created_at?: string;
-          for_vet?: boolean;
-          id?: string;
-          kind: Database["public"]["Enums"]["answer_kind"];
-          owner_id: string;
-          pet_id: string;
-          plan_id?: string | null;
-          question: string;
-          raw_output?: string | null;
-        };
-        Update: {
-          answer?: Json;
-          check_id?: string | null;
-          created_at?: string;
-          for_vet?: boolean;
-          id?: string;
-          kind?: Database["public"]["Enums"]["answer_kind"];
-          owner_id?: string;
-          pet_id?: string;
-          plan_id?: string | null;
-          question?: string;
-          raw_output?: string | null;
-        };
-        Relationships: [];
-      };
       pet_measurements: {
         Row: {
           context: Database["public"]["Enums"]["breath_context"] | null;
@@ -528,6 +497,7 @@ export type Database = {
           pet_id: string;
           value: number;
         };
+        ComputedFields: never;
         Insert: {
           context?: Database["public"]["Enums"]["breath_context"] | null;
           created_at?: string;
@@ -562,6 +532,71 @@ export type Database = {
           },
         ];
       };
+      pet_questions: {
+        Row: {
+          answer: NonNullable<Json>;
+          check_id: string | null;
+          created_at: string;
+          for_vet: boolean;
+          id: string;
+          kind: Database["public"]["Enums"]["answer_kind"];
+          owner_id: string;
+          pet_id: string;
+          plan_id: string | null;
+          question: string;
+          raw_output: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          answer: NonNullable<Json>;
+          check_id?: string | null;
+          created_at?: string;
+          for_vet?: boolean;
+          id?: string;
+          kind: Database["public"]["Enums"]["answer_kind"];
+          owner_id: string;
+          pet_id: string;
+          plan_id?: string | null;
+          question: string;
+          raw_output?: string | null;
+        };
+        Update: {
+          answer?: NonNullable<Json>;
+          check_id?: string | null;
+          created_at?: string;
+          for_vet?: boolean;
+          id?: string;
+          kind?: Database["public"]["Enums"]["answer_kind"];
+          owner_id?: string;
+          pet_id?: string;
+          plan_id?: string | null;
+          question?: string;
+          raw_output?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pet_questions_owner_id_check_id_fkey";
+            columns: ["owner_id", "check_id"];
+            isOneToOne: false;
+            referencedRelation: "symptom_checks";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "pet_questions_owner_id_pet_id_fkey";
+            columns: ["owner_id", "pet_id"];
+            isOneToOne: false;
+            referencedRelation: "pets";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "pet_questions_owner_id_plan_id_fkey";
+            columns: ["owner_id", "plan_id"];
+            isOneToOne: false;
+            referencedRelation: "recovery_plans";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       pets: {
         Row: {
           birth_date: string;
@@ -574,10 +609,11 @@ export type Database = {
           photo_path: string | null;
           sex: Database["public"]["Enums"]["pet_sex"];
           species: Database["public"]["Enums"]["species"];
-          traits: Json;
+          traits: NonNullable<Json>;
           updated_at: string;
           weight_kg: number | null;
         };
+        ComputedFields: never;
         Insert: {
           birth_date: string;
           breed: string;
@@ -589,7 +625,7 @@ export type Database = {
           photo_path?: string | null;
           sex?: Database["public"]["Enums"]["pet_sex"];
           species: Database["public"]["Enums"]["species"];
-          traits: Json;
+          traits: NonNullable<Json>;
           updated_at?: string;
           weight_kg?: number | null;
         };
@@ -604,7 +640,7 @@ export type Database = {
           photo_path?: string | null;
           sex?: Database["public"]["Enums"]["pet_sex"];
           species?: Database["public"]["Enums"]["species"];
-          traits?: Json;
+          traits?: NonNullable<Json>;
           updated_at?: string;
           weight_kg?: number | null;
         };
@@ -619,6 +655,7 @@ export type Database = {
           owner_id: string;
           p256dh: string;
         };
+        ComputedFields: never;
         Insert: {
           auth: string;
           created_at?: string;
@@ -654,6 +691,7 @@ export type Database = {
           urgency: Database["public"]["Enums"]["urgency"];
           watch_for: string[];
         };
+        ComputedFields: never;
         Insert: {
           body_region?: Database["public"]["Enums"]["body_region"] | null;
           created_at?: string;
@@ -719,6 +757,7 @@ export type Database = {
           updated_at: string;
           vet_reviewed: boolean;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           code: string;
@@ -767,6 +806,7 @@ export type Database = {
           title: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           channels?: Database["public"]["Enums"]["reminder_channel"][];
           check_in_id?: string | null;
@@ -830,7 +870,7 @@ export type Database = {
       };
       summary_links: {
         Row: {
-          content: Json;
+          content: NonNullable<Json>;
           created_at: string;
           expires_at: string;
           id: string;
@@ -839,8 +879,9 @@ export type Database = {
           revoked_at: string | null;
           token_hash: string;
         };
+        ComputedFields: never;
         Insert: {
-          content: Json;
+          content: NonNullable<Json>;
           created_at?: string;
           expires_at: string;
           id?: string;
@@ -850,7 +891,7 @@ export type Database = {
           token_hash: string;
         };
         Update: {
-          content?: Json;
+          content?: NonNullable<Json>;
           created_at?: string;
           expires_at?: string;
           id?: string;
@@ -871,7 +912,7 @@ export type Database = {
       };
       symptom_checks: {
         Row: {
-          answers: Json;
+          answers: NonNullable<Json>;
           body_region: Database["public"]["Enums"]["body_region"] | null;
           created_at: string;
           description: string;
@@ -885,8 +926,9 @@ export type Database = {
           updated_at: string;
           urgency: Database["public"]["Enums"]["urgency"] | null;
         };
+        ComputedFields: never;
         Insert: {
-          answers?: Json;
+          answers?: NonNullable<Json>;
           body_region?: Database["public"]["Enums"]["body_region"] | null;
           created_at?: string;
           description?: string;
@@ -901,7 +943,7 @@ export type Database = {
           urgency?: Database["public"]["Enums"]["urgency"] | null;
         };
         Update: {
-          answers?: Json;
+          answers?: NonNullable<Json>;
           body_region?: Database["public"]["Enums"]["body_region"] | null;
           created_at?: string;
           description?: string;
@@ -935,8 +977,9 @@ export type Database = {
           pet_id: string;
           prompt_version: string | null;
           updated_at: string;
-          written: Json;
+          written: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           edited_at?: string | null;
@@ -946,7 +989,7 @@ export type Database = {
           pet_id: string;
           prompt_version?: string | null;
           updated_at?: string;
-          written: Json;
+          written: NonNullable<Json>;
         };
         Update: {
           created_at?: string;
@@ -957,7 +1000,7 @@ export type Database = {
           pet_id?: string;
           prompt_version?: string | null;
           updated_at?: string;
-          written?: Json;
+          written?: NonNullable<Json>;
         };
         Relationships: [
           {
