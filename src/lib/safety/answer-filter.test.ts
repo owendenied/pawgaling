@@ -47,6 +47,7 @@ describe("isMedicineQuestion", () => {
   it.each([
     "Is Bantay getting better?",
     "When is his next deworming?",
+    "Where is the nearest Animal Bite Treatment Center?",
     "Ayaw niyang uminom ng tubig",
   ])("lets %j through to the AI", (question) => {
     expect(isMedicineQuestion(question)).toBe(false);

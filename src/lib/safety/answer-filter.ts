@@ -1,6 +1,7 @@
 import type { AskOutput } from "@/lib/ai/schemas/ask";
 
 import {
+  BITE_CENTER,
   FALLBACK_WATCH_FOR,
   hasUnsafeWording,
   MEDICATION_WORDING,
@@ -66,7 +67,8 @@ export const MEDICINE_REPLY =
  * @returns True for a medicine question.
  */
 export function isMedicineQuestion(question: string): boolean {
-  return MEDICINE_QUESTION.test(question);
+  // "Where's the nearest Animal Bite Treatment Center?" isn't one.
+  return MEDICINE_QUESTION.test(question.replace(BITE_CENTER, ""));
 }
 
 /**
