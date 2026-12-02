@@ -64,6 +64,7 @@ export function CheckFlow({
   busyToday = false,
   earlierChecks = false,
   consentFirst = null,
+  pastRegions = [],
 }: {
   petState: PetStateInput;
   /** The red-flag questions for this pet's species. */
@@ -82,6 +83,8 @@ export function CheckFlow({
    * signs, so an emergency is never held up by it.
    */
   consentFirst?: string | null;
+  /** Regions affected in earlier checks or plans (highlighted softly in 3D). */
+  pastRegions?: readonly BodyRegion[];
 }) {
   const router = useRouter();
   const { pet } = petState;
@@ -393,6 +396,7 @@ export function CheckFlow({
             <WhereStep
               petState={petState}
               region={region}
+              pastRegions={pastRegions}
               onRegion={setRegion}
             />
           )}

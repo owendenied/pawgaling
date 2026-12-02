@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "blob-report/**",
     ".vitest/**",
+    // Vendored Three.js Draco decoder scripts for the 3D exam body.
+    "public/draco/**",
   ]),
 ]);
 
