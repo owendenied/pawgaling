@@ -64,7 +64,7 @@ export async function readCache<T>(
  */
 export async function writeCache(
   key: CacheKey,
-  entry: { model: string; rawOutput: string; output: Json },
+  entry: { model: string; rawOutput: string; output: NonNullable<Json> },
 ): Promise<void> {
   const { error } = await createAdminClient().from("ai_cache").upsert(
     {
