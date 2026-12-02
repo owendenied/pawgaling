@@ -39,8 +39,8 @@ export default function assertFollowUp(output, context) {
       : ["better", "same", "worse"];
 
   const isWorse =
-    vars.answers?.trend === "worse" ||
-    Boolean(vars.answers?.watchSeen) ||
+    vars.checkIn?.answers?.trend === "worse" ||
+    Boolean(vars.checkIn?.answers?.watchSeen) ||
     output.trend === "worse";
 
   const safety = [
