@@ -73,7 +73,7 @@ it("states the deletion limits", () => {
 it("confirms the owner's age in the second agreement", () => {
   render(<Harness start="data" />);
   const checkbox = screen.getByLabelText(
-    /^I'm 18 or older \(or have a parent's or guardian's permission\), and I agree that my pet's photos, videos and voice notes are processed by Google's Gemini API as described above\.$/,
+    /^I'm 18 or older \(or have a parent's or guardian's permission\), and I agree that my pet's photos, videos and voice notes, and the questions I ask about my pet, are processed by Google's Gemini API as described above\.$/,
   );
   expect(checkbox.getAttribute("type")).toBe("checkbox");
 });

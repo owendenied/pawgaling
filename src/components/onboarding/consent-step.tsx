@@ -156,7 +156,9 @@ export function ConsentStep({
             label={
               <Point>
                 They&apos;re processed by Google&apos;s Gemini API to draw your
-                pet&apos;s avatar, check symptoms and read vaccine cards.
+                pet&apos;s avatar, check symptoms and read vaccine cards. So are
+                the questions you type or say about your pet, with its checks,
+                recovery plan and records, to answer them.
               </Point>
             }
           />
@@ -181,9 +183,9 @@ export function ConsentStep({
             className="items-start"
             label={
               <Point>
-                So keep people&apos;s faces out of photos and videos, and crop
-                names and addresses off vaccine cards. You can always type
-                instead of recording a voice note.
+                So keep people&apos;s faces out of photos and videos, crop names
+                and addresses off vaccine cards, and leave them out of your
+                questions. You can always type instead of recording.
               </Point>
             }
           />
@@ -195,7 +197,8 @@ export function ConsentStep({
               <Point>
                 Before anything leaves your phone, we remove the location and
                 other hidden details from photos and videos. Everything is kept
-                in private storage.
+                in private storage. A question you say aloud is kept as words:
+                the recording is deleted once it&apos;s answered.
               </Point>
             }
           />
@@ -221,7 +224,7 @@ export function ConsentStep({
           name="agrees-to-processing"
           checked={agreesToProcessing}
           onChange={setAgreesToProcessing}
-          label="I'm 18 or older (or have a parent's or guardian's permission), and I agree that my pet's photos, videos and voice notes are processed by Google's Gemini API as described above."
+          label="I'm 18 or older (or have a parent's or guardian's permission), and I agree that my pet's photos, videos and voice notes, and the questions I ask about my pet, are processed by Google's Gemini API as described above."
         />
 
         {failed && (

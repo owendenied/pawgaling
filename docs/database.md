@@ -312,7 +312,7 @@ One row each time an owner agrees to a version of the consent screen. A new vers
 | ------------- | ----------- | ------------------------------------- | ---------------------------------------- |
 | `id`          | uuid        | PK                                    |                                          |
 | `owner_id`    | uuid        | FK `auth.users`, default `auth.uid()` | The owner who agreed                     |
-| `version`     | text        | 1–40 characters                       | Which consent wording, e.g. `2026-10-04` |
+| `version`     | text        | 1–40 characters                       | Which consent wording, e.g. `2026-12-02` |
 | `accepted_at` | timestamptz | default `now()`; owners can't set it  | When they agreed                         |
 
 Owners can read and insert; no one but the database edits or deletes a consent.

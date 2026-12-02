@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { CONSENT_VERSION } from "../../src/lib/consent";
+import { createMockData } from "../../src/lib/mock";
 
 import {
   addTestPet,
@@ -78,6 +79,53 @@ test("scanning a card asks for the current consent first", async ({
   await page.goto(`/records/scan?pet=${petId}`);
   await signIn(page, owner);
   await expect(page).toHaveURL(/\/consent\?next=%2Frecords%2Fscan/);
+});
+
+test("asking about a pet asks for the consent that covers questions", async ({
+  page,
+  owner,
+}) => {
+  test.setTimeout(90_000);
+  const petId = await addTestPet(owner);
+  await withOldConsent(owner);
+  const sample = createMockData().checks.find(
+    (check) => check.result?.urgency === "see_vet_soon",
+  )!;
+  const { data: check, error } = await adminClient()
+    .from("symptom_checks")
+    .insert({
+      owner_id: owner.id,
+      pet_id: petId,
+      description: "Paika-ika siya since kahapon.",
+      body_region: sample.bodyRegion,
+      person_bitten: false,
+      status: "done",
+      urgency: sample.result!.urgency,
+      result: sample.result,
+      finalized_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+  expect(error).toBeNull();
+
+  await page.goto(`/check/${check!.id}`);
+  await signIn(page, owner);
+  const ask = page.locator("section", {
+    has: page.getByRole("heading", { level: 2, name: "Ask about Kape" }),
+  });
+  // The question form waits until the owner agrees again.
+  await expect(ask.getByLabel("Your question")).toHaveCount(0);
+  await ask.getByRole("link", { name: "Read and agree" }).click();
+  await expect(page).toHaveURL(/\/consent\?next=%2Fcheck%2F/, {
+    timeout: 20_000,
+  });
+  await page.getByLabel(/supports, but does not replace/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel(/the questions I ask about my pet/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page).toHaveURL(`/check/${check!.id}`, { timeout: 20_000 });
+  await expect(ask.getByLabel("Your question")).toBeVisible();
 });
 
 test("an owner who already agreed goes straight on", async ({

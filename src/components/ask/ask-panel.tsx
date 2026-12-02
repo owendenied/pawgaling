@@ -40,6 +40,8 @@ const PROBLEMS: Record<AskProblem, string> = {
   demo: "In the demo, Pawgaling answers the suggested questions above. Typed questions get answers when you sign up.",
   unheard:
     "We couldn't make out the voice message. Try again somewhere quieter, or type the question.",
+  consent:
+    "Pawgaling's consent now covers questions. Agree to it first, then ask again.",
 };
 
 /** A spoken question is short: half a minute is plenty, and stays small. */
@@ -149,6 +151,7 @@ export function AskPanel({
   initial,
   suggestions,
   saving,
+  consentFirst = null,
 }: {
   petId: string;
   name: string;
@@ -159,6 +162,11 @@ export function AskPanel({
   suggestions: readonly string[];
   /** True for a signed-in owner; false in the demo, which saves nothing. */
   saving: boolean;
+  /**
+   * The consent screen, when the owner agreed to a version from before
+   * questions went to Gemini: they agree again before asking.
+   */
+  consentFirst?: string | null;
 }) {
   const router = useRouter();
   const id = useId();
@@ -333,6 +341,20 @@ export function AskPanel({
         <p className="mt-5 type-body">
           This conversation stopped because of a sign that needs a vet now.
         </p>
+      ) : consentFirst ? (
+        <div className="mt-5 flex flex-col items-start gap-3">
+          <p className="type-body">
+            Questions go to Google&apos;s Gemini API with {name}&apos;s checks
+            and records, so Pawgaling&apos;s consent has a new line about them.
+            Read it and agree to ask.
+          </p>
+          <Link
+            href={consentFirst}
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            Read and agree
+          </Link>
+        </div>
       ) : (
         <>
           {open.length > 0 && (

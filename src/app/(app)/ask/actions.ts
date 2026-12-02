@@ -9,6 +9,7 @@ import { AiUnavailableError } from "@/lib/ai/router";
 import { askContext } from "@/lib/ask/context";
 import { emergencyHref } from "@/lib/ask/emergency";
 import { requireOwnerId, requireViewer } from "@/lib/auth/viewer";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { getPets } from "@/lib/data";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { removeMedia } from "@/lib/media/delete";
@@ -47,7 +48,9 @@ export type AskProblem =
   /** The demo answers only its suggested questions and the rules. */
   | "demo"
   /** A voice message the AI couldn't make out. */
-  | "unheard";
+  | "unheard"
+  /** The owner hasn't agreed to the consent that covers questions. */
+  | "consent";
 
 export type AskResult =
   | {
@@ -129,6 +132,10 @@ export async function askAboutPet(input: {
       emergencyHref: emergencyHref(answer, pet.id, rules, null),
     };
   }
+
+  // A question goes to Gemini, so it needs the consent that says so, like
+  // every upload; the panel links to it first.
+  if (!(await hasCurrentConsent())) return { ok: false, problem: "consent" };
 
   // Only an audio file in the owner's own checks folder.
   if (
