@@ -15,6 +15,7 @@ import {
   roomLightingAt,
   roomLightingFromSky,
 } from "./room-art";
+import { TodayCheckProvider, useTodayCheck } from "./today-check";
 
 // Manila is UTC+8 all year, so these read as Manila local times.
 const manila = (time: string) => new Date(`2026-11-03T${time}:00+08:00`);
@@ -231,6 +232,79 @@ describe("RoomDecor", () => {
     expect(
       container.querySelector('[data-room-lighting="golden"]'),
     ).not.toBeNull();
+  });
+
+  it("updates the RoomDecor bowl state live from TodayCheck answers with #daily-check href", () => {
+    function LiveBowlHarness() {
+      const { today, setToday } = useTodayCheck();
+      return (
+        <>
+          <RoomDecor
+            sky="morning"
+            coat="#E8944F"
+            petName="Bantay"
+            bowl={bowlFromEating(today?.eating)}
+            bowlHref="#daily-check"
+          />
+          <button
+            type="button"
+            onClick={() => setToday({ energy: "normal", eating: "less" })}
+          >
+            Eating less
+          </button>
+          <button
+            type="button"
+            onClick={() => setToday({ energy: "lower", eating: "not_eating" })}
+          >
+            Not eating
+          </button>
+          <button
+            type="button"
+            onClick={() => setToday({ energy: "normal", eating: "normal" })}
+          >
+            Eating normal
+          </button>
+        </>
+      );
+    }
+
+    const { container } = render(
+      <ScreenMood mood="petWorld">
+        <TodayCheckProvider initial={null}>
+          <LiveBowlHarness />
+        </TodayCheckProvider>
+      </ScreenMood>,
+    );
+
+    const initialLink = screen.getByRole("link", {
+      name: "Bantay's food bowl: eating normally",
+    });
+    expect(initialLink.getAttribute("href")).toBe("#daily-check");
+    expect(container.querySelector('[data-bowl-fill="full"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Eating less" }));
+    expect(
+      screen
+        .getByRole("link", {
+          name: "Bantay's food bowl: eating less than usual",
+        })
+        .getAttribute("href"),
+    ).toBe("#daily-check");
+    expect(container.querySelector('[data-bowl-fill="half"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Not eating" }));
+    expect(
+      screen.getByRole("link", { name: "Bantay's food bowl: not eating" }),
+    ).toBeDefined();
+    expect(
+      container.querySelector('[data-bowl-fill="untouched"]'),
+    ).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Eating normal" }));
+    expect(
+      screen.getByRole("link", { name: "Bantay's food bowl: eating normally" }),
+    ).toBeDefined();
+    expect(container.querySelector('[data-bowl-fill="full"]')).not.toBeNull();
   });
 
   it("hides the entire room decor in emergency mode", () => {

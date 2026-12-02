@@ -1,14 +1,26 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MotionConfig } from "motion/react";
 import { use, type ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/app/(app)/home/actions", () => ({
+  saveDailyCheck: vi.fn(),
+}));
 
 import { LiveRoom, RoomContext } from "@/components/avatar/live-room";
 import { avatarLabel, derivePetState } from "@/components/avatar/use-pet-state";
 import { ScreenMood } from "@/components/design/screen-mood";
 import { createMockPets } from "@/lib/mock/pets";
 
+import { DailyCheck } from "./daily-check";
 import { PetStage } from "./pet-stage";
+import { TodayCheckProvider, useTodayCheck } from "./today-check";
 
 const NOW = new Date("2026-11-04T12:30:00+08:00");
 const [BANTAY] = createMockPets(NOW);
@@ -146,16 +158,120 @@ describe("PetStage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("updates the food bowl live when today's daily check is answered", () => {
+    const { container } = renderStill(
+      <ScreenMood mood="petWorld">
+        <TodayCheckProvider initial={null}>
+          <PetStage
+            pet={BANTAY}
+            sky="morning"
+            bowl="full"
+            bowlHref="#daily-check"
+          />
+          <DailyCheck petId={BANTAY.id} name={BANTAY.name} saving={false} />
+        </TodayCheckProvider>
+      </ScreenMood>,
+    );
+
+    const energyGroup = screen.getByRole("group", { name: "Energy" });
+    const eatingGroup = screen.getByRole("group", { name: "Eating" });
+
+    // Starts full and links to the calm-day daily check card.
+    const initialBowl = screen.getByRole("link", {
+      name: "Bantay's food bowl: eating normally",
+    });
+    expect(initialBowl.getAttribute("href")).toBe("#daily-check");
+    expect(container.querySelector('[data-bowl="full"]')).not.toBeNull();
+
+    // Answering both Energy and Eating updates the bowl immediately to half.
+    fireEvent.click(within(energyGroup).getByRole("radio", { name: "Normal" }));
+    fireEvent.click(within(eatingGroup).getByRole("radio", { name: "Less" }));
+    expect(
+      screen
+        .getByRole("link", {
+          name: "Bantay's food bowl: eating less than usual",
+        })
+        .getAttribute("href"),
+    ).toBe("#daily-check");
+    expect(container.querySelector('[data-bowl="half"]')).not.toBeNull();
+
+    // Switching Eating to "Not eating" flips the bowl to untouched.
+    fireEvent.click(
+      within(eatingGroup).getByRole("radio", { name: "Not eating" }),
+    );
+    expect(
+      screen.getByRole("link", { name: "Bantay's food bowl: not eating" }),
+    ).toBeDefined();
+    expect(container.querySelector('[data-bowl="untouched"]')).not.toBeNull();
+
+    // Switching back to "Normal" restores the full bowl and keeps avatarLabel intact.
+    fireEvent.click(within(eatingGroup).getByRole("radio", { name: "Normal" }));
+    expect(
+      screen.getByRole("link", { name: "Bantay's food bowl: eating normally" }),
+    ).toBeDefined();
+    expect(container.querySelector('[data-bowl="full"]')).not.toBeNull();
+    const expectedAvatarLabel = avatarLabel(
+      BANTAY.name,
+      derivePetState({
+        pet: BANTAY,
+        today: { energy: "normal", eating: "normal" },
+      }),
+    );
+    expect(
+      screen.getByRole("img", { name: expectedAvatarLabel }),
+    ).toBeDefined();
+  });
+
+  it("derives the initial bowl from TodayCheckProvider and updates on context change", () => {
+    function EatingControls() {
+      const { setToday } = useTodayCheck();
+      return (
+        <button
+          type="button"
+          onClick={() => setToday({ energy: "very_low", eating: "not_eating" })}
+        >
+          Set not eating
+        </button>
+      );
+    }
+
+    const { container } = renderStill(
+      <ScreenMood mood="petWorld">
+        <TodayCheckProvider initial={{ energy: "lower", eating: "less" }}>
+          <PetStage pet={BANTAY} sky="golden" bowlHref="#daily-check" />
+          <EatingControls />
+        </TodayCheckProvider>
+      </ScreenMood>,
+    );
+
+    expect(container.querySelector('[data-bowl="half"]')).not.toBeNull();
+    expect(
+      screen
+        .getByRole("link", {
+          name: "Bantay's food bowl: eating less than usual",
+        })
+        .getAttribute("href"),
+    ).toBe("#daily-check");
+
+    fireEvent.click(screen.getByRole("button", { name: "Set not eating" }));
+    expect(container.querySelector('[data-bowl="untouched"]')).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Bantay's food bowl: not eating" }),
+    ).toBeDefined();
+  });
+
   it("hides both room and avatar in emergency mode", () => {
     const { container } = renderStill(
       <ScreenMood mood="emergency">
-        <PetStage
-          pet={BANTAY}
-          sky="morning"
-          profilePhotoUrl="https://example.test/bantay-profile.jpg"
-          bowl="full"
-          keepsakes={["medal"]}
-        />
+        <TodayCheckProvider initial={{ energy: "lower", eating: "less" }}>
+          <PetStage
+            pet={BANTAY}
+            sky="morning"
+            profilePhotoUrl="https://example.test/bantay-profile.jpg"
+            bowl="full"
+            keepsakes={["medal"]}
+          />
+        </TodayCheckProvider>
       </ScreenMood>,
     );
 

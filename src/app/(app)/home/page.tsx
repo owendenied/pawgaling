@@ -105,11 +105,16 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const nowIso = now.toISOString();
   const keepsakes = earnedKeepsakes(recovery);
 
-  // Map the latest eating answer to the room's food bowl state.
-  const eating = latestCheckIn?.answers?.eating;
+  // Map today's daily check (or latest check-in during recovery) to the room's food bowl state.
+  // Computed inline so this Server Component does not call into the "use client" room-art module.
+  const eating = today?.eating ?? latestCheckIn?.answers?.eating;
   const bowl: BowlState =
     eating === "less" ? "half" : eating === "not_eating" ? "untouched" : "full";
-  const bowlHref = plan ? `/recovery?pet=${pet.id}` : `/check?pet=${pet.id}`;
+  const bowlHref = askToday
+    ? "#daily-check"
+    : plan
+      ? `/recovery?pet=${pet.id}`
+      : `/check?pet=${pet.id}`;
 
   const recoveredPlans = recovery.plans
     .filter((item) => item.status === "recovered")

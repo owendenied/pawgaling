@@ -29,12 +29,14 @@ import { HomePet } from "./home-pet";
 import {
   RoomDecor,
   WallPolaroid,
+  bowlFromEating,
   roomLightingAt,
   roomLightingFromSky,
   type BowlState,
   type KeepsakeLinks,
   type RoomLighting,
 } from "./room-art";
+import { useTodayCheck } from "./today-check";
 
 // Every third tap the pet jumps for joy instead of a small hop.
 const CHEER_EVERY = 3;
@@ -260,6 +262,8 @@ export function PetStage({
   className?: string;
 }) {
   const rules = MOOD_RULES[useScreenMood()];
+  // Subscribe to today's daily check so answering it updates the food bowl immediately.
+  const { today } = useTodayCheck();
   const name = input.pet.name;
   const reduce = useReducedMotionConfig() ?? false;
   const body = useAnimationControls();
@@ -274,6 +278,14 @@ export function PetStage({
 
   if (!rules.avatar) return null;
 
+  const resolvedToday = today ?? input.today;
+  const resolvedBowl: BowlState | null | undefined =
+    bowl === null
+      ? null
+      : today
+        ? bowlFromEating(today.eating)
+        : (bowl ??
+          (input.today ? bowlFromEating(input.today.eating) : undefined));
   const resolvedLighting =
     lighting ??
     (nowIso ? roomLightingAt(new Date(nowIso)) : roomLightingFromSky(sky));
@@ -374,7 +386,7 @@ export function PetStage({
             </span>
           </button>
         }
-        bowl={bowl}
+        bowl={resolvedBowl}
         bowlHref={bowlHref}
         onBowlTap={onBowlTap}
         keepsakes={keepsakes}
@@ -395,7 +407,7 @@ export function PetStage({
             coat={input.pet.traits.coatPrimary}
             profilePhotoUrl={profilePhotoUrl}
             avatarHref={avatarHref}
-            input={input}
+            input={{ ...input, today: resolvedToday }}
             reduce={reduce}
             onClose={() => setComparing(false)}
           />
