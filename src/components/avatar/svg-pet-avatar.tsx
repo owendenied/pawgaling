@@ -328,6 +328,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
               ) : (
                 <ellipse cx="92" cy="182.5" rx="10" ry="4.5" className={sock} />
               )}
+              {bandageRegion === "front_left_leg" && bandage}
             </motion.g>
             <rect
               x={NEAR_LEGS[1]}
@@ -352,6 +353,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
 
             {!bandageOnHead &&
               !bandageOnFarLeg &&
+              bandageRegion !== "front_left_leg" &&
               bandageRegion !== "tail" &&
               bandage}
 

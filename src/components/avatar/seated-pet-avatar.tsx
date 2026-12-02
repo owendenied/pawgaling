@@ -433,9 +433,16 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
                 <g fill={mixHex(paws, "#795C45", 0.27)}>
                   <Paths paths={[toe, otherToe]} />
                 </g>
+                {bandage === (i === 0 ? "front_right_leg" : "front_left_leg") &&
+                  partBandage}
               </motion.g>
             ))}
-            {bandage && bandage !== "tail" && !onHead && partBandage}
+            {bandage &&
+              bandage !== "tail" &&
+              bandage !== "front_right_leg" &&
+              bandage !== "front_left_leg" &&
+              !onHead &&
+              partBandage}
             <g transform={`translate(0 ${headY})`}>
               <motion.g animate={nod}>
                 <motion.g

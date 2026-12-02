@@ -80,6 +80,30 @@ describe("PetAvatar", () => {
     ).toBe("back_left_leg");
   });
 
+  it.each([
+    [AVATAR_FIGURES.side, "front_left_leg"],
+    [AVATAR_FIGURES.seated, "front_right_leg"],
+  ] as const)(
+    "keeps a healing dressing on the waving paw in figure %d",
+    (figure, region) => {
+      const { container } = renderStill(
+        <PetAvatar
+          {...props}
+          figure={figure}
+          bandage={bodyRegionNumber(region)}
+          healing={0.5}
+        />,
+      );
+      const dressing = container.querySelector(`[data-bandage="${region}"]`)!;
+      expect(dressing.getAttribute("transform")).toContain("scale(0.6)");
+      expect(
+        dressing.closest('[style*="transform-origin"]')?.getAttribute("style"),
+      ).toContain(
+        figure === AVATAR_FIGURES.side ? "92px 142px" : "447px 1163px",
+      );
+    },
+  );
+
   it("shows the scanning ring only while examined", () => {
     const { container, rerender } = renderStill(<PetAvatar {...props} />);
     expect(container.querySelector("[data-examined]")).toBeNull();
