@@ -36,6 +36,10 @@ test.skip(!ownersConfigured, "Needs the Supabase secret key in .env.local");
 ownerTest(
   "a voice question is answered, saved as words, and its recording deleted",
   async ({ page, owner }) => {
+    // Signing in, recording, uploading and answering take about 20 s on a
+    // warm dev server; the first test of a cold run also compiles the
+    // check page, the upload and the action, past the usual 30 s.
+    test.slow();
     const admin = adminClient();
     const table = await admin.from("pet_questions").select("id").limit(1);
     test.skip(table.error !== null, "Needs the pet_questions migration pushed");
