@@ -29,7 +29,7 @@ async function load(file) {
 const settings = load("src/lib/ai/settings.ts");
 
 const app = Promise.all([
-  load("src/lib/ai/prompts/ask.v1.ts"),
+  load("src/lib/ai/prompts/ask.v2.ts"),
   load("src/lib/ai/schemas/ask.ts"),
   load("src/lib/safety/answer-filter.ts"),
 ]).then(([prompt, schema, filter]) => ({ prompt, schema, filter }));

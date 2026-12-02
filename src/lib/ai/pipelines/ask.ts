@@ -9,7 +9,7 @@ import {
   ASK_PROMPT_VERSION,
   askPrompt,
   type AskPromptInput,
-} from "../prompts/ask.v1";
+} from "../prompts/ask.v2";
 import { routeCall } from "../router";
 import { askOutputSchema, type AskOutput } from "../schemas/ask";
 
