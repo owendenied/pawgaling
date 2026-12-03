@@ -1,6 +1,7 @@
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
 import type { Species } from "@/lib/types/common";
 import {
+  AVATAR_BUILDS,
   AVATAR_CHARMS,
   AVATAR_COAT_TYPES,
   AVATAR_EARS,
@@ -60,45 +61,41 @@ const CAT_TAILS = new Set<number>(Object.values(AVATAR_TAILS.cat));
 const MUZZLES = new Set<number>(Object.values(AVATAR_MUZZLES));
 const COATS = new Set<number>(Object.values(AVATAR_COAT_TYPES));
 const FIGURES = new Set<number>(Object.values(AVATAR_FIGURES));
-// Head, eyes, ears and mouth: the first four body regions.
-const HEAD_BANDAGES = 4;
+const BUILDS = new Set<number>(Object.values(AVATAR_BUILDS));
+const PATTERNS = new Set<number>(Object.values(AVATAR_PATTERNS));
 
 /**
  * Whether the live Rive scene for this pet's species is enabled and can
  * draw every trait accurately.
  *
  * @param traits - The pet's avatar traits, species included.
- * @param bandage - The bandage's body region number (0 none).
  * @returns True when the Rive scene is enabled and matches every trait.
  */
-export function rivePetSupports(traits: PetAvatarTraits, bandage = 0): boolean {
+export function rivePetSupports(traits: PetAvatarTraits): boolean {
   if (traits.species === "cat" && !RIVE_CAT_READY) return false;
   if (traits.species === "dog" && !RIVE_DOG_READY) return false;
-  return rivePetSceneSupports(traits, bandage);
+  return rivePetSceneSupports(traits);
 }
 
 /**
  * Whether the published Rive scene for this pet's species can draw every
  * trait accurately, independent of the rollout gate.
  *
- * - **Cat:** supports every cat ear, tail, muzzle, coat type, figure,
- *   muzzle-mask on all 5 muzzles, and all 12 bandages including on `seated`.
- * - **Dog:** supports every dog ear, tail, muzzle, coat type, figure,
- *   bandana and recovery cone; keeps two pairings on the drawn SVG pet so
- *   a pet never changes look when the renderer does: `muzzleMask` on a
- *   non-standard muzzle, and `seated` with a bandage below the head.
+ * - **Cat:** supports every cat ear, tail, muzzle, coat type and figure.
+ * - **Dog:** supports every dog ear, tail, muzzle, coat type and figure,
+ *   with the bandana and recovery cone.
+ *
+ * Both scenes draw all 12 dressings (seated too) and the muzzle mask on
+ * all 5 muzzles, so the bandage no longer decides the renderer.
  *
  * @param traits - The pet's avatar traits, species included.
- * @param bandage - The bandage's body region number (0 none).
  * @returns True when the species' Rive scene matches every trait.
  */
-export function rivePetSceneSupports(
-  traits: PetAvatarTraits,
-  bandage = 0,
-): boolean {
+export function rivePetSceneSupports(traits: PetAvatarTraits): boolean {
   const muzzle = traits.muzzle ?? AVATAR_MUZZLES.standard;
   const coatType = traits.coatType ?? AVATAR_COAT_TYPES.smooth;
   const figure = traits.figure ?? AVATAR_FIGURES.side;
+  if (!BUILDS.has(traits.build) || !PATTERNS.has(traits.pattern)) return false;
 
   if (traits.species === "cat") {
     return (
@@ -115,11 +112,8 @@ export function rivePetSceneSupports(
       DOG_EARS.has(traits.ears) &&
       DOG_TAILS.has(traits.tail) &&
       MUZZLES.has(muzzle) &&
-      (muzzle === AVATAR_MUZZLES.standard ||
-        !(traits.markings ?? []).includes("muzzleMask")) &&
       COATS.has(coatType) &&
-      FIGURES.has(figure) &&
-      (figure !== AVATAR_FIGURES.seated || bandage <= HEAD_BANDAGES)
+      FIGURES.has(figure)
     );
   }
 
@@ -130,25 +124,20 @@ export function rivePetSceneSupports(
  * Whether the Rive dog scene is enabled and can draw this pet.
  *
  * @param traits - The pet's avatar traits, species included.
- * @param bandage - The bandage's body region number (0 none).
  * @returns True when the pet is a supported dog and `RIVE_DOG_READY` is on.
  */
-export function riveDogSupports(traits: PetAvatarTraits, bandage = 0): boolean {
-  return traits.species === "dog" && rivePetSupports(traits, bandage);
+export function riveDogSupports(traits: PetAvatarTraits): boolean {
+  return traits.species === "dog" && rivePetSupports(traits);
 }
 
 /**
  * Whether the Rive dog scene can draw this pet, independent of the gate.
  *
  * @param traits - The pet's avatar traits, species included.
- * @param bandage - The bandage's body region number (0 none).
  * @returns True when the pet is a supported dog.
  */
-export function riveDogSceneSupports(
-  traits: PetAvatarTraits,
-  bandage = 0,
-): boolean {
-  return traits.species === "dog" && rivePetSceneSupports(traits, bandage);
+export function riveDogSceneSupports(traits: PetAvatarTraits): boolean {
+  return traits.species === "dog" && rivePetSceneSupports(traits);
 }
 
 /** Values for the scene's `Pet` view model: colours as #rrggbb. */

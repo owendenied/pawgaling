@@ -2,6 +2,7 @@
 
 import {
   Alignment,
+  EventType,
   Fit,
   Layout,
   RuntimeLoader,
@@ -138,9 +139,17 @@ export default function RivePet({
     apply(next, latest.current);
     rive.bindViewModelInstance(next);
     instance.current = next;
-    readyRef.current(true);
+    // The selectors and pose bindings take effect on advance. Until that
+    // frame, a loaded canvas can still show the scene's default pet.
+    const firstFrame = () => {
+      rive.off(EventType.Advance, firstFrame);
+      readyRef.current(true);
+    };
+    rive.on(EventType.Advance, firstFrame);
     return () => {
+      rive.off(EventType.Advance, firstFrame);
       instance.current = null;
+      readyRef.current(false);
     };
   }, [rive, config.viewModel]);
 
@@ -180,7 +189,7 @@ export default function RivePet({
 
     const place = (): PetPlace => {
       const current = instance.current;
-      const x = current?.number("characterX")?.value ?? PET_SCENE.width / 2;
+      const x = current?.number("characterX")?.value ?? PET_SCENE.homeX;
       // The scene flips the pet to face left after a trip to the left.
       const trip = current?.number("tripDiff")?.value ?? 0;
       return { x, facing: trip < 0 ? -1 : 1 };

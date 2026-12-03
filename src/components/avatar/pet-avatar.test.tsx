@@ -80,6 +80,50 @@ describe("PetAvatar", () => {
     ).toBe("back_left_leg");
   });
 
+  it.each([
+    [AVATAR_FIGURES.side, "front_left_leg"],
+    [AVATAR_FIGURES.seated, "front_right_leg"],
+  ] as const)(
+    "keeps a healing dressing on the waving paw in figure %d",
+    (figure, region) => {
+      const { container } = renderStill(
+        <PetAvatar
+          {...props}
+          figure={figure}
+          bandage={bodyRegionNumber(region)}
+          healing={0.5}
+        />,
+      );
+      const dressing = container.querySelector(`[data-bandage="${region}"]`)!;
+      expect(dressing.getAttribute("transform")).toContain("scale(0.6)");
+      expect(
+        dressing.closest('[style*="transform-origin"]')?.getAttribute("style"),
+      ).toContain(
+        figure === AVATAR_FIGURES.side ? "92px 142px" : "447px 1163px",
+      );
+    },
+  );
+
+  it.each([AVATAR_FIGURES.side, AVATAR_FIGURES.seated])(
+    "keeps the Turkish Van's coloured tail and clear torso in figure %d",
+    (figure) => {
+      const traits = getAvatarPreset("cat", "Turkish Van")!;
+      const { container } = renderStill(
+        <PetAvatar {...props} {...traits} species="cat" figure={figure} />,
+      );
+      const tail = container.querySelector("[data-tail] path")!;
+      expect([
+        tail.getAttribute("fill"),
+        tail.getAttribute("stroke"),
+      ]).toContain(traits.coatSecondary.toLowerCase());
+      const overlays = container.querySelectorAll(
+        `[data-pattern="${AVATAR_PATTERNS.saddle}"]`,
+      );
+      expect(overlays[0].childElementCount).toBe(0);
+      expect(overlays[1].childElementCount).toBeGreaterThan(0);
+    },
+  );
+
   it("shows the scanning ring only while examined", () => {
     const { container, rerender } = renderStill(<PetAvatar {...props} />);
     expect(container.querySelector("[data-examined]")).toBeNull();

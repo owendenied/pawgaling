@@ -40,6 +40,12 @@ test.describe("avatar scenes", () => {
       const rive =
         reducedMotion === "no-preference" && browserName !== "webkit";
       await expect(pet).toHaveAttribute("data-renderer", rive ? "rive" : "svg");
+      if (rive) {
+        await expect(pet.locator("canvas")).toBeVisible();
+        await expect(pet.locator(":scope > svg")).toHaveCount(0);
+      } else {
+        await expect(pet.locator(":scope > svg")).toBeVisible();
+      }
       await expect(pet).toHaveAttribute("aria-label", /Bantay/);
     });
   }
