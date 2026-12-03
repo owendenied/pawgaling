@@ -10,10 +10,14 @@ import { PetStage } from "@/components/home/pet-stage";
 import { RecoveryCard } from "@/components/home/recovery-card";
 import type { BowlState, KeepsakeLinks } from "@/components/home/room-art";
 import { StatusCard } from "@/components/home/status-card";
+import { PetPortrait } from "@/components/lambing/pet-portrait";
+import { TodayPanel } from "@/components/lambing/today-panel";
 import { TodayCheckProvider } from "@/components/home/today-check";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { getViewer } from "@/lib/auth/viewer";
 import { getLanguage } from "@/lib/copy/language";
+import { coatInk } from "@/lib/design/coat-ink";
+import { getLook } from "@/lib/design/get-look";
 import { getPetRecords, getPets } from "@/lib/data";
 import { getChecks } from "@/lib/data/checks";
 import { getDailyCheckDays, getTodayDailyCheck } from "@/lib/data/measurements";
@@ -55,6 +59,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     language,
     today,
     checkedDays,
+    look,
   ] = await Promise.all([
     getViewer(),
     getPetRecovery(pet.id),
@@ -64,6 +69,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     getLanguage(),
     getTodayDailyCheck(pet.id, now),
     getDailyCheckDays(pet.id, now),
+    getLook(),
   ]);
 
   const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
@@ -154,6 +160,51 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     recentCheck: plan ? null : recentCheck(checks, now),
     today,
   };
+
+  // The Lambing look (behind its cookie while it's built): the pet's
+  // portrait on paper, with one panel (desktop) or sheet (phone) beside it.
+  if (look === "lambing") {
+    return (
+      <ScreenMood mood="petWorld" className="flex flex-col bg-paper">
+        <TodayCheckProvider key={pet.id} initial={today}>
+          <div className="flex flex-1 flex-col lg:mr-(--stage-inset) lg:justify-center lg:pb-28">
+            <div className="px-4 pt-2 md:px-8">
+              <PetPortrait
+                key={pet.id}
+                nameInk={coatInk(pet.traits.coatPrimary)}
+                {...petInput}
+              />
+            </div>
+            <TodayPanel
+              status={status}
+              action={action}
+              checkIns={checkIns}
+              petId={pet.id}
+              name={pet.name}
+              now={now}
+            >
+              {askToday && (
+                <DailyCheck
+                  key={pet.id}
+                  petId={pet.id}
+                  name={pet.name}
+                  saving={viewer?.kind === "owner"}
+                />
+              )}
+              <ComingUp
+                quests={doses}
+                reminders={upcoming}
+                petId={pet.id}
+                petName={pet.name}
+                phoneRows={2}
+                now={now}
+              />
+            </TodayPanel>
+          </div>
+        </TodayCheckProvider>
+      </ScreenMood>
+    );
+  }
 
   return (
     <ScreenMood mood="petWorld">
