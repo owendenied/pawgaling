@@ -21,6 +21,7 @@ import {
 import { loadRiveFile } from "./rive-file-cache";
 import { keepLiveStill } from "./still-store";
 import {
+  CAT_SCENE,
   clientToScene,
   lookTarget,
   PET_SCENE,
@@ -188,6 +189,7 @@ export default function RivePet({
   useEffect(() => {
     const node = box.current;
     const room = node?.closest<HTMLElement>("[data-pet-room]");
+    const scene = config.artboard === "Cat" ? CAT_SCENE : PET_SCENE;
     if (!rive || !node || !room) return;
     const petButton = node.closest("button");
     node.style.pointerEvents = "none";
@@ -234,7 +236,7 @@ export default function RivePet({
     let press: PressTarget["kind"] | "ignored" = "ignored";
     const onMove = (event: PointerEvent) => {
       const point = toScene(event);
-      if (point) send("mousemove", lookTarget(point, place()));
+      if (point) send("mousemove", lookTarget(point, place(), scene));
     };
     const onDown = (event: PointerEvent) => {
       press = "ignored";
@@ -243,7 +245,7 @@ export default function RivePet({
       }
       const point = toScene(event);
       if (!point) return;
-      const target = pressTarget(point, place());
+      const target = pressTarget(point, place(), scene);
       press = target.kind;
       if (target.kind !== "none") send("mousedown", target.point);
     };
@@ -251,14 +253,14 @@ export default function RivePet({
       if (press !== "pet" && press !== "floor") return;
       const point = toScene(event);
       if (!point) return;
-      const target = pressTarget(point, place());
+      const target = pressTarget(point, place(), scene);
       // A release goes where its press went: on the pet, or to the floor.
       if (press === "pet") send("mouseup", point);
       else if (target.kind === "floor") send("mouseup", target.point);
       else send("mouseup", { x: point.x, y: PET_SCENE.floorY });
       // The press took the scene's cursor away from the eyes; hand it back
       // so they keep following.
-      send("mousemove", lookTarget(point, place()));
+      send("mousemove", lookTarget(point, place(), scene));
     };
     const onLeave = () => {
       press = "ignored";
@@ -291,7 +293,7 @@ export default function RivePet({
       room.removeEventListener("pointercancel", onLeave);
       room.removeEventListener("click", onClick, true);
     };
-  }, [rive]);
+  }, [rive, config.artboard]);
 
   useEffect(() => {
     const fire = (name: string) => () =>

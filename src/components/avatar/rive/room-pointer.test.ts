@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CAT_SCENE,
   clientToScene,
   lookTarget,
   PET_SCENE,
@@ -11,6 +12,40 @@ import {
 // Contain fits the artboard by height and centres it horizontally.
 const rect = { left: 100, top: 50, width: 480, height: 206 };
 const home = { x: 1200, facing: 1 as const };
+
+describe("compact cat interaction", () => {
+  it("leaves the space above the smaller cat empty", () => {
+    expect(pressTarget({ x: 1200, y: 650 }, home, CAT_SCENE)).toEqual({
+      kind: "none",
+    });
+    expect(pressTarget({ x: 1200, y: 650 }, home).kind).toBe("pet");
+  });
+
+  it("keeps head pats and floor travel in their separate zones", () => {
+    expect(pressTarget({ x: 1300, y: 1030 }, home, CAT_SCENE).kind).toBe("pet");
+    expect(pressTarget({ x: 1200, y: 2000 }, home, CAT_SCENE)).toEqual({
+      kind: "floor",
+      point: { x: 1200, y: 2000 },
+    });
+  });
+
+  it("pulls distant gaze into the smaller cat's cursor zone in both directions", () => {
+    for (const facing of [1, -1] as const) {
+      const pet = { ...home, facing };
+      const origin = {
+        x: pet.x + facing * CAT_SCENE.lookOriginDx,
+        y: CAT_SCENE.lookOriginY,
+      };
+      const point = lookTarget(
+        { x: origin.x + facing * 4000, y: origin.y },
+        pet,
+        CAT_SCENE,
+      );
+      expect(point.x).toBeCloseTo(origin.x + facing * CAT_SCENE.lookReach);
+      expect(point.y).toBe(origin.y);
+    }
+  });
+});
 
 describe("clientToScene / sceneToClient", () => {
   it("maps the canvas with contain, bottom centre", () => {

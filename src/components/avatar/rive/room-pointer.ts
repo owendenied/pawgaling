@@ -45,6 +45,21 @@ export const PET_SCENE = {
   lookReach: 400,
 } as const;
 
+/** The cat keeps the shared floor, but its compact rig sits lower than the dog. */
+export const CAT_SCENE = {
+  ...PET_SCENE,
+  petHalfWidth: 420,
+  petTailShift: 35,
+  petTop: 740,
+  lookOriginDx: 106,
+  lookOriginY: 1034,
+  lookReach: 350,
+} as const;
+
+type InteractionGeometry = {
+  [Key in keyof typeof PET_SCENE]: number;
+};
+
 export interface ScenePoint {
   x: number;
   y: number;
@@ -106,14 +121,17 @@ export function sceneToClient(
  * Where to point the scene's cursor so the eyes look at `point`: the same
  * direction from the eyes, pulled in close enough to stay in their zone.
  */
-export function lookTarget(point: ScenePoint, pet: PetPlace): ScenePoint {
-  const originX = pet.x + pet.facing * PET_SCENE.lookOriginDx;
-  const originY = PET_SCENE.lookOriginY;
+export function lookTarget(
+  point: ScenePoint,
+  pet: PetPlace,
+  scene: InteractionGeometry = PET_SCENE,
+): ScenePoint {
+  const originX = pet.x + pet.facing * scene.lookOriginDx;
+  const originY = scene.lookOriginY;
   const dx = point.x - originX;
   const dy = point.y - originY;
   const distance = Math.hypot(dx, dy);
-  const pull =
-    distance > PET_SCENE.lookReach ? PET_SCENE.lookReach / distance : 1;
+  const pull = distance > scene.lookReach ? scene.lookReach / distance : 1;
   return { x: originX + dx * pull, y: originY + dy * pull };
 }
 
@@ -126,19 +144,20 @@ export type PressTarget =
   | { kind: "none" };
 
 /** Decides what a press at `point` means to the pet scene. */
-export function pressTarget(point: ScenePoint, pet: PetPlace): PressTarget {
-  const centre = pet.x - pet.facing * PET_SCENE.petTailShift;
-  const level = Math.abs(point.x - centre) < PET_SCENE.petHalfWidth;
-  if (level && point.y > PET_SCENE.petTop && point.y < PET_SCENE.petBottom) {
+export function pressTarget(
+  point: ScenePoint,
+  pet: PetPlace,
+  scene: InteractionGeometry = PET_SCENE,
+): PressTarget {
+  const centre = pet.x - pet.facing * scene.petTailShift;
+  const level = Math.abs(point.x - centre) < scene.petHalfWidth;
+  if (level && point.y > scene.petTop && point.y < scene.petBottom) {
     return { kind: "pet", point };
   }
-  if (level && point.y < PET_SCENE.petBottom) return { kind: "none" };
-  const x = Math.min(
-    PET_SCENE.floorMaxX,
-    Math.max(PET_SCENE.floorMinX, point.x),
-  );
+  if (level && point.y < scene.petBottom) return { kind: "none" };
+  const x = Math.min(scene.floorMaxX, Math.max(scene.floorMinX, point.x));
   // A tap on the open floor below the paws can be a short walk. Keep its
   // forwarded event below the body, where it cannot also trigger a poke.
-  const y = level ? PET_SCENE.petBottom + 40 : PET_SCENE.floorY;
+  const y = level ? scene.petBottom + 40 : scene.floorY;
   return { kind: "floor", point: { x, y } };
 }

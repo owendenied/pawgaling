@@ -27,6 +27,46 @@ test("the avatar draws in SVG and reports taps", async ({ page }) => {
 
 test.describe("avatar scenes", () => {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`draws the compact cat and its matching still (${reducedMotion} motion)`, async ({
+      page,
+      isMobile,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/home");
+      if (isMobile) {
+        await page.getByRole("button", { name: "Switch pet" }).click();
+        await page.getByRole("menuitem", { name: /^Mingming/ }).click();
+      } else {
+        await page
+          .getByRole("navigation", { name: "Your pets" })
+          .getByRole("link", { name: /^Mingming/ })
+          .click();
+      }
+      const cat = page
+        .locator('[data-renderer][aria-label^="Mingming"]')
+        .first();
+      const renderer = reducedMotion === "reduce" ? "still" : "rive";
+      await expect(cat).toHaveAttribute("data-renderer", renderer, {
+        timeout: 30_000,
+      });
+      await expect(
+        cat.locator(renderer === "rive" ? "canvas" : "img"),
+      ).toBeVisible();
+      await expect(cat.locator(":scope > svg")).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      // Switching back must leave the dog's separate scene available.
+      await page.goto("/home");
+      await expect(mainPet(page)).toHaveAttribute("data-renderer", renderer, {
+        timeout: 30_000,
+      });
+    });
+  }
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
     // Home's stage draws the pet with its Rive scene: live when motion is
     // on, a still of the scene when motion is reduced. The drawn pet never
     // shows on the way.
