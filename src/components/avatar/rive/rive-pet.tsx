@@ -5,21 +5,21 @@ import {
   EventType,
   Fit,
   Layout,
-  RuntimeLoader,
   useRive,
   type RiveFile,
   type ViewModelInstance,
 } from "@rive-app/react-webgl2";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { parseHex } from "../parts/coat";
 import type { PetAvatarHandle } from "../types";
+import { applyRiveValues } from "./apply-values";
 import {
   RIVE_DOG,
   type RivePetConfig,
   type RivePetValues,
 } from "./pet-view-model";
 import { loadRiveFile } from "./rive-file-cache";
+import { keepLiveStill } from "./still-store";
 import {
   clientToScene,
   lookTarget,
@@ -31,34 +31,17 @@ import {
   type ScenePoint,
 } from "./room-pointer";
 
-// Serve the runtime's WASM from our own origin, not the default CDN: one
-// less third-party request, and it always matches the installed runtime.
-RuntimeLoader.setWasmUrl(
-  new URL("@rive-app/webgl2/rive.wasm", import.meta.url).href,
-);
-
-function apply(instance: ViewModelInstance, values: RivePetValues) {
-  // Properties not declared by an older `.riv` scene (such as `eyeRight`
-  // before heterochromia binding lands) safely no-op via optional chaining.
-  for (const [name, hex] of Object.entries(values.colors)) {
-    const rgb = parseHex(hex);
-    if (rgb) instance.color(name)?.argb(255, rgb.r, rgb.g, rgb.b);
-  }
-  for (const [name, value] of Object.entries(values.numbers)) {
-    const property = instance.number(name);
-    if (property) property.value = value;
-  }
-  for (const [name, value] of Object.entries(values.booleans)) {
-    const property = instance.boolean(name);
-    if (property) property.value = value;
-  }
-}
+/** The frame kept as the pet's still: about 0.1 s in, at its final size. */
+const KEEP_FRAME = 6;
 
 export interface RivePetProps {
   /** Which published `.riv` scene to load (`RIVE_DOG` or `RIVE_CAT`). */
   config?: RivePetConfig;
   values: RivePetValues;
+  /** True once the pet's first frame is on the canvas; false on teardown. */
   onReady: (ready: boolean) => void;
+  /** The scene couldn't load or bind: the pet's still or drawn pet stays. */
+  onError: () => void;
   handleRef: RefObject<PetAvatarHandle | null>;
   className?: string;
 }
@@ -68,9 +51,10 @@ export interface RivePetProps {
  * or `cat.riv`) and drives it through its `Pet` view model. Every value is
  * set on a fresh view model instance before it is bound, so the first frame
  * already shows the right coat, mood and pose. Rendering pauses while the
- * pet is offscreen. Reports `onReady(true)` once it draws, so the drawn
- * (SVG) pet can step aside; on any failure it never reports ready and the
- * drawn pet stays. Its actions are written to `handleRef` (a plain prop
+ * pet is offscreen. Reports `onReady(true)` once its first frame is on the
+ * canvas, so the pet's still can step aside, and keeps that frame as the
+ * still for next time (see `still-store.ts`); reports `onError()` if the
+ * scene can't load. Its actions are written to `handleRef` (a plain prop
  * rather than `ref`, which the lazy-loading wrapper doesn't pass through).
  *
  * Mount with `key={config.src}` when switching species so `useRive` tears
@@ -80,27 +64,30 @@ export default function RivePet({
   config = RIVE_DOG,
   values,
   onReady,
+  onError,
   handleRef,
   className,
 }: RivePetProps) {
   const instance = useRef<ViewModelInstance | null>(null);
   const latest = useRef(values);
   const readyRef = useRef(onReady);
+  const errorRef = useRef(onError);
   const box = useRef<HTMLDivElement>(null);
   const key = JSON.stringify(values);
 
   useEffect(() => {
     readyRef.current = onReady;
-  }, [onReady]);
+    errorRef.current = onError;
+  }, [onReady, onError]);
 
   // The scene is parsed once per visit and shared (see rive-file-cache.ts);
-  // until it's ready the drawn pet shows.
+  // until it's ready the pet's still shows, or nothing.
   const [file, setFile] = useState<RiveFile | null>(null);
   useEffect(() => {
     let current = true;
     loadRiveFile(config.src).then(
       (loaded) => current && setFile(loaded),
-      () => current && readyRef.current(false),
+      () => current && errorRef.current(),
     );
     return () => {
       current = false;
@@ -118,7 +105,7 @@ export default function RivePet({
         fit: Fit.Contain,
         alignment: Alignment.BottomCenter,
       }),
-      onLoadError: () => readyRef.current(false),
+      onLoadError: () => errorRef.current(),
     },
   );
 
@@ -133,30 +120,48 @@ export default function RivePet({
     const model = rive.viewModelByName(config.viewModel);
     const next = model?.defaultInstance() ?? model?.instance();
     if (!next) {
-      readyRef.current(false);
+      errorRef.current();
       return;
     }
-    apply(next, latest.current);
+    applyRiveValues(next, latest.current);
     rive.bindViewModelInstance(next);
     instance.current = next;
-    // The selectors and pose bindings take effect on advance. Until that
-    // frame, a loaded canvas can still show the scene's default pet.
-    const firstFrame = () => {
-      rive.off(EventType.Advance, firstFrame);
-      readyRef.current(true);
+    // The selectors and pose bindings take effect on the first advance and
+    // show on the frame it draws. Until then a loaded canvas can still show
+    // the scene's default pet, so the pet counts as ready on the second
+    // advance, with its first frame on the canvas.
+    //
+    // A few frames later, once the canvas has its final size (sizing it
+    // clears it), the frame is kept as the pet's still for next time. The
+    // advance comes before its frame is drawn, so the copy waits for the
+    // drawing to finish.
+    let advances = 0;
+    let keeping: ReturnType<typeof setTimeout> | undefined;
+    const onAdvance = () => {
+      advances += 1;
+      if (advances === 2) readyRef.current(true);
+      if (advances < KEEP_FRAME) return;
+      rive.off(EventType.Advance, onAdvance);
+      keeping = setTimeout(() => {
+        const canvas = box.current?.querySelector("canvas");
+        if (canvas) void keepLiveStill(config, latest.current, canvas);
+      }, 0);
     };
-    rive.on(EventType.Advance, firstFrame);
+    rive.on(EventType.Advance, onAdvance);
     return () => {
-      rive.off(EventType.Advance, firstFrame);
+      rive.off(EventType.Advance, onAdvance);
+      clearTimeout(keeping);
       instance.current = null;
       readyRef.current(false);
     };
+    // `config` is fixed for this pet: a new species remounts it (key).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rive, config.viewModel]);
 
   // Later changes (mood, healing, a new coat) go straight to the scene.
   useEffect(() => {
     latest.current = values;
-    if (instance.current) apply(instance.current, values);
+    if (instance.current) applyRiveValues(instance.current, values);
     // `key` stands for `values`: a new object each render, same content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

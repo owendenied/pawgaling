@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { WarmPetScenes } from "@/components/avatar/warm-pet-scenes";
 import { MotionPreferences } from "@/components/design/motion-preferences";
 import { ServiceWorker } from "@/components/pwa/service-worker";
 
@@ -34,6 +35,7 @@ export function AppShell({
 }) {
   return (
     <MotionPreferences>
+      <WarmPetScenes species={pets.map((pet) => pet.species)} />
       <a
         href="#main"
         className="sr-only z-50 rounded-xl bg-card px-4 py-2 font-extrabold text-ube focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

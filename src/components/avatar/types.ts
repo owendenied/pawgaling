@@ -52,13 +52,14 @@ export type PetAvatarProps = PetAvatarTraits &
     /** Real text for screen readers, e.g. "Bantay, looking a little worried". */
     "aria-label": string;
     /**
-     * The page's main pet, drawn in 3D where the browser can. Only one per
-     * page: phones can't run many 3D canvases at once.
+     * The page's main pet, drawn live by its Rive scene where the browser
+     * and the screen's motion allow. Only one per page: phones can't run
+     * many live canvases at once. Other pets are stills of the scene.
      */
     stage?: boolean;
     /**
-     * Keeps the animated SVG pet. Without it, a small avatar that isn't
-     * tapped or animated through a ref is a still picture of the 3D pet.
+     * Keeps the animated drawn (SVG) pet, for showing its own motion.
+     * Without it, the pet always looks like its Rive scene.
      */
     live?: boolean;
     /**

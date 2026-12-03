@@ -4,7 +4,21 @@ import { useState } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import { seatedBody } from "@/components/avatar/parts/seated-anatomy";
-import { AVATAR_MOODS, type PetAvatarTraits } from "@/components/avatar/types";
+import {
+  rivePetConfig,
+  rivePetSupports,
+  rivePetValues,
+} from "@/components/avatar/rive/pet-view-model";
+import { useRiveSupported } from "@/components/avatar/rive/rive-support";
+import { usePetStill } from "@/components/avatar/rive/use-pet-still";
+import {
+  AVATAR_MOODS,
+  type PetAvatarState,
+  type PetAvatarTraits,
+} from "@/components/avatar/types";
+import { useScreenMood } from "@/components/design/screen-mood";
+import { MOOD_RULES } from "@/lib/design/moods";
+import { usePreferences } from "@/lib/design/preferences";
 import type { Species } from "@/lib/types/common";
 import { cn } from "@/lib/utils";
 
@@ -148,12 +162,49 @@ export function portraitFrame(figure: number | undefined): {
   return { width, left: 50 - 0.473 * width, top: 47 - centreY * height };
 }
 
+/** A portrait is a name tag, not a health report: happy and well. */
+const FACE_STATE: PetAvatarState = {
+  health: 100,
+  energy: 90,
+  mood: AVATAR_MOODS.happy,
+  bandage: 0,
+  examined: false,
+};
+
 /**
- * The pet's own avatar, head and shoulders, for a round photo: the drawn
- * pet framed on its face (see `portraitFrame`). Happy and well, as a name
- * tag rather than a health report.
+ * The pet's own avatar, head and shoulders, for a round photo: the face
+ * still of its Rive scene (see `still-store.ts`), with nothing in the
+ * circle until it's ready. The drawn pet framed on its face (see
+ * `portraitFrame`) stands in where the scene can't draw: "Simple pet",
+ * traits the scene lacks, or a browser without WebGL2. Like the pet
+ * itself, it steps aside in an emergency.
  */
 function PetFace({ traits }: { traits: PetAvatarTraits }) {
+  const shown = MOOD_RULES[useScreenMood()].avatar;
+  const supported = useRiveSupported();
+  const { simplePet } = usePreferences();
+  const sceneDraws = shown && !simplePet && rivePetSupports(traits);
+  const still = usePetStill(
+    rivePetConfig(traits.species),
+    rivePetValues(traits, FACE_STATE),
+    sceneDraws && supported === true ? "request" : "off",
+  );
+  if (!shown) return null;
+  if (sceneDraws && supported !== false && !still.failed) {
+    return still.face ? (
+      // An object URL made on this device: nothing to optimize.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={still.face}
+        alt=""
+        draggable={false}
+        className={cn(
+          "size-full object-cover",
+          still.fadeIn && "motion-safe:animate-fade-in",
+        )}
+      />
+    ) : null;
+  }
   const frame = portraitFrame(traits.figure);
   return (
     <span aria-hidden className="relative block size-full overflow-hidden">
@@ -165,15 +216,7 @@ function PetFace({ traits }: { traits: PetAvatarTraits }) {
           top: `${frame.top}%`,
         }}
       >
-        <PetAvatar
-          {...traits}
-          health={100}
-          energy={90}
-          mood={AVATAR_MOODS.happy}
-          bandage={0}
-          examined={false}
-          aria-label=""
-        />
+        <PetAvatar {...traits} {...FACE_STATE} live aria-label="" />
       </span>
     </span>
   );

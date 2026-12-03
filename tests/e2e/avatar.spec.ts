@@ -27,25 +27,36 @@ test("the avatar draws in SVG and reports taps", async ({ page }) => {
 
 test.describe("avatar scenes", () => {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    // The landing page's hero is a video loop; Home's stage draws the pet:
-    // with Rive when motion is on, the drawn pet when motion is reduced.
-    // WebKit here has no WebGL2, so the iPhone keeps the drawn pet.
+    // Home's stage draws the pet with its Rive scene: live when motion is
+    // on, a still of the scene when motion is reduced. The drawn pet never
+    // shows on the way.
     test(`draws Home's pet cleanly (${reducedMotion} motion)`, async ({
       page,
-      browserName,
     }) => {
       await page.emulateMedia({ reducedMotion });
-      await page.goto("/home", { waitUntil: "networkidle" });
+      await page.goto("/home");
       const pet = mainPet(page);
-      const rive =
-        reducedMotion === "no-preference" && browserName !== "webkit";
-      await expect(pet).toHaveAttribute("data-renderer", rive ? "rive" : "svg");
-      if (rive) {
-        await expect(pet.locator("canvas")).toBeVisible();
-        await expect(pet.locator(":scope > svg")).toHaveCount(0);
-      } else {
-        await expect(pet.locator(":scope > svg")).toBeVisible();
-      }
+      // Every renderer the pet goes through, from its first render.
+      await pet.evaluate((node) => {
+        const seen = [node.getAttribute("data-renderer")];
+        new MutationObserver(() =>
+          seen.push(node.getAttribute("data-renderer")),
+        ).observe(node, { attributeFilter: ["data-renderer"] });
+        (window as { seenRenderers?: unknown }).seenRenderers = seen;
+      });
+      const wanted = reducedMotion === "reduce" ? "still" : "rive";
+      // The scene file is big, and a still is drawn on the first visit.
+      await expect(pet).toHaveAttribute("data-renderer", wanted, {
+        timeout: 30_000,
+      });
+      await expect(
+        pet.locator(wanted === "rive" ? "canvas" : "img"),
+      ).toBeVisible();
+      await expect(pet.locator(":scope > svg")).toHaveCount(0);
+      const seen = await page.evaluate(
+        () => (window as { seenRenderers?: string[] }).seenRenderers,
+      );
+      expect(seen).not.toContain("svg");
       await expect(pet).toHaveAttribute("aria-label", /Bantay/);
     });
   }
