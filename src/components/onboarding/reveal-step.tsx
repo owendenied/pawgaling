@@ -249,7 +249,10 @@ function RevealedPet({
       <div
         data-reveal-stage={stage}
         className={cn(
-          "mx-auto w-full rounded-stage bg-wall/55",
+          // The pet's scene is wider than its box (room to turn and run).
+          // Clipped sideways, it can't widen a phone's page; above, it
+          // keeps the headroom a jump needs.
+          "mx-auto w-full overflow-x-clip rounded-stage bg-wall/55",
           compact
             ? "max-w-[360px] p-2.5"
             : showSideBySide

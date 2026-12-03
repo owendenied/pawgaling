@@ -100,15 +100,19 @@ const CAT_COAT_PATHS: Partial<Record<number, { body: string; head: string }>> =
       body: "M108 112 C126 104 154 108 166 126 C176 141 164 162 142 162 C121 162 110 146 118 132 C124 120 142 121 146 133 C149 142 139 149 131 145 C135 141 139 136 136 131 C132 126 124 130 123 137 C122 148 134 155 146 153 C160 150 165 135 157 125 C146 113 122 112 108 122 Z",
       head: "M58 58 L62 45 L67 55 L72 44 L77 55 L82 45 L86 58 L81 58 L79 51 L74 60 L72 52 L70 60 L65 51 L63 58 Z",
     },
-    // 8: Turkish Van (colored crown cap + rump/tail-base spot)
+    // Turkish Van carries its colour on the crown and tail.
     [P.saddle]: {
-      body: "M164 108 Q186 106 191 124 Q192 141 176 144 Q163 137 161 121 Z",
+      body: "",
       head: "M34 58 Q50 40 72 41 Q94 40 110 58 Q96 63 83 56 Q72 64 61 56 Q48 63 34 58 Z",
     },
     // 10: Ticked / smoke (shaded spine along back + subtle forehead shading)
     [P.mask]: {
       body: "M90 105 H182 Q192 115 188 125 Q162 130 136 126 Q108 130 84 122 Z",
       head: "M39 54 Q56 41 72 42 Q88 41 105 54 Q90 62 72 60 Q54 62 39 54 Z",
+    },
+    [P.custom]: {
+      body: "M131 125 C124 115 113 122 117 131 Q120 138 131 145 Q145 134 146 127 C147 118 137 116 131 125 Z M102 113 l2 5 5 1 -4 4 1 5 -4 -3 -5 2 1 -5 -3 -4 5 -1 Z",
+      head: "M72 46 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1 Z M41 79 Q36 72 33 77 Q32 82 41 88 Q51 81 47 77 Q44 75 41 79 Z",
     },
   };
 
@@ -118,6 +122,14 @@ const CAT_ACCENT_PATHS: Partial<
   [P.brindle]: {
     body: "M118 107 Q134 106 138 122 Q135 135 120 132 Q110 123 114 113 Z M92 142 Q107 139 112 153 Q107 165 93 161 Q84 152 88 145 Z M154 138 Q166 136 168 148 Q162 159 150 155 Z",
     head: "M64 46 Q78 44 84 56 Q80 68 68 66 Q58 58 64 46 Z M94 84 Q108 86 108 100 Q100 111 90 104 Z",
+  },
+  [P.merle]: {
+    body: "M131 135 Q136 130 140 135 Q141 140 135 141 Q130 141 131 135 Z",
+    head: "",
+  },
+  [P.custom]: {
+    body: "M131 126 l2 4 5 1 -4 3 1 5 -4 -2 -4 2 1 -5 -4 -3 5 -1 Z",
+    head: "M72 52 l2 3 3 1 -2 2 0 3 -3 -1 -3 1 1 -3 -2 -2 3 -1 Z",
   },
 };
 
@@ -145,10 +157,20 @@ export function CoatPattern({
     <g data-pattern={pattern} fill={color}>
       {path[part] && <path d={path[part]} />}
       {pattern === P.spotted &&
-        SPOTS[part].map(([cx, cy, r]) => (
-          <circle key={cx} cx={cx} cy={cy} r={r} />
-        ))}
-      {accentPath && <path d={accentPath[part]} fill={accent} />}
+        SPOTS[part].map(([cx, cy, r]) =>
+          species === "cat" ? (
+            <g
+              key={cx}
+              transform={`translate(${cx} ${cy}) rotate(${cx % 2 ? -18 : 14})`}
+            >
+              <ellipse rx={r} ry={r * 0.77} />
+              <ellipse rx={r * 0.52} ry={r * 0.38} fill={accent} />
+            </g>
+          ) : (
+            <circle key={cx} cx={cx} cy={cy} r={r} />
+          ),
+        )}
+      {accentPath?.[part] && <path d={accentPath[part]} fill={accent} />}
     </g>
   );
 }

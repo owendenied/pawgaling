@@ -5,7 +5,7 @@ import {
   useAnimationControls,
   useReducedMotionConfig,
 } from "motion/react";
-import { useId, useImperativeHandle } from "react";
+import { useEffect, useId, useImperativeHandle } from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
@@ -27,6 +27,7 @@ import {
 } from "./parts/anatomy";
 import { CoatPattern } from "./parts/coat-art";
 import { coatPalette, coatTone, mixHex } from "./parts/coat";
+import { pivot } from "./parts/pivot";
 import { TapRegions } from "./parts/regions";
 import {
   Bandage,
@@ -105,6 +106,16 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
   const paw = useAnimationControls();
   const gestures =
     !reduceMotion && rules.motion === "full" && !examined && !onRegionTap;
+
+  useEffect(() => {
+    if (gestures) return;
+    jump.stop();
+    head.stop();
+    paw.stop();
+    jump.set({ y: 0 });
+    head.set({ y: 0 });
+    paw.set({ rotate: 0 });
+  }, [gestures, jump, head, paw]);
 
   useImperativeHandle(
     ref,
@@ -193,7 +204,11 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
           : undefined;
 
   const bandage = bandageRegion && (
-    <Bandage region={bandageRegion} spot={bandageSpot} />
+    <Bandage
+      region={bandageRegion}
+      spot={bandageSpot}
+      healing={props.healing}
+    />
   );
   const headShape = fur.head ? <path d={fur.head} /> : <circle {...HEAD} />;
   const bodyShape = fur.body ? <path d={fur.body} /> : <rect {...BODY} />;
@@ -239,7 +254,12 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
             <Tail
               species={species}
               shape={tailArt}
-              color={pointed ? secondary : tailColor}
+              color={
+                pointed ||
+                (species === "cat" && pattern === AVATAR_PATTERNS.saddle)
+                  ? secondary
+                  : tailColor
+              }
               tip={pattern === AVATAR_PATTERNS.custom ? accent : undefined}
               wagging={wagging}
             >
@@ -301,7 +321,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
 
             {/* Near legs (the pet's left), in white socks; the front one
                 waves. */}
-            <motion.g animate={paw} style={{ originX: 0.5, originY: 0 }}>
+            <motion.g animate={paw} style={pivot(92, 142)}>
               <rect
                 x={NEAR_LEGS[0]}
                 y="142"
@@ -323,6 +343,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
               ) : (
                 <ellipse cx="92" cy="182.5" rx="10" ry="4.5" className={sock} />
               )}
+              {bandageRegion === "front_left_leg" && bandage}
             </motion.g>
             <rect
               x={NEAR_LEGS[1]}
@@ -347,6 +368,7 @@ export function SvgPetAvatar(props: SvgPetAvatarProps) {
 
             {!bandageOnHead &&
               !bandageOnFarLeg &&
+              bandageRegion !== "front_left_leg" &&
               bandageRegion !== "tail" &&
               bandage}
 

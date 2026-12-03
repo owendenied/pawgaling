@@ -1106,7 +1106,7 @@ function RivePetSample({
       charm: AVATAR_CHARMS[charm] ?? "tag",
     },
   };
-  const rive = rivePetSupports(traits, bandage);
+  const rive = rivePetSupports(traits);
 
   return (
     <Sub

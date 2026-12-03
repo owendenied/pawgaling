@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
-import { BODY_REGIONS, bodyRegionNumber } from "@/lib/types/body-regions";
 import {
   AVATAR_COAT_TYPES,
   AVATAR_EARS,
@@ -98,19 +97,18 @@ describe("riveDogSceneSupports", () => {
     expect(riveDogSceneSupports(DOG_BASE)).toBe(true);
   });
 
-  it("leaves cats and unsupported dog pairings to the SVG pet", () => {
+  it("draws dog muzzle masks and seated dressings", () => {
     expect(riveDogSceneSupports(CAT_BASE)).toBe(false);
-    const seated = { ...DOG_BASE, figure: AVATAR_FIGURES.seated };
     expect(
-      riveDogSceneSupports(seated, bodyRegionNumber("back_left_leg")),
-    ).toBe(false);
+      riveDogSceneSupports({ ...DOG_BASE, figure: AVATAR_FIGURES.seated }),
+    ).toBe(true);
     expect(
       riveDogSceneSupports({
         ...DOG_BASE,
         muzzle: AVATAR_MUZZLES.long,
         markings: ["muzzleMask"],
       }),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("draws every dog ear and tail shape", () => {
@@ -135,12 +133,6 @@ describe("riveDogSceneSupports", () => {
     }
     const skin = { bandana: true, charm: "tag", recoveryCone: true } as const;
     expect(riveDogSceneSupports({ ...DOG_BASE, customSkin: skin })).toBe(true);
-    expect(
-      riveDogSceneSupports(
-        { ...DOG_BASE, figure: AVATAR_FIGURES.seated },
-        bodyRegionNumber("ears"),
-      ),
-    ).toBe(true);
   });
 });
 
@@ -170,6 +162,11 @@ describe("rivePetSupports & rivePetSceneSupports", () => {
     expect(rivePetSceneSupports({ ...CAT_BASE, tail: 99 })).toBe(false);
   });
 
+  it("keeps unknown builds and patterns on the drawn pet", () => {
+    expect(rivePetSceneSupports({ ...CAT_BASE, build: 3 })).toBe(false);
+    expect(rivePetSceneSupports({ ...DOG_BASE, pattern: 99 })).toBe(false);
+  });
+
   it("supports muzzleMask on all 5 cat muzzles", () => {
     for (const muzzle of Object.values(AVATAR_MUZZLES)) {
       expect(
@@ -179,13 +176,6 @@ describe("rivePetSupports & rivePetSceneSupports", () => {
           markings: ["muzzleMask"],
         }),
       ).toBe(true);
-    }
-  });
-
-  it("supports all 12 body-region bandages on seated cats", () => {
-    const seatedCat = { ...CAT_BASE, figure: AVATAR_FIGURES.seated };
-    for (const region of BODY_REGIONS) {
-      expect(rivePetSupports(seatedCat, bodyRegionNumber(region))).toBe(true);
     }
   });
 });

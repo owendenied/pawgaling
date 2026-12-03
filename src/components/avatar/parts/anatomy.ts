@@ -106,37 +106,44 @@ export function earShape(species: Species, variant: number) {
 const TAIL_SHAPES = {
   straight: {
     path: "M176 122 Q200 108 206 82",
+    pivot: [176, 122],
     width: 14,
     bandage: [199, 99, -58],
   },
   upright: {
     path: "M180 114 C204 112 212 90 204 70",
+    pivot: [180, 114],
     width: 10,
     bandage: [206, 92, -75],
   },
   curled: {
     path: "M176 120 C200 114 214 94 202 80 C192 70 180 82 190 92",
+    pivot: [176, 120],
     width: 14,
     bandage: [205, 97, -65],
   },
   plume: {
     path: "M177 122 Q203 115 211 90 Q215 75 206 62 Q209 88 193 99 Q182 106 177 122 Z",
+    pivot: [177, 122],
     width: 8,
     filled: true,
     bandage: [202, 96, -57],
   },
   bobtail: {
     path: "M177 123 Q188 122 195 111",
+    pivot: [177, 123],
     width: 13,
     bandage: [190, 116, -38],
   },
   kinked: {
     path: "M178 121 Q205 113 209 92 L198 82 Q194 79 197 73",
+    pivot: [178, 121],
     width: 11,
     bandage: [204, 104, -55],
   },
   whip: {
     path: "M177 123 C199 117 213 101 222 91",
+    pivot: [177, 123],
     width: 7,
     bandage: [205, 107, -43],
   },
@@ -145,6 +152,7 @@ const TAIL_SHAPES = {
   {
     path: string;
     width: number;
+    pivot: [number, number];
     filled?: boolean;
     bandage: [number, number, number];
   }
