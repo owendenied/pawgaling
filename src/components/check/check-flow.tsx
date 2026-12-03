@@ -293,6 +293,7 @@ export function CheckFlow({
 
   return (
     <FlowShell
+      petId={pet.id}
       closeHref={`/home?pet=${pet.id}`}
       closeLabel="Close the check"
       confirmClose={

@@ -567,6 +567,7 @@ export function CardScanFlow({
 
   return (
     <FlowShell
+      petId={petId}
       closeHref={`/records?pet=${petId}`}
       closeLabel="Close the scan"
       confirmClose={

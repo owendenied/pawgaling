@@ -79,6 +79,7 @@ export function RecordForm({
 
   return (
     <FlowShell
+      petId={petId}
       closeHref={`/records?pet=${petId}`}
       closeLabel="Close the record"
       confirmClose={

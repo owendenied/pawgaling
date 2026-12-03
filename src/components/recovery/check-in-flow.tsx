@@ -447,6 +447,7 @@ export function CheckInFlow({
 
   return (
     <FlowShell
+      petId={pet.id}
       closeHref={recoveryHref}
       closeLabel="Close the check-in"
       confirmClose={
