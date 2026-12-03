@@ -72,6 +72,19 @@
   --color-input: #8a879a;
 
   /*
+   * The Lambing look (behind the look cookie while it's built): the pet
+   * stands on warm paper and holds the colour; the UI around it stays
+   * neutral. paper-line draws its hairlines, paper-faint is for large
+   * secondary text only (3.4:1 on white), paper-muted for small
+   * secondary text (6.7:1 on white). Hearts rise when the pet is petted.
+   */
+  --color-paper: #f6f1ea;
+  --color-paper-line: #efe9e1;
+  --color-paper-faint: #968a7d;
+  --color-paper-muted: #625b55;
+  --color-heart: #ff6b8a;
+
+  /*
    * Colours with a job, each a family of four: the face, the solid edge
    * under it, a tint for backgrounds and an ink for text on that tint.
    * Ink text goes on mango, papaya, calamansi and sky; white only on ube.
@@ -458,6 +471,16 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-ring: var(--ring);
+}
+
+/*
+ * Today's panel docks to the right on desktop; the shell's top row and
+ * dock centre themselves on the stage beside it instead of the window.
+ */
+@media (width >= 64rem) {
+  :root:has([data-today-panel]) {
+    --stage-inset: 484px;
+  }
 }
 
 /*
