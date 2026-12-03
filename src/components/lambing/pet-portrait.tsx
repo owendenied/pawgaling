@@ -16,6 +16,7 @@ import {
 import { useSound } from "@/components/design/use-sound";
 import { HomePet } from "@/components/home/home-pet";
 import { MOOD_RULES } from "@/lib/design/moods";
+import { cn } from "@/lib/utils";
 
 // Every third pat the pet jumps for joy instead of a small hop.
 const CHEER_EVERY = 3;
@@ -37,9 +38,12 @@ function Heart() {
 }
 
 /**
- * Today's portrait: the pet's name set huge in a dark shade of its own
- * coat, and the pet standing in front of it on a soft shadow, ears over
- * the letters. The name is the page's heading.
+ * The pet's portrait, the stage of every place: the pet's name set huge
+ * in a dark shade of its own coat, and the pet standing in front of it on
+ * a soft shadow, ears over the letters. On Today the name is the page's
+ * heading; elsewhere it's decoration (the panel holds the heading), and
+ * phones draw it smaller so the panel starts higher. `mast` sets other
+ * words behind the pet, such as "Galing!" when a recovery ends.
  *
  * Petting is the one interaction. A tap answers at once: hearts rise
  * beside the head and fade, the drawn pet hops (the Rive pet answers the
@@ -49,10 +53,19 @@ function Heart() {
  */
 export function PetPortrait({
   nameInk,
+  heading = true,
+  size = "full",
+  mast,
   ...input
 }: PetStateInput & {
   /** The name's colour, from `coatInk`. */
   nameInk: string;
+  /** Whether the name is the page's `<h1>` (Today) or decoration. */
+  heading?: boolean;
+  /** "short" draws a smaller pet on phones, for places other than Today. */
+  size?: "full" | "short";
+  /** Words behind the pet in place of its name. */
+  mast?: string;
 }) {
   const rules = MOOD_RULES[useScreenMood()];
   const reduce = useReducedMotionConfig() ?? false;
@@ -66,7 +79,10 @@ export function PetPortrait({
 
   if (!rules.avatar) return null;
   const name = input.pet.name;
-  const letters = Math.max(name.length, 1);
+  const words = mast ?? name;
+  const letters = Math.max(words.length, 1);
+  const Name = heading ? "h1" : "p";
+  const short = size === "short";
 
   // The Rive pet answers taps inside its own scene, so the drawn pet's hop
   // would only fight it.
@@ -109,21 +125,31 @@ export function PetPortrait({
 
   return (
     <section
-      aria-labelledby="portrait-name"
+      aria-labelledby={heading ? "portrait-name" : undefined}
+      aria-label={heading ? undefined : name}
       className="@container relative isolate flex flex-col items-center overflow-x-clip"
     >
-      <h1
-        id="portrait-name"
-        className="relative z-0 w-full text-center font-heading leading-[0.8] font-bold tracking-[-0.025em] whitespace-nowrap select-none [--name-max:28cqw] lg:[--name-max:min(24cqw,260px)]"
+      <Name
+        id={heading ? "portrait-name" : undefined}
+        aria-hidden={heading ? undefined : true}
+        className={cn(
+          "relative z-0 w-full text-center font-heading leading-[0.8] font-bold tracking-[-0.025em] whitespace-nowrap select-none lg:[--name-max:min(24cqw,260px)]",
+          short ? "[--name-max:19cqw]" : "[--name-max:28cqw]",
+        )}
         style={{
           color: nameInk,
           fontSize: `min(var(--name-max), ${NAME_FILL / letters}cqw)`,
         }}
       >
-        {name}
-      </h1>
+        {words}
+      </Name>
 
-      <div className="relative z-10 -mt-[27cqw] w-[120cqw] max-w-none shrink-0 lg:-mt-[min(30cqw,300px)] lg:w-[min(90cqw,900px)]">
+      <div
+        className={cn(
+          "relative z-10 max-w-none shrink-0 lg:-mt-[min(30cqw,300px)] lg:w-[min(90cqw,900px)]",
+          short ? "-mt-[18cqw] w-[80cqw]" : "-mt-[27cqw] w-[120cqw]",
+        )}
+      >
         {/* The floor shadow, warm like the paper it falls on. */}
         <span
           aria-hidden

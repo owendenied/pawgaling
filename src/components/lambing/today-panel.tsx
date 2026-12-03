@@ -13,6 +13,8 @@ import {
 } from "@/lib/home/status";
 import type { CheckIn } from "@/lib/types/recovery";
 
+import { Panel } from "./panel";
+
 const LINK =
   "rounded-md text-[15px] font-extrabold text-ube-ink underline underline-offset-4 decoration-ube-tint-edge outline-hidden hover:decoration-ube-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 
@@ -48,8 +50,7 @@ function DayCount({ summary }: { summary: string }) {
  * otherwise the latest check or a calm day. `children` carries what
  * follows (the daily check, today's doses, what's coming up).
  *
- * Desktop docks it as a white panel beside the stage (the shell centres
- * its row and dock on the stage from `data-today-panel`); phones show it
+ * Desktop docks it as the white panel beside the stage; phones show it
  * as a white sheet under the pet.
  */
 export function TodayPanel({
@@ -89,15 +90,7 @@ export function TodayPanel({
         : detail;
 
   return (
-    <aside
-      data-today-panel
-      aria-label="Today"
-      className="relative z-20 rounded-t-[30px] bg-snow px-5 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] shadow-[0_-18px_40px_-22px_rgb(43_40_64/0.4)] lg:fixed lg:top-4 lg:right-4 lg:bottom-4 lg:mt-0 lg:w-[452px] lg:overflow-y-auto lg:rounded-[32px] lg:px-8 lg:pt-7 lg:pb-8 lg:shadow-[0_34px_70px_-30px_rgb(43_40_64/0.35)]"
-    >
-      <span
-        aria-hidden
-        className="mx-auto mb-3 block h-[5px] w-10 rounded-full bg-paper-line lg:hidden"
-      />
+    <Panel label="Today">
       <p className="hidden font-heading text-[17px] font-semibold text-ink lg:block">
         Today{" "}
         <span className="font-body font-semibold text-paper-muted">
@@ -162,6 +155,6 @@ export function TodayPanel({
           {children}
         </div>
       )}
-    </aside>
+    </Panel>
   );
 }

@@ -1,6 +1,12 @@
-import type { ReactNode } from "react";
+"use client";
+
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
 
 import { ScreenMood } from "@/components/design/screen-mood";
+import { useLambing } from "@/components/lambing/look-context";
+import { Panel, PANEL_TITLE } from "@/components/lambing/panel";
+import { PlaceStage } from "@/components/lambing/place-stage";
 import type { ScreenMood as Mood } from "@/lib/design/moods";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +29,15 @@ interface PageProps {
    * 1024px; "full" fills the space beside the sidebar, up to 1200px.
    */
   wide?: boolean | "full";
+  /**
+   * The new look only: what stands on the stage instead of the pet on
+   * screen, such as a result's clip.
+   */
+  stage?: ReactNode;
+  /** The new look only: "full" keeps Today's big pet on phones. */
+  stageSize?: "full" | "short";
+  /** The new look only: a link back above the title. */
+  back?: { href: string; label: string };
   children?: ReactNode;
 }
 
@@ -31,6 +46,9 @@ const COLUMN = {
   wide: "max-w-5xl",
   full: "max-w-[1200px]",
 } as const;
+
+const BACK =
+  "-ml-1.5 inline-flex items-center gap-1 rounded-lg font-heading text-[16px] font-semibold text-ube-ink outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 
 /**
  * A screen inside the app shell: its mood, a title (Fredoka 600, 26px on
@@ -41,8 +59,17 @@ const COLUMN = {
  * bottom padding clears the phone's bottom bar
  * inside the mood's own background, so the surface reaches the bottom of
  * the screen.
+ *
+ * In the new look the same screen becomes a stage and a panel: the pet
+ * on screen (or `stage`) on the paper, and the title and content in the
+ * white panel beside it on desktop, or the sheet under it on phones.
  */
-export function Page({
+export function Page(props: PageProps) {
+  const lambing = useLambing();
+  return lambing ? <LambingPage {...props} /> : <ClassicPage {...props} />;
+}
+
+function ClassicPage({
   mood,
   title,
   description,
@@ -68,6 +95,59 @@ export function Page({
           {children && <div className="mt-6">{children}</div>}
         </div>
       </div>
+    </ScreenMood>
+  );
+}
+
+function LambingPage({
+  mood,
+  title,
+  description,
+  action,
+  heading,
+  stage,
+  stageSize = "short",
+  back,
+  children,
+}: PageProps) {
+  return (
+    <ScreenMood mood={mood} className="flex flex-col">
+      <div className="shrink-0 lg:mr-(--stage-inset) lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:pb-28">
+        {stage ?? (
+          <Suspense>
+            <PlaceStage size={stageSize} />
+          </Suspense>
+        )}
+      </div>
+      <Panel as="section" label={title}>
+        {back && (
+          <Link href={back.href} className={cn(BACK, "mb-3")}>
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="size-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.4}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+            {back.label}
+          </Link>
+        )}
+        {heading ?? (
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className={PANEL_TITLE}>{title}</h1>
+              {action && <div className="shrink-0 pt-0.5">{action}</div>}
+            </div>
+            {description && <p className="mt-2 type-body">{description}</p>}
+          </>
+        )}
+        {children && <div className="mt-6">{children}</div>}
+      </Panel>
     </ScreenMood>
   );
 }

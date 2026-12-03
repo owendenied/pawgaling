@@ -76,10 +76,12 @@
    * stands on warm paper and holds the colour; the UI around it stays
    * neutral. paper-line draws its hairlines, paper-faint is for large
    * secondary text only (3.4:1 on white), paper-muted for small
-   * secondary text (6.7:1 on white). Hearts rise when the pet is petted.
+   * secondary text (6.7:1 on white), paper-deep for ghost words and
+   * skeletons drawn on the paper. Hearts rise when the pet is petted.
    */
   --color-paper: #f6f1ea;
   --color-paper-line: #efe9e1;
+  --color-paper-deep: #ede5da;
   --color-paper-faint: #968a7d;
   --color-paper-muted: #625b55;
   --color-heart: #ff6b8a;
@@ -474,13 +476,23 @@
 }
 
 /*
- * Today's panel docks to the right on desktop; the shell's top row and
- * dock centre themselves on the stage beside it instead of the window.
+ * In the Lambing look the panel docks to the right on desktop; the top
+ * row and dock centre themselves on the stage beside it instead of the
+ * window.
  */
 @media (width >= 64rem) {
-  :root:has([data-today-panel]) {
+  :root:has([data-stage-panel]) {
     --stage-inset: 484px;
   }
+}
+
+/*
+ * Every Lambing screen stands on the paper, whatever its mood paints;
+ * only an emergency stays white. Unlayered, so it wins over the mood's
+ * surface utility.
+ */
+[data-look="lambing"] [data-mood]:not([data-mood="emergency"]) {
+  background-color: var(--color-paper);
 }
 
 /*
