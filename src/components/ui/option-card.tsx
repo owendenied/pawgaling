@@ -32,8 +32,10 @@ interface OptionCardProps {
   /**
    * "tile": a tall card with the picture big above the label and the box
    * in the corner, for a pick between a few pictured things (dog or cat).
+   * "small-tile": the new look's short tile, an icon over a short label,
+   * three in a row (a record's kind); elsewhere it is a tile.
    */
-  layout?: "row" | "tile";
+  layout?: "row" | "tile" | "small-tile";
   className?: string;
 }
 
@@ -60,13 +62,15 @@ export function OptionCard({
   layout = "row",
   className,
 }: OptionCardProps) {
-  const tile = layout === "tile";
+  const tile = layout !== "row";
+  const small = layout === "small-tile";
   const lambing = useLambing() !== null;
   if (lambing)
     return (
       <LambingOption
         {...{ type, name, value, checked, onChange, label, description }}
-        {...{ media, end, labelClassName, disabled, tone, tile, className }}
+        {...{ media, end, labelClassName, disabled, tone, tile, small }}
+        className={className}
       />
     );
   return (
@@ -154,10 +158,12 @@ function LambingOption({
   disabled,
   tone,
   tile,
+  small,
   className,
 }: Omit<OptionCardProps, "layout" | "type"> & {
   type: "checkbox" | "radio";
   tile: boolean;
+  small: boolean;
 }) {
   const box = (
     <span
@@ -202,8 +208,10 @@ function LambingOption({
           // change only their own part.
           "shadow-[inset_0_0_0_var(--rim-w)_var(--rim),0_3px_0_var(--edge)] [--edge:var(--color-paper-line)] [--rim-w:2px] [--rim:var(--color-paper-line)]",
           tile
-            ? "relative min-h-[132px] flex-col items-center justify-center gap-2.5 p-4 text-center"
+            ? "relative flex-col items-center justify-center text-center"
             : "min-h-16 items-center gap-3.5 px-4 py-3.5",
+          tile &&
+            (small ? "min-h-24 gap-2 px-2 py-3" : "min-h-[132px] gap-2.5 p-4"),
           tone === "alert"
             ? "peer-checked:bg-gumamela-tint peer-checked:[--edge:var(--color-gumamela-edge)] peer-checked:[--rim-w:2.5px] peer-checked:[--rim:var(--color-gumamela)]"
             : "peer-checked:bg-ube-tint peer-checked:text-ube-ink peer-checked:[--edge:var(--color-ube-edge)] peer-checked:[--rim-w:2.5px] peer-checked:[--rim:var(--color-ube)]",
@@ -230,9 +238,11 @@ function LambingOption({
             className={cn(
               "block",
               labelClassName ??
-                (tile
-                  ? "font-heading text-[19px] font-semibold"
-                  : "text-[16.5px] leading-[1.35] font-extrabold"),
+                (small
+                  ? "text-[15.5px] leading-tight font-extrabold"
+                  : tile
+                    ? "font-heading text-[19px] font-semibold"
+                    : "text-[16.5px] leading-[1.35] font-extrabold"),
             )}
           >
             {label}
