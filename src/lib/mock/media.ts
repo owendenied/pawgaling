@@ -1,3 +1,5 @@
+import { MOCK_IDS } from "./ids";
+
 /**
  * The sample checks' and check-ins' clips, by their made-up storage path.
  * They're synthetic test clips (no real pets, people or homes) served
@@ -18,4 +20,25 @@ const DEMO_CLIPS: Readonly<Record<string, string>> = {
  */
 export function demoMediaUrl(path: string): string | null {
   return DEMO_CLIPS[path] ?? null;
+}
+
+/**
+ * The sample pets' profile photos, by pet id: stills from the same
+ * synthetic test clips, so Home's wall shows the pet the demo's checks
+ * are about. Kept apart from `getPetPhotoUrls` so the sidebar and top
+ * bar keep the drawn portraits they show for every sample pet.
+ */
+const DEMO_PET_PHOTOS: Readonly<Record<string, string>> = {
+  [MOCK_IDS.pets.bantay]: "/demo/bantay-photo.jpg",
+  [MOCK_IDS.pets.mingming]: "/demo/mingming-photo.jpg",
+};
+
+/**
+ * Finds the public profile photo for one of the sample pets.
+ *
+ * @param petId - The sample pet's id.
+ * @returns The photo's URL, or null for any other pet.
+ */
+export function demoPetPhotoUrl(petId: string): string | null {
+  return DEMO_PET_PHOTOS[petId] ?? null;
 }

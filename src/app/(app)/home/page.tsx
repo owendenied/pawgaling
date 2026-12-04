@@ -23,6 +23,7 @@ import { greeting, skyAt } from "@/lib/format/time-of-day";
 import { homeAction, homeStatus } from "@/lib/home/status";
 import { careStreak } from "@/lib/home/streak";
 import { todayQuests } from "@/lib/home/today";
+import { demoPetPhotoUrl } from "@/lib/mock";
 import { healingProgress } from "@/lib/recovery/healing";
 import { earnedKeepsakes } from "@/lib/recovery/keepsakes";
 import { recentCheck } from "@/lib/types/check";
@@ -69,8 +70,11 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
   const { plan, checkIns, latestCheckIn, nextCheckIn, medications } =
     activeRecovery(recovery);
 
-  // Frame uses the pet's profile photo ONLY—never a check or wound photo.
-  const profilePhotoUrl = photoUrls[pet.id] ?? null;
+  // The wall shows the pet's profile photo ONLY, never a check or wound
+  // photo. Sample pets use stills from their synthetic demo clips.
+  const profilePhotoUrl =
+    photoUrls[pet.id] ??
+    (viewer?.kind === "demo" ? demoPetPhotoUrl(pet.id) : null);
   const other = pets.find((item) => item.id !== pet.id);
 
   const status = homeStatus({ plan, nextCheckIn, checks }, now);
