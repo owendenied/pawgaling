@@ -164,9 +164,10 @@ export function ResultFilm({
                 <button
                   type="button"
                   onClick={() => seek(at(moment), true)}
-                  aria-label={`Play from ${moment.time}: ${moment.observation}`}
                   className="-m-1.5 flex w-full items-start gap-3 rounded-2xl p-1.5 text-left outline-hidden hover:bg-paper-deep/50 focus-visible:outline-3 focus-visible:outline-ube focus-visible:outline-solid"
                 >
+                  {/* Read out first, so the name still holds the words shown. */}
+                  <span className="sr-only">Play from </span>
                   <time
                     className={cn(
                       "h-[30px] min-w-12 shrink-0 rounded-[9px] px-2 text-center text-[13px] leading-[30px] font-extrabold tabular-nums",

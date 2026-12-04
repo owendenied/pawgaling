@@ -124,11 +124,15 @@ export function DoseTracker({
                       type="button"
                       disabled={pending}
                       onClick={() => change(medication.id, slot, true)}
-                      aria-label={`Mark the ${clock(slot)} dose of ${medication.name} as given`}
                       className={ROW_BUTTON}
                     >
                       <Check aria-hidden className="size-4 stroke-[2.6]" />
                       Mark as given
+                      {/* The name starts with the words shown, so voice
+                          control finds the button by what it says. */}
+                      <span className="sr-only">
+                        : the {clock(slot)} dose of {medication.name}
+                      </span>
                     </button>
                   )}
                 </li>

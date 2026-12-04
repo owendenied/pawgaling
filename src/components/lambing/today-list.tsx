@@ -172,11 +172,15 @@ function List({
                     type="button"
                     disabled={pending}
                     onClick={() => change(medication.id, next, true)}
-                    aria-label={`Mark the ${time(next, now)} dose of ${medication.name} as given`}
                     className={ROW_BUTTON}
                   >
                     <Check aria-hidden className="size-4 stroke-[2.6]" />
+                    {/* The name keeps the word shown, so voice control finds it. */}
+                    <span className="sr-only">Mark as </span>
                     Given
+                    <span className="sr-only">
+                      : the {time(next, now)} dose of {medication.name}
+                    </span>
                   </button>
                 ) : (
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-calamansi text-ink">
