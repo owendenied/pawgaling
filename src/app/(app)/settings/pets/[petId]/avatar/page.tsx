@@ -7,6 +7,7 @@ import { Page } from "@/components/shell/page";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
+import { getLook } from "@/lib/design/get-look";
 import { idSchema } from "@/lib/types/common";
 
 import { ProfileAvatarEditor } from "./profile-avatar-editor";
@@ -17,11 +18,12 @@ export default async function PetAvatarSettingsPage({
   params,
   searchParams,
 }: PageProps<"/settings/pets/[petId]/avatar">) {
-  const [{ petId }, query, viewer, pets] = await Promise.all([
+  const [{ petId }, query, viewer, pets, look] = await Promise.all([
     params,
     searchParams,
     requireViewer(),
     getPets(),
+    getLook(),
   ]);
   if (!idSchema.safeParse(petId).success) notFound();
 
@@ -36,6 +38,23 @@ export default async function PetAvatarSettingsPage({
   const initialCompare = query.compare === "1" || query.compare === "true";
 
   const saving = viewer.kind === "owner";
+  const editor = (
+    <ProfileAvatarEditor
+      key={pet.id}
+      petId={pet.id}
+      name={pet.name}
+      species={pet.species}
+      initialTraits={pet.traits}
+      photoUrl={photoUrls[pet.id] ?? null}
+      initialGroup={initialGroup}
+      initialCompare={initialCompare}
+      saving={saving}
+      canReadPhoto={saving && Boolean(pet.photoPath)}
+    />
+  );
+  // The new look's editor is a flow of its own, beside the pet.
+  if (look === "lambing") return editor;
+
   return (
     <Page
       mood="results"
@@ -50,18 +69,7 @@ export default async function PetAvatarSettingsPage({
         </Link>
       }
     >
-      <ProfileAvatarEditor
-        key={pet.id}
-        petId={pet.id}
-        name={pet.name}
-        species={pet.species}
-        initialTraits={pet.traits}
-        photoUrl={photoUrls[pet.id] ?? null}
-        initialGroup={initialGroup}
-        initialCompare={initialCompare}
-        saving={saving}
-        canReadPhoto={saving && Boolean(pet.photoPath)}
-      />
+      {editor}
     </Page>
   );
 }
