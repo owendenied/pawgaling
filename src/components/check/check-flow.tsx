@@ -407,7 +407,7 @@ export function CheckFlow({
               {earlierChecks && (
                 <Link
                   href={`/journal?pet=${pet.id}&show=checks`}
-                  className="self-center rounded-lg px-2 py-1 font-bold text-ube underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+                  className="self-center rounded-lg px-2 py-1 font-bold text-ube-ink underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
                 >
                   Earlier checks
                 </Link>
