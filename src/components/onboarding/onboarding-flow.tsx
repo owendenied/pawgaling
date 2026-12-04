@@ -9,6 +9,8 @@ import {
   savePet,
   type TraitsReading,
 } from "@/app/(onboarding)/onboarding/actions";
+import { useLambing } from "@/components/lambing/look-context";
+import { OnboardStage } from "@/components/lambing/onboard-stage";
 import { FlowShell } from "@/components/shell/flow-shell";
 import { manilaDay } from "@/lib/format/dates";
 import { uploadPhoto } from "@/lib/media/upload-media";
@@ -73,6 +75,7 @@ export function OnboardingFlow({
   const [revealed, setRevealed] = useState(false);
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const router = useRouter();
+  const lambing = useLambing() !== null;
   const [draft, setDraft] = useState<PetDraft>({
     name: "",
     species: null,
@@ -181,6 +184,15 @@ export function OnboardingFlow({
   }
 
   const name = draft.name.trim();
+  // The new look goes back with the header's chevron; the first step's
+  // chevron leaves onboarding instead.
+  const back: Partial<Record<Step, () => void>> = {
+    role: () => go("name"),
+    data: () => go("role"),
+    photo: () => go(consented ? "name" : "data"),
+    details: () => go("photo"),
+    reveal: () => go("details"),
+  };
   // Anything typed or picked would be lost by closing, so it asks first.
   const entered =
     name !== "" || draft.species !== null || draft.photoUrl !== null;
@@ -206,11 +218,32 @@ export function OnboardingFlow({
         label: "Getting started",
       }}
       mood={step === "reveal" ? "petWorld" : "flow"}
+      chevron
+      noPet
+      onBack={lambing ? back[step] : undefined}
+      aside={
+        lambing && (
+          // The bar says the same to screen readers ("Step 1 of 6").
+          <span
+            aria-hidden
+            className="block min-w-11 text-right text-[13px] font-extrabold text-muted tabular-nums"
+          >
+            {steps.indexOf(step) + 1} of {steps.length}
+          </span>
+        )
+      }
       // A `display: contents` slot, so the steps' buttons lay out as the
       // footer's own children.
       footer={<div ref={setFooter} className="contents" />}
     >
       <FooterSlotProvider value={footer}>
+        {lambing && step !== "reveal" && (
+          <OnboardStage
+            name={draft.name}
+            typing={step === "name"}
+            frame={step === "photo" ? { photoUrl: draft.photoUrl } : undefined}
+          />
+        )}
         {(step === "role" || step === "data") && (
           <ConsentStep
             screen={step}

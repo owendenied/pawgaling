@@ -29,12 +29,15 @@ const SlotContext = createContext<HTMLElement | null>(null);
 export function FlowStageFrame({
   petId,
   ring = false,
+  noPet = false,
   children,
 }: {
   /** The flow's pet; the `pet` search parameter or the first pet if unset. */
   petId?: string;
   /** Stand the pet in the exam ring, while a check runs. */
   ring?: boolean;
+  /** No pet stands here: the flow draws its whole stage (onboarding). */
+  noPet?: boolean;
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -54,7 +57,7 @@ export function FlowStageFrame({
         {/* Filled by a step's FlowStage; while it holds anything, the
             pet below steps off. */}
         <div ref={setSlot} data-flow-stage className="absolute inset-0" />
-        {current && (
+        {current && !noPet && (
           <div className="flex h-full flex-col justify-center pt-[84px] pb-28 [[data-flow-stage]:not(:empty)~&]:hidden">
             <PetPortrait
               pet={current}

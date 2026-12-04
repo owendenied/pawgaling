@@ -4,6 +4,7 @@ import { Camera, CircleAlert } from "lucide-react";
 import { useState, type DragEvent } from "react";
 
 import { PawLoader } from "@/components/design/paw-loader";
+import { useLambing } from "@/components/lambing/look-context";
 import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,7 +66,10 @@ export function PhotoStep({
   const [problem, setProblem] = useState<PhotoProblem | null>(null);
   const [dragging, setDragging] = useState(false);
   // The photo is optional: without one, the owner sets the look by hand.
-  const ready = !preparing;
+  // The new look says so with its own button, so Continue waits for a
+  // photo there.
+  const lambing = useLambing() !== null;
+  const ready = !preparing && (!lambing || photoUrl !== null);
 
   async function pick(file: File | undefined) {
     if (!file) return;
@@ -122,13 +126,18 @@ export function PhotoStep({
             onDragLeave={() => setDragging(false)}
             onDrop={drop}
             className={cn(
-              "relative mx-auto flex aspect-square w-full max-w-[360px] cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-stage border-2 border-dashed text-center",
+              "relative mx-auto flex aspect-square w-full max-w-[360px] cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden border-dashed text-center",
               "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
+              lambing
+                ? "rounded-[32px] border-[2.5px] p-6 lg:aspect-[4/3] lg:max-w-none"
+                : "rounded-stage border-2",
               photoUrl
-                ? "border-transparent bg-cloud"
+                ? cn("border-transparent", lambing ? "bg-paper" : "bg-cloud")
                 : dragging
                   ? "border-ube bg-ube-tint"
-                  : "border-input bg-cloud hover:bg-ube-tint",
+                  : lambing
+                    ? "border-paper-faint/45 bg-snow transition-colors duration-150 hover:bg-ube-tint/40"
+                    : "border-input bg-cloud hover:bg-ube-tint",
             )}
           >
             {photoUrl ? (
@@ -141,9 +150,30 @@ export function PhotoStep({
                   alt={`Photo of ${name}`}
                   className="absolute inset-0 size-full animate-fade-in object-cover"
                 />
-                <span className="absolute bottom-4 inline-flex h-10 items-center gap-2 rounded-full border-2 border-line bg-snow px-4 text-[15px] font-bold text-ink">
+                <span
+                  className={cn(
+                    "absolute bottom-4 inline-flex items-center gap-2 rounded-full px-4 text-ink",
+                    lambing
+                      ? "h-[34px] bg-snow/95 font-heading text-[15px] font-semibold"
+                      : "h-10 border-2 border-line bg-snow text-[15px] font-bold",
+                  )}
+                >
                   <Camera aria-hidden className="size-4" />
                   Change photo
+                </span>
+              </>
+            ) : lambing ? (
+              <>
+                <span className="flex size-16 items-center justify-center rounded-full bg-ube-tint text-ube-ink">
+                  <Camera aria-hidden className="size-7" />
+                </span>
+                <span className="flex flex-col gap-1">
+                  <span className="font-heading text-[20px] font-semibold text-ink">
+                    Take or choose a photo
+                  </span>
+                  <span className="text-[14px] font-bold text-muted">
+                    JPG or PNG, up to 15 MB
+                  </span>
                 </span>
               </>
             ) : (
@@ -182,6 +212,11 @@ export function PhotoStep({
                   onRemovePhoto();
                 }}
                 disabled={preparing}
+                className={
+                  lambing
+                    ? "font-heading text-[16px] font-semibold text-ube-ink"
+                    : undefined
+                }
               >
                 Remove photo
               </Button>
@@ -203,14 +238,29 @@ export function PhotoStep({
         </div>
       </FlowQuestion>
       <StepFooter>
-        <Button
-          variant="secondary"
-          size="lg"
-          className={FOOTER_BUTTON}
-          onClick={onBack}
-        >
-          Back
-        </Button>
+        {lambing ? (
+          // Without a photo, the owner sets the look by hand on the next
+          // step; the header's chevron goes back.
+          !photoUrl && (
+            <button
+              type="button"
+              onClick={onContinue}
+              disabled={preparing}
+              className="self-center rounded-lg p-1.5 font-heading text-[16px] font-semibold text-ube-ink outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid disabled:text-muted"
+            >
+              Set the look yourself
+            </button>
+          )
+        ) : (
+          <Button
+            variant="secondary"
+            size="lg"
+            className={FOOTER_BUTTON}
+            onClick={onBack}
+          >
+            Back
+          </Button>
+        )}
         <Button
           size="lg"
           className={FOOTER_PRIMARY}

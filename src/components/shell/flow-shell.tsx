@@ -77,6 +77,17 @@ interface FlowShellProps {
   petAway?: boolean;
   /** The new look only: the check is running, so the pet stands in the exam ring. */
   examining?: boolean;
+  /**
+   * The new look only: one chevron at the start of the header goes back
+   * a step (`onBack`), or out of the flow where there's no step before.
+   * For onboarding, whose steps are a path rather than a form.
+   */
+  chevron?: boolean;
+  /**
+   * The new look only: no pet stands on the stage, because the flow is
+   * making one (onboarding draws its own stage).
+   */
+  noPet?: boolean;
   children: ReactNode;
 }
 
@@ -170,6 +181,8 @@ function LambingFlow({
   petId,
   petAway = false,
   examining = false,
+  chevron = false,
+  noPet = false,
   children,
 }: FlowShellProps) {
   const direction = useDirection(progress?.value ?? 0);
@@ -179,7 +192,7 @@ function LambingFlow({
 
   return (
     <ScreenMood mood={mood} className="flex flex-col">
-      <FlowStageFrame petId={petId} ring={examining}>
+      <FlowStageFrame petId={petId} ring={examining} noPet={noPet}>
         <section
           data-flow-shell
           data-stage-panel
@@ -187,12 +200,17 @@ function LambingFlow({
           className="flex min-h-dvh flex-1 flex-col lg:fixed lg:top-4 lg:right-4 lg:bottom-4 lg:min-h-0 lg:w-[452px] lg:flex-none lg:overflow-y-auto lg:overscroll-contain lg:rounded-[32px] lg:bg-snow lg:shadow-[0_34px_70px_-30px_rgb(43_40_64/0.35)]"
         >
           <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 bg-paper/92 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:h-[76px] lg:bg-snow/94 lg:pt-0 lg:pr-[30px] lg:pl-[18px]">
-            <CloseButton
-              href={closeHref}
-              label={closeLabel}
-              confirm={confirmClose}
-            />
-            {onBack && <BackButton onBack={onBack} />}
+            {chevron && onBack ? (
+              <BackButton onBack={onBack} first />
+            ) : (
+              <CloseButton
+                href={closeHref}
+                label={closeLabel}
+                confirm={confirmClose}
+                chevron={chevron}
+              />
+            )}
+            {!chevron && onBack && <BackButton onBack={onBack} />}
             <FlowProgress
               progress={progress}
               current
@@ -232,7 +250,7 @@ function LambingFlow({
           </DirectionContext>
 
           {footer && (
-            <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col-reverse gap-3 bg-linear-to-b from-paper/0 to-paper to-30% px-5 pt-3.5 pb-[calc(1.125rem+env(safe-area-inset-bottom))] lg:sticky lg:mt-6 lg:from-snow/0 lg:to-snow lg:to-[28%] lg:px-8 lg:pt-[18px] lg:pb-7 [&>*]:w-full">
+            <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col-reverse gap-3 bg-linear-to-b from-paper/0 to-paper to-30% px-5 pt-3.5 pb-[calc(1.125rem+env(safe-area-inset-bottom))] lg:sticky lg:mt-6 lg:from-snow/0 lg:to-snow lg:to-[28%] lg:px-8 lg:pt-[18px] lg:pb-7 [&>*]:w-full [&>.contents>*]:w-full">
               {footer}
             </div>
           )}
@@ -242,7 +260,32 @@ function LambingFlow({
   );
 }
 
-function BackButton({ onBack }: { onBack: () => void }) {
+/** A chevron pointing back. */
+function Chevron() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-7"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  );
+}
+
+function BackButton({
+  onBack,
+  first = false,
+}: {
+  onBack: () => void;
+  /** First in the header, where the close button would be. */
+  first?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -250,21 +293,11 @@ function BackButton({ onBack }: { onBack: () => void }) {
       aria-label="Back"
       className={cn(
         buttonVariants({ variant: "ghost", size: "icon" }),
-        "-ml-2 shrink-0 text-muted hover:text-ink",
+        "shrink-0 text-muted hover:text-ink",
+        !first && "-ml-2",
       )}
     >
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        className="size-7"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M15 5l-7 7 7 7" />
-      </svg>
+      <Chevron />
     </button>
   );
 }
@@ -386,13 +419,18 @@ function CloseButton({
   href,
   label,
   confirm,
+  chevron = false,
 }: {
   href: string;
   label: string;
   confirm?: FlowShellProps["confirmClose"];
+  /** Drawn as a back chevron: leaving is the step before the first. */
+  chevron?: boolean;
 }) {
   const router = useRouter();
-  const icon = (
+  const icon = chevron ? (
+    <Chevron />
+  ) : (
     <svg
       aria-hidden
       viewBox="0 0 24 24"
