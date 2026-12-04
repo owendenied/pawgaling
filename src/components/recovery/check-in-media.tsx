@@ -2,7 +2,8 @@ import { deleteCheckInMedia } from "@/app/(app)/recovery/check-in/[id]/actions";
 import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import type { MediaKind } from "@/lib/types/media";
 
-const MEDIA_NAMES: Record<MediaKind, string> = {
+/** What each kind of file is called in the delete buttons. */
+export const MEDIA_NAMES: Record<MediaKind, string> = {
   video: "video",
   photo: "photo",
   voice_note: "voice note",
