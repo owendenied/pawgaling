@@ -56,6 +56,7 @@ export function PetPortrait({
   heading = true,
   size = "full",
   mast,
+  ring = false,
   ...input
 }: PetStateInput & {
   /** The name's colour, from `coatInk`. */
@@ -66,6 +67,8 @@ export function PetPortrait({
   size?: "full" | "short";
   /** Words behind the pet in place of its name. */
   mast?: string;
+  /** Stand the pet in the exam ring, while a check runs. */
+  ring?: boolean;
 }) {
   const rules = MOOD_RULES[useScreenMood()];
   const reduce = useReducedMotionConfig() ?? false;
@@ -155,6 +158,13 @@ export function PetPortrait({
           aria-hidden
           className="absolute inset-x-[12%] bottom-[2%] h-[8%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(74_48_24/0.24),transparent)]"
         />
+        {ring && (
+          // Still, like the rest of a running check: no pulse.
+          <span
+            aria-hidden
+            className="absolute inset-x-[14%] bottom-[-2%] h-[13%] rounded-[50%] shadow-[0_0_0_3px_var(--color-ube),0_0_0_14px_color-mix(in_oklab,var(--color-ube)_12%,transparent),0_0_0_28px_color-mix(in_oklab,var(--color-ube)_6%,transparent)]"
+          />
+        )}
         <motion.button
           ref={petButton}
           type="button"

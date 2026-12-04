@@ -13,7 +13,7 @@ import {
 } from "react";
 
 import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
-import { FlowStageFrame } from "@/components/lambing/flow-stage";
+import { FlowStage, FlowStageFrame } from "@/components/lambing/flow-stage";
 import { useLambing } from "@/components/lambing/look-context";
 import { useCurrentPet } from "@/components/lambing/use-current-pet";
 import { PetPhoto } from "@/components/pets/pet-photo";
@@ -70,6 +70,13 @@ interface FlowShellProps {
    * (or the first pet) stands on the stage.
    */
   petId?: string;
+  /**
+   * The new look only: an urgent sign is ticked, so the pet steps aside.
+   * The stage goes blank white and the header shows the name alone.
+   */
+  petAway?: boolean;
+  /** The new look only: the check is running, so the pet stands in the exam ring. */
+  examining?: boolean;
   children: ReactNode;
 }
 
@@ -161,6 +168,8 @@ function LambingFlow({
   footer,
   mood = "flow",
   petId,
+  petAway = false,
+  examining = false,
   children,
 }: FlowShellProps) {
   const direction = useDirection(progress?.value ?? 0);
@@ -170,7 +179,7 @@ function LambingFlow({
 
   return (
     <ScreenMood mood={mood} className="flex flex-col">
-      <FlowStageFrame petId={petId}>
+      <FlowStageFrame petId={petId} ring={examining}>
         <section
           data-flow-shell
           data-stage-panel
@@ -186,24 +195,28 @@ function LambingFlow({
             {onBack && <BackButton onBack={onBack} />}
             <FlowProgress
               progress={progress}
+              current
               className="mx-1 h-3 bg-paper-line"
             />
             {face ? (
               <span className="flex max-w-32 shrink-0 items-center gap-2 font-heading text-[16px] font-semibold text-ink">
-                <PetPhoto
-                  species={face.species}
-                  photoUrl={face.photoUrl}
-                  coat={face.coat}
-                  traits={face.traits}
-                  size={28}
-                  className="rounded-full ring-2 ring-snow"
-                />
+                {!petAway && (
+                  <PetPhoto
+                    species={face.species}
+                    photoUrl={face.photoUrl}
+                    coat={face.coat}
+                    traits={face.traits}
+                    size={28}
+                    className="rounded-full ring-2 ring-snow"
+                  />
+                )}
                 <span className="truncate">{face.name}</span>
               </span>
             ) : (
               aside && <div className="shrink-0">{aside}</div>
             )}
           </header>
+          {petAway && <FlowStage blank inline={false} />}
 
           <DirectionContext value={direction}>
             <div
@@ -259,17 +272,26 @@ function BackButton({ onBack }: { onBack: () => void }) {
 function FlowProgress({
   progress,
   className,
+  current = false,
 }: {
   progress: FlowShellProps["progress"];
   className?: string;
+  /**
+   * The new look: a flat bar that fills to the end of the step being
+   * answered.
+   */
+  current?: boolean;
 }) {
   if (!progress) return <span className="flex-1" />;
   return (
     <Progress
-      value={progress.value}
+      value={
+        current ? Math.min(progress.value + 1, progress.max) : progress.value
+      }
       max={progress.max}
       label={progress.label ?? "Progress"}
       startSliver
+      shine={!current}
       valueText={`Step ${Math.min(progress.value + 1, progress.max)} of ${progress.max}`}
       className={cn("flex-1", className)}
     />

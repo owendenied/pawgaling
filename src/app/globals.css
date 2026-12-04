@@ -498,13 +498,14 @@
 /*
  * A Lambing main button that isn't ready yet ("Continue" before anything
  * is picked) keeps its ube and fades, so the step's next move still reads
- * as the place to go; it lies flat (the disabled edge is transparent).
+ * as the place to go, edge and all (it just can't be pressed yet).
  * Disabled controls are exempt from contrast rules, and the label stays
  * the same words. Classic keeps its flat grey.
  */
 [data-look="lambing"]
   [data-slot="button"].bg-ube:is(:disabled, [aria-disabled="true"]),
 [data-look="lambing"] a.bg-ube[aria-disabled="true"] {
+  --edge: var(--color-ube-edge);
   border-color: transparent;
   background-color: var(--color-ube);
   color: var(--color-white);

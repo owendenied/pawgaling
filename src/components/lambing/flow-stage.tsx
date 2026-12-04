@@ -28,10 +28,13 @@ const SlotContext = createContext<HTMLElement | null>(null);
  */
 export function FlowStageFrame({
   petId,
+  ring = false,
   children,
 }: {
   /** The flow's pet; the `pet` search parameter or the first pet if unset. */
   petId?: string;
+  /** Stand the pet in the exam ring, while a check runs. */
+  ring?: boolean;
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -57,6 +60,7 @@ export function FlowStageFrame({
               pet={current}
               nameInk={coatInk(current.traits.coatPrimary)}
               heading={false}
+              ring={ring}
             />
           </div>
         )}

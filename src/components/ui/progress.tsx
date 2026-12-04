@@ -17,6 +17,8 @@ interface ProgressProps {
    * Only for flow steps: on a count like "0 of 1 given" it would lie.
    */
   startSliver?: boolean;
+  /** The light stripe along the fill; the new look draws the bar flat. */
+  shine?: boolean;
   className?: string;
 }
 
@@ -39,6 +41,7 @@ export function Progress({
   size = "lg",
   tone = "ube",
   startSliver = false,
+  shine = true,
   className,
 }: ProgressProps) {
   const floor = startSliver && value === 0 ? 0.04 : 0;
@@ -64,7 +67,7 @@ export function Progress({
         )}
         style={{ transform: `translateX(${(share - 1) * 100}%)` }}
       >
-        {size === "lg" && (
+        {size === "lg" && shine && (
           <span className="absolute top-[3px] right-2.5 left-2.5 h-[4px] rounded-full bg-white/35" />
         )}
       </div>
