@@ -38,6 +38,13 @@
 @custom-variant in-flow (&:where(:root:has([data-flow-shell]:not([data-preview] *)) *));
 
 /*
+ * While Home's room runs up behind the phone's top bar, the bar lets the
+ * wall show through until the page scrolls. The room only renders when
+ * the pet does, so an emergency screen never gets a see-through bar.
+ */
+@custom-variant on-room (&:where(:root:has([data-room-bleed]) *));
+
+/*
  * Brand tokens (docs/design-system.md). The default Tailwind palette is
  * switched off so every color in the UI comes from this list: bg-snow,
  * text-ink, border-line. White and black stay for overlays.
