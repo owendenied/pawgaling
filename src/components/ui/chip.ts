@@ -21,11 +21,3 @@ export const CHIP_PICKED =
 /** Focus for a chip that is itself the focusable element. */
 export const CHIP_INTERACTIVE =
   "outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ube";
-
-/**
- * The new look's chip, for a radio's `peer`: white with a paper rim;
- * picked, the ube tint with an ube ring and its tick (an icon child,
- * shown only when picked).
- */
-export const LAMBING_CHIP =
-  "inline-flex h-10 items-center gap-1.5 rounded-full bg-snow px-4 text-[15px] font-extrabold whitespace-nowrap text-ink shadow-[inset_0_0_0_1.5px_var(--color-paper-line)] peer-checked:bg-ube-tint peer-checked:text-ube-ink peer-checked:shadow-[inset_0_0_0_2px_var(--color-ube)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ube peer-focus-visible:outline-solid [&>svg]:hidden peer-checked:[&>svg]:block";

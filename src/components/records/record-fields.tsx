@@ -1,17 +1,10 @@
 "use client";
 
-import { CircleAlert, Stethoscope, Syringe, Worm } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
-import { useLambing } from "@/components/lambing/look-context";
 import { ChoicePills } from "@/components/ui/choice-pills";
-import {
-  FIELD,
-  FIELD_HINT,
-  FIELD_LABEL,
-  LAMBING_FIELD,
-} from "@/components/ui/field";
-import { OptionCard, OptionList } from "@/components/ui/option-card";
+import { FIELD, FIELD_HINT, FIELD_LABEL } from "@/components/ui/field";
 import {
   RECORD_NAME_SUGGESTIONS,
   recordFormProblems,
@@ -25,13 +18,6 @@ const KIND_OPTIONS = [
   { value: "deworming", label: "Deworming" },
   { value: "vet_visit", label: "Vet visit" },
 ] as const;
-
-/** The new look's kind tiles each carry an icon. */
-const KIND_ICONS = {
-  vaccine: Syringe,
-  deworming: Worm,
-  vet_visit: Stethoscope,
-} as const;
 
 const LABELS: Record<
   RecordKind,
@@ -93,46 +79,16 @@ export function RecordFields({
   const givenOnProblem = `${id}-given-on`;
   const nextDueProblem = `${id}-next-due`;
   const hint = `${id}-hint`;
-  const lambing = useLambing() !== null;
-  const field = lambing ? LAMBING_FIELD : FIELD;
 
   return (
     <>
-      {lambing ? (
-        <OptionList legend="What kind of record?">
-          <div className="grid grid-cols-3 gap-2.5">
-            {KIND_OPTIONS.map((option) => {
-              const Icon = KIND_ICONS[option.value];
-              return (
-                <OptionCard
-                  key={option.value}
-                  type="radio"
-                  layout="small-tile"
-                  name={`${id}-kind`}
-                  value={option.value}
-                  checked={form.kind === option.value}
-                  onChange={() => onChange({ kind: option.value })}
-                  label={option.label}
-                  media={
-                    // Picked, the tile's tint is the icon's ground.
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-paper text-ink group-has-checked/option:bg-transparent group-has-checked/option:text-ube">
-                      <Icon className="size-5" strokeWidth={2.2} />
-                    </span>
-                  }
-                />
-              );
-            })}
-          </div>
-        </OptionList>
-      ) : (
-        <ChoicePills
-          legend="What kind of record?"
-          name={`${id}-kind`}
-          options={KIND_OPTIONS}
-          value={form.kind}
-          onChange={(kind) => onChange({ kind })}
-        />
-      )}
+      <ChoicePills
+        legend="What kind of record?"
+        name={`${id}-kind`}
+        options={KIND_OPTIONS}
+        value={form.kind}
+        onChange={(kind) => onChange({ kind })}
+      />
 
       {form.kind && (
         <>
@@ -148,7 +104,7 @@ export function RecordFields({
               maxLength={80}
               autoComplete="off"
               required
-              className={field}
+              className={FIELD}
             />
             <datalist id={`${id}-names`}>
               {RECORD_NAME_SUGGESTIONS[species][form.kind].map((name) => (
@@ -157,15 +113,8 @@ export function RecordFields({
             </datalist>
           </div>
 
-          {/* The two dates sit side by side once there's room (always, in
-              the new look, with one hint under both). */}
-          <div
-            className={
-              lambing
-                ? "grid grid-cols-2 gap-3"
-                : "grid gap-6 sm:grid-cols-2 sm:gap-4"
-            }
-          >
+          {/* The two dates sit side by side once there's room. */}
+          <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
             <div className="flex flex-col gap-2">
               <div>
                 <label htmlFor={`${id}-given`} className={FIELD_LABEL}>
@@ -184,7 +133,7 @@ export function RecordFields({
                   aria-describedby={
                     problems.givenOn ? givenOnProblem : undefined
                   }
-                  className={field}
+                  className={FIELD}
                 />
               </div>
               {problems.givenOn && (
@@ -211,13 +160,11 @@ export function RecordFields({
                   aria-describedby={
                     problems.nextDueOn ? `${hint} ${nextDueProblem}` : hint
                   }
-                  className={field}
+                  className={FIELD}
                 />
-                {!lambing && (
-                  <span id={hint} className={FIELD_HINT}>
-                    Copy it from the card, or ask your vet.
-                  </span>
-                )}
+                <span id={hint} className={FIELD_HINT}>
+                  Copy it from the card, or ask your vet.
+                </span>
               </div>
               {problems.nextDueOn && (
                 <FieldProblem id={nextDueProblem}>
@@ -226,13 +173,6 @@ export function RecordFields({
               )}
             </div>
           </div>
-          {lambing && (
-            // Reminders go out 7 days before and on the day (DAYS_BEFORE).
-            <p id={hint} className="-mt-3 text-[14px] font-semibold text-muted">
-              We&apos;ll remind you a week before the next due date, and on the
-              day.
-            </p>
-          )}
         </>
       )}
     </>

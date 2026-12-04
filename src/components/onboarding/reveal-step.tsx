@@ -15,8 +15,6 @@ import type { PetAvatarHandle } from "@/components/avatar/types";
 import { Confetti } from "@/components/design/confetti";
 import { PawLoader } from "@/components/design/paw-loader";
 import { useMoodTransition } from "@/components/design/screen-mood";
-import { useLambing } from "@/components/lambing/look-context";
-import { OnboardStage } from "@/components/lambing/onboard-stage";
 import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -33,7 +31,6 @@ import type { Species } from "@/lib/types/common";
 import type { AvatarTraits } from "@/lib/types/pet";
 import { cn } from "@/lib/utils";
 
-import { RevealStage } from "./reveal-stage";
 import { FOOTER_BUTTON, FOOTER_PRIMARY, StepFooter } from "./step-footer";
 import { TraitsProblem } from "./traits-problem";
 import {
@@ -123,7 +120,6 @@ function Reading({
   /** Stops waiting for the photo and opens the editor. */
   onSetByHand: () => void;
 }) {
-  const lambing = useLambing() !== null;
   return (
     <>
       <FlowQuestion stepKey="reading" title={`Looking at ${name}'s photo…`}>
@@ -133,7 +129,7 @@ function Reading({
             name={name}
             caption={name}
             reading
-            className={cn("w-56 -rotate-2 md:w-64", lambing && "lg:hidden")}
+            className="w-56 -rotate-2 md:w-64"
           />
           <PawLoader label={`Reading ${name}'s photo`} />
           <ul className="flex w-full max-w-60 flex-col gap-3">
@@ -170,16 +166,14 @@ function Reading({
         </div>
       </FlowQuestion>
       <StepFooter>
-        {!lambing && (
-          <Button
-            variant="secondary"
-            size="lg"
-            className={FOOTER_BUTTON}
-            onClick={onBack}
-          >
-            Back
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          size="lg"
+          className={FOOTER_BUTTON}
+          onClick={onBack}
+        >
+          Back
+        </Button>
         <Button
           variant="secondary"
           size="lg"
@@ -436,162 +430,6 @@ function FoundTraitPills({
 }
 
 /**
- * The new look's reveal: the pet on the stage in front of its name (see
- * RevealStage), and in the panel its welcome, the traits found as pills
- * that open the editor at that part, and a button to lay the photo
- * beside it. The twin still builds part by part, then celebrates once;
- * hearts stand in for the confetti. Reduced motion shows it whole.
- */
-function LambingReveal({
-  name,
-  species,
-  photoUrl,
-  traits,
-  mode,
-  stage,
-  editing,
-  showPhoto,
-  onTogglePhoto,
-  pills,
-  activePart,
-  onSelect,
-  pinnedRef,
-}: {
-  name: string;
-  species: Species;
-  photoUrl: string | null;
-  traits: AvatarTraits;
-  mode: Mode;
-  stage: TwinRevealStage;
-  editing: boolean;
-  showPhoto: boolean;
-  onTogglePhoto: () => void;
-  pills: readonly FoundTraitPill[];
-  activePart: FoundTraitPill["part"] | null;
-  onSelect: (pill: FoundTraitPill) => void;
-  pinnedRef: RefObject<HTMLDivElement | null>;
-}) {
-  const avatar = useRef<PetAvatarHandle>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const celebrated = useRef(false);
-  const reduce = useReducedMotionConfig() ?? false;
-  const snappy = useMoodTransition("snappy");
-  const found = mode !== "by-hand";
-  const whole = stage === "wag";
-  const building = found && !reduce && !whole;
-  const current = stageIndex(stage);
-
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
-
-  useEffect(() => {
-    if (!found || reduce || !whole || celebrated.current) return;
-    celebrated.current = true;
-    avatar.current?.celebrate();
-  }, [found, reduce, whole]);
-
-  return (
-    <>
-      <RevealStage
-        name={name}
-        species={species}
-        traits={traitsForRevealStage(traits, stage)}
-        mood={moodForRevealStage(stage)}
-        celebrate={found && whole}
-        photoUrl={showPhoto ? photoUrl : null}
-        compact={editing}
-        avatarRef={avatar}
-        pinnedRef={pinnedRef}
-      />
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="font-heading text-[40px] leading-[1.05] font-semibold tracking-[-0.01em] text-ink outline-hidden"
-      >
-        {found ? `Meet ${name}!` : `Make ${name}'s avatar`}
-      </h1>
-      <p className="mt-2 text-[16px] leading-[1.55] text-ink-soft">
-        {mode === "by-hand"
-          ? `Pick the colors and shapes that look like ${name}.`
-          : mode === "unsure"
-            ? "We're not sure about this one. Check each part below and change anything that's off."
-            : "Pawgaling drew this look from your photo. Tap any trait to fine-tune it."}
-      </p>
-      {building && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-2 text-[14px] font-bold text-ube-ink"
-        >
-          {TWIN_STAGE_LABELS[stage]}…
-        </p>
-      )}
-
-      {pills.length > 0 && (
-        <div
-          role="group"
-          aria-label={`Traits found for ${name}`}
-          className="mt-4 flex flex-wrap gap-2"
-        >
-          {pills.map((pill) => {
-            const shown = reduce || stageIndex(pill.stage) <= current;
-            const picked = editing && activePart === pill.part;
-            return (
-              <motion.button
-                key={pill.id}
-                type="button"
-                onClick={() => onSelect(pill)}
-                initial={reduce ? false : { opacity: 0.45, scale: 0.96 }}
-                animate={
-                  shown
-                    ? { opacity: 1, scale: 1 }
-                    : { opacity: 0.45, scale: 0.96 }
-                }
-                transition={snappy}
-                className={cn(
-                  "inline-flex h-[38px] items-center gap-2 rounded-full px-3.5 text-[14.5px] font-extrabold outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
-                  picked
-                    ? "bg-ube-tint text-ube-ink shadow-[inset_0_0_0_2px_var(--color-ube)]"
-                    : "bg-snow text-ink hover:bg-ube-tint/50 lg:bg-paper",
-                )}
-              >
-                {pill.swatch && (
-                  <span
-                    aria-hidden
-                    className="size-4 shrink-0 rounded-full ring-2 ring-ink/8 ring-inset"
-                    style={{ backgroundColor: pill.swatch }}
-                  />
-                )}
-                <span>{pill.label}</span>
-                <span className="sr-only"> — edit in {pill.group}</span>
-              </motion.button>
-            );
-          })}
-        </div>
-      )}
-
-      {photoUrl && found && (
-        <button
-          type="button"
-          aria-pressed={showPhoto}
-          onClick={onTogglePhoto}
-          className="group mt-4 inline-flex items-center gap-2.5 self-start rounded-xl pr-1.5 font-heading text-[15px] font-semibold text-ube-ink outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
-          <img
-            src={photoUrl}
-            alt=""
-            className="size-9 rounded-[10px] object-cover group-aria-pressed:ring-2 group-aria-pressed:ring-ube"
-          />
-          Compare with photo
-        </button>
-      )}
-    </>
-  );
-}
-
-/**
  * Reads the optional photo, then reveals the avatar beside it as a living
  * twin built part by part. While reading, the photo sits in a polaroid with
  * a calm shimmer and checklist ticking off, and the owner can switch to
@@ -621,7 +459,6 @@ export function RevealStep({
   onSave?: (traits: AvatarTraits) => Promise<string | null>;
   onReady?: (ready: boolean) => void;
 }) {
-  const lambing = useLambing() !== null;
   const reduce = useReducedMotionConfig() ?? false;
   const [reading, setReading] = useState<TraitsReading | "reading" | "by-hand">(
     photoUrl ? "reading" : "by-hand",
@@ -632,8 +469,7 @@ export function RevealStep({
     photoUrl ? null : defaultAvatarTraits(species, breed),
   );
   const [editing, setEditing] = useState(photoUrl === null);
-  // The new look shows the pet alone until the owner asks to compare.
-  const [showPhoto, setShowPhoto] = useState(!lambing);
+  const [showPhoto, setShowPhoto] = useState(true);
   const [revealIndex, setRevealIndex] = useState(0);
   const [sequenceSkipped, setSequenceSkipped] = useState(false);
   const [focusTarget, setFocusTarget] = useState<TraitFocusRequest | null>(
@@ -776,18 +612,13 @@ export function RevealStep({
 
   if (reading === "reading" && photoUrl) {
     return (
-      <>
-        {/* The new look keeps the photo framed on the stage while it's
-            read, as on the photo step. */}
-        {lambing && <OnboardStage name={name} frame={{ photoUrl }} />}
-        <Reading
-          name={name}
-          photoUrl={photoUrl}
-          ticked={ticked}
-          onBack={onBack}
-          onSetByHand={setByHand}
-        />
-      </>
+      <Reading
+        name={name}
+        photoUrl={photoUrl}
+        ticked={ticked}
+        onBack={onBack}
+        onSetByHand={setByHand}
+      />
     );
   }
   // Only a photo is ever read, so this is unreachable without one.
@@ -795,17 +626,14 @@ export function RevealStep({
 
   if (reading !== "by-hand" && reading.status !== "found") {
     return (
-      <>
-        {lambing && <OnboardStage name={name} frame={{ photoUrl }} />}
-        <TraitsProblem
-          problem={reading}
-          name={name}
-          species={species}
-          onRetry={retry}
-          onChoosePhoto={onChoosePhoto}
-          onSetByHand={setByHand}
-        />
-      </>
+      <TraitsProblem
+        problem={reading}
+        name={name}
+        species={species}
+        onRetry={retry}
+        onChoosePhoto={onChoosePhoto}
+        onSetByHand={setByHand}
+      />
     );
   }
   if (!traits) return null;
@@ -818,115 +646,6 @@ export function RevealStep({
 
   const foundPills =
     mode !== "by-hand" ? describeFoundTraits(species, traits) : [];
-
-  const editor = editing && (
-    <fieldset
-      disabled={saving}
-      className="mt-6 animate-fade-up reduce-motion:animate-fade-in"
-    >
-      <TraitEditor
-        id={EDITOR_ID}
-        headingRef={editorHeading}
-        species={species}
-        traits={traits}
-        focusTarget={focusTarget}
-        onChange={(next) => {
-          setSequenceSkipped(true);
-          setTraits(next);
-        }}
-      />
-    </fieldset>
-  );
-  const notes = (
-    <>
-      {saveError && (
-        <p role="alert" className="mt-6 flex gap-2 font-semibold text-ink">
-          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-          {saveError}
-        </p>
-      )}
-      {!onSave && (
-        <p
-          className={cn(
-            "mt-6 type-caption text-muted",
-            !lambing && "text-center",
-          )}
-        >
-          This is the demo, so {name} isn&apos;t saved. You&apos;ll meet the
-          sample pets next.
-        </p>
-      )}
-    </>
-  );
-  const confirm = onSave ? (
-    <Button
-      size="lg"
-      className={FOOTER_PRIMARY}
-      aria-busy={saving}
-      onClick={() => void save(traits)}
-    >
-      {saving ? (
-        <PawLoader tone="white" label={`Saving ${name}…`} />
-      ) : (
-        `Looks like ${name}!`
-      )}
-    </Button>
-  ) : (
-    <Link
-      href="/home"
-      className={buttonVariants({
-        size: "lg",
-        className: FOOTER_PRIMARY,
-      })}
-    >
-      Looks like {name}!
-    </Link>
-  );
-  function adjust() {
-    setSequenceSkipped(true);
-    setFocusTarget(null);
-    openedByTap.current = true;
-    setEditing(true);
-  }
-
-  if (lambing) {
-    return (
-      <>
-        <div className="flex flex-col">
-          <LambingReveal
-            name={name}
-            species={species}
-            photoUrl={photoUrl}
-            traits={traits}
-            mode={mode}
-            stage={activeStage}
-            editing={editing}
-            showPhoto={showPhoto}
-            onTogglePhoto={() => setShowPhoto((current) => !current)}
-            pills={foundPills}
-            activePart={focusTarget?.part ?? null}
-            onSelect={handleSelectPill}
-            pinnedRef={pinned}
-          />
-          {editor}
-          {notes}
-        </div>
-        <StepFooter>
-          {!editing && (
-            <button
-              type="button"
-              aria-expanded={false}
-              onClick={adjust}
-              className="self-center rounded-lg p-1.5 font-heading text-[16px] font-semibold text-ube-ink outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
-            >
-              Adjust the look
-            </button>
-          )}
-          {confirm}
-        </StepFooter>
-      </>
-    );
-  }
 
   return (
     <>
@@ -969,8 +688,37 @@ export function RevealStep({
           />
         )}
 
-        {editor}
-        {notes}
+        {editing && (
+          <fieldset
+            disabled={saving}
+            className="mt-6 animate-fade-up reduce-motion:animate-fade-in"
+          >
+            <TraitEditor
+              id={EDITOR_ID}
+              headingRef={editorHeading}
+              species={species}
+              traits={traits}
+              focusTarget={focusTarget}
+              onChange={(next) => {
+                setSequenceSkipped(true);
+                setTraits(next);
+              }}
+            />
+          </fieldset>
+        )}
+
+        {saveError && (
+          <p role="alert" className="mt-6 flex gap-2 font-semibold text-ink">
+            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            {saveError}
+          </p>
+        )}
+        {!onSave && (
+          <p className="mt-6 text-center type-caption text-muted">
+            This is the demo, so {name} isn&apos;t saved. You&apos;ll meet the
+            sample pets next.
+          </p>
+        )}
       </div>
 
       <StepFooter>
@@ -980,12 +728,40 @@ export function RevealStep({
             size="lg"
             className={FOOTER_BUTTON}
             aria-expanded={false}
-            onClick={adjust}
+            onClick={() => {
+              setSequenceSkipped(true);
+              setFocusTarget(null);
+              openedByTap.current = true;
+              setEditing(true);
+            }}
           >
             Adjust the look
           </Button>
         )}
-        {confirm}
+        {onSave ? (
+          <Button
+            size="lg"
+            className={FOOTER_PRIMARY}
+            aria-busy={saving}
+            onClick={() => void save(traits)}
+          >
+            {saving ? (
+              <PawLoader tone="white" label={`Saving ${name}…`} />
+            ) : (
+              `Looks like ${name}!`
+            )}
+          </Button>
+        ) : (
+          <Link
+            href="/home"
+            className={buttonVariants({
+              size: "lg",
+              className: FOOTER_PRIMARY,
+            })}
+          >
+            Looks like {name}!
+          </Link>
+        )}
       </StepFooter>
     </>
   );
