@@ -31,6 +31,7 @@ export function ConfirmDeleteButton({
   confirmLabel,
   action,
   className,
+  wide = false,
 }: {
   /** The button's text, e.g. "Delete video". */
   label: string;
@@ -41,6 +42,11 @@ export function ConfirmDeleteButton({
   /** A server action; it revalidates the page itself. */
   action: () => Promise<DeleteResult>;
   className?: string;
+  /**
+   * The new look: a full-width ink button at the foot of a form, as the
+   * design system asks of deletes, rather than a small outlined one.
+   */
+  wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,20 +64,38 @@ export function ConfirmDeleteButton({
   }
 
   return (
-    <div className={cn("flex flex-col items-start gap-2", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-2",
+        wide ? "items-stretch" : "items-start",
+        className,
+      )}
+    >
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogTrigger
           render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={pending}
-              className="border-2 border-line text-muted hover:border-ink hover:text-ink"
-            />
+            wide ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="lg"
+                disabled={pending}
+                // Solid ink at the foot of a form, under the panel's one
+                // ube button: serious, and still never red.
+                className="bg-ink text-white [--edge:var(--color-black)]"
+              />
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={pending}
+                className="border-2 border-line text-muted hover:border-ink hover:text-ink"
+              />
+            )
           }
         >
-          <Trash2 aria-hidden className="size-3.5" />
+          <Trash2 aria-hidden className={wide ? "size-5" : "size-3.5"} />
           {pending ? "Deleting…" : label}
         </AlertDialogTrigger>
         <AlertDialogContent>

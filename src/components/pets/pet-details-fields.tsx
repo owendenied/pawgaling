@@ -35,14 +35,17 @@ const BIRTHDAY_OPTIONS = [
 /** A labelled text field. */
 export function Field({
   label,
+  hideLabel = false,
   children,
 }: {
   label: string;
+  /** Read out but not shown, where a heading above already says it. */
+  hideLabel?: boolean;
   children: ReactNode;
 }) {
   return (
     <label className="block">
-      <span className={FIELD_LABEL}>{label}</span>
+      <span className={hideLabel ? "sr-only" : FIELD_LABEL}>{label}</span>
       {children}
     </label>
   );
@@ -146,7 +149,7 @@ export function PetDetailsFields({
           onChange={(choice) => onChange({ birthdayKnown: choice === "known" })}
         />
         {details.birthdayKnown === true && (
-          <Field label="Birthday">
+          <Field label="Birthday" hideLabel={lambing}>
             <input
               type="date"
               value={details.birthday}

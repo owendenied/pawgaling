@@ -29,6 +29,35 @@ export default async function PetDetailsSettingsPage({
   const pet = pets.find(({ id }) => id === petId);
   if (!pet) notFound();
 
+  if (look === "lambing")
+    return (
+      <PetDetailsEditor
+        key={pet.id}
+        pet={pet}
+        saving={viewer.kind === "owner"}
+        // The new look keeps Settings' pet rows short, so removing a pet
+        // lives here, at the foot of its details.
+        remove={
+          viewer.kind === "owner" && (
+            <div className="border-t-[1.5px] border-paper-line pt-6">
+              <ConfirmDeleteButton
+                wide
+                label={`Delete ${pet.name}`}
+                title={`Delete ${pet.name}’s profile?`}
+                description={`This permanently removes ${pet.name}’s profile, symptom checks, health records, reminders, and recovery plans. This can’t be undone.`}
+                confirmLabel={`Delete ${pet.name}`}
+                action={deletePet.bind(null, pet.id)}
+              />
+              <p className="mt-2.5 text-center text-[14px] font-bold text-muted">
+                Removes {pet.name}’s checks, records and photos. We’ll ask
+                first.
+              </p>
+            </div>
+          )
+        }
+      />
+    );
+
   return (
     <Page
       mood="flow"
@@ -47,22 +76,6 @@ export default async function PetDetailsSettingsPage({
         pet={pet}
         saving={viewer.kind === "owner"}
       />
-      {/* The new look keeps Settings' pet rows short, so removing a pet
-          lives here, at the foot of its details. */}
-      {look === "lambing" && viewer.kind === "owner" && (
-        <div className="mt-8 border-t-[1.5px] border-paper-line pt-8">
-          <ConfirmDeleteButton
-            label={`Delete ${pet.name}`}
-            title={`Delete ${pet.name}’s profile?`}
-            description={`This permanently removes ${pet.name}’s profile, symptom checks, health records, reminders, and recovery plans. This can’t be undone.`}
-            confirmLabel={`Delete ${pet.name}`}
-            action={deletePet.bind(null, pet.id)}
-          />
-          <p className="mt-2 text-[13.5px] font-bold text-paper-muted">
-            Removes {pet.name}’s checks, records and photos. We’ll ask first.
-          </p>
-        </div>
-      )}
     </Page>
   );
 }
