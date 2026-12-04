@@ -196,7 +196,7 @@ export function ProfileAvatarEditor({
         <div
           data-compare-photo={showingPhoto ? "on" : "off"}
           className={cn(
-            "rounded-stage bg-sky-tint p-3",
+            "overflow-hidden rounded-stage bg-sky-tint p-3",
             showingPhoto && "grid grid-cols-2 items-center gap-3",
           )}
         >
