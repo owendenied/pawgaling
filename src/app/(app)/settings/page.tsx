@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { SettingsView } from "@/components/lambing/settings-view";
 import { AccountCard } from "@/components/settings/account-card";
 import { PetManagementList } from "@/components/settings/pet-management-list";
 import { PreferenceSwitches } from "@/components/settings/preference-switches";
@@ -12,6 +13,7 @@ import { Row, RowGroup } from "@/components/ui/row";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
+import { getLook } from "@/lib/design/get-look";
 import { formatAge } from "@/lib/format/dates";
 import { emailInTesting } from "@/lib/notifications/email";
 
@@ -49,7 +51,11 @@ function Group({
  */
 export default async function SettingsPage() {
   const now = new Date();
-  const [viewer, pets] = await Promise.all([requireViewer(), getPets()]);
+  const [viewer, pets, look] = await Promise.all([
+    requireViewer(),
+    getPets(),
+    getLook(),
+  ]);
   const photoUrls = await getPetPhotoUrls(pets);
   const email = viewer.kind === "owner" ? viewer.email : null;
   const emailReady = !emailInTesting();
@@ -63,6 +69,15 @@ export default async function SettingsPage() {
     photoUrl: photoUrls[pet.id],
     traits: { species: pet.species, ...pet.traits },
   }));
+
+  if (look === "lambing")
+    return (
+      <SettingsView
+        viewer={viewer}
+        pets={managedPets}
+        emailReady={emailReady}
+      />
+    );
 
   return (
     <Page mood="results" title="Settings" wide>

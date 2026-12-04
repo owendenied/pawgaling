@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { SummaryView } from "@/components/lambing/summary-view";
 import { Page } from "@/components/shell/page";
 import { SharePanel } from "@/components/summary/share-panel";
 import { SummaryActions } from "@/components/summary/summary-actions";
@@ -9,6 +10,7 @@ import { WrittenEditor } from "@/components/summary/written-editor";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireViewer } from "@/lib/auth/viewer";
 import { getSummaryLinks, getVetSummary } from "@/lib/data/summary";
+import { getLook } from "@/lib/design/get-look";
 import { formatFullDate, manilaDay } from "@/lib/format/dates";
 
 export const metadata: Metadata = { title: "Vet summary" };
@@ -21,13 +23,25 @@ export default async function SummaryPage({
   params,
 }: PageProps<"/summary/[id]">) {
   const { id } = await params;
-  const [viewer, found] = await Promise.all([
+  const [viewer, found, look] = await Promise.all([
     requireViewer(),
     getVetSummary(id),
+    getLook(),
   ]);
   if (!found) notFound();
   const { summary, pet } = found;
   const links = await getSummaryLinks(pet.id);
+
+  if (look === "lambing")
+    return (
+      <SummaryView
+        id={id}
+        petId={pet.id}
+        summary={summary}
+        links={links}
+        owner={viewer.kind === "owner"}
+      />
+    );
 
   return (
     <Page

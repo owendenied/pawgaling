@@ -5,6 +5,7 @@ import {
   CircleAlert,
   Eye,
   Footprints,
+  PawPrint,
   ShieldCheck,
   Video,
   Wind,
@@ -12,6 +13,9 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { FilmExample } from "@/components/lambing/film-example";
+import { FlowStage } from "@/components/lambing/flow-stage";
+import { useLambing } from "@/components/lambing/look-context";
 import { Button } from "@/components/ui/button";
 import type { FaceBlurOutcome } from "@/lib/media/blur-faces";
 import { preparePhoto } from "@/lib/media/prepare-photo";
@@ -36,19 +40,28 @@ const PROBLEMS: Record<string, string> = {
 
 // How to film the three things owners check most. The where step comes
 // after this one, so all three show rather than one for a tapped area.
-const FILM_TIPS: readonly { Icon: LucideIcon; what: string; how: string }[] = [
+const FILM_TIPS: readonly {
+  Icon: LucideIcon;
+  /** The new look draws the walk as a paw. */
+  LambingIcon: LucideIcon;
+  what: string;
+  how: string;
+}[] = [
   {
     Icon: Footprints,
+    LambingIcon: PawPrint,
     what: "A limp or the way they walk",
     how: "film from the side while they walk across the floor.",
   },
   {
     Icon: Eye,
+    LambingIcon: Eye,
     what: "Eyes, ears, mouth or skin",
     how: "use bright light and get close enough to fill the screen.",
   },
   {
     Icon: Wind,
+    LambingIcon: Wind,
     what: "Breathing or the belly",
     how: "film their side for 8 to 10 seconds while they rest.",
   },
@@ -71,14 +84,28 @@ const time = (seconds: number) =>
 
 // A big pressable card wrapped around a hidden file input. The input
 // stays focusable, so the card draws the ring through `peer-focus-visible`.
-const pickerCard = (picked: boolean) =>
-  cn(
-    "relative flex min-h-36 edge cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-2 px-4 py-6 text-center depth-2",
-    "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
-    picked
-      ? "border-ube bg-ube-tint text-ube-ink [--edge:var(--color-ube)]"
-      : "border-line bg-snow text-ink [--edge:var(--color-line-edge)]",
-  );
+const pickerCard = (picked: boolean, lambing: boolean) =>
+  lambing
+    ? cn(
+        // The new look: flat white on a paper rim with a 4px edge that
+        // presses down; picked, the rim and edge turn ube on a tint.
+        "relative flex min-h-[148px] cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[22px] p-4 text-center transition-[translate,box-shadow] duration-100 ease-out",
+        "shadow-[inset_0_0_0_var(--rim-w)_var(--rim),0_4px_0_var(--edge)] active:translate-y-1 active:shadow-[inset_0_0_0_var(--rim-w)_var(--rim)]",
+        "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
+        picked
+          ? "bg-ube-tint text-ube-ink [--edge:var(--color-ube-edge)] [--rim-w:2.5px] [--rim:var(--color-ube)]"
+          : "bg-snow text-ink [--edge:var(--color-paper-line)] [--rim-w:2px] [--rim:var(--color-paper-line)]",
+      )
+    : cn(
+        "relative flex min-h-36 edge cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-2 px-4 py-6 text-center depth-2",
+        "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid",
+        picked
+          ? "border-ube bg-ube-tint text-ube-ink [--edge:var(--color-ube)]"
+          : "border-line bg-snow text-ink [--edge:var(--color-line-edge)]",
+      );
+
+const PICKER_LABEL = "font-heading text-[18px] font-semibold";
+const PICKER_NOTE = "-mt-1.5 text-[13px] font-bold text-muted";
 
 /**
  * A short clip (or a photo) of what's wrong, picked from two large cards.
@@ -115,6 +142,7 @@ export function CaptureStep({
   const [problem, setProblem] = useState<string | null>(null);
   const preview = useObjectUrl(media?.blob ?? null);
   const longClipPreview = useObjectUrl(longClip?.file ?? null);
+  const lambing = useLambing() !== null;
 
   async function prepareClip(file: File, from: number) {
     setProgress(0);
@@ -162,77 +190,91 @@ export function CaptureStep({
     }
   }
 
-  return (
-    <div className="flex flex-col gap-5">
-      <p className="type-body">
-        A short video helps most: up to {MAX_CLIP_SECONDS} seconds of your pet
-        walking, breathing or moving. Keep people&apos;s faces out — we also
-        check and blur faces on your phone when supported.
-      </p>
+  const tips = FILM_TIPS.map(({ Icon, LambingIcon, what, how }) =>
+    lambing ? (
+      <li
+        key={what}
+        className="flex items-start gap-3 text-[15px] leading-[1.45] text-ink-soft"
+      >
+        <span className="flex size-[42px] shrink-0 items-center justify-center rounded-[13px] bg-paper text-ink">
+          <LambingIcon aria-hidden className="size-[19px]" />
+        </span>
+        <span>
+          <span className="font-extrabold text-ink">{what}:</span> {how}
+        </span>
+      </li>
+    ) : (
+      <li key={what} className="flex gap-3">
+        <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-ube-ink" />
+        <span>
+          <span className="font-extrabold">{what}:</span> {how}
+        </span>
+      </li>
+    ),
+  );
 
-      <div className="rounded-2xl bg-cloud p-4">
-        <h3 className="mb-2 font-extrabold text-ink">How to film it</h3>
-        <ul className="flex flex-col gap-2 type-body">
-          {FILM_TIPS.map(({ Icon, what, how }) => (
-            <li key={what} className="flex gap-3">
-              <Icon
-                aria-hidden
-                className="mt-0.5 size-5 shrink-0 text-ube-ink"
-              />
-              <span>
-                <span className="font-extrabold">{what}:</span> {how}
-              </span>
-            </li>
-          ))}
-        </ul>
+  const pickers = (
+    <div
+      className={cn("grid grid-cols-2 gap-3", lambing ? "mt-5" : "md:gap-4")}
+    >
+      <div>
+        <input
+          id="clip"
+          type="file"
+          accept="video/*"
+          className="peer sr-only"
+          onChange={(event) => {
+            void pick(event.target.files?.[0], "video");
+            event.target.value = "";
+          }}
+        />
+        <label
+          htmlFor="clip"
+          className={pickerCard(media?.kind === "video", lambing)}
+        >
+          <PickerIcon picked={media?.kind === "video"}>
+            <Video aria-hidden className="size-7" />
+          </PickerIcon>
+          <span className={lambing ? PICKER_LABEL : "type-option"}>
+            {lambing ? "Film a clip" : "Record a clip"}
+          </span>
+          <span className={lambing ? PICKER_NOTE : "type-caption text-muted"}>
+            Up to {MAX_CLIP_SECONDS} seconds
+          </span>
+        </label>
       </div>
-
-      <div className="grid grid-cols-2 gap-3 md:gap-4">
-        <div>
-          <input
-            id="clip"
-            type="file"
-            accept="video/*"
-            className="peer sr-only"
-            onChange={(event) => {
-              void pick(event.target.files?.[0], "video");
-              event.target.value = "";
-            }}
-          />
-          <label htmlFor="clip" className={pickerCard(media?.kind === "video")}>
-            <PickerIcon picked={media?.kind === "video"}>
-              <Video aria-hidden className="size-7" />
-            </PickerIcon>
-            <span className="type-option">Record a clip</span>
-            <span className="type-caption text-muted">
-              Up to {MAX_CLIP_SECONDS} seconds
-            </span>
-          </label>
-        </div>
-        <div>
-          <input
-            id="still"
-            type="file"
-            accept="image/*"
-            className="peer sr-only"
-            onChange={(event) => {
-              void pick(event.target.files?.[0], "photo");
-              event.target.value = "";
-            }}
-          />
-          <label
-            htmlFor="still"
-            className={pickerCard(media?.kind === "photo")}
-          >
-            <PickerIcon picked={media?.kind === "photo"}>
-              <Camera aria-hidden className="size-7" />
-            </PickerIcon>
-            <span className="type-option">Take a photo</span>
-            <span className="type-caption text-muted">One clear photo</span>
-          </label>
-        </div>
+      <div>
+        <input
+          id="still"
+          type="file"
+          accept="image/*"
+          className="peer sr-only"
+          onChange={(event) => {
+            void pick(event.target.files?.[0], "photo");
+            event.target.value = "";
+          }}
+        />
+        <label
+          htmlFor="still"
+          className={pickerCard(media?.kind === "photo", lambing)}
+        >
+          <PickerIcon picked={media?.kind === "photo"}>
+            <Camera aria-hidden className="size-7" />
+          </PickerIcon>
+          <span className={lambing ? PICKER_LABEL : "type-option"}>
+            {lambing ? "Add a photo" : "Take a photo"}
+          </span>
+          <span className={lambing ? PICKER_NOTE : "type-caption text-muted"}>
+            {lambing ? "JPG or PNG" : "One clear photo"}
+          </span>
+        </label>
       </div>
+    </div>
+  );
 
+  // What's happening to the picked file, and the owner's own preview.
+  const working = (
+    <>
       {longClip && longClipPreview && (
         <div className="flex flex-col gap-3 surface p-4">
           <video
@@ -289,41 +331,127 @@ export function CaptureStep({
         </p>
       )}
 
-      {preview && media?.kind === "video" && (
-        <video
+      {preview && (
+        <OwnPreview
+          kind={media?.kind}
           src={preview}
-          controls
-          playsInline
-          aria-label="Your clip"
-          className="aspect-video w-full rounded-card bg-ink"
+          className={lambing ? "lg:hidden" : undefined}
         />
       )}
-      {preview && media?.kind === "photo" && (
-        // A local preview; there's nothing to optimize in a blob URL.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={preview}
-          alt="Your photo"
-          className="mx-auto aspect-square w-full max-w-xs rounded-card object-cover"
-        />
-      )}
+    </>
+  );
 
-      {actions && (
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-          <Button
-            size="lg"
-            className="flex-1"
-            disabled={!media}
-            onClick={onContinue}
-          >
-            Continue
-          </Button>
-          <Button size="lg" variant="ghost" onClick={onContinue}>
-            {skipLabel}
-          </Button>
-        </div>
-      )}
+  const buttons = actions && (
+    <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+      <Button
+        size="lg"
+        className="flex-1"
+        disabled={!media}
+        onClick={onContinue}
+      >
+        Continue
+      </Button>
+      <Button size="lg" variant="ghost" onClick={onContinue}>
+        {skipLabel}
+      </Button>
     </div>
+  );
+
+  if (lambing)
+    return (
+      // The intro sits right under the question, as on every new-look step.
+      <div className="-mt-4 flex flex-col">
+        <p className="text-[16px] leading-[1.55] text-ink-soft">
+          A short clip helps most. A photo works too.
+        </p>
+        {/* Desktop: the example (then the owner's own clip or photo) is
+            what the stage looks at while this step is open. */}
+        <FlowStage inline={false}>
+          <div className="absolute inset-x-16 top-1/2 mx-auto max-w-[760px] -translate-y-1/2">
+            {preview ? (
+              <OwnPreview kind={media?.kind} src={preview} stage />
+            ) : (
+              <FilmExample className="rounded-[32px] shadow-[0_40px_80px_-40px_rgb(43_40_64/0.6)]" />
+            )}
+          </div>
+        </FlowStage>
+        {!preview && <FilmExample className="mt-[18px] lg:hidden" />}
+        {pickers}
+        <div className="mt-5 flex flex-col gap-4 empty:hidden">{working}</div>
+        <hr className="mt-6 mb-[18px] h-[1.5px] border-0 bg-paper-line" />
+        <h2 className="mb-3 font-heading text-[18px] font-semibold text-ink">
+          How to film it
+        </h2>
+        <ul className="grid gap-3.5">{tips}</ul>
+        <p className="mt-5 flex items-start gap-2.5 text-[13.5px] leading-[1.45] font-bold text-muted">
+          <ShieldCheck aria-hidden className="mt-px size-[18px] shrink-0" />
+          Keep people&apos;s faces out of the shot. Location data is removed,
+          and faces are blurred where your phone supports it, before anything is
+          sent.
+        </p>
+        {buttons}
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="type-body">
+        A short video helps most: up to {MAX_CLIP_SECONDS} seconds of your pet
+        walking, breathing or moving. Keep people&apos;s faces out — we also
+        check and blur faces on your phone when supported.
+      </p>
+
+      <div className="rounded-2xl bg-cloud p-4">
+        <h3 className="mb-2 font-extrabold text-ink">How to film it</h3>
+        <ul className="flex flex-col gap-2 type-body">{tips}</ul>
+      </div>
+
+      {pickers}
+      {working}
+      {buttons}
+    </div>
+  );
+}
+
+/** The owner's own clip (with controls) or photo, once it's ready. */
+function OwnPreview({
+  kind,
+  src,
+  stage = false,
+  className,
+}: {
+  kind: CheckMedia["kind"] | undefined;
+  src: string;
+  /** Large, on the new look's stage. */
+  stage?: boolean;
+  className?: string;
+}) {
+  const frame = stage
+    ? "rounded-[32px] shadow-[0_40px_80px_-40px_rgb(43_40_64/0.6)]"
+    : "rounded-card";
+  if (kind === "video")
+    return (
+      <video
+        src={src}
+        controls
+        playsInline
+        aria-label="Your clip"
+        className={cn("aspect-video w-full bg-ink", frame, className)}
+      />
+    );
+  return (
+    // A local preview; there's nothing to optimize in a blob URL.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt="Your photo"
+      className={cn(
+        "mx-auto aspect-square w-full object-cover",
+        stage ? "max-w-[560px]" : "max-w-xs",
+        frame,
+        className,
+      )}
+    />
   );
 }
 

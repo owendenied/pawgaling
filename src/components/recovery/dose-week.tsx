@@ -2,6 +2,8 @@
 
 import { CircleAlert } from "lucide-react";
 
+import { useLambing } from "@/components/lambing/look-context";
+import { PANEL_SECTION } from "@/components/lambing/panel";
 import { Tick } from "@/components/ui/option-card";
 import type { Medication } from "@/lib/types/recovery";
 import { cn } from "@/lib/utils";
@@ -39,6 +41,7 @@ function Dose({
   fresh,
   pending,
   onChange,
+  compact = false,
 }: {
   cell: DoseCell;
   day: DoseWeekDay;
@@ -47,6 +50,8 @@ function Dose({
   fresh: boolean;
   pending: boolean;
   onChange: (give: boolean) => void;
+  /** The new look's single row: every circle the same 34px. */
+  compact?: boolean;
 }) {
   // Two medicines can share a time, so the name says which one.
   const what = `${row.medicationName}, ${day.name}, ${row.timeLabel}`;
@@ -64,6 +69,7 @@ function Dose({
         }}
         className={cn(
           TODAY_BUTTON,
+          compact && "size-[34px]",
           given
             ? "border-transparent bg-calamansi text-ink [--edge:var(--color-calamansi-edge)]"
             : "border-ube bg-snow [--edge:var(--color-ube)]",
@@ -84,7 +90,12 @@ function Dose({
   switch (cell.state) {
     case "given":
       return (
-        <span className="mx-auto flex size-7 items-center justify-center rounded-full bg-calamansi text-ink">
+        <span
+          className={cn(
+            "mx-auto flex items-center justify-center rounded-full bg-calamansi text-ink",
+            compact ? "size-[34px]" : "size-7",
+          )}
+        >
           <Tick className="size-3.5" />
           <span className="sr-only">Given</span>
         </span>
@@ -92,18 +103,34 @@ function Dose({
     case "open":
       // Hollow and dashed, never red: it only means nobody marked it.
       return (
-        <span className="mx-auto block size-6 rounded-full border-2 border-dashed border-input">
+        <span
+          className={cn(
+            "mx-auto block rounded-full border-2 border-dashed border-input",
+            compact ? "size-[34px]" : "size-6",
+          )}
+        >
           <span className="sr-only">Not marked</span>
         </span>
       );
     case "ahead":
-      return (
+      return compact ? (
+        <span className="mx-auto block size-[34px] rounded-full shadow-[inset_0_0_0_2px_var(--color-paper-line)]">
+          <span className="sr-only">Coming up</span>
+        </span>
+      ) : (
         <span className="mx-auto block size-2.5 rounded-full bg-line-edge">
           <span className="sr-only">Coming up</span>
         </span>
       );
     default:
-      return <span className="sr-only">No dose</span>;
+      return compact ? (
+        <span className="block text-paper-faint">
+          <span aria-hidden>–</span>
+          <span className="sr-only">No dose</span>
+        </span>
+      ) : (
+        <span className="sr-only">No dose</span>
+      );
   }
 }
 
@@ -137,7 +164,69 @@ export function DoseWeek({
     given: givenDoses(logs, marked),
     now: new Date(nowIso),
   });
+  const lambing = useLambing() !== null;
   if (rows.length === 0) return null;
+
+  // The new look draws a plan with one dose a day as a single row of
+  // days; more doses keep the grid, a row per dose time.
+  const single = lambing && rows.length === 1 ? rows[0] : null;
+  if (single) {
+    return (
+      <section aria-labelledby="dose-week" className={className}>
+        <h2 id="dose-week" className={PANEL_SECTION}>
+          This week
+        </h2>
+        <ol
+          aria-label={`${single.medicationName} at ${single.timeLabel}, Monday to Sunday`}
+          className="mt-3.5 grid grid-cols-7 gap-1.5 text-center"
+        >
+          {single.cells.map((cell, at) => {
+            const day = days[at];
+            return (
+              <li
+                key={cell.date}
+                aria-current={day.isToday ? "date" : undefined}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "text-[12.5px] font-extrabold",
+                    day.isToday ? "text-ube-ink" : "text-paper-muted",
+                  )}
+                >
+                  {day.letter}
+                </span>
+                <span className="sr-only">
+                  {day.isToday ? `${day.name}, today` : day.name}:{" "}
+                </span>
+                <div className="mt-1.5 flex h-[34px] items-center justify-center">
+                  <Dose
+                    compact
+                    cell={cell}
+                    day={day}
+                    row={single}
+                    fresh={
+                      justGiven === doseKey(single.medicationId, cell.slot)
+                    }
+                    pending={pending}
+                    onChange={(give) =>
+                      change(single.medicationId, cell.slot, give)
+                    }
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        {problem && (
+          <p role="alert" className="mt-2 flex gap-2 type-body">
+            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            {problem}
+          </p>
+        )}
+      </section>
+    );
+  }
 
   // The rows, grouped under the medicine they belong to.
   const medicines = rows.reduce<
@@ -163,7 +252,10 @@ export function DoseWeek({
 
   return (
     <section aria-labelledby="dose-week" className={className}>
-      <h2 id="dose-week" className="type-section text-ink">
+      <h2
+        id="dose-week"
+        className={lambing ? PANEL_SECTION : "type-section text-ink"}
+      >
         This week
       </h2>
       <table className="mt-3 w-full table-fixed border-separate border-spacing-0">

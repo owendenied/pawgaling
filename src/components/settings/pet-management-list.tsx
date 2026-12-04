@@ -6,6 +6,8 @@ import { useState, useTransition } from "react";
 
 import { deletePet } from "@/app/(app)/settings/actions";
 import type { PetAvatarTraits } from "@/components/avatar/types";
+import { useLambing } from "@/components/lambing/look-context";
+import { ROW_GROUP } from "@/components/lambing/rows";
 import { PetPhoto } from "@/components/pets/pet-photo";
 import {
   AlertDialog,
@@ -20,6 +22,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Species } from "@/lib/types/common";
+
+// The new look's small paper buttons in a pet's row.
+const MINI =
+  "inline-flex h-9 press items-center rounded-[11px] bg-paper px-3 font-heading text-[14px] font-semibold text-ink outline-hidden hover:bg-paper-deep focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
 
 export interface ManagedPet {
   id: string;
@@ -48,6 +54,7 @@ export function PetManagementList({
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const lambing = useLambing() !== null;
 
   function handleDelete(petId: string) {
     setError(null);
@@ -60,6 +67,67 @@ export function PetManagementList({
       }
     });
   }
+
+  // The new look: each pet with Details and Look; removing a pet lives
+  // at the foot of its details, so the row stays short on a phone.
+  if (lambing)
+    return (
+      <div className="flex flex-col gap-3">
+        <div className={ROW_GROUP}>
+          {pets.map((pet) => (
+            <div key={pet.id} className="flex items-center gap-3.5 px-4 py-3.5">
+              <PetPhoto
+                species={pet.species}
+                photoUrl={pet.photoUrl}
+                coat={pet.coat}
+                traits={pet.traits}
+                size={48}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-heading text-[18px] leading-tight font-semibold text-ink">
+                  {pet.name}
+                </p>
+                <p className="truncate text-[13.5px] font-bold text-paper-muted">
+                  {pet.subtitle}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  href={`/settings/pets/${pet.id}/details`}
+                  aria-label={`${pet.name}'s details`}
+                  className={MINI}
+                >
+                  Details
+                </Link>
+                <Link
+                  href={`/settings/pets/${pet.id}/avatar`}
+                  aria-label={`Change ${pet.name}'s look`}
+                  className={MINI}
+                >
+                  Look
+                </Link>
+              </div>
+            </div>
+          ))}
+          <Link
+            href="/onboarding"
+            className="flex min-h-[76px] items-center gap-3.5 px-4 py-3.5 outline-hidden hover:bg-paper/60 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ube focus-visible:outline-solid active:bg-paper"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ube-tint text-ube-ink">
+              <Plus aria-hidden className="size-5 stroke-[2.4]" />
+            </span>
+            <span className="text-[16px] font-extrabold text-ink">
+              Add a pet
+            </span>
+          </Link>
+        </div>
+        {!saving && (
+          <p className="text-[13px] font-bold text-paper-muted">
+            Sample pets can&apos;t be changed or deleted while trying the demo.
+          </p>
+        )}
+      </div>
+    );
 
   return (
     <div className="flex flex-col gap-3">

@@ -3,8 +3,14 @@
 import { CircleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
+import { useLambing } from "@/components/lambing/look-context";
 import { ChoicePills } from "@/components/ui/choice-pills";
-import { FIELD, FIELD_HINT, FIELD_LABEL } from "@/components/ui/field";
+import {
+  FIELD,
+  FIELD_HINT,
+  FIELD_LABEL,
+  LAMBING_FIELD,
+} from "@/components/ui/field";
 import {
   COMMON_BREEDS,
   LOCAL_BREED,
@@ -29,14 +35,17 @@ const BIRTHDAY_OPTIONS = [
 /** A labelled text field. */
 export function Field({
   label,
+  hideLabel = false,
   children,
 }: {
   label: string;
+  /** Read out but not shown, where a heading above already says it. */
+  hideLabel?: boolean;
   children: ReactNode;
 }) {
   return (
     <label className="block">
-      <span className={FIELD_LABEL}>{label}</span>
+      <span className={hideLabel ? "sr-only" : FIELD_LABEL}>{label}</span>
       {children}
     </label>
   );
@@ -74,6 +83,8 @@ export function PetDetailsFields({
 }) {
   const weightHint = useId();
   const breedList = useId();
+  const lambing = useLambing() !== null;
+  const field = lambing ? LAMBING_FIELD : FIELD;
   const local = LOCAL_BREED[species];
   // Only the typed fields can hold something the form can't use.
   const ageProblem =
@@ -110,7 +121,7 @@ export function PetDetailsFields({
               maxLength={60}
               autoComplete="off"
               required
-              className={FIELD}
+              className={field}
             />
             <datalist id={breedList}>
               {COMMON_BREEDS[species].map((breed) => (
@@ -123,8 +134,10 @@ export function PetDetailsFields({
 
       <div className="flex flex-col gap-3">
         <ChoicePills
-          legend={`${name}'s birthday`}
+          // The new look's heading already names the pet.
+          legend={lambing ? "Birthday" : `${name}'s birthday`}
           name="birthday-known"
+          segmented
           options={BIRTHDAY_OPTIONS}
           value={
             details.birthdayKnown === null
@@ -136,22 +149,28 @@ export function PetDetailsFields({
           onChange={(choice) => onChange({ birthdayKnown: choice === "known" })}
         />
         {details.birthdayKnown === true && (
-          <Field label="Birthday">
+          <Field label="Birthday" hideLabel={lambing}>
             <input
               type="date"
               value={details.birthday}
               max={today}
               onChange={(event) => onChange({ birthday: event.target.value })}
               required
-              className={FIELD}
+              className={field}
             />
           </Field>
         )}
         {details.birthdayKnown === false && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="font-extrabold">About how old?</legend>
-            <p className="type-caption text-muted">A guess is fine.</p>
-            <div className="flex gap-3">
+            {/* The new look shows the two boxes under "Not sure" and
+                leaves the question to screen readers. */}
+            <legend className={lambing ? "sr-only" : "font-extrabold"}>
+              About how old?{lambing && " A guess is fine."}
+            </legend>
+            {!lambing && (
+              <p className="type-caption text-muted">A guess is fine.</p>
+            )}
+            <div className={lambing ? "grid grid-cols-2 gap-3" : "flex gap-3"}>
               <Field label="Years">
                 <input
                   inputMode="numeric"
@@ -160,7 +179,7 @@ export function PetDetailsFields({
                     onChange({ ageYears: event.target.value })
                   }
                   maxLength={2}
-                  className={cn(FIELD, "w-24")}
+                  className={lambing ? field : cn(FIELD, "w-24")}
                 />
               </Field>
               <Field label="Months">
@@ -171,7 +190,7 @@ export function PetDetailsFields({
                     onChange({ ageMonths: event.target.value })
                   }
                   maxLength={2}
-                  className={cn(FIELD, "w-24")}
+                  className={lambing ? field : cn(FIELD, "w-24")}
                 />
               </Field>
             </div>
@@ -198,7 +217,7 @@ export function PetDetailsFields({
             onChange={(event) => onChange({ weight: event.target.value })}
             maxLength={6}
             aria-describedby={weightHint}
-            className={cn(FIELD, "w-32")}
+            className={cn(field, lambing ? "max-w-[180px]" : "w-32")}
           />
         </Field>
         <p id={weightHint} className={FIELD_HINT}>

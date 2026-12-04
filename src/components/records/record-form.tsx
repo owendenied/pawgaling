@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { saveRecord } from "@/app/(app)/records/actions";
 import { PawLoader } from "@/components/design/paw-loader";
+import { useLambing } from "@/components/lambing/look-context";
 import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
 import { manilaDay } from "@/lib/format/dates";
@@ -54,6 +55,7 @@ export function RecordForm({
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const fields = recordFromForm(form, today);
+  const lambing = useLambing() !== null;
 
   function change(changes: Partial<RecordFormValues>) {
     setForm((current) => ({ ...current, ...changes }));
@@ -79,6 +81,7 @@ export function RecordForm({
 
   return (
     <FlowShell
+      petId={petId}
       closeHref={`/records?pet=${petId}`}
       closeLabel="Close the record"
       confirmClose={
@@ -97,11 +100,22 @@ export function RecordForm({
           disabled={!fields || pending}
           aria-label={pending ? "Saving" : undefined}
         >
-          {pending ? <PawLoader tone="white" label="Saving" /> : "Save"}
+          {pending ? (
+            <PawLoader tone="white" label="Saving" />
+          ) : lambing ? (
+            "Save the record"
+          ) : (
+            "Save"
+          )}
         </Button>
       }
     >
-      <FlowQuestion stepKey="record" title={title} description={description}>
+      {/* The new look names the pet in the header, so no intro line. */}
+      <FlowQuestion
+        stepKey="record"
+        title={title}
+        description={lambing ? undefined : description}
+      >
         <form id={FORM_ID} className="flex flex-col gap-6" onSubmit={submit}>
           <RecordFields
             form={form}
