@@ -59,11 +59,6 @@ export function formatDay(value: Date | string, now: Date): string {
   return weekdayDate.format(new Date(`${day}T12:00:00+08:00`));
 }
 
-/** A time of day in Manila, e.g. "9:00 AM". */
-export function formatTime(iso: string): string {
-  return clockTime.format(new Date(iso));
-}
-
 /** A day and time, e.g. "Tomorrow, 9:00 AM". */
 export function formatDayAndTime(iso: string, now: Date): string {
   return `${formatDay(iso, now)}, ${clockTime.format(new Date(iso))}`;

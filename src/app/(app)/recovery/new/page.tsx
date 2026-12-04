@@ -50,7 +50,6 @@ export default async function NewPlanPage({
   return (
     <StartPlanForm
       checkId={check.id}
-      petId={pet.id}
       petName={pet.name}
       defaultTitle={
         check.bodyRegion ? BODY_REGION_LABELS[check.bodyRegion] : ""

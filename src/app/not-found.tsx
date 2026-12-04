@@ -2,12 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Wordmark } from "@/components/brand/wordmark";
-import { ScreenMood } from "@/components/design/screen-mood";
-import { LostPage } from "@/components/lambing/lost-page";
 import { SpeciesFace } from "@/components/onboarding/species-face";
 import { buttonVariants } from "@/components/ui/button";
-import { getLook } from "@/lib/design/get-look";
-import { samplePetLook } from "@/lib/mock/sample-look";
 
 export const metadata: Metadata = { title: "Page not found" };
 
@@ -16,26 +12,7 @@ export const metadata: Metadata = { title: "Page not found" };
  * way home. "/" sends signed-in owners on to Home, so one link serves
  * visitors and owners alike.
  */
-export default async function NotFound() {
-  // An owner in the new look sees it here too, on its paper.
-  if ((await getLook()) === "lambing")
-    return (
-      <ScreenMood mood="petWorld" className="flex min-h-dvh flex-col bg-paper">
-        <div className="px-4 py-4 md:px-8 md:py-5">
-          <Link
-            href="/"
-            aria-label="pawgaling, home"
-            className="inline-block rounded-lg outline-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ube focus-visible:outline-solid"
-          >
-            <Wordmark className="text-[28px] md:text-[34px]" />
-          </Link>
-        </div>
-        <main className="flex flex-1 flex-col">
-          <LostPage fallback={samplePetLook()} homeHref="/" />
-        </main>
-      </ScreenMood>
-    );
-
+export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col bg-snow px-4 py-4 md:px-8 md:py-5">
       <Link

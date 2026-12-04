@@ -13,10 +13,6 @@ import {
 } from "react";
 
 import { ScreenMood, useMoodTransition } from "@/components/design/screen-mood";
-import { FlowStage, FlowStageFrame } from "@/components/lambing/flow-stage";
-import { useLambing } from "@/components/lambing/look-context";
-import { useCurrentPet } from "@/components/lambing/use-current-pet";
-import { PetPhoto } from "@/components/pets/pet-photo";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,30 +60,6 @@ interface FlowShellProps {
   footer?: ReactNode;
   /** "flow" for questions; "petWorld" for the reveal and celebrations. */
   mood?: Mood;
-  /**
-   * The new look only: the flow's pet, for its face in the header and
-   * the stage beside the panel. Without it the `pet` search parameter
-   * (or the first pet) stands on the stage.
-   */
-  petId?: string;
-  /**
-   * The new look only: an urgent sign is ticked, so the pet steps aside.
-   * The stage goes blank white and the header shows the name alone.
-   */
-  petAway?: boolean;
-  /** The new look only: the check is running, so the pet stands in the exam ring. */
-  examining?: boolean;
-  /**
-   * The new look only: one chevron at the start of the header goes back
-   * a step (`onBack`), or out of the flow where there's no step before.
-   * For onboarding, whose steps are a path rather than a form.
-   */
-  chevron?: boolean;
-  /**
-   * The new look only: no pet stands on the stage, because the flow is
-   * making one (onboarding draws its own stage).
-   */
-  noPet?: boolean;
   children: ReactNode;
 }
 
@@ -96,30 +68,8 @@ interface FlowShellProps {
  * one question in a centred 600px column, and a bottom bar with a
  * hairline above it holding the main button, as wide as the column. While it's on screen the app's navigation hides (the
  * `in-flow:` variant reads `data-flow-shell`).
- *
- * In the new look the same flow stands beside the pet instead (see
- * `LambingFlow`).
  */
-export function FlowShell(props: FlowShellProps) {
-  const lambing = useLambing();
-  return lambing ? <LambingFlow {...props} /> : <ClassicFlow {...props} />;
-}
-
-/**
- * Which way the flow last moved, worked out while rendering (not in an
- * effect) so the new question already knows which side to enter from.
- */
-function useDirection(value: number) {
-  const [previous, setPrevious] = useState(value);
-  const [direction, setDirection] = useState<1 | -1 | 0>(0);
-  if (value !== previous) {
-    setDirection(value > previous ? 1 : -1);
-    setPrevious(value);
-  }
-  return direction;
-}
-
-function ClassicFlow({
+export function FlowShell({
   closeHref,
   closeLabel = "Close",
   confirmClose,
@@ -130,7 +80,15 @@ function ClassicFlow({
   mood = "flow",
   children,
 }: FlowShellProps) {
-  const direction = useDirection(progress?.value ?? 0);
+  // Which way the flow last moved, worked out while rendering (not in an
+  // effect) so the new question already knows which side to enter from.
+  const value = progress?.value ?? 0;
+  const [previous, setPrevious] = useState(value);
+  const [direction, setDirection] = useState<1 | -1 | 0>(0);
+  if (value !== previous) {
+    setDirection(value > previous ? 1 : -1);
+    setPrevious(value);
+  }
 
   return (
     <ScreenMood mood={mood} className="flex flex-col">
@@ -144,8 +102,42 @@ function ClassicFlow({
               label={closeLabel}
               confirm={confirmClose}
             />
-            {onBack && <BackButton onBack={onBack} />}
-            <FlowProgress progress={progress} />
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon" }),
+                  "-ml-2 shrink-0 text-muted hover:text-ink",
+                )}
+              >
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="size-7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+              </button>
+            )}
+            {progress ? (
+              <Progress
+                value={progress.value}
+                max={progress.max}
+                label={progress.label ?? "Progress"}
+                startSliver
+                valueText={`Step ${Math.min(progress.value + 1, progress.max)} of ${progress.max}`}
+                className="flex-1"
+              />
+            ) : (
+              <span className="flex-1" />
+            )}
             {aside && <div className="shrink-0">{aside}</div>}
           </div>
         </header>
@@ -159,175 +151,6 @@ function ClassicFlow({
         {footer && <FlowFooter>{footer}</FlowFooter>}
       </div>
     </ScreenMood>
-  );
-}
-
-/**
- * A flow in the new look: the pet (or what the step is looking at) on
- * the stage, and the question in the white panel beside it on desktop.
- * Phones get the question on the paper under a header of close, back,
- * the progress bar and the pet's face, with the main button fixed at the
- * bottom over a fade of paper.
- */
-function LambingFlow({
-  closeHref,
-  closeLabel = "Close",
-  confirmClose,
-  progress,
-  aside,
-  onBack,
-  footer,
-  mood = "flow",
-  petId,
-  petAway = false,
-  examining = false,
-  chevron = false,
-  noPet = false,
-  children,
-}: FlowShellProps) {
-  const direction = useDirection(progress?.value ?? 0);
-  const faces = useLambing()?.faces ?? [];
-  const { current } = useCurrentPet(faces, petId);
-  const face = petId ? current : null;
-
-  return (
-    <ScreenMood mood={mood} className="flex flex-col">
-      <FlowStageFrame petId={petId} ring={examining} noPet={noPet}>
-        <section
-          data-flow-shell
-          data-stage-panel
-          aria-label={progress?.label}
-          className="flex min-h-dvh flex-1 flex-col lg:fixed lg:top-4 lg:right-4 lg:bottom-4 lg:min-h-0 lg:w-[452px] lg:flex-none lg:overflow-y-auto lg:overscroll-contain lg:rounded-[32px] lg:bg-snow lg:shadow-[0_34px_70px_-30px_rgb(43_40_64/0.35)]"
-        >
-          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 bg-paper/92 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:h-[76px] lg:bg-snow/94 lg:pt-0 lg:pr-[30px] lg:pl-[18px]">
-            {chevron && onBack ? (
-              <BackButton onBack={onBack} first />
-            ) : (
-              <CloseButton
-                href={closeHref}
-                label={closeLabel}
-                confirm={confirmClose}
-                chevron={chevron}
-              />
-            )}
-            {!chevron && onBack && <BackButton onBack={onBack} />}
-            <FlowProgress
-              progress={progress}
-              current
-              className="mx-1 h-3 bg-paper-line"
-            />
-            {face ? (
-              <span className="flex max-w-32 shrink-0 items-center gap-2 font-heading text-[16px] font-semibold text-ink">
-                {!petAway && (
-                  <PetPhoto
-                    species={face.species}
-                    photoUrl={face.photoUrl}
-                    coat={face.coat}
-                    traits={face.traits}
-                    size={28}
-                    className="rounded-full ring-2 ring-snow"
-                  />
-                )}
-                <span className="truncate">{face.name}</span>
-              </span>
-            ) : (
-              aside && <div className="shrink-0">{aside}</div>
-            )}
-          </header>
-          {petAway && <FlowStage blank inline={false} />}
-
-          <DirectionContext value={direction}>
-            <div
-              className={cn(
-                "flex flex-1 flex-col px-5 pt-5 lg:px-8",
-                footer
-                  ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-0"
-                  : "pb-10 lg:pb-8",
-              )}
-            >
-              {children}
-            </div>
-          </DirectionContext>
-
-          {footer && (
-            <div className="fixed inset-x-0 bottom-0 z-30 flex flex-col-reverse gap-3 bg-linear-to-b from-paper/0 to-paper to-30% px-5 pt-3.5 pb-[calc(1.125rem+env(safe-area-inset-bottom))] lg:sticky lg:mt-6 lg:from-snow/0 lg:to-snow lg:to-[28%] lg:px-8 lg:pt-[18px] lg:pb-7 [&>*]:w-full [&>.contents>*]:w-full">
-              {footer}
-            </div>
-          )}
-        </section>
-      </FlowStageFrame>
-    </ScreenMood>
-  );
-}
-
-/** A chevron pointing back. */
-function Chevron() {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      className="size-7"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.6}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M15 5l-7 7 7 7" />
-    </svg>
-  );
-}
-
-function BackButton({
-  onBack,
-  first = false,
-}: {
-  onBack: () => void;
-  /** First in the header, where the close button would be. */
-  first?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onBack}
-      aria-label="Back"
-      className={cn(
-        buttonVariants({ variant: "ghost", size: "icon" }),
-        "shrink-0 text-muted hover:text-ink",
-        !first && "-ml-2",
-      )}
-    >
-      <Chevron />
-    </button>
-  );
-}
-
-function FlowProgress({
-  progress,
-  className,
-  current = false,
-}: {
-  progress: FlowShellProps["progress"];
-  className?: string;
-  /**
-   * The new look: a flat bar that fills to the end of the step being
-   * answered.
-   */
-  current?: boolean;
-}) {
-  if (!progress) return <span className="flex-1" />;
-  return (
-    <Progress
-      value={
-        current ? Math.min(progress.value + 1, progress.max) : progress.value
-      }
-      max={progress.max}
-      label={progress.label ?? "Progress"}
-      startSliver
-      shine={!current}
-      valueText={`Step ${Math.min(progress.value + 1, progress.max)} of ${progress.max}`}
-      className={cn("flex-1", className)}
-    />
   );
 }
 
@@ -419,18 +242,13 @@ function CloseButton({
   href,
   label,
   confirm,
-  chevron = false,
 }: {
   href: string;
   label: string;
   confirm?: FlowShellProps["confirmClose"];
-  /** Drawn as a back chevron: leaving is the step before the first. */
-  chevron?: boolean;
 }) {
   const router = useRouter();
-  const icon = chevron ? (
-    <Chevron />
-  ) : (
+  const icon = (
     <svg
       aria-hidden
       viewBox="0 0 24 24"

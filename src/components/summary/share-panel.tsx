@@ -230,8 +230,8 @@ export function SharePanel({
         </div>
       )}
       <p className="text-sm text-muted">
-        Prefer a file? <span className="font-extrabold">Download PDF</span> on
-        the summary, and send it however you like.
+        Prefer a file? <span className="font-extrabold">Download PDF</span>{" "}
+        above, and send it however you like.
       </p>
     </div>
   );

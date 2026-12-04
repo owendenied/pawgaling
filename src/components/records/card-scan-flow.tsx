@@ -11,8 +11,6 @@ import {
 } from "@/app/(app)/records/scan/actions";
 import { LoadingTips } from "@/components/design/loading-tips";
 import { PawLoader } from "@/components/design/paw-loader";
-import { useLambing } from "@/components/lambing/look-context";
-import { FlowStage } from "@/components/lambing/flow-stage";
 import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { manilaDay } from "@/lib/format/dates";
@@ -33,7 +31,6 @@ import type { RecordFields } from "@/lib/types/records";
 import { cn } from "@/lib/utils";
 
 import { CardRedactionPreview } from "./card-redaction-preview";
-import { ScannedCard } from "./scanned-card";
 import { FieldProblem } from "./record-fields";
 import {
   completeRecords,
@@ -156,7 +153,6 @@ export function CardScanFlow({
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [today] = useState(() => manilaDay(new Date()));
-  const lambing = useLambing() !== null;
   const photoUrl = useObjectUrl(photo);
   // Ignores stale on-phone OCR results if the owner picks another photo.
   const scanToken = useRef(0);
@@ -413,37 +409,8 @@ export function CardScanFlow({
     stepIndex = 2;
     const ready = completeRecords(step.lines, today) !== null;
     const count = step.lines.length;
-    const card = {
-      photoUrl: photoUrl ?? "",
-      petName,
-      boxes: redactionBoxes,
-      imageWidth: photoDims.width,
-      imageHeight: photoDims.height,
-    };
     body = (
-      <FlowQuestion
-        stepKey="confirm"
-        title="Check what we read"
-        description={
-          lambing
-            ? "Every line stays editable: fix anything the photo got wrong."
-            : undefined
-        }
-      >
-        {lambing && photoUrl && (
-          <>
-            {/* Desktop: the card is what the stage looks at; phones see
-                it here, under the question. */}
-            <FlowStage inline={false}>
-              <div className="absolute inset-x-20 top-1/2 mx-auto max-w-[620px] -translate-y-1/2">
-                <ScannedCard stage {...card} />
-              </div>
-            </FlowStage>
-            <div className="mb-5 lg:hidden">
-              <ScannedCard {...card} />
-            </div>
-          </>
-        )}
+      <FlowQuestion stepKey="confirm" title="Check what we read">
         <ScannedLines
           id={LINES_FORM}
           lines={step.lines}
@@ -458,17 +425,9 @@ export function CardScanFlow({
     );
     footer = (
       <>
-        {/* The new look's header goes back to the photo instead. */}
-        {!lambing && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            onClick={startOver}
-          >
-            Use another photo
-          </Button>
-        )}
+        <Button type="button" variant="secondary" size="lg" onClick={startOver}>
+          Use another photo
+        </Button>
         <Button
           type="submit"
           form={LINES_FORM}
@@ -608,7 +567,6 @@ export function CardScanFlow({
 
   return (
     <FlowShell
-      petId={petId}
       closeHref={`/records?pet=${petId}`}
       closeLabel="Close the scan"
       confirmClose={
@@ -620,11 +578,6 @@ export function CardScanFlow({
           : undefined
       }
       progress={{ value: stepIndex, max: 3, label: "Scanning a card" }}
-      onBack={
-        lambing && step.name === "confirm"
-          ? () => setStep({ name: "photo" })
-          : undefined
-      }
       footer={footer}
     >
       {body}

@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 
-import { useLambing } from "@/components/lambing/look-context";
 import { PetDetailsFields } from "@/components/pets/pet-details-fields";
 import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
@@ -38,8 +37,6 @@ export function DetailsStep({
   // Fixed when the step opens, so the date field's limit stays put.
   const [today] = useState(() => manilaDay(new Date()));
   const ready = petDetailsFromForm(details, species, today) !== null;
-  // The new look goes back with the header's chevron.
-  const lambing = useLambing() !== null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -55,9 +52,7 @@ export function DetailsStep({
       >
         <form
           id="details-step"
-          className={
-            lambing ? "-mt-1 flex flex-col gap-[22px]" : "flex flex-col gap-7"
-          }
+          className="flex flex-col gap-7"
           onSubmit={submit}
           noValidate
         >
@@ -71,16 +66,14 @@ export function DetailsStep({
         </form>
       </FlowQuestion>
       <StepFooter>
-        {!lambing && (
-          <Button
-            variant="secondary"
-            size="lg"
-            className={FOOTER_BUTTON}
-            onClick={onBack}
-          >
-            Back
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          size="lg"
+          className={FOOTER_BUTTON}
+          onClick={onBack}
+        >
+          Back
+        </Button>
         {/* The footer sits outside the form (in the shell's bottom bar),
             so the button joins it by id. */}
         <Button

@@ -9,8 +9,6 @@ import {
   saveWrittenSummary,
   type DraftResult,
 } from "@/app/(app)/summary/[id]/actions";
-import { useLambing } from "@/components/lambing/look-context";
-import { DOC_H2 } from "@/components/lambing/written-parts";
 import { FieldProblem } from "@/components/records/record-fields";
 import {
   AlertDialog,
@@ -50,19 +48,6 @@ interface DatedLine extends Line {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  // The new look: part of the document, under its own heading.
-  if (useLambing())
-    return (
-      <section
-        aria-labelledby="written-heading"
-        className="flex flex-col gap-4 print:hidden"
-      >
-        <h2 id="written-heading" className={`${DOC_H2} mb-0`}>
-          Summary for the vet
-        </h2>
-        {children}
-      </section>
-    );
   return (
     <section
       aria-labelledby="written-heading"
@@ -119,16 +104,10 @@ function Confirm({
 export function WrittenEditor({
   summaryId,
   written,
-  onDone,
-  onCancel,
 }: {
   /** The summary page's id. */
   summaryId: string;
   written: SummaryWritten | null;
-  /** After a save or a new draft: the new look shows the text again. */
-  onDone?: () => void;
-  /** The new look: back to the text without saving. */
-  onCancel?: () => void;
 }) {
   const [writing, setWriting] = useState(written !== null);
   const [overview, setOverview] = useState(written?.overview ?? "");
@@ -174,7 +153,6 @@ export function WrittenEditor({
       const result = await draftWrittenSummary(summaryId);
       // A new draft re-renders the page, which starts this editor afresh.
       if (result.status !== "done") setProblem(DRAFT_PROBLEMS[result.status]);
-      else onDone?.();
     });
   }
 
@@ -188,7 +166,6 @@ export function WrittenEditor({
       });
       // Saved: the page re-renders with it, which starts this editor afresh.
       if (result) setProblem(result.error);
-      else onDone?.();
     });
   }
 
@@ -377,11 +354,6 @@ export function WrittenEditor({
           <Button variant="secondary" disabled={pending} onClick={draft}>
             <Sparkles aria-hidden />
             {written ? "Draft again with AI" : "Draft with AI"}
-          </Button>
-        )}
-        {onCancel && (
-          <Button variant="ghost" disabled={pending} onClick={onCancel}>
-            Cancel
           </Button>
         )}
         {written && (

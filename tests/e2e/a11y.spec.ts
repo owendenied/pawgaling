@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { LOOK_COOKIE } from "../../src/lib/design/look";
 import { MOCK_IDS } from "../../src/lib/mock/ids";
 import { waitForHydration } from "./support";
 
@@ -131,103 +130,39 @@ function summarizeViolations(
   }));
 }
 
-// The new look, while it sits behind its cookie: every place, a result,
-// emergency mode, a flow and a tool.
-const NEW_LOOK_ROUTES: AuditedRoute[] = [
-  { name: "Today", path: "/home", heading: "Bantay" },
-  { name: "Story", path: "/journal", heading: "Bantay's story" },
-  { name: "Records", path: "/records", heading: "Records" },
-  { name: "Recovery", path: "/recovery", heading: "Pagaling ka, Bantay!" },
-  {
-    name: "Settings",
-    path: "/settings",
-    heading: "Settings",
-    waitForNotBusy: true,
-  },
-  {
-    name: "Check result",
-    path: `/check/${MOCK_IDS.checks.bantayLimp}`,
-    heading: "Bantay's check",
-  },
-  {
-    name: "Emergency check",
-    path: "/check/urgent?flags=poisoning",
-    heading: "Bantay needs a vet now",
-  },
-  { name: "Symptom check", path: "/check", heading: "Any urgent signs?" },
-  {
-    name: "Sleeping breaths",
-    path: "/records/breaths",
-    heading: "Count Bantay's breaths",
-  },
-  {
-    name: "Vet summary",
-    path: `/summary/${MOCK_IDS.pets.bantay}`,
-    heading: "Vet summary: Bantay",
-  },
-];
-
 for (const route of ROUTES) {
   test(`${route.name} (${route.path}) meets WCAG 2.2 AA with no console errors`, async ({
     page,
   }) => {
-    await audit(page, route);
+    const errors = collectErrors(page);
+
+    await page.goto(
+      route.path,
+      route.domContentLoadedOnly
+        ? { waitUntil: "domcontentloaded" }
+        : undefined,
+    );
+    await waitForHydration(page);
+    await expect(
+      page.getByRole("heading", { level: 1, name: route.heading }),
+    ).toBeVisible({ timeout: 15_000 });
+
+    if (route.waitForNotBusy) {
+      await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+    }
+
+    await waitForEntranceAnimations(page);
+
+    const results = await new AxeBuilder({ page })
+      .withTags(WCAG_AA_TAGS)
+      .analyze();
+
+    expect(
+      summarizeViolations(results.violations),
+      `WCAG 2.2 AA violations on ${route.path}`,
+    ).toEqual([]);
+    expect(errors, `Console or page errors on ${route.path}`).toEqual([]);
   });
-}
-
-test.describe("in the new look", () => {
-  test.beforeEach(async ({ context }) => {
-    await context.addCookies([
-      {
-        name: LOOK_COOKIE,
-        value: "lambing",
-        domain: "localhost",
-        path: "/",
-        sameSite: "Lax",
-      },
-    ]);
-  });
-
-  for (const route of NEW_LOOK_ROUTES) {
-    test(`${route.name} (${route.path}) meets WCAG 2.2 AA with no console errors`, async ({
-      page,
-    }) => {
-      await audit(page, route);
-    });
-  }
-});
-
-/**
- * Opens the route, waits for its heading and entrances, then checks it
- * against WCAG 2.2 AA and for console errors.
- */
-async function audit(page: Page, route: AuditedRoute) {
-  const errors = collectErrors(page);
-
-  await page.goto(
-    route.path,
-    route.domContentLoadedOnly ? { waitUntil: "domcontentloaded" } : undefined,
-  );
-  await waitForHydration(page);
-  await expect(
-    page.getByRole("heading", { level: 1, name: route.heading }),
-  ).toBeVisible({ timeout: 15_000 });
-
-  if (route.waitForNotBusy) {
-    await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
-  }
-
-  await waitForEntranceAnimations(page);
-
-  const results = await new AxeBuilder({ page })
-    .withTags(WCAG_AA_TAGS)
-    .analyze();
-
-  expect(
-    summarizeViolations(results.violations),
-    `WCAG 2.2 AA violations on ${route.path}`,
-  ).toEqual([]);
-  expect(errors, `Console or page errors on ${route.path}`).toEqual([]);
 }
 
 test("emergency mode stays still, hides the avatar, and keeps the primary vet action", async ({

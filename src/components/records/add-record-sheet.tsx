@@ -9,7 +9,6 @@ import { PlusIcon } from "@/components/icons/place-icons";
 import { Button } from "@/components/ui/button";
 import { PRESSABLE_CARD } from "@/components/ui/card";
 import { Chevron, IconTile, type Tone } from "@/components/ui/row";
-import { SHEET_BACKDROP, SHEET_POPUP } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,36 +22,20 @@ export function AddRecordSheet({
   petId,
   petName,
   className,
-  compact = false,
 }: {
   petId: string;
   petName: string;
   className?: string;
-  /** A small tonal "Add" beside the title, as in the new look. */
-  compact?: boolean;
 }) {
   return (
     <Dialog.Root>
-      <Dialog.Trigger
-        render={
-          compact ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Add a record"
-              className={className}
-            />
-          ) : (
-            <Button className={className} />
-          )
-        }
-      >
+      <Dialog.Trigger render={<Button className={className} />}>
         <PlusIcon aria-hidden />
-        {compact ? "Add" : "Add a record"}
+        Add a record
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className={SHEET_BACKDROP} />
-        <Dialog.Popup className={SHEET_POPUP}>
+        <Dialog.Backdrop className="fixed inset-0 isolate z-50 bg-ink/40 transition-opacity duration-200 ease-out-strong data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0" />
+        <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-5 rounded-t-stage bg-snow px-5 pt-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-ink shadow-float outline-hidden transition-[opacity,translate,scale] duration-200 ease-out-strong data-ending-style:translate-y-4 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:translate-y-4 data-starting-style:opacity-0 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card sm:p-6 sm:data-ending-style:translate-y-[-50%] sm:data-ending-style:scale-[0.97] sm:data-starting-style:translate-y-[-50%] sm:data-starting-style:scale-[0.97] reduce-motion:data-ending-style:translate-y-0 reduce-motion:data-starting-style:translate-y-0 sm:reduce-motion:data-ending-style:translate-y-[-50%] sm:reduce-motion:data-ending-style:scale-100 sm:reduce-motion:data-starting-style:translate-y-[-50%] sm:reduce-motion:data-starting-style:scale-100">
           <div className="flex items-start justify-between gap-3">
             <div>
               <Dialog.Title className="type-section text-ink">

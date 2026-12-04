@@ -1,14 +1,14 @@
 "use client";
 
-import { Html, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import * as THREE from "three";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { BRAND_COLORS } from "@/lib/design/brand-colors";
-import { BODY_REGION_LABELS, type BodyRegion } from "@/lib/types/body-regions";
+import type { BodyRegion } from "@/lib/types/body-regions";
 import type { Pet } from "@/lib/types/pet";
 
 import {
@@ -29,8 +29,6 @@ export interface ExamBody3DCanvasProps {
   onReady?: () => void;
   onError?: () => void;
   resetSignal?: number;
-  /** Pin the picked area's name to it (the new look). */
-  pin?: boolean;
 }
 
 interface RegionMeshEntry {
@@ -92,7 +90,6 @@ function ExamModelScene({
   onReady,
   onError,
   resetSignal = 0,
-  pin = false,
 }: ExamBody3DCanvasProps) {
   const { camera, invalidate } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
@@ -199,22 +196,6 @@ function ExamModelScene({
     invalidate();
   }, [hovered, invalidate, pastRegions, scene, selectedRegion]);
 
-  // The middle of the picked area, where its pin sits. The model stands
-  // at the origin, so its own world matrix is the scene's.
-  const pinAt = useMemo(() => {
-    if (!pin || !scene || !selectedRegion) return null;
-    scene.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    scene.traverse((node) => {
-      if (
-        node instanceof THREE.Mesh &&
-        findRegionOnObject(node) === selectedRegion
-      )
-        box.expandByObject(node);
-    });
-    return box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
-  }, [pin, scene, selectedRegion]);
-
   // Reflect hover cursor affordance on desktop pointers.
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -274,19 +255,6 @@ function ExamModelScene({
           onPointerOver={handlePointerOver}
           onPointerOut={handlePointerOut}
         />
-      )}
-
-      {pinAt && selectedRegion && (
-        // Decoration: the canvas is hidden from screen readers, and the
-        // picked area is said in words beside it.
-        <Html position={pinAt} zIndexRange={[20, 0]} pointerEvents="none">
-          <span className="flex -translate-x-3.5 -translate-y-1/2 items-center gap-2">
-            <span className="size-7 shrink-0 rounded-full bg-ube shadow-[inset_0_0_0_3px_var(--color-white),0_0_0_5px_color-mix(in_oklab,var(--color-ube)_25%,transparent)]" />
-            <span className="h-8 rounded-full bg-ink px-3 font-heading text-[14px] leading-8 font-semibold whitespace-nowrap text-white">
-              {BODY_REGION_LABELS[selectedRegion]}
-            </span>
-          </span>
-        </Html>
       )}
 
       {/* Soft grounded shadow disk under the four paws. */}

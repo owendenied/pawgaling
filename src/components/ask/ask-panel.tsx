@@ -11,8 +11,6 @@ import {
   type AskProblem,
 } from "@/app/(app)/ask/actions";
 import { ResultDisclaimer } from "@/components/check/result-disclaimer";
-import { useLambing } from "@/components/lambing/look-context";
-import { PANEL_SECTION } from "@/components/lambing/panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CHIP, CHIP_IDLE, CHIP_INTERACTIVE } from "@/components/ui/chip";
 import { FIELD_HINT, FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
@@ -187,9 +185,6 @@ export function AskPanel({
   const [problem, setProblem] = useState<AskProblem | null>(null);
   const [vetPending, setVetPending] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // The new look asks on the panel itself: no card, a short line, and the
-  // question on one row with its button.
-  const lambing = useLambing() !== null;
   const closed = items.some(
     (item) => item.question.answer.kind === "emergency",
   );
@@ -275,28 +270,15 @@ export function AskPanel({
   }
 
   return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className={cn(!lambing && "surface p-5 md:p-6")}
-    >
-      <h2
-        id={`${id}-title`}
-        className={lambing ? PANEL_SECTION : "type-section text-ink"}
-      >
+    <section aria-labelledby={`${id}-title`} className="surface p-5 md:p-6">
+      <h2 id={`${id}-title`} className="type-section text-ink">
         Ask about {name}
       </h2>
-      {lambing ? (
-        <p className="mt-1.5 text-[14px] font-bold text-paper-muted">
-          Answers come from what Pawgaling knows about {name}; a vet can tell
-          you more.
-        </p>
-      ) : (
-        <p className="mt-1 type-body text-muted">
-          Questions about this {"checkId" in place ? "check" : "plan"} or {name}
-          &apos;s records. Answers come from what Pawgaling knows about {name};
-          a vet can tell you more.
-        </p>
-      )}
+      <p className="mt-1 type-body text-muted">
+        Questions about this {"checkId" in place ? "check" : "plan"} or {name}
+        &apos;s records. Answers come from what Pawgaling knows about {name}; a
+        vet can tell you more.
+      </p>
 
       {items.length > 0 && (
         <ol className="mt-5 flex flex-col divide-y divide-line">
@@ -391,9 +373,7 @@ export function AskPanel({
       ) : (
         <>
           {open.length > 0 && (
-            <div
-              className={cn("flex flex-wrap gap-2", lambing ? "mt-3" : "mt-5")}
-            >
+            <div className="mt-5 flex flex-wrap gap-2">
               {open.map((suggestion) => (
                 <button
                   key={suggestion}
@@ -412,76 +392,32 @@ export function AskPanel({
               ))}
             </div>
           )}
-          <form onSubmit={submit} className={lambing ? "mt-3" : "mt-5"}>
-            <label
-              htmlFor={`${id}-question`}
-              className={lambing ? "sr-only" : FIELD_LABEL}
-            >
+          <form onSubmit={submit} className="mt-5">
+            <label htmlFor={`${id}-question`} className={FIELD_LABEL}>
               Your question
             </label>
-            {lambing ? (
-              <div className="flex items-end gap-2">
-                <textarea
-                  id={`${id}-question`}
-                  aria-describedby={`${id}-hint`}
-                  value={text}
-                  onChange={(event) => setText(event.target.value)}
-                  rows={1}
-                  maxLength={QUESTION_MAX_LENGTH}
-                  placeholder="English, Filipino or Taglish"
-                  className={cn(
-                    TEXTAREA,
-                    "field-sizing-content min-h-[54px] flex-1 resize-none py-[14px]",
-                  )}
-                />
-                <Button
-                  type="submit"
-                  size="lg"
-                  disabled={pending || voice.recording || text.trim() === ""}
-                  className="h-[54px] px-5"
-                >
-                  Ask
-                </Button>
-              </div>
-            ) : (
-              <textarea
-                id={`${id}-question`}
-                aria-describedby={`${id}-hint`}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                rows={2}
-                maxLength={QUESTION_MAX_LENGTH}
-                placeholder={`Hal. Pwede na ba maglakad si ${name}?`}
-                className={cn(TEXTAREA, "min-h-24")}
-              />
-            )}
-            <span
-              id={`${id}-hint`}
-              className={
-                lambing
-                  ? "mt-2 block text-[13px] font-bold text-paper-muted"
-                  : FIELD_HINT
-              }
-            >
-              {lambing
-                ? "For anything urgent, go to a vet now."
-                : "English, Filipino or Taglish. For anything urgent, go to a vet now."}
+            <textarea
+              id={`${id}-question`}
+              aria-describedby={`${id}-hint`}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              rows={2}
+              maxLength={QUESTION_MAX_LENGTH}
+              placeholder={`Hal. Pwede na ba maglakad si ${name}?`}
+              className={cn(TEXTAREA, "min-h-24")}
+            />
+            <span id={`${id}-hint`} className={FIELD_HINT}>
+              English, Filipino or Taglish. For anything urgent, go to a vet
+              now.
             </span>
-            <div
-              className={cn(
-                "flex flex-wrap items-center gap-3 empty:hidden",
-                lambing ? "mt-2" : "mt-4",
-              )}
-            >
-              {!lambing && (
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  disabled={pending || voice.recording || text.trim() === ""}
-                >
-                  Ask
-                </Button>
-              )}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button
+                type="submit"
+                variant="secondary"
+                disabled={pending || voice.recording || text.trim() === ""}
+              >
+                Ask
+              </Button>
               {/* Owners can say it instead; the demo never calls the AI,
                   so it can't listen. Typing always stays. */}
               {saving &&
@@ -516,12 +452,7 @@ export function AskPanel({
       )}
 
       {(fromAi || !saving) && (
-        <div
-          className={cn(
-            "flex flex-col gap-2",
-            lambing ? "mt-3" : "mt-5 border-t-2 border-line pt-4",
-          )}
-        >
+        <div className="mt-5 flex flex-col gap-2 border-t-2 border-line pt-4">
           {fromAi && <ResultDisclaimer />}
           {!saving && (
             <p className="type-caption text-muted">
