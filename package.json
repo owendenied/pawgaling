@@ -32,7 +32,7 @@
     "@rive-app/webgl2": "2.50.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
-    "ai": "^6.0.317",
+    "ai": "^7.0.186",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "inngest": "^4.26.2",
