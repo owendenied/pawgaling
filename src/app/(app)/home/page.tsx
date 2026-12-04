@@ -159,11 +159,12 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
     <ScreenMood mood="petWorld">
       {/* Today's daily check, shared by its card and the pet. */}
       <TodayCheckProvider key={pet.id} initial={today}>
-        {/* The room is a rounded stage on the canvas, with the state card
-          and today's list below it on phones and beside it from 1280px.
-          The top bar (phones) and the sidebar (desktop) switch pets, so
-          the plate only greets. */}
-        <div className="mx-auto grid w-full max-w-[1200px] gap-4 px-3 pt-1 pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-8 md:pt-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start xl:gap-8">
+        {/* The room has no frame: below 1024px it runs from the screen's
+          top (behind the top bar) to its sides, with the state card and
+          today's list under it; from 1280px it fills the height beside
+          them. The top bar (phones) and the sidebar (desktop) switch
+          pets, so the title only greets. */}
+        <div className="flex flex-col xl:flex-row xl:items-start">
           <LiveRoom
             key={pet.id}
             sky={sky}
@@ -192,19 +193,16 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
               keepsakes={keepsakes}
               keepsakeLinks={keepsakeLinks}
               plate={
-                // The app greets the owner; the pet never talks. Below
-                // 1024px the plate is also the pet switch: the chevron's tap
-                // area covers it, so one block holds what a chip and a plate
-                // used to. The whole plate gives a little on press.
-                <div className="flex max-w-full items-center rounded-2xl bg-snow/90 px-3.5 py-2">
-                  <div className="min-w-0">
-                    <p className="type-caption text-muted">
-                      {greeting(now, firstName, language)}
-                    </p>
-                    <h1 className="truncate font-heading text-[22px] leading-tight font-semibold text-ink md:text-[26px] lg:text-[32px]">
-                      {pet.name}&apos;s room
-                    </h1>
-                  </div>
+                // The app greets the owner; the pet never talks. Set on the
+                // wall itself; ink-soft, as muted is too faint on the
+                // evening wall.
+                <div className="min-w-0">
+                  <p className="type-caption text-ink-soft">
+                    {greeting(now, firstName, language)}
+                  </p>
+                  <h1 className="truncate font-heading text-[26px] leading-tight font-semibold text-ink md:text-[30px] lg:text-[34px]">
+                    {pet.name}&apos;s room
+                  </h1>
                 </div>
               }
               topRight={
@@ -214,11 +212,14 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                 />
               }
               {...petInput}
-              className="aspect-[20/19] rounded-stage md:aspect-[16/10] xl:sticky xl:top-8 xl:aspect-auto xl:h-[min(calc(100dvh-4rem),760px)] xl:min-h-[520px]"
+              // Phones: the top bar's 4rem plus a room about as tall as the
+              // screen is wide. Tablets: capped so the state card still
+              // shows. 1024px+ has no top bar to run behind.
+              className="-mt-16 h-[calc(4rem+104vw)] md:h-[min(calc(4rem+62vw),80dvh)] lg:mt-0 lg:h-[min(68dvh,640px)] xl:sticky xl:top-0 xl:h-dvh xl:min-w-0 xl:flex-1"
             />
           </LiveRoom>
 
-          <div className="flex min-w-0 flex-col gap-4 md:gap-6">
+          <div className="flex min-w-0 flex-col gap-4 px-3 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:gap-6 md:px-8 lg:pb-8 xl:w-[464px] xl:shrink-0 xl:pt-8">
             {status.kind === "recovering" ? (
               <RecoveryCard
                 plan={status.plan}

@@ -113,7 +113,19 @@ const BOWL_DESCRIPTIONS: Record<BowlState, string> = {
   untouched: "not eating",
 };
 
-const KEEPSAKE_LABELS: Record<Keepsake, string> = {
+/**
+ * The food bowl's accessible name, which says how the pet is eating.
+ *
+ * @param state - The bowl's fill state.
+ * @param petName - The pet's name, when known.
+ * @returns For example "Bantay's food bowl: eating less than usual".
+ */
+export function bowlLabel(state: BowlState, petName?: string): string {
+  return `${petName ? `${petName}'s food bowl` : "Food bowl"}: ${BOWL_DESCRIPTIONS[state]}`;
+}
+
+/** Accessible names for the keepsakes when no link label is given. */
+export const KEEPSAKE_LABELS: Record<Keepsake, string> = {
   medal: "Recovery medal",
   star: "Care streak star",
   cup: "Two-recovery cup",
@@ -562,7 +574,7 @@ export function FoodBowl({
   onTap?: () => void;
   className?: string;
 }) {
-  const label = `${petName ? `${petName}'s food bowl` : "Food bowl"}: ${BOWL_DESCRIPTIONS[state]}`;
+  const label = bowlLabel(state, petName);
 
   if (href) {
     return (
@@ -603,7 +615,7 @@ export function FoodBowl({
 }
 
 /** Flat SVG icon for an individual earned keepsake on the wall shelf. */
-function KeepsakeGraphic({ kind }: { kind: Keepsake }) {
+export function KeepsakeGraphic({ kind }: { kind: Keepsake }) {
   if (kind === "medal") {
     return (
       <svg

@@ -30,7 +30,7 @@ function renderStill(ui: ReactNode) {
 }
 
 describe("PetStage", () => {
-  it("renders RoomDecor with Manila lighting, bowl, keepsakes, and a labelled avatar photo link", () => {
+  it("draws the room in the Manila light, with the photo, bowl and keepsakes as labelled controls", () => {
     const { container } = renderStill(
       <ScreenMood mood="petWorld">
         <PetStage
@@ -55,20 +55,19 @@ describe("PetStage", () => {
       </ScreenMood>,
     );
 
-    // 12:30 PM Manila resolves to midday ambient light.
-    expect(
-      container.querySelector('[data-room-lighting="midday"]'),
-    ).not.toBeNull();
+    // 12:30 PM Manila resolves to the midday wall and floor, and the room
+    // asks the top bar to clear over it.
+    const room = container.querySelector("[data-pet-room]");
+    expect(room?.getAttribute("data-room-light")).toBe("midday");
+    expect(room?.hasAttribute("data-room-bleed")).toBe(true);
 
-    // Wall photo frame is a labelled link to the avatar editor outside aria-hidden.
-    const frameLink = screen.getByRole("link", {
-      name: "Bantay's photo — edit look",
+    // The photo on the wall is the pet's real photo and opens the
+    // comparison, outside the aria-hidden decoration.
+    const photo = screen.getByRole("button", {
+      name: "Compare Bantay with photo",
     });
-    expect(frameLink.getAttribute("href")).toBe(
-      `/settings/pets/${BANTAY.id}/avatar`,
-    );
-    expect(frameLink.closest('[aria-hidden="true"]')).toBeNull();
-    expect(frameLink.querySelector("img")?.getAttribute("src")).toBe(
+    expect(photo.closest('[aria-hidden="true"]')).toBeNull();
+    expect(photo.querySelector("img")?.getAttribute("src")).toBe(
       "https://example.test/bantay-profile.jpg",
     );
 
@@ -109,7 +108,7 @@ describe("PetStage", () => {
     ).toBeDefined();
 
     const compareButton = screen.getByRole("button", {
-      name: "Compare with photo",
+      name: "Compare Bantay with photo",
     });
     expect(compareButton.getAttribute("aria-expanded")).toBe("false");
 
@@ -143,19 +142,35 @@ describe("PetStage", () => {
     );
   });
 
-  it("shows a calm empty photo state inside Compare when the pet has no profile photo", async () => {
-    renderStill(
+  it("leaves the wall bare when the pet has no profile photo", () => {
+    const { container } = renderStill(
       <ScreenMood mood="petWorld">
         <PetStage pet={BANTAY} sky="morning" profilePhotoUrl={null} />
       </ScreenMood>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Compare with photo" }));
-    expect(screen.getByText("No photo yet")).toBeDefined();
-    expect(screen.queryByAltText("Bantay's profile photo")).toBeNull();
+    // Nothing stands in for a real photo, so there is nothing to compare.
+    expect(container.querySelector("[data-room-photo]")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Compare Bantay with photo" }),
+    ).toBeNull();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  it("takes the photo down when its link fails", () => {
+    const { container } = renderStill(
+      <ScreenMood mood="petWorld">
+        <PetStage
+          pet={BANTAY}
+          sky="night"
+          profilePhotoUrl="https://example.test/expired.jpg"
+        />
+      </ScreenMood>,
+    );
+
+    const image = container.querySelector("[data-room-photo] img");
+    expect(image).not.toBeNull();
+    fireEvent.error(image as Element);
+    expect(container.querySelector("[data-room-photo]")).toBeNull();
   });
 
   it("updates the food bowl live when today's daily check is answered", () => {
