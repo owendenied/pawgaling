@@ -28,7 +28,7 @@ const NEARBY_VETS_URL =
 const NEARBY_BITE_CENTERS_URL =
   "https://www.google.com/maps/search/?api=1&query=animal%20bite%20treatment%20center";
 
-interface ViewProps {
+export interface ViewProps {
   pet: Pet;
   check: SymptomCheck;
   result: CheckResult;
@@ -58,7 +58,15 @@ const MEDIA_NAMES: Record<MediaKind, string> = {
  * Deletes one of the check's files after asking. The privacy page promises
  * owners can delete any photo or video they shared.
  */
-function DeleteMedia({ checkId, kind }: { checkId: string; kind: MediaKind }) {
+export function DeleteMedia({
+  checkId,
+  kind,
+  className,
+}: {
+  checkId: string;
+  kind: MediaKind;
+  className?: string;
+}) {
   const name = MEDIA_NAMES[kind];
   return (
     <ConfirmDeleteButton
@@ -71,6 +79,7 @@ function DeleteMedia({ checkId, kind }: { checkId: string; kind: MediaKind }) {
       }
       confirmLabel={`Delete ${name}`}
       action={deleteCheckMedia.bind(null, checkId, kind)}
+      className={className}
     />
   );
 }
@@ -93,7 +102,7 @@ function Part({
 }
 
 /** Safety rule: a person who was bitten goes to an Animal Bite Treatment Center too. */
-function BiteNotice({ pet }: { pet: Pet }) {
+export function BiteNotice({ pet }: { pet: Pet }) {
   return (
     <div
       role="note"

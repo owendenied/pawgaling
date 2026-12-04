@@ -22,6 +22,23 @@ const STYLES: Record<Urgency, { icon: LucideIcon; note: string; dot: string }> =
   };
 
 /**
+ * The exact label, with a range like "24–48" kept on one line, so a
+ * narrow note never breaks it after the dash.
+ */
+function Label({ urgency }: { urgency: Urgency }) {
+  const parts = URGENCY_LABELS[urgency].split(/(\d+–\d+)/);
+  return parts.map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
+/**
  * An urgency as a short note: icon on its colour, the exact label, and
  * an optional line under it (e.g. when the next check-in is). Urgency is
  * never shown by colour alone.
@@ -29,32 +46,48 @@ const STYLES: Record<Urgency, { icon: LucideIcon; note: string; dot: string }> =
 export function UrgencyNote({
   urgency,
   detail,
+  big = false,
   className,
 }: {
   urgency: Urgency;
   detail?: string | null;
+  /** A result's own urgency: the label in Fredoka, at 21px. */
+  big?: boolean;
   className?: string;
 }) {
   const { icon: Icon, note, dot } = STYLES[urgency];
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-[18px] px-3 py-2.5",
+        "flex items-center gap-3",
+        big ? "rounded-[22px] p-3.5" : "rounded-[18px] px-3 py-2.5",
         note,
         className,
       )}
     >
       <span
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-full",
+          "flex shrink-0 items-center justify-center rounded-full",
+          big ? "size-[46px]" : "size-9",
           dot,
         )}
       >
-        <Icon aria-hidden className="size-5" strokeWidth={2.2} />
+        <Icon
+          aria-hidden
+          className={big ? "size-6" : "size-5"}
+          strokeWidth={2.2}
+        />
       </span>
       <p className="min-w-0">
-        <span className="block text-[15px] leading-snug font-extrabold text-ink">
-          {URGENCY_LABELS[urgency]}
+        <span
+          className={cn(
+            "block text-ink",
+            big
+              ? "font-heading text-[21px] leading-[1.2] font-semibold"
+              : "text-[15px] leading-snug font-extrabold",
+          )}
+        >
+          <Label urgency={urgency} />
         </span>
         {detail && (
           <span className="block text-[13px] font-semibold text-paper-muted">
@@ -94,7 +127,7 @@ export function UrgencyLine({
       >
         <Icon aria-hidden className="size-3.5" strokeWidth={2.4} />
       </span>
-      {URGENCY_LABELS[urgency]}
+      <Label urgency={urgency} />
     </span>
   );
 }
