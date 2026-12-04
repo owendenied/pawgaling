@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { trustedSiteOrigin } from "@/lib/auth/origin";
 import { LOOK_COOKIE, parseLook } from "@/lib/design/look";
 
 // Half a year: long enough to live with the new look while it's built.
@@ -15,10 +16,13 @@ export async function GET(
   ctx: RouteContext<"/look/[look]">,
 ) {
   const look = parseLook((await ctx.params).look);
-  const response = NextResponse.redirect(new URL("/home", request.url));
+  const baseOrigin = await trustedSiteOrigin(request.nextUrl.origin);
+  const response = NextResponse.redirect(new URL("/home", baseOrigin));
   response.cookies.set(LOOK_COOKIE, look, {
+    httpOnly: true,
     path: "/",
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     maxAge: MAX_AGE_SECONDS,
   });
   return response;

@@ -10,7 +10,7 @@ import type { RecoveryRecapOutput } from "@/lib/ai/schemas/writing";
 export const MEDICATION_WORDING = new RegExp(
   [
     // Doses: "250 mg", "5ml", "2 tablets", "1/2 tablet"
-    String.raw`\b\d+([./]\d+)?\s?(mg|mcg|ml|cc|iu)\b`,
+    String.raw`\b\d+([./]\d+)?\s*(mg|mcg|ml|cc|iu)\b`,
     String.raw`\bmg/kg\b`,
     String.raw`\b(doses?|dosage|dosing|dosis)\b`,
     String.raw`\b(medicines?|medications?|meds|gamot|prescri\w*|treatments?)\b`,
@@ -55,13 +55,29 @@ export const REMOVED_TEXT =
 export const FALLBACK_WATCH_FOR = "Your pet seems worse, or you're worried";
 
 /**
+ * Normalizes text before safety regex checks: removes invisible Unicode
+ * format characters, folds compatibility forms and diacritics, straightens
+ * curly apostrophes, and collapses whitespace so typographic or obfuscated
+ * wording cannot slip past the filters.
+ */
+export function canonicalizeForFilter(text: string): string {
+  return text
+    .replace(/\p{Cf}/gu, "")
+    .normalize("NFKC")
+    .normalize("NFKD")
+    .replace(/\p{Mn}/gu, "")
+    .replace(/[‘’ʼ]/g, "'")
+    .replace(/\s+/g, " ");
+}
+
+/**
  * Whether a text has medicine, dose, treatment or "no vet needed" wording.
  *
  * @param text - Any text the AI wrote.
  * @returns True when the text must not be shown as it is.
  */
 export function hasUnsafeWording(text: string): boolean {
-  const checked = text.replace(BITE_CENTER, "");
+  const checked = canonicalizeForFilter(text).replace(BITE_CENTER, "");
   return (
     MEDICATION_WORDING.test(checked) || VET_AVOIDANCE_WORDING.test(checked)
   );
@@ -75,7 +91,7 @@ export function hasUnsafeWording(text: string): boolean {
  */
 export function removeUnsafeSentences(text: string): string {
   return text
-    .split(/(?<=[.!?])\s+/)
+    .split(/(?<=[.!?])\s+|\n+/)
     .filter((sentence) => !hasUnsafeWording(sentence))
     .join(" ")
     .trim();

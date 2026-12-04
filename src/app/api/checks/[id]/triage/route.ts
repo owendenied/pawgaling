@@ -10,6 +10,7 @@ import { readStoredFiles } from "@/lib/media/read-files";
 import { breedRisksFor } from "@/lib/pets/breed-risks";
 import { finalizeCheck } from "@/lib/safety/finalize";
 import { matchRedFlags } from "@/lib/safety/red-flags";
+import { acquireLock, checkRateLimit } from "@/lib/security/rate-limit";
 import type { SymptomCheck, TriageEvent } from "@/lib/types/check";
 import type { Pet } from "@/lib/types/pet";
 
@@ -83,14 +84,31 @@ export async function POST(
 ) {
   const viewer = await getViewer();
   if (viewer?.kind !== "owner") return new Response(null, { status: 401 });
+  if (!checkRateLimit(`triage:${viewer.userId}`, 10, 60_000)) {
+    return new Response(null, { status: 429 });
+  }
   const check = await getCheck((await ctx.params).id);
   const pet = (await getPets()).find((item) => item.id === check?.petId);
   if (!check || !pet) return new Response(null, { status: 404 });
 
+  // Prevent parallel POST requests for the same check from launching duplicate
+  // storage downloads and Gemini calls (TOCTOU race on `status === "analyzing"`).
+  const release =
+    check.status === "analyzing"
+      ? acquireLock(`triage:${check.id}`, maxDuration * 1000)
+      : null;
+  if (check.status === "analyzing" && !release) {
+    return new Response(null, { status: 409 });
+  }
+
   // A finished check only reports "done": no second AI call.
   return streamRun(async (send) => {
-    if (check.status === "analyzing") {
-      await triageCheck(viewer.userId, check, pet, send);
+    try {
+      if (check.status === "analyzing") {
+        await triageCheck(viewer.userId, check, pet, send);
+      }
+    } finally {
+      release?.();
     }
   });
 }

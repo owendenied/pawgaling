@@ -28,8 +28,8 @@ Each rule has:
 
 How matching works ([`red-flags.ts`](../src/lib/safety/red-flags.ts)):
 
-- Text is compared in lowercase without accents or punctuation, and keywords must appear as whole words: "chocolate" matches "kumain ng chocolate" but not "chocolates".
-- A keyword right after a negation within three words doesn't count: "hindi siya hirap huminga" and "no chocolate in the house" don't match. Further back still matches, to stay on the safe side.
+- Text is compared in lowercase without invisible format characters, accents or punctuation, and keywords must appear as whole words: "chocolate" matches "kumain ng chocolate" but not "chocolates".
+- A keyword right after a negation within three words in the same clause doesn't count: "hindi siya hirap huminga" and "no chocolate in the house" don't match. Negations do not cross commas, periods, semicolons or line breaks, so "Hindi kumakain, hirap huminga" still matches. Further back still matches, to stay on the safe side.
 - A keyword's words must come in order with nothing between them, so each common wording is its own keyword: "hirap huminga" doesn't match "hirap siyang huminga", which has a keyword of its own.
 - Rules can be for dogs, cats or both.
 

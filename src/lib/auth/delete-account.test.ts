@@ -32,9 +32,9 @@ function client(sub: string | null = OWNER) {
   const signOut = vi.fn().mockResolvedValue({ error: null });
   return {
     auth: {
-      getClaims: vi
+      getUser: vi
         .fn()
-        .mockResolvedValue({ data: sub ? { claims: { sub } } : null }),
+        .mockResolvedValue({ data: { user: sub ? { id: sub } : null } }),
       signOut,
     },
   };

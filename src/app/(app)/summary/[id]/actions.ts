@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
 import { z } from "zod";
 
 import { aiMode } from "@/lib/ai/models";
@@ -12,28 +11,39 @@ import {
 import { VET_SUMMARY_PROMPT_VERSION } from "@/lib/ai/prompts/vet-summary.v1";
 import { AiUnavailableError, type AiUnavailableReason } from "@/lib/ai/router";
 import type { VetSummaryOutput } from "@/lib/ai/schemas/writing";
+import { trustedSiteOrigin } from "@/lib/auth/origin";
 import { getViewer } from "@/lib/auth/viewer";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { getVetSummary } from "@/lib/data/summary";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { createSummaryLink, SHARE_DAYS } from "@/lib/summary/links";
 import { qrCode, type QrCode } from "@/lib/summary/qr";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema } from "@/lib/types/common";
 import { writtenInputSchema, type WrittenInput } from "@/lib/types/summary";
 
+const MAX_ACTIVE_LINKS_PER_PET = 20;
+
+const summaryIdSchema = z.string().min(1).max(64);
+
 const shareSchema = z.object({
   /** The summary page's id: a pet, check or plan. */
-  id: z.string().min(1).max(64),
+  id: summaryIdSchema,
   days: z.union(SHARE_DAYS.map((days) => z.literal(days))),
+});
+
+const saveWrittenSchema = z.object({
+  id: summaryIdSchema,
+  written: writtenInputSchema,
 });
 
 export type ShareResult =
   { url: string; expiresAt: string; qr: QrCode } | { error: string };
 
-// The address the owner is using, so the link and its QR code open the
-// same site; the share link itself never depends on it.
+// The canonical deployment origin, so links and QR codes never point elsewhere.
 async function siteOrigin(): Promise<string> {
-  const origin = (await headers()).get("origin");
-  return origin ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return trustedSiteOrigin();
 }
 
 /**
@@ -55,9 +65,27 @@ export async function shareSummary(input: {
   }
   const parsed = shareSchema.safeParse(input);
   if (!parsed.success) return { error: "Pick how long the link works." };
+  if (!checkRateLimit(`share-summary:${viewer.userId}`, 10, 10 * 60_000)) {
+    return { error: "Too many share links made right now. Try again shortly." };
+  }
 
   const found = await getVetSummary(parsed.data.id);
   if (!found) return { error: "This summary isn't there any more." };
+
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("summary_links")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", viewer.userId)
+    .eq("pet_id", found.pet.id)
+    .is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString());
+  if ((count ?? 0) >= MAX_ACTIVE_LINKS_PER_PET) {
+    return {
+      error:
+        "You have too many active links for this pet. Turn off an old one first.",
+    };
+  }
   try {
     const { token, expiresAt } = await createSummaryLink({
       ownerId: viewer.userId,
@@ -114,6 +142,7 @@ export type DraftResult =
 export async function draftWrittenSummary(id: string): Promise<DraftResult> {
   const viewer = await getViewer();
   if (viewer?.kind !== "owner") return { status: "demo" };
+  if (!summaryIdSchema.safeParse(id).success) return { status: "error" };
   const found = await getVetSummary(id);
   if (!found) return { status: "error" };
 
@@ -123,6 +152,7 @@ export async function draftWrittenSummary(id: string): Promise<DraftResult> {
     written = mockVetSummary(found.summary);
     model = "mock";
   } else {
+    if (!(await hasCurrentConsent())) return { status: "error" };
     try {
       ({ output: written, model } = await writeVetSummary({
         ownerId: viewer.userId,
@@ -137,9 +167,11 @@ export async function draftWrittenSummary(id: string): Promise<DraftResult> {
     }
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("vet_summaries").upsert(
+  // Server-only write so owners cannot forge AI attribution (`model`/`prompt_version`)
+  // directly via PostgREST. `found.pet.id` was verified under the owner's RLS session.
+  const { error } = await createAdminClient().from("vet_summaries").upsert(
     {
+      owner_id: viewer.userId,
       pet_id: found.pet.id,
       written,
       model,
@@ -171,20 +203,20 @@ export async function saveWrittenSummary(input: {
   if (viewer?.kind !== "owner") {
     return { error: "Create an account to save summaries." };
   }
-  const parsed = writtenInputSchema.safeParse(input.written);
+  const parsed = saveWrittenSchema.safeParse(input);
   if (!parsed.success) {
     return {
       error: "Some lines are empty or too long. Check them and try again.",
     };
   }
-  const found = await getVetSummary(input.id);
+  const found = await getVetSummary(parsed.data.id);
   if (!found) return { error: "This summary isn't there any more." };
 
   const supabase = await createClient();
   const { error } = await supabase.from("vet_summaries").upsert(
     {
       pet_id: found.pet.id,
-      written: parsed.data,
+      written: parsed.data.written,
       edited_at: new Date().toISOString(),
     },
     { onConflict: "pet_id" },
@@ -205,7 +237,9 @@ export async function saveWrittenSummary(input: {
  */
 export async function removeWrittenSummary(id: string): Promise<boolean> {
   const viewer = await getViewer();
-  if (viewer?.kind !== "owner") return false;
+  if (viewer?.kind !== "owner" || !summaryIdSchema.safeParse(id).success) {
+    return false;
+  }
   const found = await getVetSummary(id);
   if (!found) return false;
   const supabase = await createClient();

@@ -14,16 +14,17 @@ import { getPets } from "@/lib/data";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { removeMedia } from "@/lib/media/delete";
 import { readStoredFiles } from "@/lib/media/read-files";
-import { checkFolder, typeOfPath } from "@/lib/media/storage";
+import { isOwnedStoragePath, typeOfPath } from "@/lib/media/storage";
 import { suggestedQuestions } from "@/lib/mock/questions";
 import {
   buildAnswer,
   finalizeAnswer,
   screenQuestion,
 } from "@/lib/safety/finalize";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { QUESTION_MAX_LENGTH, type PetQuestion } from "@/lib/types/ask";
-import { idSchema } from "@/lib/types/common";
+import { idSchema, storagePathSchema } from "@/lib/types/common";
 
 const inputSchema = z.object({
   petId: idSchema,
@@ -34,7 +35,7 @@ const inputSchema = z.object({
   /** Typed, or a voice message already uploaded to the owner's folder. */
   asked: z.union([
     z.object({ question: z.string().trim().min(1).max(QUESTION_MAX_LENGTH) }),
-    z.object({ voicePath: z.string().min(1).max(200) }),
+    z.object({ voicePath: storagePathSchema }),
   ]),
 });
 
@@ -136,11 +137,14 @@ export async function askAboutPet(input: {
   // A question goes to Gemini, so it needs the consent that says so, like
   // every upload; the panel links to it first.
   if (!(await hasCurrentConsent())) return { ok: false, problem: "consent" };
+  if (!checkRateLimit(`ask:${viewer.userId}`, 20, 60_000)) {
+    return { ok: false, problem: "limit" };
+  }
 
-  // Only an audio file in the owner's own checks folder.
+  // Only an audio file directly inside the owner's own checks folder.
   if (
     voicePath !== null &&
-    (!voicePath.startsWith(checkFolder(viewer.userId)) ||
+    (!isOwnedStoragePath(viewer.userId, "checks", voicePath) ||
       !typeOfPath(voicePath)?.startsWith("audio/"))
   ) {
     return { ok: false, problem: "invalid" };
@@ -169,8 +173,31 @@ export async function askAboutPet(input: {
       }
       throw error;
     } finally {
-      // The recording isn't kept, answered or not: the transcript is.
-      if (voicePath) await removeMedia(await createClient(), [voicePath]);
+      // Remove ephemeral ask recordings, but never delete a file referenced
+      // by a saved symptom check or recovery check-in.
+      if (voicePath) {
+        const supabase = await createClient();
+        const [checkRef, checkInRef] = await Promise.all([
+          supabase
+            .from("check_media")
+            .select("id", { count: "exact", head: true })
+            .eq("owner_id", viewer.userId)
+            .eq("path", voicePath),
+          supabase
+            .from("check_in_media")
+            .select("id", { count: "exact", head: true })
+            .eq("owner_id", viewer.userId)
+            .eq("path", voicePath),
+        ]);
+        if (
+          !checkRef.error &&
+          !checkInRef.error &&
+          checkRef.count === 0 &&
+          checkInRef.count === 0
+        ) {
+          await removeMedia(supabase, [voicePath]);
+        }
+      }
     }
   }
   if (voicePath && !answer?.output.transcript) {

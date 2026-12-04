@@ -1,7 +1,7 @@
 "use server";
 
 import type { AuthError } from "@supabase/supabase-js";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -10,6 +10,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 import { DEMO_COOKIE, safeNext } from "./access";
+import { trustedSiteOrigin } from "./origin";
+import { isLeakedPassword } from "./pwned-password";
+
+const LEAKED_PASSWORD_ERROR =
+  "That password has appeared in a public data breach. Choose a different password.";
 
 export interface AuthFormState {
   error: string | null;
@@ -82,8 +87,7 @@ function credentials(formData: FormData) {
 // Where auth emails and Google should send the owner back to: this
 // deployment. Supabase only accepts URLs on its allow list.
 async function siteOrigin(): Promise<string> {
-  const origin = (await headers()).get("origin");
-  return origin ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return trustedSiteOrigin();
 }
 
 async function leaveDemoMode() {
@@ -105,6 +109,9 @@ export async function signUpWithEmail(
 ): Promise<AuthFormState> {
   const parsed = signUpSchema.safeParse(credentials(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (await isLeakedPassword(parsed.data.password)) {
+    return { error: LEAKED_PASSWORD_ERROR };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -213,16 +220,24 @@ export async function updatePassword(
     confirm: String(formData.get("confirm") ?? ""),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (await isLeakedPassword(parsed.data.password)) {
+    return { error: LEAKED_PASSWORD_ERROR };
+  }
 
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims.sub) return { error: AUTH_ERRORS.session_not_found };
+  // Verify the live session against Supabase Auth (not local JWT claims only).
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: AUTH_ERRORS.session_not_found };
 
   const { error } = await supabase.auth.updateUser({
     password: parsed.data.password,
   });
   if (error) return { error: authMessage(error) };
 
+  // Invalidate any other active sessions after a password change/reset.
+  await supabase.auth.signOut({ scope: "others" });
   await leaveDemoMode();
   redirect("/home");
 }
@@ -248,8 +263,11 @@ export async function signOut(): Promise<void> {
  */
 export async function deleteAccount(): Promise<{ error: string } | void> {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const ownerId = data?.claims.sub;
+  // Server-verified session check so a revoked or stale JWT can't delete the account.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const ownerId = user?.id;
   if (!ownerId) {
     return { error: "Sign in again to delete your account." };
   }

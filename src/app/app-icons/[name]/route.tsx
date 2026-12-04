@@ -25,7 +25,7 @@ export async function GET(
   { params }: RouteContext<"/app-icons/[name]">,
 ) {
   const { name } = await params;
+  if (!Object.hasOwn(ICONS, name)) return new Response(null, { status: 404 });
   const icon = ICONS[name as IconName];
-  if (!icon) return new Response(null, { status: 404 });
   return iconImage(icon.size, icon.shape);
 }

@@ -8,7 +8,12 @@ import { dateTimeSchema, idSchema } from "@/lib/types/common";
  * the Inngest dev server (`INNGEST_DEV=1`, `pnpm inngest:dev`); deployed,
  * to Inngest Cloud with INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY.
  */
-export const inngest = new Inngest({ id: "pawgaling" });
+export const inngest = new Inngest({
+  id: "pawgaling",
+  // Never allow INNGEST_DEV to disable HMAC signature verification in production.
+  isDev:
+    process.env.NODE_ENV !== "production" && Boolean(process.env.INNGEST_DEV),
+});
 
 /**
  * One reminder to send at its time. Each reminder is its own event, and

@@ -7,6 +7,7 @@ import { formatFullDateAndTime } from "@/lib/format/dates";
 import { openSummaryLink } from "@/lib/summary/links";
 
 export const metadata: Metadata = { title: "Vet summary" };
+export const dynamic = "force-dynamic";
 
 /**
  * A vet summary opened from a share link: read-only, no account needed,

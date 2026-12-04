@@ -47,6 +47,35 @@ export function uploadType(mimeType: string): UploadType | null {
   return base in UPLOAD_TYPES ? (base as UploadType) : null;
 }
 
+export type StorageFolder = "photos" | "checks" | "cards";
+
+const IMAGE_FILE = /^[A-Za-z0-9_-]+\.jpg$/i;
+const CHECK_FILE = /^[A-Za-z0-9_-]+\.(?:jpg|mp4|webm|m4a|ogg)$/i;
+
+/**
+ * Checks that `path` is a single safe file directly inside `{ownerId}/{folder}/`
+ * with an allowed extension for that folder. Blocks `..` traversal, nested
+ * slashes, newlines, query strings, and cross-folder references.
+ *
+ * @param ownerId - The signed-in owner's user id.
+ * @param folder - Expected folder (`photos`, `checks`, or `cards`).
+ * @param path - Candidate storage path from the browser or database.
+ * @returns True only when `path` strictly belongs to that owner and folder.
+ */
+export function isOwnedStoragePath(
+  ownerId: string,
+  folder: StorageFolder,
+  path: string,
+): boolean {
+  if (!ownerId || path.length === 0 || path.length > 200) return false;
+  const parts = path.split("/");
+  if (parts.length !== 3 || parts[0] !== ownerId || parts[1] !== folder) {
+    return false;
+  }
+  const filePattern = folder === "checks" ? CHECK_FILE : IMAGE_FILE;
+  return filePattern.test(parts[2]);
+}
+
 /**
  * The type a saved file was uploaded as, from the extension the server
  * gave it.

@@ -105,22 +105,28 @@ describe("petMediaPaths", () => {
 });
 
 describe("ownerMediaPaths", () => {
-  it("lists all three folders and skips sub-folders", async () => {
+  it("lists all folders recursively including nested sub-folders", async () => {
+    const entries: Record<string, { id: string | null; name: string }[]> = {
+      [OWNER]: [{ id: "0", name: "stray.jpg" }],
+      [`${OWNER}/photos`]: [
+        { id: "1", name: "photos.bin" },
+        { id: null, name: "nested" },
+      ],
+      [`${OWNER}/photos/nested`]: [{ id: "2", name: "deep.jpg" }],
+      [`${OWNER}/checks`]: [{ id: "3", name: "checks.bin" }],
+      [`${OWNER}/cards`]: [{ id: "4", name: "cards.bin" }],
+    };
     const list = vi.fn((folder: string) =>
-      Promise.resolve({
-        data: [
-          { id: "1", name: `${folder.split("/")[1]}.bin` },
-          { id: null, name: "nested" },
-        ],
-        error: null,
-      }),
+      Promise.resolve({ data: entries[folder] ?? [], error: null }),
     );
     const supabase = {
       storage: { from: () => ({ list }) },
     } as unknown as Client;
 
     await expect(ownerMediaPaths(supabase, OWNER)).resolves.toEqual([
+      `${OWNER}/stray.jpg`,
       `${OWNER}/photos/photos.bin`,
+      `${OWNER}/photos/nested/deep.jpg`,
       `${OWNER}/checks/checks.bin`,
       `${OWNER}/cards/cards.bin`,
     ]);

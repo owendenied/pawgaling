@@ -24,6 +24,10 @@ import {
   type UsageStore,
 } from "./usage";
 
+// Tracks active in-flight calls per owner+task so parallel requests cannot
+// bypass OWNER_DAILY_CAP via TOCTOU before `ai_calls` is written.
+const inFlightByOwnerTask = new Map<string, number>();
+
 /**
  * How long a model that just said "busy" or didn't answer in time is
  * skipped, so the next calls go straight to a model that's answering
@@ -168,67 +172,77 @@ export async function routeCall<T>(
   }
 
   const since = quotaDayStart(now);
-  if ((await store.ownerCalls(ownerId, task, since)) >= OWNER_DAILY_CAP[task]) {
+  const flightKey = `${ownerId}:${task}`;
+  const active = inFlightByOwnerTask.get(flightKey) ?? 0;
+  const recorded = await store.ownerCalls(ownerId, task, since);
+  if (recorded + active >= OWNER_DAILY_CAP[task]) {
     throw new AiUnavailableError("limit");
   }
-  const calls = await store.modelCalls(models, since);
-  const used = usedPerModel(calls);
+  inFlightByOwnerTask.set(flightKey, active + 1);
+  try {
+    const calls = await store.modelCalls(models, since);
+    const used = usedPerModel(calls);
 
-  // The models still in the running: not used up today, and not busy or
-  // stuck in the last few minutes.
-  const ready = models.filter((model) => {
-    const recentlyStuck = calls.some(
-      (logged) =>
-        logged.model === model &&
-        MOVE_ON.has(logged.outcome) &&
-        now.getTime() - logged.createdAt.getTime() < SKIP_FOR_MS,
-    );
-    return (used.get(model) ?? 0) < dailyLimit(model) && !recentlyStuck;
-  });
+    // The models still in the running: not used up today, and not busy or
+    // stuck in the last few minutes.
+    const ready = models.filter((model) => {
+      const recentlyStuck = calls.some(
+        (logged) =>
+          logged.model === model &&
+          MOVE_ON.has(logged.outcome) &&
+          now.getTime() - logged.createdAt.getTime() < SKIP_FOR_MS,
+      );
+      return (used.get(model) ?? 0) < dailyLimit(model) && !recentlyStuck;
+    });
 
-  let timedOut = false;
-  for (const [index, model] of ready.entries()) {
-    const last = index === ready.length - 1;
-    const attempt: Attempt = {
-      model,
-      timeoutMs: last
-        ? options.timeoutMs
-        : Math.min(options.failFastMs, options.timeoutMs),
-      providerOptions: providerOptionsFor(model),
-    };
-    const started = Date.now();
-    let result: T;
-    try {
-      result = await call(languageModel(model), attempt);
-    } catch (error) {
-      const cause = unwrap(error);
-      const outcome = outcomeOf(cause);
+    let timedOut = false;
+    for (const [index, model] of ready.entries()) {
+      const last = index === ready.length - 1;
+      const attempt: Attempt = {
+        model,
+        timeoutMs: last
+          ? options.timeoutMs
+          : Math.min(options.failFastMs, options.timeoutMs),
+        providerOptions: providerOptionsFor(model),
+      };
+      const started = Date.now();
+      let result: T;
+      try {
+        result = await call(languageModel(model), attempt);
+      } catch (error) {
+        const cause = unwrap(error);
+        const outcome = outcomeOf(cause);
+        await logQuietly(store, {
+          ownerId,
+          task,
+          model,
+          outcome,
+          durationMs: Date.now() - started,
+          rawOutput: NoObjectGeneratedError.isInstance(cause)
+            ? (cause.text ?? null)
+            : null,
+        });
+        if (outcome === "timeout") timedOut = true;
+        if (outcome === "busy" || outcome === "timeout") continue;
+        throw new AiUnavailableError(REASONS[outcome]);
+      }
+
       await logQuietly(store, {
         ownerId,
         task,
         model,
-        outcome,
+        outcome: "ok",
         durationMs: Date.now() - started,
-        rawOutput: NoObjectGeneratedError.isInstance(cause)
-          ? (cause.text ?? null)
-          : null,
+        rawOutput: null,
       });
-      if (outcome === "timeout") timedOut = true;
-      if (outcome === "busy" || outcome === "timeout") continue;
-      throw new AiUnavailableError(REASONS[outcome]);
+      return { result, model };
     }
-
-    await logQuietly(store, {
-      ownerId,
-      task,
-      model,
-      outcome: "ok",
-      durationMs: Date.now() - started,
-      rawOutput: null,
-    });
-    return { result, model };
+    throw new AiUnavailableError(timedOut ? "timeout" : "busy");
+  } finally {
+    const remaining = (inFlightByOwnerTask.get(flightKey) ?? 1) - 1;
+    if (remaining <= 0) inFlightByOwnerTask.delete(flightKey);
+    else inFlightByOwnerTask.set(flightKey, remaining);
   }
-  throw new AiUnavailableError(timedOut ? "timeout" : "busy");
 }
 
 // A failed log mustn't throw away an answer the owner is waiting for.

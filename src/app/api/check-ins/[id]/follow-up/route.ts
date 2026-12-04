@@ -10,6 +10,7 @@ import { manilaDay } from "@/lib/format/dates";
 import { readStoredFiles } from "@/lib/media/read-files";
 import { finalizeCheckIn } from "@/lib/safety/finalize";
 import { matchRedFlags } from "@/lib/safety/red-flags";
+import { acquireLock, checkRateLimit } from "@/lib/security/rate-limit";
 import type { TriageEvent } from "@/lib/types/check";
 import type { Pet } from "@/lib/types/pet";
 import type { CheckIn, RecoveryPlan } from "@/lib/types/recovery";
@@ -129,15 +130,28 @@ export async function POST(
 ) {
   const viewer = await getViewer();
   if (viewer?.kind !== "owner") return new Response(null, { status: 401 });
+  if (!checkRateLimit(`followup:${viewer.userId}`, 10, 60_000)) {
+    return new Response(null, { status: 429 });
+  }
   const found = await getCheckIn((await ctx.params).id);
   const pet = (await getPets()).find((item) => item.id === found?.plan.petId);
   if (!found || !pet || !found.checkIn.completedAt) {
     return new Response(null, { status: 404 });
   }
   const { checkIn, plan } = found;
+  const release = !checkIn.result
+    ? acquireLock(`followup:${checkIn.id}`, maxDuration * 1000)
+    : null;
+  if (!checkIn.result && !release) {
+    return new Response(null, { status: 409 });
+  }
   return streamRun(async (send) => {
-    if (!checkIn.result) {
-      await compareCheckIn(viewer.userId, checkIn, plan, pet, send);
+    try {
+      if (!checkIn.result) {
+        await compareCheckIn(viewer.userId, checkIn, plan, pet, send);
+      }
+    } finally {
+      release?.();
     }
   });
 }

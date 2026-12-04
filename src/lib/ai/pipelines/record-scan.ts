@@ -2,6 +2,7 @@ import "server-only";
 
 import { generateText, Output } from "ai";
 
+import { manilaDay } from "@/lib/format/dates";
 import { dateSchema } from "@/lib/types/common";
 import type { RecordKind } from "@/lib/types/records";
 
@@ -125,10 +126,17 @@ export async function scanRecordCard(input: {
   pet: PetContext;
   photo: Uint8Array<ArrayBuffer>;
 }): Promise<RecordScanOutput> {
+  const now = new Date();
+  const meta = new TextEncoder().encode(
+    JSON.stringify({ pet: input.pet, today: manilaDay(now) }),
+  );
+  const combined = new Uint8Array(meta.length + input.photo.length);
+  combined.set(meta);
+  combined.set(input.photo, meta.length);
   const key = {
     ownerId: input.ownerId,
     task: "record_scan" as const,
-    inputHash: await hashInput(input.photo),
+    inputHash: await hashInput(combined),
     promptVersion: RECORD_SCAN_PROMPT_VERSION,
   };
   const cached = await readCache(key, recordScanOutputSchema);
@@ -142,7 +150,7 @@ export async function scanRecordCard(input: {
     call: async (languageModel, attempt) => {
       const answer = await generateText({
         model: languageModel,
-        ...recordScanPrompt(input.pet, input.photo, new Date()),
+        ...recordScanPrompt(input.pet, input.photo, now),
         output: Output.object({ schema: recordScanOutputSchema }),
         maxRetries: 0,
         timeout: attempt.timeoutMs,

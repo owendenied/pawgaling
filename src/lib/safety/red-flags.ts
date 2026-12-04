@@ -36,15 +36,17 @@ const NEGATIONS = new Set([
 const NEGATION_WINDOW = 3;
 
 /**
- * Text as the rules compare it: lowercase, no accents, curly quotes made
- * straight, and only letters, digits, apostrophes and hyphens kept.
+ * Text as the rules compare it: invisible format characters removed,
+ * lowercase, no accents, curly quotes made straight, and only letters,
+ * digits, apostrophes and hyphens kept.
  */
 export function normalizeText(text: string): string {
   return text
+    .replace(/\p{Cf}/gu, "")
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/[‘’]/g, "'")
+    .replace(/[‘’ʼ]/g, "'")
     .replace(/[^a-z0-9'-]+/g, " ")
     .trim();
 }
@@ -92,14 +94,19 @@ export function matchRedFlags(
   rules: readonly RedFlagRule[],
   input: RedFlagInput,
 ): RedFlagMatch[] {
-  const texts = input.texts.map(normalizeText).filter(Boolean);
+  // Split into clauses before normalizing so a negation in one clause
+  // ("Hindi kumakain, collapsed") cannot negate an emergency sign in the next.
+  const clauses = input.texts
+    .flatMap((text) => text.split(/[.!?;\n,]+/))
+    .map(normalizeText)
+    .filter(Boolean);
   return rules
     .filter((rule) => rule.species === null || rule.species === input.species)
     .filter(
       (rule) =>
         input.answers[rule.code] === true ||
         rule.keywords.some((keyword) =>
-          texts.some((text) => mentions(text, keyword)),
+          clauses.some((clause) => mentions(clause, keyword)),
         ),
     )
     .map((rule) => ({ ruleId: rule.id, message: rule.message }));
