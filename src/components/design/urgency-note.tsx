@@ -127,7 +127,10 @@ export function UrgencyLine({
       >
         <Icon aria-hidden className="size-3.5" strokeWidth={2.4} />
       </span>
-      <Label urgency={urgency} />
+      {/* One flex item, or the split label's parts would gap apart. */}
+      <span>
+        <Label urgency={urgency} />
+      </span>
     </span>
   );
 }
