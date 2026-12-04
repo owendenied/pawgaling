@@ -58,6 +58,24 @@ describe("reminderEmail", () => {
     expect(html).not.toContain("<img");
     expect(html).toContain("&lt;script&gt;");
   });
+
+  it("strips newlines from the subject and rejects non-http links", () => {
+    const { subject } = reminderEmail({
+      title: "Bantay\r\nBcc: attacker@example.com",
+      kind: "vaccine",
+      petName: "Bantay",
+      url: "https://pawgaling.example/records",
+    });
+    expect(subject).not.toMatch(/[\r\n]/);
+    expect(() =>
+      reminderEmail({
+        title: "Test",
+        kind: "vaccine",
+        petName: "Bantay",
+        url: "javascript:alert(1)",
+      }),
+    ).toThrow(/http or https/i);
+  });
 });
 
 describe("emailInTesting", () => {

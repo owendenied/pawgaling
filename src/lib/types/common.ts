@@ -18,5 +18,16 @@ export type Species = z.infer<typeof speciesSchema>;
 /**
  * A path inside a private Supabase Storage bucket. The UI never gets a
  * public URL: it asks the server for a short-lived signed URL instead.
+ * Rejects path traversal (`..`), backslashes, whitespace/control characters,
+ * and query/fragment delimiters.
  */
-export const storagePathSchema = z.string().min(1);
+export const storagePathSchema = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9._-]+)+$/, "Invalid storage path")
+  .refine(
+    (path) =>
+      !path.split("/").some((segment) => segment === "." || segment === ".."),
+    "Invalid storage path",
+  );

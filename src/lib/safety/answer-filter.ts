@@ -2,6 +2,7 @@ import type { AskOutput } from "@/lib/ai/schemas/ask";
 
 import {
   BITE_CENTER,
+  canonicalizeForFilter,
   FALLBACK_WATCH_FOR,
   hasUnsafeWording,
   MEDICATION_WORDING,
@@ -68,7 +69,9 @@ export const MEDICINE_REPLY =
  */
 export function isMedicineQuestion(question: string): boolean {
   // "Where's the nearest Animal Bite Treatment Center?" isn't one.
-  return MEDICINE_QUESTION.test(question.replace(BITE_CENTER, ""));
+  return MEDICINE_QUESTION.test(
+    canonicalizeForFilter(question).replace(BITE_CENTER, ""),
+  );
 }
 
 /**
@@ -79,7 +82,7 @@ export function isMedicineQuestion(question: string): boolean {
  * @returns True when it mentions biting.
  */
 export function mentionsBite(text: string): boolean {
-  return BITE_WORDING.test(text);
+  return BITE_WORDING.test(canonicalizeForFilter(text));
 }
 
 /**
@@ -90,12 +93,15 @@ export function mentionsBite(text: string): boolean {
  * @returns True when it has to go.
  */
 export function hasUnsafeAnswerWording(text: string): boolean {
-  return hasUnsafeWording(text) || DIAGNOSIS_WORDING.test(text);
+  return (
+    hasUnsafeWording(text) ||
+    DIAGNOSIS_WORDING.test(canonicalizeForFilter(text))
+  );
 }
 
 function keepSafeSentences(text: string): string {
   return text
-    .split(/(?<=[.!?])\s+/)
+    .split(/(?<=[.!?])\s+|\n+/)
     .filter((sentence) => !hasUnsafeAnswerWording(sentence))
     .join(" ")
     .trim();

@@ -66,10 +66,14 @@ export async function readTraits(input: {
   pet: PetContext;
   photo: Uint8Array<ArrayBuffer>;
 }): Promise<TraitsOutput> {
+  const meta = new TextEncoder().encode(JSON.stringify(input.pet));
+  const combined = new Uint8Array(meta.length + input.photo.length);
+  combined.set(meta);
+  combined.set(input.photo, meta.length);
   const key = {
     ownerId: input.ownerId,
     task: "traits" as const,
-    inputHash: await hashInput(input.photo),
+    inputHash: await hashInput(combined),
     promptVersion: TRAITS_PROMPT_VERSION,
   };
   const cached = await readCache(key, traitsOutputSchema);

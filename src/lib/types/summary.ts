@@ -53,15 +53,17 @@ export const summaryRecoverySchema = z.object({
   urgency: urgencySchema,
   startedOn: dateSchema,
   endedOn: dateSchema.nullable(),
-  checkIns: z.array(
-    z.object({
-      at: dateTimeSchema,
-      trend: trendSchema.nullable(),
-      eating: checkInAnswersSchema.shape.eating.nullable(),
-      energy: checkInAnswersSchema.shape.energy.nullable(),
-    }),
-  ),
-  medications: z.array(summaryMedicationSchema),
+  checkIns: z
+    .array(
+      z.object({
+        at: dateTimeSchema,
+        trend: trendSchema.nullable(),
+        eating: checkInAnswersSchema.shape.eating.nullable(),
+        energy: checkInAnswersSchema.shape.energy.nullable(),
+      }),
+    )
+    .max(30),
+  medications: z.array(summaryMedicationSchema).max(20),
 });
 export type SummaryRecovery = z.infer<typeof summaryRecoverySchema>;
 
@@ -86,24 +88,26 @@ export const vetSummarySchema = z.object({
     weightKg: true,
   }),
   /** Newest first. */
-  checks: z.array(summaryCheckSchema),
+  checks: z.array(summaryCheckSchema).max(10),
   /** Newest first. */
-  recovery: z.array(summaryRecoverySchema),
+  recovery: z.array(summaryRecoverySchema).max(10),
   /** Vaccines, deworming and vet visits, newest first. */
-  records: z.array(
-    z.object({
-      kind: recordKindSchema,
-      name: z.string(),
-      givenOn: dateSchema,
-      nextDueOn: dateSchema.nullable(),
-    }),
-  ),
+  records: z
+    .array(
+      z.object({
+        kind: recordKindSchema,
+        name: z.string(),
+        givenOn: dateSchema,
+        nextDueOn: dateSchema.nullable(),
+      }),
+    )
+    .max(50),
   written: summaryWrittenSchema.nullable(),
   /**
    * Questions the owner added from "Ask about {name}", in their own
    * words, oldest first. Links shared before there were any have none.
    */
-  ownerQuestions: z.array(z.string().min(1)).default([]),
+  ownerQuestions: z.array(z.string().min(1)).max(20).default([]),
 });
 export type VetSummary = z.infer<typeof vetSummarySchema>;
 

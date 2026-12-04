@@ -4,22 +4,16 @@ import { getViewer, requireOwnerId } from "@/lib/auth/viewer";
 import { hasCurrentConsent } from "@/lib/consent-status";
 import { PET_MEDIA_BUCKET } from "@/lib/media/storage";
 import type { UploadTicket } from "@/lib/media/upload-actions";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { storagePathSchema } from "@/lib/types/common";
 
 import { cardFolder, removeCardIfUnused } from "./cards";
 
-/**
- * Lets the browser upload one card photo straight to private storage,
- * like `createPhotoUpload` does for pet photos. The server picks a new
- * path in the owner's cards folder. Refused until the owner agreed to the
- * current consent.
- *
- * @returns The path and upload token, or null without consent or when
- *   storage refused.
- */
 export async function createCardUpload(): Promise<UploadTicket | null> {
   const ownerId = await requireOwnerId();
   if (!(await hasCurrentConsent())) return null;
+  if (!checkRateLimit(`upload:${ownerId}`, 30, 10 * 60_000)) return null;
   const path = `${cardFolder(ownerId)}${crypto.randomUUID()}.jpg`;
   const supabase = await createClient();
   const { data, error } = await supabase.storage
@@ -36,6 +30,7 @@ export async function createCardUpload(): Promise<UploadTicket | null> {
  */
 export async function discardCard(photoPath: string): Promise<void> {
   const viewer = await getViewer();
-  if (viewer?.kind !== "owner") return;
-  await removeCardIfUnused(viewer.userId, photoPath);
+  const parsed = storagePathSchema.safeParse(photoPath);
+  if (viewer?.kind !== "owner" || !parsed.success) return;
+  await removeCardIfUnused(viewer.userId, parsed.data);
 }

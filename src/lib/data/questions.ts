@@ -7,6 +7,7 @@ import {
   petQuestionSchema,
   type PetQuestion,
 } from "@/lib/types/ask";
+import { idSchema } from "@/lib/types/common";
 
 /** How many questions a conversation shows, newest kept. */
 export const CONVERSATION_LENGTH = 20;
@@ -60,6 +61,13 @@ export async function getPetQuestions(
 ): Promise<PetQuestion[]> {
   const viewer = await requireViewer();
   if (viewer.kind === "demo") return [];
+  const placeId = "checkId" in place ? place.checkId : place.planId;
+  if (
+    !idSchema.safeParse(petId).success ||
+    !idSchema.safeParse(placeId).success
+  ) {
+    return [];
+  }
 
   const supabase = await createClient();
   let query = supabase
@@ -89,7 +97,7 @@ export async function getPetQuestions(
  */
 export async function getPetQuestion(id: string): Promise<PetQuestion | null> {
   const viewer = await requireViewer();
-  if (viewer.kind === "demo") return null;
+  if (viewer.kind === "demo" || !idSchema.safeParse(id).success) return null;
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -113,7 +121,7 @@ export async function getPetQuestion(id: string): Promise<PetQuestion | null> {
  */
 export async function getVetQuestions(petId: string): Promise<string[]> {
   const viewer = await requireViewer();
-  if (viewer.kind === "demo") return [];
+  if (viewer.kind === "demo" || !idSchema.safeParse(petId).success) return [];
 
   const supabase = await createClient();
   const { data, error } = await supabase

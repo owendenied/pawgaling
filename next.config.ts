@@ -6,7 +6,15 @@ const securityHeaders = [
   // No other site may show Pawgaling in a frame (clickjacking). The CSP
   // directive is the current way; X-Frame-Options covers older browsers.
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  },
+  // Enforce HTTPS for one year on deployed origins.
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=31536000; includeSubDomains",
+  },
   // Files are only ever read as the type the server says.
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Other sites see only "pawgaling…", never the page or its query.
@@ -46,12 +54,22 @@ const nextConfig: NextConfig = {
       },
       {
         // Share links carry their token in the path: it must never reach
-        // another site in a Referer, and they stay out of search results.
+        // another site in a Referer, stay cached after revocation, or be indexed.
         // The shared page and PDF also set these themselves.
         source: "/s/:path*",
         headers: [
+          { key: "Cache-Control", value: "private, no-store" },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
+        // Auth callback and confirmation routes carry one-time codes/tokens in
+        // query params and set session cookies.
+        source: "/auth/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
     ];

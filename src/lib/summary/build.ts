@@ -21,6 +21,10 @@ export const SUMMARY_DAYS = 90;
 /** Enough recent checks for a vet; older ones are in the journal. */
 const MAX_CHECKS = 5;
 const MAX_RECORDS = 30;
+const MAX_RECOVERY_PLANS = 10;
+const MAX_CHECK_INS_PER_PLAN = 30;
+const MAX_MEDICATIONS_PER_PLAN = 20;
+const MAX_OWNER_QUESTIONS = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface SummaryInput {
@@ -139,7 +143,8 @@ export function buildVetSummary(input: SummaryInput, now: Date): VetSummary {
         plan.startedOn >= sinceDay ||
         (plan.endedOn !== null && plan.endedOn >= sinceDay),
     )
-    .toSorted((a, b) => b.startedOn.localeCompare(a.startedOn));
+    .toSorted((a, b) => b.startedOn.localeCompare(a.startedOn))
+    .slice(0, MAX_RECOVERY_PLANS);
 
   return {
     preparedAt: now.toISOString(),
@@ -176,9 +181,11 @@ export function buildVetSummary(input: SummaryInput, now: Date): VetSummary {
                 },
               ],
         )
-        .toSorted((a, b) => a.at.localeCompare(b.at)),
+        .toSorted((a, b) => a.at.localeCompare(b.at))
+        .slice(-MAX_CHECK_INS_PER_PLAN),
       medications: recovery.medications
         .filter((medication) => medication.planId === plan.id)
+        .slice(0, MAX_MEDICATIONS_PER_PLAN)
         .map((medication) =>
           summaryMedication(medication, recovery.doseLogs, now),
         ),
@@ -193,6 +200,9 @@ export function buildVetSummary(input: SummaryInput, now: Date): VetSummary {
         nextDueOn: record.nextDueOn,
       })),
     written: input.written,
-    ownerQuestions: [...(input.ownerQuestions ?? [])],
+    ownerQuestions: [...(input.ownerQuestions ?? [])].slice(
+      0,
+      MAX_OWNER_QUESTIONS,
+    ),
   };
 }

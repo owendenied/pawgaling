@@ -2,6 +2,7 @@ import "server-only";
 
 import { aiMode } from "@/lib/ai/models";
 import { mockRecap, runRecap } from "@/lib/ai/pipelines/recovery-recap";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { getPets } from "@/lib/data";
 import { getCheck } from "@/lib/data/checks";
 import { getPetRecovery } from "@/lib/data/recovery";
@@ -58,6 +59,7 @@ export async function writeRecap(
           summary: item.result!.ai!.summary,
         })),
     };
+    if (aiMode() === "live" && !(await hasCurrentConsent())) return;
     const answer = aiMode() === "live" ? await runRecap(input) : mockRecap();
     await finalizeRecap({ planId, ownerId, answer });
   } catch (error) {

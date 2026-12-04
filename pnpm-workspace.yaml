@@ -8,3 +8,10 @@ ignoredBuiltDependencies:
 # The Supabase CLI downloads its binary in a postinstall script.
 onlyBuiltDependencies:
   - supabase
+
+# Patch transitive production security advisories reported by `pnpm audit --prod`.
+overrides:
+  "cross-spawn@>=7.0.0 <7.1.0": ">=7.1.0"
+  "hono@<4.13.16": ">=4.13.16"
+  "minimatch@>=7.0.0 <11.0.8": ">=11.0.8"
+  "glob@>=9.0.0 <13.0.7": ">=13.0.7"

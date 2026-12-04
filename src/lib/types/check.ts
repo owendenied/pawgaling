@@ -20,10 +20,11 @@ export type CheckResult = z.infer<typeof checkResultSchema>;
  * The owner's yes/no answers to the urgent-sign questions, by red-flag
  * rule code (e.g. { breathing: false, seizure: true }).
  */
-export const checkAnswersSchema = z.record(
-  z.string().regex(/^[a-z][a-z0-9_]{1,39}$/),
-  z.boolean(),
-);
+export const checkAnswersSchema = z
+  .record(z.string().regex(/^[a-z][a-z0-9_]{1,39}$/), z.boolean())
+  .refine((answers) => Object.keys(answers).length <= 50, {
+    message: "Too many answers",
+  });
 export type CheckAnswers = z.infer<typeof checkAnswersSchema>;
 
 export const checkStatusSchema = z.enum(["analyzing", "done", "failed"]);

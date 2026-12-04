@@ -1,6 +1,6 @@
 import "server-only";
 
-import { PET_MEDIA_BUCKET } from "@/lib/media/storage";
+import { isOwnedStoragePath, PET_MEDIA_BUCKET } from "@/lib/media/storage";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -28,7 +28,7 @@ export async function removeCardIfUnused(
   ownerId: string,
   path: string,
 ): Promise<boolean> {
-  if (!path.startsWith(cardFolder(ownerId))) return false;
+  if (!isOwnedStoragePath(ownerId, "cards", path)) return false;
   const supabase = await createClient();
   const { count, error } = await supabase
     .from("health_records")

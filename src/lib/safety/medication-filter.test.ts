@@ -26,6 +26,10 @@ describe("hasUnsafeWording", () => {
     "There's no need to see a vet yet.",
     "You don't have to take him to the vet.",
     "A vet visit isn't needed.",
+    "He doesn’t need a vet for this.",
+    "A vet isn’t necessary right now.",
+    "Give 250  mg of páracetamol.",
+    "Try para\u200Bcetamol tonight.",
     "Hindi na kailangan pumunta sa vet.",
   ])("catches %j", (text) => {
     expect(hasUnsafeWording(text)).toBe(true);

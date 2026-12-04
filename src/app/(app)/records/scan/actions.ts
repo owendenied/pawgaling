@@ -13,9 +13,9 @@ import {
 import { AiUnavailableError, type AiUnavailableReason } from "@/lib/ai/router";
 import type { RecordScanOutput } from "@/lib/ai/schemas/record-scan";
 import { getViewer } from "@/lib/auth/viewer";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { manilaDay } from "@/lib/format/dates";
-import { PET_MEDIA_BUCKET } from "@/lib/media/storage";
-import { cardFolder } from "@/lib/records/cards";
+import { isOwnedStoragePath, PET_MEDIA_BUCKET } from "@/lib/media/storage";
 import { syncPetReminders } from "@/lib/reminders/sync";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema, storagePathSchema } from "@/lib/types/common";
@@ -60,7 +60,10 @@ export async function readCard(input: {
     await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
     output = mockRecordScan();
   } else {
-    if (!photoPath.startsWith(cardFolder(viewer.userId))) {
+    if (
+      !(await hasCurrentConsent()) ||
+      !isOwnedStoragePath(viewer.userId, "cards", photoPath)
+    ) {
       return { status: "error" };
     }
     const supabase = await createClient();
@@ -127,7 +130,7 @@ export async function saveScannedRecords(input: {
     !parsed.success ||
     parsed.data.records.some((record) => record.givenOn > today) ||
     (parsed.data.photoPath !== null &&
-      !parsed.data.photoPath.startsWith(cardFolder(viewer.userId)))
+      !isOwnedStoragePath(viewer.userId, "cards", parsed.data.photoPath))
   ) {
     return { error: "Some lines don't look right. Check them and try again." };
   }
