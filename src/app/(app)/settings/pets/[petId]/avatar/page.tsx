@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { isTraitGroup } from "@/components/avatar/trait-editor";
 import { Page } from "@/components/shell/page";
 import { requireViewer } from "@/lib/auth/viewer";
+import { consentHref } from "@/lib/consent";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { idSchema } from "@/lib/types/common";
@@ -28,14 +30,18 @@ export default async function PetAvatarSettingsPage({
   const pet = pets.find(({ id }) => id === petId);
   if (!pet) notFound();
 
-  const photoUrls = await getPetPhotoUrls([pet]);
+  const saving = viewer.kind === "owner";
+  const [photoUrls, consented] = await Promise.all([
+    getPetPhotoUrls([pet]),
+    // The demo uploads nothing, so it never needs the consent screen.
+    saving ? hasCurrentConsent() : true,
+  ]);
   const initialGroup =
     typeof query.part === "string" && isTraitGroup(query.part)
       ? query.part
       : undefined;
   const initialCompare = query.compare === "1" || query.compare === "true";
 
-  const saving = viewer.kind === "owner";
   return (
     <Page
       mood="results"
@@ -61,6 +67,10 @@ export default async function PetAvatarSettingsPage({
         initialCompare={initialCompare}
         saving={saving}
         canReadPhoto={saving && Boolean(pet.photoPath)}
+        hasPhoto={Boolean(pet.photoPath)}
+        consentFirst={
+          consented ? null : consentHref(`/settings/pets/${pet.id}/avatar`)
+        }
       />
     </Page>
   );
