@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, CircleAlert, Minus } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowDownRight,
+  ArrowUp,
+  ArrowUpRight,
+  CircleAlert,
+  Minus,
+} from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -10,6 +17,7 @@ import { saveCheckIn } from "@/app/(app)/recovery/actions";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { CaptureStep, type CheckMedia } from "@/components/check/capture-step";
 import { TriageProblem } from "@/components/check/triage-problem";
+import { useLambing } from "@/components/lambing/look-context";
 import {
   UrgentStep,
   type UrgentAnswer,
@@ -103,6 +111,7 @@ export function CheckInFlow({
   label,
   results,
   consentFirst = null,
+  lastTime = null,
 }: {
   petState: PetStateInput;
   plan: Pick<RecoveryPlan, "urgency" | "watchFor" | "bodyRegion" | "title">;
@@ -120,10 +129,13 @@ export function CheckInFlow({
    * after the urgent signs, so an emergency is never held up by it.
    */
   consentFirst?: string | null;
+  /** The new look: last time, shown with "Compared with the last check-in". */
+  lastTime?: LastTime | null;
 }) {
   const router = useRouter();
   const { pet } = petState;
   const [step, setStep] = useState<Step>("urgent");
+  const lambing = useLambing() !== null;
   const [urgent, setUrgent] = useState<UrgentAnswer>(null);
   const [answers, setAnswers] = useState<Answers>({
     trend: null,
@@ -268,6 +280,9 @@ export function CheckInFlow({
     }[],
   ) => (
     <FlowQuestion stepKey={key} title={title}>
+      {lambing && key === "trend" && lastTime && (
+        <LastTimeCard lastTime={lastTime} />
+      )}
       <OptionList legend={title} hideLegend>
         {options.map((option) => (
           <OptionCard
@@ -278,15 +293,25 @@ export function CheckInFlow({
             checked={answers[key] === option.value}
             onChange={() => set(key)(option.value)}
             label={option.label}
+            // The new look sets a pictured answer in Fredoka.
+            labelClassName={
+              lambing && option.icon
+                ? "font-heading text-[19px] font-semibold"
+                : undefined
+            }
             media={
               option.icon && (
                 <span
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-xl",
-                    option.tone,
+                    "flex items-center justify-center",
+                    lambing ? "size-11 rounded-[14px]" : "size-9 rounded-xl",
+                    lambing && option.value === "same"
+                      ? // The new look gives "same" a colour of its own.
+                        "bg-mango-tint text-mango-ink"
+                      : option.tone,
                   )}
                 >
-                  <option.icon className="size-5" strokeWidth={2.6} />
+                  <AnswerIcon icon={option.icon} straight={lambing} />
                 </span>
               )
             }
@@ -478,4 +503,82 @@ export function CheckInFlow({
       </AnimatePresence>
     </FlowShell>
   );
+}
+
+/** The last finished check-in (or the first check), for the new look. */
+export interface LastTime {
+  /** "Last check-in · Day 2", or "The first check · Day 1". */
+  title: string;
+  trend: "better" | "same" | "worse" | null;
+  /** What the comparison (or the check) saw, if it ran. */
+  line: string | null;
+  video: string | null;
+  photo: string | null;
+}
+
+const TREND_WORDS = {
+  better: "Better",
+  same: "About the same",
+  worse: "Worse",
+} as const;
+
+/**
+ * Last time, on paper above the trend question: its clip (or photo), its
+ * day, and how it went, so "compared with" has something to compare.
+ */
+function LastTimeCard({ lastTime }: { lastTime: LastTime }) {
+  const line = [
+    lastTime.trend && TREND_WORDS[lastTime.trend],
+    lastTime.line,
+  ].filter(Boolean);
+  const thumb = "h-14 w-[84px] shrink-0 rounded-xl bg-ink object-cover";
+  return (
+    <div className="-mt-1.5 flex items-center gap-3 rounded-[18px] bg-paper p-2.5">
+      {lastTime.video ? (
+        <video
+          aria-hidden
+          src={`${lastTime.video}#t=0.5`}
+          muted
+          playsInline
+          preload="metadata"
+          className={thumb}
+        />
+      ) : lastTime.photo ? (
+        // A signed or demo URL; next/image can't optimize either.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={lastTime.photo} alt="" className={thumb} />
+      ) : null}
+      <div className="min-w-0">
+        <p className="text-[14.5px] font-extrabold text-ink">
+          {lastTime.title}
+        </p>
+        {line.length > 0 && (
+          <p className="truncate text-[13px] font-bold text-muted">
+            {line.join(" · ")}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A pictured answer's icon. The new look's trend arrows point straight
+ * up and down, as on the plan and the result.
+ */
+function AnswerIcon({
+  icon,
+  straight,
+}: {
+  icon: typeof Minus;
+  straight: boolean;
+}) {
+  const Icon = !straight
+    ? icon
+    : icon === ArrowUpRight
+      ? ArrowUp
+      : icon === ArrowDownRight
+        ? ArrowDown
+        : icon;
+  return <Icon className="size-5" strokeWidth={2.6} />;
 }
