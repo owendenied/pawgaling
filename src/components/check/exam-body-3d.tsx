@@ -6,7 +6,6 @@ import {
   lazy,
   Suspense,
   useCallback,
-  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -75,15 +74,6 @@ export interface ExamBody3DProps {
   onRegionTap: (region: BodyRegion) => void;
   /** Lightweight 2D picker shown when 3D is off, unavailable, or loading. */
   fallback: ReactNode;
-  /**
-   * "card" draws its own panel with a caption, the earlier-check note and
-   * the model credit. "open" (the new look) fills its parent with no
-   * panel: the controls over the model and a pin on the picked area; the
-   * caller writes the words around it (see `onShow3D`).
-   */
-  layout?: "card" | "open";
-  /** Told whether the 3D body (not the 2D pet) is showing. */
-  onShow3D?: (show: boolean) => void;
   className?: string;
 }
 
@@ -103,8 +93,6 @@ export function ExamBody3D({
   pastRegions = [],
   onRegionTap,
   fallback,
-  layout = "card",
-  onShow3D,
   className,
 }: ExamBody3DProps) {
   const mood = useScreenMood();
@@ -145,96 +133,8 @@ export function ExamBody3D({
   const handleReady = useCallback(() => setReady(true), []);
   const handleError = useCallback(() => setFailed(true), []);
 
-  useEffect(() => onShow3D?.(show3D), [onShow3D, show3D]);
-
   // Safety rule 7: never render an interactive body or canvas in emergency mode.
   if (mood === "emergency") return null;
-
-  const canvas = (
-    <CanvasErrorBoundary fallback={fallback} onError={handleError}>
-      <Suspense
-        fallback={
-          <div className="flex h-full w-full items-center justify-center p-4">
-            {fallback}
-          </div>
-        }
-      >
-        <LazyExamBody3DCanvas
-          species={species}
-          selectedRegion={selectedRegion}
-          pastRegions={pastRegions}
-          onRegionTap={onRegionTap}
-          onHoverRegion={setHovered}
-          onReady={handleReady}
-          onError={handleError}
-          resetSignal={resetSignal}
-          pin={layout === "open"}
-        />
-      </Suspense>
-    </CanvasErrorBoundary>
-  );
-
-  if (layout === "open")
-    return (
-      <div
-        data-exam-renderer={show3D ? "3d" : "2d"}
-        className={cn("relative h-full w-full", className)}
-      >
-        {canUse3D && (
-          <div className="absolute inset-x-5 top-1 z-10 flex items-center justify-between gap-2 lg:inset-x-10">
-            <div
-              role="group"
-              aria-label="Exam view"
-              className="inline-flex rounded-full bg-snow p-[3px] shadow-[0_0_0_1px_rgb(43_40_64/0.06)]"
-            >
-              {(["3d", "2d"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={viewMode === mode}
-                  onClick={() => setViewMode(mode)}
-                  className={cn(
-                    "h-[34px] rounded-full px-[13px] font-heading text-[14px] font-semibold transition-colors",
-                    FOCUS_RING,
-                    viewMode === mode
-                      ? "bg-ube-tint text-ube-ink"
-                      : "text-muted hover:text-ink",
-                  )}
-                >
-                  {mode === "3d" ? "3D body" : "2D pet"}
-                </button>
-              ))}
-            </div>
-            {show3D && (
-              <button
-                type="button"
-                onClick={() => setResetSignal((count) => count + 1)}
-                className={cn(
-                  "inline-flex h-10 items-center gap-1.5 rounded-full bg-snow px-[13px] font-heading text-[14px] font-semibold text-ink shadow-[0_0_0_1px_rgb(43_40_64/0.06)]",
-                  FOCUS_RING,
-                )}
-              >
-                <RotateCcw aria-hidden className="size-4" />
-                Reset<span className="max-lg:hidden"> view</span>
-              </button>
-            )}
-          </div>
-        )}
-        {show3D ? (
-          <div
-            aria-hidden="true"
-            data-exam-3d-ready={ready ? "true" : "false"}
-            className="absolute inset-x-0 top-12 bottom-0"
-          >
-            {canvas}
-          </div>
-        ) : (
-          <div className="absolute inset-x-0 top-12 bottom-0 flex items-center justify-center px-5">
-            <div className="w-full max-w-80 lg:max-w-[480px]">{fallback}</div>
-          </div>
-        )}
-      </div>
-    );
 
   const caption = hovered
     ? BODY_REGION_LABELS[hovered]
@@ -300,7 +200,26 @@ export function ExamBody3D({
           data-exam-3d-ready={ready ? "true" : "false"}
           className="relative aspect-square w-full max-w-72 overflow-hidden rounded-2xl bg-snow/60 md:max-w-80"
         >
-          {canvas}
+          <CanvasErrorBoundary fallback={fallback} onError={handleError}>
+            <Suspense
+              fallback={
+                <div className="flex h-full w-full items-center justify-center p-4">
+                  {fallback}
+                </div>
+              }
+            >
+              <LazyExamBody3DCanvas
+                species={species}
+                selectedRegion={selectedRegion}
+                pastRegions={pastRegions}
+                onRegionTap={onRegionTap}
+                onHoverRegion={setHovered}
+                onReady={handleReady}
+                onError={handleError}
+                resetSignal={resetSignal}
+              />
+            </Suspense>
+          </CanvasErrorBoundary>
         </div>
       ) : (
         <div className="w-full max-w-72 md:max-w-80">{fallback}</div>

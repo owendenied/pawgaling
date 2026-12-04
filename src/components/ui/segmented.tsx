@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useId, useState } from "react";
 
 import { useMoodTransition } from "@/components/design/screen-mood";
-import { useLambing } from "@/components/lambing/look-context";
 import { cn } from "@/lib/utils";
 
 interface SegmentedProps {
@@ -30,7 +29,6 @@ export function Segmented({
 }: SegmentedProps) {
   const pill = useId();
   const slide = useMoodTransition("snappy");
-  const lambing = useLambing() !== null;
   // The pressed option, until the page catches up with it.
   const [pressed, setPressed] = useState<{ to: string; from: string }>();
   const shown = pressed && pressed.from === value ? pressed.to : value;
@@ -38,11 +36,7 @@ export function Segmented({
   return (
     <nav
       aria-label={label}
-      className={cn(
-        "flex gap-1 rounded-2xl p-1",
-        lambing ? "bg-paper" : "bg-ink/6",
-        className,
-      )}
+      className={cn("flex gap-1 rounded-2xl bg-ink/6 p-1", className)}
     >
       {options.map((option) => {
         const current = option.value === shown;
@@ -57,13 +51,8 @@ export function Segmented({
               setPressed({ to: option.value, from: value })
             }
             className={cn(
-              "relative flex h-10 flex-1 items-center justify-center rounded-xl px-3 text-[15px] outline-hidden transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
-              lambing ? "font-heading font-semibold" : "font-bold",
-              current
-                ? lambing
-                  ? "text-ink"
-                  : "text-ube-ink"
-                : "text-muted hover:text-ink",
+              "relative flex h-10 flex-1 items-center justify-center rounded-xl px-3 text-[15px] font-bold outline-hidden transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+              current ? "text-ube-ink" : "text-muted hover:text-ink",
             )}
           >
             {current && (
@@ -71,12 +60,7 @@ export function Segmented({
                 layoutId={pill}
                 transition={slide}
                 aria-hidden
-                className={cn(
-                  "absolute inset-0 rounded-xl bg-snow",
-                  lambing
-                    ? "shadow-[0_2px_6px_-2px_rgb(43_40_64/0.25)]"
-                    : "shadow-card",
-                )}
+                className="absolute inset-0 rounded-xl bg-snow shadow-card"
               />
             )}
             <span className="relative">{option.label}</span>

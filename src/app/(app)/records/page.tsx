@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { EmptyState } from "@/components/design/empty-state";
-import { RecordsView } from "@/components/lambing/records-view";
 import { AddRecordSheet } from "@/components/records/add-record-sheet";
 import { DueCalendar } from "@/components/records/due-calendar";
 import { NextDueCard } from "@/components/records/next-due-card";
@@ -17,7 +16,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { Row, RowGroup, type Tone } from "@/components/ui/row";
 import { Segmented } from "@/components/ui/segmented";
 import { getPetRecords, getPets } from "@/lib/data";
-import { getLook } from "@/lib/design/get-look";
 import {
   formatDayAndTime,
   formatDueIn,
@@ -72,10 +70,9 @@ export default async function RecordsPage({
   const pet = choosePet(pets, params.pet);
   if (!pet) redirect("/onboarding");
 
-  const [{ healthRecords, reminders: allReminders }, look] = await Promise.all([
-    getPetRecords(pet.id),
-    getLook(),
-  ]);
+  const { healthRecords, reminders: allReminders } = await getPetRecords(
+    pet.id,
+  );
 
   const view: View =
     params.view === "calendar" || params.view === "history"
@@ -90,20 +87,6 @@ export default async function RecordsPage({
   const records = healthRecords.toSorted((a, b) =>
     b.givenOn.localeCompare(a.givenOn),
   );
-  if (look === "lambing")
-    return (
-      <RecordsView
-        petId={pet.id}
-        petName={pet.name}
-        tab={view}
-        reminders={reminders}
-        records={records}
-        delivering={!emailInTesting()}
-        done={done ?? null}
-        nowIso={now.toISOString()}
-      />
-    );
-
   const [next, ...later] = reminders;
   const href = (to: View) => `/records?pet=${pet.id}&view=${to}`;
 

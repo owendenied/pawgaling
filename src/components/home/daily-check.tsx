@@ -3,11 +3,8 @@
 import { useState, useTransition } from "react";
 
 import { saveDailyCheck } from "@/app/(app)/home/actions";
-import { useLambing } from "@/components/lambing/look-context";
-import { PANEL_SECTION } from "@/components/lambing/panel";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import type { DailyCheck as Answers } from "@/lib/types/measurements";
-import { cn } from "@/lib/utils";
 
 import { useTodayCheck } from "./today-check";
 
@@ -45,9 +42,6 @@ export function DailyCheck({
   const [answers, setAnswers] = useState<Partial<Answers>>(today ?? {});
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // The new look asks on the panel itself: no card, label and chips on
-  // one line.
-  const lambing = useLambing() !== null;
 
   function pick(changes: Partial<Answers>) {
     const next = { ...answers, ...changes };
@@ -67,26 +61,17 @@ export function DailyCheck({
   const allNormal = answers.energy === "normal" && answers.eating === "normal";
 
   return (
-    <section
-      aria-labelledby="daily-check"
-      className={cn(!lambing && "surface p-5")}
-    >
-      <h2
-        id="daily-check"
-        className={lambing ? PANEL_SECTION : "type-section text-ink"}
-      >
+    <section aria-labelledby="daily-check" className="surface p-5">
+      <h2 id="daily-check" className="type-section text-ink">
         How&apos;s {name} today?
       </h2>
-      <div
-        className={cn("flex flex-col", lambing ? "mt-4 gap-2.5" : "mt-4 gap-4")}
-      >
+      <div className="mt-4 flex flex-col gap-4">
         <ChoicePills
           legend="Energy"
           name="daily-energy"
           options={ENERGY}
           value={answers.energy ?? null}
           onChange={(energy) => pick({ energy })}
-          inline={lambing}
         />
         <ChoicePills
           legend="Eating"
@@ -94,14 +79,10 @@ export function DailyCheck({
           options={EATING}
           value={answers.eating ?? null}
           onChange={(eating) => pick({ eating })}
-          inline={lambing}
         />
       </div>
 
-      <div
-        aria-live="polite"
-        className={cn("empty:hidden", lambing ? "mt-3" : "mt-4")}
-      >
+      <div aria-live="polite" className="mt-4 empty:hidden">
         {problem ? (
           <p role="alert" className="font-semibold text-ink">
             {problem}
@@ -114,19 +95,11 @@ export function DailyCheck({
             off, or if you&apos;re worried, start a check or see your vet.
           </p>
         ) : complete ? (
-          <p
-            className={
-              lambing
-                ? "text-[13px] font-bold text-paper-muted"
-                : "type-body text-muted"
-            }
-          >
+          <p className="type-body text-muted">
             {pending
               ? "Saving…"
               : saving
-                ? lambing
-                  ? `Saved to ${name}'s story. Tap again to change it.`
-                  : "Saved for today."
+                ? "Saved for today."
                 : "In the demo, today's answers stay on this page."}
           </p>
         ) : null}

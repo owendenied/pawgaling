@@ -1,17 +1,15 @@
 "use client";
 
-import { CalendarDays, CircleAlert } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { startPlan } from "@/app/(app)/recovery/actions";
 import { PawLoader } from "@/components/design/paw-loader";
-import { useLambing } from "@/components/lambing/look-context";
-import { DotList } from "@/components/lambing/panel-parts";
 import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
-import { FIELD, FIELD_LABEL, LAMBING_FIELD } from "@/components/ui/field";
+import { FIELD, FIELD_LABEL } from "@/components/ui/field";
 import { useLanguage } from "@/lib/copy/language-provider";
 import { touches } from "@/lib/copy/touches";
 import { formatDayAndTime } from "@/lib/format/dates";
@@ -44,15 +42,12 @@ const FORM = "start-plan";
  */
 export function StartPlanForm({
   checkId,
-  petId,
   petName,
   defaultTitle,
   watchFor,
   followUpHours,
 }: {
   checkId: string;
-  /** The pet, named in the header. */
-  petId: string;
   petName: string;
   defaultTitle: string;
   watchFor: readonly string[];
@@ -72,12 +67,6 @@ export function StartPlanForm({
   const times = checkInTimes(schedule, followUpHours, new Date());
   const set = (changes: Partial<CheckInSchedule>) =>
     setSchedule((current) => ({ ...current, ...changes }));
-  const lambing = useLambing() !== null;
-  // Mid-sentence, "today" and "tomorrow" are lowercase; dates keep theirs.
-  const when = formatDayAndTime(times[0], new Date()).replace(
-    /^(Today|Tomorrow)\b/,
-    (word) => word.toLowerCase(),
-  );
 
   async function submit() {
     setSaving(true);
@@ -95,7 +84,6 @@ export function StartPlanForm({
 
   return (
     <FlowShell
-      petId={petId}
       closeHref={`/check/${checkId}`}
       closeLabel="Close"
       footer={
@@ -120,7 +108,7 @@ export function StartPlanForm({
       >
         <form
           id={FORM}
-          className={lambing ? "flex flex-col gap-6" : "flex flex-col gap-7"}
+          className="flex flex-col gap-7"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -136,35 +124,20 @@ export function StartPlanForm({
               required
               maxLength={80}
               placeholder="e.g. Limping, back left leg"
-              className={lambing ? LAMBING_FIELD : FIELD}
+              className={FIELD}
             />
           </label>
 
-          {lambing ? (
-            <section
-              aria-labelledby="watch-for"
-              className="rounded-[18px] bg-paper p-4"
-            >
-              <h2
-                id="watch-for"
-                className="text-[15px] font-extrabold text-ink"
-              >
-                Each check-in asks about these. See a vet if:
-              </h2>
-              <DotList items={watchFor} className="mt-2.5 gap-2" />
-            </section>
-          ) : (
-            <section aria-labelledby="watch-for" className="surface p-5">
-              <h2 id="watch-for" className="type-option text-ink">
-                Each check-in asks about these. See a vet if:
-              </h2>
-              <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 type-body marker:text-muted">
-                {watchFor.map((sign) => (
-                  <li key={sign}>{sign}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <section aria-labelledby="watch-for" className="surface p-5">
+            <h2 id="watch-for" className="type-option text-ink">
+              Each check-in asks about these. See a vet if:
+            </h2>
+            <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 type-body marker:text-muted">
+              {watchFor.map((sign) => (
+                <li key={sign}>{sign}</li>
+              ))}
+            </ul>
+          </section>
 
           <ChoicePills
             legend="How often should we check in?"
@@ -180,7 +153,6 @@ export function StartPlanForm({
               options={TIME_OF_DAY}
               value={schedule.timeOfDay}
               onChange={(timeOfDay) => set({ timeOfDay })}
-              segmented
             />
           )}
           <ChoicePills
@@ -191,31 +163,16 @@ export function StartPlanForm({
             onChange={(days) => set({ days })}
           />
 
-          {lambing ? (
-            // The description above already says each one gets a reminder.
-            <p
-              aria-live="polite"
-              className="flex gap-3 rounded-[18px] bg-ube-tint px-4 py-3.5 text-[16px] leading-snug font-extrabold text-ube-ink"
-            >
-              <CalendarDays
-                aria-hidden
-                className="mt-0.5 size-5 shrink-0"
-                strokeWidth={2.2}
-              />
-              <span>
-                {times.length} check-ins. The first is {when}.
-              </span>
-            </p>
-          ) : (
-            <p
-              aria-live="polite"
-              className="rounded-2xl bg-sky-tint px-4 py-3 text-[17px] font-semibold text-sky-ink"
-            >
-              {times.length} check-ins. The first is{" "}
-              <span className="font-extrabold">{when}</span>, with a reminder
-              each time.
-            </p>
-          )}
+          <p
+            aria-live="polite"
+            className="rounded-2xl bg-sky-tint px-4 py-3 text-[17px] font-semibold text-sky-ink"
+          >
+            {times.length} check-ins. The first is{" "}
+            <span className="font-extrabold">
+              {formatDayAndTime(times[0], new Date())}
+            </span>
+            , with a reminder each time.
+          </p>
 
           {problem && (
             <p role="alert" className="flex gap-2 type-body">

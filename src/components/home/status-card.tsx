@@ -18,17 +18,11 @@ const AFTER_CHECK: Record<Urgency, (name: string) => string> = {
   monitor: (name) => `Keeping an eye on ${name}`,
 };
 
-/**
- * Home's headline and line under it for a status. Home's words are the
- * app's own: the AI's summary of a check only shows on the result, where
- * its disclaimer is, and Home points there instead.
- *
- * @param status - From `homeStatus`.
- * @param name - The pet's name.
- * @param now - The current time.
- * @returns The headline and the detail line (none on some days).
+/*
+ * Home's words are the app's own. The AI's summary of a check only shows
+ * on the result, where its disclaimer is; Home points there instead.
  */
-export function statusCopy(status: HomeStatus, name: string, now: Date) {
+function copyFor(status: HomeStatus, name: string, now: Date) {
   switch (status.kind) {
     case "recovering": {
       const next = status.nextCheckIn;
@@ -74,7 +68,7 @@ export function StatusCard({
   name: string;
   now: Date;
 }) {
-  const { headline, detail } = statusCopy(status, name, now);
+  const { headline, detail } = copyFor(status, name, now);
   const urgency = statusUrgency(status);
 
   return (

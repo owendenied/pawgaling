@@ -33,16 +33,6 @@ The places (Home, Recovery, Records, the Journal, Settings and results) sit on `
 | `ink-soft`  | `#4A4560` | Long body copy (`type-body` sets it)                                               |
 | `muted`     | `#615C76` | Secondary text and captions                                                        |
 
-The Lambing look (see [its shell](#the-lambing-shell-in-progress)) adds a warm paper set, used only there:
-
-| Token         | Hex       | Use                                                              |
-| ------------- | --------- | ---------------------------------------------------------------- |
-| `paper`       | `#F6F1EA` | The ground under the pet's portrait                              |
-| `paper-line`  | `#EFE9E1` | Hairlines and the sheet's grabber                                |
-| `paper-muted` | `#625B55` | Small secondary text on white or paper (5.9:1 on paper)          |
-| `paper-faint` | `#968A7D` | Large secondary text on white only, such as "of 4" (3.4:1)       |
-| `heart`       | `#FF6B8A` | The hearts that rise when the pet is petted, never text or state |
-
 ### Colours with a job
 
 Each job colour is a family of four, the way Duolingo pairs every colour with a darker edge twin: the **face**, the **edge** under it, a **tint** for backgrounds and an **ink** for text on that tint.
@@ -422,24 +412,6 @@ There are two shells. The **app shell** frames every signed-in screen; the **flo
 - **On an emergency screen the navigation steps back** (the `emergency:` variant): the raised Check lies flat like the other tabs, the current place turns `cloud`, and the demo card and chip hide. It stays on screen as the way out, while "Go to a vet now" is the one clear action.
 - **Your pets** ([`sidebar-pets.tsx`](../src/components/shell/sidebar-pets.tsx)) on desktop lists the pets with their photo, breed and age, then "Add a pet". The pet on screen is picked quietly, with a `line` border on `cloud` and an ube tick, so the current place stays the sidebar's one ube marker. On an emergency screen the faces hide. Switching keeps the section, through the `pet` search parameter. On smaller screens every section uses the same pet chip and menu ([`pet-switcher.tsx`](../src/components/shell/pet-switcher.tsx) renders Home's `PetMenu`), so there is one way to switch pets.
 - **The demo** says so once, never as a banner: on desktop a quiet `cloud` card at the sidebar's foot ("Sample pets", "Nothing you do here is saved." and **Create an account**), which becomes a small "Demo" pill linking to sign-up when the sidebar is folded, on phones and tablets a "Sample pets" chip in the top bar ([`demo-chip.tsx`](../src/components/shell/demo-chip.tsx)) that opens the same choices plus Leave demo. Both are a `region` named "Demo" and step aside on an emergency screen.
-
-### The Lambing shell (in progress)
-
-The signed-in app is being redesigned screen by screen as **Lambing**: the pet's portrait on warm paper, with one white panel or sheet beside it. Until every screen is ready it sits behind a cookie, so the released app keeps the shell above. Visit `/look/lambing` to switch it on and `/look/classic` to switch back ([`route.ts`](../src/app/look/[look]/route.ts) sets `pawgaling-look`; [`get-look.ts`](../src/lib/design/get-look.ts) reads it in the app layout and on Today). Every signed-in screen has its new-look version, each built to match a phone and a desktop sketch; the end-to-end tests run the classic look.
-
-- **Colour.** The pet holds the colour and the UI stays neutral. The ground is flat `paper` (#F6F1EA), with `paper-line` hairlines, `paper-muted` small secondary text and `paper-faint` for large secondary text on white only (3.4:1). Ube is the one accent: the main action, the progress track, the current place, links, focus rings and the wordmark's paw. Health colours appear only where health is stated, always with their icon and label ([`urgency-note.tsx`](../src/components/design/urgency-note.tsx)). `heart` is for petting hearts only.
-- **The name** is set huge in a dark shade of the pet's own coat: [`coatInk`](../src/lib/design/coat-ink.ts) keeps the coat's hue in OKLCH, caps its chroma and darkens it until it passes 4.5:1 on paper. Black, white and grey coats use ink.
-- **The frame** ([`lambing-shell.tsx`](../src/components/lambing/lambing-shell.tsx)): a top row (the wordmark, the pets as faces on phones and named pills from 768px, the account button) and a floating white dock (Today, Story, Records, then an ink Check for the pet on screen, so it never competes with the screen's one ube action). On desktop Today the panel docks right and sets `--stage-inset` (from `data-today-panel`), so the row and the dock centre on the stage beside it.
-- **Today** ([`pet-portrait.tsx`](../src/components/lambing/pet-portrait.tsx), [`today-panel.tsx`](../src/components/lambing/today-panel.tsx)): the name as the page heading, the live pet in front with its ears over the letters, then the panel (desktop) or sheet (phone): the recovery's day, the healing track, the urgency with the next check-in, one button, then today's doses and what's coming up. Petting is the one interaction: hearts rise and fade, the pet hops, every third pat it jumps for joy; with reduced motion the hearts only fade.
-- **Places** (Story, Records, Recovery, Settings) stand the pet on the stage ([`place-stage.tsx`](../src/components/lambing/place-stage.tsx)) and put the place itself in one white [`Panel`](../src/components/lambing/panel.tsx): a sheet under the stage on phones, docked right on desktop (`--stage-inset`, 484px). Inside it everything sits straight on the white, as rows and hairlines ([`rows.tsx`](../src/components/lambing/rows.tsx), [`panel-parts.tsx`](../src/components/lambing/panel-parts.tsx)), never cards inside cards.
-- **Flows** (the check, check-ins, onboarding and every form) keep the flow shell, with the question in the panel and the flow's pet standing in front of its name on the desktop stage. A step with something to look at (the clip being filmed, the body being tapped, the scanned card, the breath dial) puts it on the stage with [`FlowStage`](../src/components/lambing/flow-stage.tsx) and the pet steps off; phones carry it in the step's own column. The pet details, the avatar editor and the breath count are flows here too.
-- **Results** (the check result, the check-in result, the vet summary) use the results mood: the urgency as a big note with its icon, label and colour, the disclaimer built into the page in a quiet box, the clip's moments as a film strip ([`result-film.tsx`](../src/components/lambing/result-film.tsx)) and the voice note as a player. The pet never speaks a result.
-- **Fields** are `LAMBING_FIELD` and `LAMBING_TEXTAREA` ([`field.ts`](../src/components/ui/field.ts)): white, a 2px `input` rim drawn inside, an ube rim and soft glow on focus. Two or three short options are one segmented control (`ChoicePills segmented`). Quiet notes sit in `paper` boxes. Deletes are one full-width ink button (`ConfirmDeleteButton wide`) that still asks first.
-- **The breath count** shows the danger signs first ("Yes" goes straight to emergency mode), then one tap circle whose ring runs down over 30 seconds once the first breath is tapped. The result is a number and an urgency note, never "normal".
-- **Galing!** ([`galing-view.tsx`](../src/components/lambing/galing-view.tsx)) and the **reveal** in onboarding stand the pet in front of its name in the pet's-world mood.
-- **Loading** keeps the current pet's name, pale in `paper-deep`, where the portrait will stand, with paper skeleton blocks in the panel, so nothing moves when the page arrives ([`route-loading.tsx`](../src/components/design/route-loading.tsx)).
-- **A missing page** ([`lost-page.tsx`](../src/components/lambing/lost-page.tsx)) sets a pale 404 large, with the owner's pet (the sample dog outside the app) standing in front of it, one line and **Go home**.
-- **Emergency** turns the ground white and hides the pets, the dock and the pet; flows keep their own header (`in-flow:hidden`).
 
 ### The page
 
