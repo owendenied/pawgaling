@@ -17,11 +17,14 @@ export function PlaceStage({
   size = "short",
   mast,
   state,
+  celebrate = false,
 }: {
-  size?: "full" | "short";
+  size?: "full" | "short" | "medium";
   /** Words behind the pet in place of its name. */
   mast?: string;
   state?: Omit<PetStateInput, "pet">;
+  /** The pet cheers once when it appears (Galing!). */
+  celebrate?: boolean;
 }) {
   const pets = useLambing()?.pets ?? [];
   const { current } = useCurrentPet(pets);
@@ -34,6 +37,7 @@ export function PlaceStage({
       heading={false}
       size={size}
       mast={mast}
+      celebrate={celebrate}
     />
   );
 }

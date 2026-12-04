@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { ResultDisclaimer } from "@/components/check/result-disclaimer";
 import { ScreenMood } from "@/components/design/screen-mood";
+import { GalingView } from "@/components/lambing/galing-view";
 import { GalingCelebration } from "@/components/recovery/galing-celebration";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { mockRecap } from "@/lib/ai/pipelines/recovery-recap";
 import { getLanguage } from "@/lib/copy/language";
+import { getLook } from "@/lib/design/get-look";
 import { touches } from "@/lib/copy/touches";
 import { getPetRecovery } from "@/lib/data/recovery";
 import { daysFrom, formatFullDate, manilaDay } from "@/lib/format/dates";
@@ -31,9 +33,10 @@ export default async function GalingPage({
   const query = await searchParams;
   const pet = choosePet(await getPets(), query.pet);
   if (!pet) notFound();
-  const [recovery, language] = await Promise.all([
+  const [recovery, language, look] = await Promise.all([
     getPetRecovery(pet.id),
     getLanguage(),
+    getLook(),
   ]);
   const plan = recovery.plans.find((item) => item.id === query.plan);
   // Owners celebrate a plan they marked as recovered; the demo saves
@@ -61,6 +64,30 @@ export default async function GalingPage({
   // same way as a saved one.
   const recap =
     plan.recap ?? (viewer.kind === "demo" ? buildRecap(mockRecap()) : null);
+  const closing = `${touches.wellDone(language, pet.name)} Keep up the regular checkups, and see a vet if anything comes back.`;
+
+  if (look === "lambing")
+    return (
+      <GalingView
+        petId={pet.id}
+        petName={pet.name}
+        cheer={touches.allBetter(language)}
+        headline={touches.allBetterLine(language, pet.name)}
+        days={days}
+        checkIns={checkIns}
+        doses={medicineIds.size > 0 ? doses : null}
+        planTitle={plan.title}
+        dates={`${formatFullDate(plan.startedOn)} to ${formatFullDate(endedOn)}`}
+        recap={
+          recap && {
+            story: recap.ai.story,
+            highlights: recap.ai.highlights,
+            disclaimer: recap.disclaimer,
+          }
+        }
+        closing={closing}
+      />
+    );
 
   return (
     <ScreenMood mood="petWorld">
@@ -139,10 +166,7 @@ export default async function GalingPage({
                 </ul>
               </>
             )}
-            <p className="mt-4 type-body">
-              {touches.wellDone(language, pet.name)} Keep up the regular
-              checkups, and see a vet if anything comes back.
-            </p>
+            <p className="mt-4 type-body">{closing}</p>
             {recap && (
               <div className="mt-5 border-t-2 border-line pt-4">
                 <ResultDisclaimer disclaimer={recap.disclaimer} />

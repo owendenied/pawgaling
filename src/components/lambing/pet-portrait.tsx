@@ -6,7 +6,7 @@ import {
   useAnimationControls,
   useReducedMotionConfig,
 } from "motion/react";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import {
@@ -51,24 +51,40 @@ export function Heart() {
  * reduced motion there's no hop and the hearts only fade. The pet never
  * talks. In an emergency the whole portrait steps aside.
  */
+/** The pet's box at each size: overlapping the word, and how wide. */
+const BOX = {
+  full: "-mt-[27cqw] w-[120cqw] lg:-mt-[min(30cqw,300px)] lg:w-[min(90cqw,900px)]",
+  short:
+    "-mt-[18cqw] w-[80cqw] lg:-mt-[min(30cqw,300px)] lg:w-[min(90cqw,900px)]",
+  medium:
+    "-mt-[22cqw] w-[100cqw] lg:-mt-[min(24cqw,240px)] lg:w-[min(75cqw,750px)]",
+} as const;
+
 export function PetPortrait({
   nameInk,
   heading = true,
   size = "full",
   mast,
   ring = false,
+  celebrate = false,
   ...input
 }: PetStateInput & {
   /** The name's colour, from `coatInk`. */
   nameInk: string;
   /** Whether the name is the page's `<h1>` (Today) or decoration. */
   heading?: boolean;
-  /** "short" draws a smaller pet on phones, for places other than Today. */
-  size?: "full" | "short";
+  /**
+   * "short" draws a smaller pet on phones, for places other than Today;
+   * "medium" stands the pet a little back on both, so the word behind it
+   * still reads (Galing!).
+   */
+  size?: "full" | "short" | "medium";
   /** Words behind the pet in place of its name. */
   mast?: string;
   /** Stand the pet in the exam ring, while a check runs. */
   ring?: boolean;
+  /** Cheer once, a beat after the pet appears (a finished recovery). */
+  celebrate?: boolean;
 }) {
   const rules = MOOD_RULES[useScreenMood()];
   const reduce = useReducedMotionConfig() ?? false;
@@ -79,6 +95,16 @@ export function PetPortrait({
   const petButton = useRef<HTMLButtonElement>(null);
   const [cheer, setCheer] = useState(0);
   const [hearts, setHearts] = useState<{ key: number; side: number }[]>([]);
+  // Plays once; a later change of the sound setting doesn't replay it.
+  const cheerOnce = useEffectEvent(() => {
+    play("cheer");
+    setCheer((count) => count + 1);
+  });
+  useEffect(() => {
+    if (!celebrate || !rules.avatar) return;
+    const timer = window.setTimeout(cheerOnce, 400);
+    return () => window.clearTimeout(timer);
+  }, [celebrate, rules.avatar]);
 
   if (!rules.avatar) return null;
   const name = input.pet.name;
@@ -147,12 +173,7 @@ export function PetPortrait({
         {words}
       </Name>
 
-      <div
-        className={cn(
-          "relative z-10 max-w-none shrink-0 lg:-mt-[min(30cqw,300px)] lg:w-[min(90cqw,900px)]",
-          short ? "-mt-[18cqw] w-[80cqw]" : "-mt-[27cqw] w-[120cqw]",
-        )}
-      >
+      <div className={cn("relative z-10 max-w-none shrink-0", BOX[size])}>
         {/* The floor shadow, warm like the paper it falls on. */}
         <span
           aria-hidden
