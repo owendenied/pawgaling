@@ -17,3 +17,11 @@ export const FIELD_LABEL = "mb-2 block text-[15px] font-extrabold text-ink";
 
 /** A hint under a field. */
 export const FIELD_HINT = "mt-1.5 block text-[14px] font-semibold text-muted";
+
+/**
+ * The new look's text field: white, a 2px `input` rim drawn inside (so
+ * it never shifts the layout), and on focus an ube rim with a soft ube
+ * glow. 54px tall, 16px bold, so phones don't zoom in.
+ */
+export const LAMBING_FIELD =
+  "block h-[54px] w-full rounded-2xl bg-snow px-4 text-[16px] font-bold text-ink shadow-[inset_0_0_0_2px_var(--color-input)] outline-hidden transition-shadow duration-150 placeholder:font-semibold placeholder:text-muted focus:shadow-[inset_0_0_0_2px_var(--color-ube),0_0_0_4px_var(--color-ube-tint)] disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted aria-invalid:shadow-[inset_0_0_0_2px_var(--color-ink)]";

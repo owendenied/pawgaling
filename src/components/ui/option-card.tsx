@@ -165,7 +165,6 @@ function LambingOption({
       className={cn(
         "flex size-[26px] shrink-0 items-center justify-center",
         type === "radio" ? "rounded-full" : "rounded-lg",
-        tile && "absolute top-3 right-3",
         !checked
           ? "bg-snow shadow-[inset_0_0_0_2px_var(--color-input)]"
           : tone === "alert"
@@ -203,7 +202,7 @@ function LambingOption({
           // change only their own part.
           "shadow-[inset_0_0_0_var(--rim-w)_var(--rim),0_3px_0_var(--edge)] [--edge:var(--color-paper-line)] [--rim-w:2px] [--rim:var(--color-paper-line)]",
           tile
-            ? "relative min-h-40 flex-col items-center justify-center gap-3 px-4 pt-6 pb-5 text-center"
+            ? "relative min-h-[132px] flex-col items-center justify-center gap-2.5 p-4 text-center"
             : "min-h-16 items-center gap-3.5 px-4 py-3.5",
           tone === "alert"
             ? "peer-checked:bg-gumamela-tint peer-checked:[--edge:var(--color-gumamela-edge)] peer-checked:[--rim-w:2.5px] peer-checked:[--rim:var(--color-gumamela)]"
@@ -245,7 +244,8 @@ function LambingOption({
           )}
         </span>
         {end}
-        {!boxFirst && box}
+        {/* A tile shows its pick by its ring and tint alone, as sketched. */}
+        {!boxFirst && !tile && box}
       </span>
     </label>
   );

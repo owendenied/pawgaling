@@ -1,8 +1,11 @@
+"use client";
+
 import { Check } from "lucide-react";
 
+import { useLambing } from "@/components/lambing/look-context";
 import { cn } from "@/lib/utils";
 
-import { CHIP, CHIP_IDLE } from "./chip";
+import { CHIP, CHIP_IDLE, LAMBING_CHIP } from "./chip";
 
 interface ChoicePillsProps<T extends string | number> {
   legend: string;
@@ -17,6 +20,11 @@ interface ChoicePillsProps<T extends string | number> {
    * asked side by side, like the daily check.
    */
   inline?: boolean;
+  /**
+   * The new look only: two options as one segmented control, the picked
+   * one on a white tile, for an either-or like "I know it" or "Not sure".
+   */
+  segmented?: boolean;
 }
 
 /**
@@ -31,7 +39,51 @@ export function ChoicePills<T extends string | number>({
   value,
   onChange,
   inline = false,
+  segmented = false,
 }: ChoicePillsProps<T>) {
+  const lambing = useLambing() !== null;
+  if (lambing && !inline) {
+    return (
+      <fieldset>
+        <legend className="mb-2.5 text-[15px] font-extrabold text-ink">
+          {legend}
+        </legend>
+        <div
+          className={
+            segmented
+              ? "flex gap-1 rounded-2xl bg-paper p-1"
+              : "flex flex-wrap gap-2"
+          }
+        >
+          {options.map((option) => (
+            <label
+              key={option.value}
+              className={cn("cursor-pointer", segmented && "flex-1")}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={option.value}
+                checked={value === option.value}
+                onChange={() => onChange(option.value)}
+                className="peer sr-only"
+              />
+              {segmented ? (
+                <span className="flex h-10 items-center justify-center rounded-xl px-3 font-heading text-[15px] font-semibold text-muted transition-colors duration-150 peer-checked:bg-snow peer-checked:text-ink peer-checked:shadow-[0_2px_6px_-2px_rgb(43_40_64/0.25)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube peer-focus-visible:outline-solid hover:text-ink">
+                  {option.label}
+                </span>
+              ) : (
+                <span className={LAMBING_CHIP}>
+                  <Check aria-hidden className="size-4" strokeWidth={3} />
+                  {option.label}
+                </span>
+              )}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    );
+  }
   return (
     <fieldset
       className={cn(

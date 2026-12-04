@@ -8,7 +8,7 @@ import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { FlowStage } from "@/components/lambing/flow-stage";
 import { useLambing } from "@/components/lambing/look-context";
 import { useWide } from "@/components/lambing/use-wide";
-import { CHIP, CHIP_IDLE } from "@/components/ui/chip";
+import { CHIP, CHIP_IDLE, LAMBING_CHIP } from "@/components/ui/chip";
 import {
   BODY_REGION_LABELS,
   BODY_REGIONS,
@@ -129,7 +129,7 @@ export function WhereStep({
                   }
                   className="peer sr-only"
                 />
-                <span className="inline-flex h-10 items-center gap-1.5 rounded-full bg-snow px-4 text-[15px] font-extrabold whitespace-nowrap text-ink shadow-[inset_0_0_0_1.5px_var(--color-paper-line)] peer-checked:bg-ube-tint peer-checked:text-ube-ink peer-checked:shadow-[inset_0_0_0_2px_var(--color-ube)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ube peer-focus-visible:outline-solid [&>svg]:hidden peer-checked:[&>svg]:block">
+                <span className={LAMBING_CHIP}>
                   <Check aria-hidden className="size-4" strokeWidth={3} />
                   {option.label}
                 </span>
