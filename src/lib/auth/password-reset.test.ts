@@ -82,13 +82,17 @@ describe("requestPasswordReset", () => {
 
 describe("updatePassword", () => {
   const updateUser = vi.fn();
-  const getClaims = vi.fn();
+  const getUser = vi.fn();
+  const signOut = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.createClient.mockResolvedValue({ auth: { updateUser, getClaims } });
-    getClaims.mockResolvedValue({ data: { claims: { sub: "owner-1" } } });
+    mocks.createClient.mockResolvedValue({
+      auth: { updateUser, getUser, signOut },
+    });
+    getUser.mockResolvedValue({ data: { user: { id: "owner-1" } } });
     updateUser.mockResolvedValue({ error: null });
+    signOut.mockResolvedValue({ error: null });
   });
 
   it("needs the two passwords to match", async () => {
@@ -109,7 +113,7 @@ describe("updatePassword", () => {
   });
 
   it("needs the session a reset link starts", async () => {
-    getClaims.mockResolvedValue({ data: null });
+    getUser.mockResolvedValue({ data: { user: null } });
     const state = await updatePassword(
       EMPTY,
       form({ password: "longenough1", confirm: "longenough1" }),
@@ -118,7 +122,7 @@ describe("updatePassword", () => {
     expect(updateUser).not.toHaveBeenCalled();
   });
 
-  it("saves the new password and goes Home", async () => {
+  it("saves the new password, signs out other sessions, and goes Home", async () => {
     await expect(
       updatePassword(
         EMPTY,
@@ -126,6 +130,7 @@ describe("updatePassword", () => {
       ),
     ).rejects.toThrow("REDIRECT:/home");
     expect(updateUser).toHaveBeenCalledWith({ password: "longenough1" });
+    expect(signOut).toHaveBeenCalledWith({ scope: "others" });
   });
 
   it("explains a password that's the same as the old one", async () => {

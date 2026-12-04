@@ -3,14 +3,22 @@
 import { z } from "zod";
 
 import { getViewer } from "@/lib/auth/viewer";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-import { sendPush } from "./push";
+import { isAllowedPushEndpoint, sendPush } from "./push";
+
+const MAX_SUBSCRIPTIONS_PER_OWNER = 10;
+
+const endpointSchema = z
+  .string()
+  .max(1000)
+  .refine(isAllowedPushEndpoint, "Unsupported push service endpoint");
 
 // What PushSubscription.toJSON() gives in the browser.
 const subscriptionSchema = z.object({
-  endpoint: z.url().startsWith("https://").max(1000),
+  endpoint: endpointSchema,
   keys: z.object({
     p256dh: z.string().min(1).max(200),
     auth: z.string().min(1).max(100),
@@ -50,6 +58,7 @@ export async function savePushSubscription(
   const owner = await ownerId();
   const parsed = subscriptionSchema.safeParse(input);
   if (!owner || !parsed.success) return false;
+  if (!checkRateLimit(`push-save:${owner}`, 10, 5 * 60_000)) return false;
   const { endpoint, keys } = parsed.data;
 
   // With the secret key, since the old row may be another owner's.
@@ -57,8 +66,18 @@ export async function savePushSubscription(
   const removed = await admin
     .from("push_subscriptions")
     .delete()
-    .eq("endpoint", endpoint);
+    .eq("endpoint", endpoint)
+    .select("owner_id");
   if (removed.error) return false;
+
+  const existing = await admin
+    .from("push_subscriptions")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", owner);
+  if (existing.error || (existing.count ?? 0) >= MAX_SUBSCRIPTIONS_PER_OWNER) {
+    return false;
+  }
+
   const { error } = await admin.from("push_subscriptions").insert({
     owner_id: owner,
     endpoint,
@@ -67,6 +86,22 @@ export async function savePushSubscription(
   });
   if (error) return false;
   await setPushChannel(owner, true);
+
+  // If the endpoint moved from another owner, keep their channels accurate.
+  const previousOwners = [
+    ...new Set(
+      (removed.data ?? [])
+        .map((row) => row.owner_id)
+        .filter((id) => id !== owner),
+    ),
+  ];
+  for (const prev of previousOwners) {
+    const { count } = await admin
+      .from("push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", prev);
+    if (count === 0) await setPushChannel(prev, false);
+  }
   return true;
 }
 
@@ -78,13 +113,14 @@ export async function savePushSubscription(
  */
 export async function removePushSubscription(endpoint: string): Promise<void> {
   const owner = await ownerId();
-  if (!owner) return;
+  const parsed = z.string().min(1).max(1000).safeParse(endpoint);
+  if (!owner || !parsed.success) return;
   const supabase = await createClient();
   await supabase
     .from("push_subscriptions")
     .delete()
     .eq("owner_id", owner)
-    .eq("endpoint", endpoint);
+    .eq("endpoint", parsed.data);
   const { count } = await supabase
     .from("push_subscriptions")
     .select("id", { count: "exact", head: true })
@@ -104,13 +140,15 @@ export async function sendTestPush(
   endpoint: string,
 ): Promise<"sent" | "gone" | "failed"> {
   const owner = await ownerId();
-  if (!owner) return "failed";
+  const parsed = endpointSchema.safeParse(endpoint);
+  if (!owner || !parsed.success) return "failed";
+  if (!checkRateLimit(`push-test:${owner}`, 3, 60_000)) return "failed";
   const supabase = await createClient();
   const { data } = await supabase
     .from("push_subscriptions")
     .select("endpoint, p256dh, auth")
     .eq("owner_id", owner)
-    .eq("endpoint", endpoint)
+    .eq("endpoint", parsed.data)
     .maybeSingle();
   if (!data) return "gone";
   try {
@@ -124,7 +162,8 @@ export async function sendTestPush(
       await supabase
         .from("push_subscriptions")
         .delete()
-        .eq("endpoint", endpoint);
+        .eq("owner_id", owner)
+        .eq("endpoint", parsed.data);
       return "gone";
     }
     return sent > 0 ? "sent" : "failed";

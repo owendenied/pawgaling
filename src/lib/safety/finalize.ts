@@ -406,12 +406,14 @@ export interface AnswerInput {
  * "See a vet if…" signs, so the re-check leaves them out. Emergencies the
  * owner describes are in the AI's redFlags, which always count.
  */
-const CONDITIONAL = /\b(if|unless|in case|kung|kapag|pag|sakaling)\b/i;
+const CONDITIONAL_TAIL =
+  /\b(?:if|unless|in case|kung|kapag|pag|sakaling)\b[\s\S]*$/i;
 
 function statements(text: string): string[] {
   return text
-    .split(/(?<=[.!?])\s+/)
-    .filter((sentence) => !CONDITIONAL.test(sentence));
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((sentence) => sentence.replace(CONDITIONAL_TAIL, "").trim())
+    .filter(Boolean);
 }
 
 /**

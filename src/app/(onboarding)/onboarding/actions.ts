@@ -9,8 +9,9 @@ import { AiUnavailableError, type AiUnavailableReason } from "@/lib/ai/router";
 import type { TraitsOutput } from "@/lib/ai/schemas/traits";
 import { requireOwnerId, requireViewer } from "@/lib/auth/viewer";
 import { CONSENT_VERSION } from "@/lib/consent";
+import { hasCurrentConsent } from "@/lib/consent-status";
 import { manilaDay } from "@/lib/format/dates";
-import { PET_MEDIA_BUCKET, photoFolder } from "@/lib/media/storage";
+import { isOwnedStoragePath, PET_MEDIA_BUCKET } from "@/lib/media/storage";
 import { createClient } from "@/lib/supabase/server";
 import { storagePathSchema, type Species } from "@/lib/types/common";
 import {
@@ -56,7 +57,8 @@ export async function savePet(input: NewPet): Promise<SavePetResult> {
   if (
     !pet ||
     pet.birthDate > manilaDay(new Date()) ||
-    (pet.photoPath !== null && !pet.photoPath.startsWith(photoFolder(ownerId)))
+    (pet.photoPath !== null &&
+      !isOwnedStoragePath(ownerId, "photos", pet.photoPath))
   ) {
     return { error: "Some details don't look right. Go back and check them." };
   }
@@ -129,7 +131,10 @@ export async function readPetTraits(
     await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
     output = mockTraits(pet);
   } else {
-    if (!photoPath.startsWith(photoFolder(viewer.userId))) {
+    if (
+      !(await hasCurrentConsent()) ||
+      !isOwnedStoragePath(viewer.userId, "photos", photoPath)
+    ) {
       return { status: "error" };
     }
     const supabase = await createClient();

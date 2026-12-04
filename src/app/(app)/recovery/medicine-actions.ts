@@ -60,6 +60,17 @@ export async function addMedicine(
   const pet = (await getPets()).find((item) => item.id === plan.data?.pet_id);
   if (!pet) return { error: "This recovery plan has ended." };
 
+  const existing = await supabase
+    .from("medications")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", ownerId)
+    .eq("plan_id", medicine.planId);
+  if (existing.error || (existing.count ?? 0) >= 20) {
+    return {
+      error: "This recovery plan already has the maximum number of medicines.",
+    };
+  }
+
   const saved = await supabase
     .from("medications")
     .insert({

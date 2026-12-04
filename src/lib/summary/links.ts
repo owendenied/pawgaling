@@ -110,6 +110,8 @@ export async function openSummaryLink(
     .from("summary_links")
     .select("content, expires_at, revoked_at")
     .eq("token_hash", await hashToken(token))
+    .is("revoked_at", null)
+    .gt("expires_at", now.toISOString())
     .maybeSingle();
   if (error) throw new Error(`Couldn't read the link: ${error.message}`);
   if (

@@ -113,6 +113,39 @@ describe("matchRedFlags", () => {
       }),
     ).toEqual([]);
   });
+
+  it("does not let a negation cross a comma or sentence boundary", () => {
+    expect(
+      codes(
+        matchRedFlags(RULES, {
+          species: "dog",
+          answers: {},
+          texts: ["Hindi kumakain, hirap huminga."],
+        }),
+      ),
+    ).toEqual(["breathing"]);
+    expect(
+      codes(
+        matchRedFlags(RULES, {
+          species: "dog",
+          answers: {},
+          texts: ["He is not eating. Retching now."],
+        }),
+      ),
+    ).toEqual(["bloat"]);
+  });
+
+  it("still matches keywords split by invisible Unicode format characters", () => {
+    expect(
+      codes(
+        matchRedFlags(RULES, {
+          species: "dog",
+          answers: {},
+          texts: ["Kumain ng choc\u200Bolate kanina."],
+        }),
+      ),
+    ).toEqual(["poisoning"]);
+  });
 });
 
 describe("questionsFor", () => {

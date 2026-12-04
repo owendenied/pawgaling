@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 const SECURITY_HEADERS = {
   "x-frame-options": "DENY",
-  "content-security-policy": "frame-ancestors 'none'",
+  "content-security-policy":
+    "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "permissions-policy": "camera=(self), microphone=(self), geolocation=()",
@@ -50,6 +52,7 @@ test.describe("headers", () => {
       const response = await request.get(path);
       expect(response.headers(), path).toMatchObject({
         ...SECURITY_HEADERS,
+        "cache-control": "private, no-store",
         "referrer-policy": "no-referrer",
         "x-robots-tag": "noindex, nofollow",
       });

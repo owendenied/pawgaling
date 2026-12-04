@@ -1,3 +1,5 @@
+import "server-only";
+
 /*
  * Which Gemini models each AI task may use, and how far the free tier
  * goes. Model IDs come only from the AI_MODELS_* variables (copy them from

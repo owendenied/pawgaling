@@ -28,6 +28,48 @@ export interface StoredSubscription {
 
 // A reminder that waits more than half a day at the push service is stale.
 const TTL_SECONDS = 12 * 60 * 60;
+const PUSH_TIMEOUT_MS = 10_000;
+const MAX_ENDPOINT_LENGTH = 1000;
+
+const EXACT_PUSH_HOSTS = new Set([
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "push.services.mozilla.com",
+  "web.push.apple.com",
+]);
+
+const SUFFIX_PUSH_HOSTS = [
+  /^[a-z0-9-]+\.push\.apple\.com$/,
+  /^[a-z0-9-]+\.notify\.windows\.com$/,
+  /^[a-z0-9-]+\.push\.samsungosp\.com$/,
+];
+
+/**
+ * Checks whether a push subscription endpoint points to a recognized browser
+ * Web Push service over default-port HTTPS. Rejects private IPs, localhost,
+ * arbitrary hosts, custom ports, and embedded credentials to prevent SSRF.
+ *
+ * @param raw - The candidate `PushSubscription.endpoint` URL.
+ * @returns True only for standard browser push endpoints.
+ */
+export function isAllowedPushEndpoint(raw: string): boolean {
+  if (raw.length === 0 || raw.length > MAX_ENDPOINT_LENGTH) return false;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  if (url.username !== "" || url.password !== "" || url.port !== "") {
+    return false;
+  }
+  const host = url.hostname.toLowerCase();
+  if (!host || host.endsWith(".")) return false;
+  if (EXACT_PUSH_HOSTS.has(host)) return true;
+  return SUFFIX_PUSH_HOSTS.some((pattern) => pattern.test(host));
+}
 
 function vapidDetails() {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
@@ -65,19 +107,35 @@ export async function sendPush(
   const details = vapidDetails();
   if (!details || subscriptions.length === 0) return { sent: 0, gone: [] };
 
+  const gone: string[] = [];
+  const allowed: StoredSubscription[] = [];
+  for (const subscription of subscriptions) {
+    if (isAllowedPushEndpoint(subscription.endpoint)) {
+      allowed.push(subscription);
+    } else {
+      // Drop any invalid or non-push endpoint without making a network request.
+      gone.push(subscription.endpoint);
+    }
+  }
+  if (allowed.length === 0) return { sent: 0, gone };
+
   const results = await Promise.allSettled(
-    subscriptions.map((subscription) =>
+    allowed.map((subscription) =>
       webpush.sendNotification(
         {
           endpoint: subscription.endpoint,
           keys: { p256dh: subscription.p256dh, auth: subscription.auth },
         },
         JSON.stringify(message),
-        { vapidDetails: details, TTL: TTL_SECONDS, urgency: "normal" },
+        {
+          vapidDetails: details,
+          TTL: TTL_SECONDS,
+          urgency: "normal",
+          timeout: PUSH_TIMEOUT_MS,
+        },
       ),
     ),
   );
-  const gone: string[] = [];
   const failures: unknown[] = [];
   results.forEach((result, index) => {
     if (result.status === "fulfilled") return;
@@ -86,12 +144,15 @@ export async function sendPush(
       error instanceof WebPushError &&
       (error.statusCode === 404 || error.statusCode === 410)
     ) {
-      gone.push(subscriptions[index].endpoint);
+      gone.push(allowed[index].endpoint);
     } else {
       failures.push(error);
     }
   });
-  const sent = results.length - gone.length - failures.length;
+  const sent =
+    allowed.length -
+    (gone.length - (subscriptions.length - allowed.length)) -
+    failures.length;
   if (sent === 0 && failures.length > 0) throw failures[0];
   for (const failure of failures) console.error("Push failed", failure);
   return { sent, gone };
@@ -121,7 +182,11 @@ export async function pushToOwner(
 
   const { sent, gone } = await sendPush(data, message);
   if (gone.length > 0) {
-    await admin.from("push_subscriptions").delete().in("endpoint", gone);
+    await admin
+      .from("push_subscriptions")
+      .delete()
+      .eq("owner_id", ownerId)
+      .in("endpoint", gone);
   }
   return { sent, removed: gone.length };
 }

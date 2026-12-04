@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 
+import { z } from "zod";
+
 import type { DeleteResult } from "@/components/ui/confirm-delete-button";
 import { requireOwnerId, requireViewer } from "@/lib/auth/viewer";
 import { getPets } from "@/lib/data";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { removeMedia } from "@/lib/media/delete";
-import { checkFolder } from "@/lib/media/storage";
+import { isOwnedStoragePath } from "@/lib/media/storage";
 import { finalizeCheck } from "@/lib/safety/finalize";
 import { matchRedFlags } from "@/lib/safety/red-flags";
 import { createClient } from "@/lib/supabase/server";
@@ -43,7 +45,9 @@ export async function saveCheck(input: NewCheck): Promise<SaveCheckResult> {
   const check = parsed.data;
   if (
     !check ||
-    check.media.some((item) => !item.path.startsWith(checkFolder(ownerId)))
+    check.media.some(
+      (item) => !isOwnedStoragePath(ownerId, "checks", item.path),
+    )
   ) {
     return { error: "Something in this check doesn't look right. Try again." };
   }
@@ -77,7 +81,11 @@ export async function saveCheck(input: NewCheck): Promise<SaveCheckResult> {
     );
     if (media.error) {
       // A check without the clip it was about would be misleading.
-      await supabase.from("symptom_checks").delete().eq("id", data.id);
+      await supabase
+        .from("symptom_checks")
+        .delete()
+        .eq("owner_id", ownerId)
+        .eq("id", data.id);
       return { error: "We couldn't save the video or voice note. Try again." };
     }
   }
@@ -108,21 +116,29 @@ export async function saveCheck(input: NewCheck): Promise<SaveCheckResult> {
  * @param input - The pet, the answers and the description.
  * @returns The codes of the rules that matched.
  */
+const previewRedFlagsSchema = z.object({
+  petId: idSchema,
+  answers: checkAnswersSchema,
+  description: z.string().max(2000),
+});
+
 export async function previewRedFlags(input: {
   petId: string;
   answers: CheckAnswers;
   description: string;
 }): Promise<string[]> {
   await requireViewer();
-  const answers = checkAnswersSchema.parse(input.answers);
-  const pet = (await getPets()).find((item) => item.id === input.petId);
+  const parsed = previewRedFlagsSchema.safeParse(input);
+  if (!parsed.success) return [];
+  const { petId, answers, description } = parsed.data;
+  const pet = (await getPets()).find((item) => item.id === petId);
   if (!pet) return [];
   const rules = await getRedFlagRules();
   const matched = new Set(
     matchRedFlags(rules, {
       species: pet.species,
       answers,
-      texts: [input.description.slice(0, 2000)],
+      texts: [description],
     }).map((match) => match.ruleId),
   );
   return rules.filter((rule) => matched.has(rule.id)).map((rule) => rule.code);

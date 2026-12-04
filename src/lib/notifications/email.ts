@@ -68,12 +68,27 @@ function nextStep(kind: ReminderKind, petName: string): string {
  * @param input - The reminder, the pet's name and the link.
  * @returns The subject, HTML and text.
  */
+// Strip CR/LF control characters so owner-typed names can't break email headers.
+function cleanSubject(text: string): string {
+  return text.replace(/[\r\n]+/g, " ").trim();
+}
+
+function assertHttpUrl(raw: string): string {
+  const parsed = new URL(raw);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Reminder email link must use http or https");
+  }
+  return parsed.toString();
+}
+
 export function reminderEmail(input: ReminderEmailInput): {
   subject: string;
   html: string;
   text: string;
 } {
-  const { title, kind, petName, url } = input;
+  const title = cleanSubject(input.title);
+  const url = assertHttpUrl(input.url);
+  const { kind, petName } = input;
   const step = nextStep(kind, petName);
   const recovery = kind === "check_in" || kind === "medication";
   const button =

@@ -159,6 +159,12 @@ describe("pets", () => {
       .update({ photo_path: `${a.id}/photos/x.jpg` })
       .eq("id", petOfB);
     expect(second.error?.code).toBe("23514");
+
+    const traversal = await b.client
+      .from("pets")
+      .update({ photo_path: `${b.id}/../${a.id}/photos/x.jpg` })
+      .eq("id", petOfB);
+    expect(traversal.error?.code).toBe("23514");
   });
 });
 
@@ -326,6 +332,13 @@ describe("vet summaries", () => {
     expect((await b.client.from("vet_summaries").select("id")).data).toEqual(
       [],
     );
+
+    // Owners cannot forge AI attribution columns directly via PostgREST.
+    const forged = await a.client
+      .from("vet_summaries")
+      .update({ model: "fake-model", prompt_version: "v99" })
+      .eq("pet_id", petOfA);
+    expect(forged.error?.code).toBe("42501");
   });
 });
 
@@ -386,6 +399,14 @@ describe("summary links", () => {
       .single();
     expect(revoke.error).toBeNull();
     expect(revoke.data?.revoked_at).not.toBeNull();
+
+    // A revoked link cannot be re-opened by clearing revoked_at.
+    const unrevoke = await a.client
+      .from("summary_links")
+      .update({ revoked_at: null })
+      .eq("id", id)
+      .select("revoked_at");
+    expect(unrevoke.data ?? []).toEqual([]);
   });
 
   it("can't outlive 30 days", async () => {

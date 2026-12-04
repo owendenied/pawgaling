@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { requireOwnerId } from "@/lib/auth/viewer";
 import { hasCurrentConsent } from "@/lib/consent-status";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -21,8 +22,12 @@ export interface UploadTicket {
 
 // Nothing is uploaded until the owner agreed to the current consent
 // screen; the flows ask for it first, so this is the last guard.
-async function signedUpload(path: string): Promise<UploadTicket | null> {
+async function signedUpload(
+  ownerId: string,
+  path: string,
+): Promise<UploadTicket | null> {
   if (!(await hasCurrentConsent())) return null;
+  if (!checkRateLimit(`upload:${ownerId}`, 30, 10 * 60_000)) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.storage
     .from(PET_MEDIA_BUCKET)
@@ -41,7 +46,10 @@ async function signedUpload(path: string): Promise<UploadTicket | null> {
  */
 export async function createPhotoUpload(): Promise<UploadTicket | null> {
   const ownerId = await requireOwnerId();
-  return signedUpload(`${photoFolder(ownerId)}${crypto.randomUUID()}.jpg`);
+  return signedUpload(
+    ownerId,
+    `${photoFolder(ownerId)}${crypto.randomUUID()}.jpg`,
+  );
 }
 
 const uploadTypeSchema = z.enum(
@@ -64,6 +72,7 @@ export async function createCheckUpload(
   const parsed = uploadTypeSchema.safeParse(type);
   if (!parsed.success) return null;
   return signedUpload(
+    ownerId,
     `${checkFolder(ownerId)}${crypto.randomUUID()}.${UPLOAD_TYPES[parsed.data]}`,
   );
 }

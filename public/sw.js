@@ -24,7 +24,15 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  const message = event.data ? event.data.json() : {};
+  let message = {};
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") message = parsed;
+    } catch {
+      message = {};
+    }
+  }
   event.waitUntil(
     self.registration.showNotification(message.title || "Pawgaling", {
       body: message.body,

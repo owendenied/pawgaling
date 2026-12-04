@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { needsHomeScreen, vapidKeyBytes } from "./browser-push";
-import { sendPush } from "./push";
+import { isAllowedPushEndpoint, sendPush } from "./push";
 
 // vi.mock runs before the file's own code, so the mock is made with it.
 const { sendNotification } = vi.hoisted(() => ({ sendNotification: vi.fn() }));
@@ -28,12 +28,12 @@ const MESSAGE = {
   tag: "reminder-1",
 };
 const PHONE = {
-  endpoint: "https://push.example/phone",
+  endpoint: "https://fcm.googleapis.com/fcm/send/phone",
   p256dh: "p",
   auth: "a",
 };
 const LAPTOP = {
-  endpoint: "https://push.example/laptop",
+  endpoint: "https://updates.push.services.mozilla.com/wpush/v2/laptop",
   p256dh: "p",
   auth: "a",
 };
@@ -90,6 +90,51 @@ describe("sendPush", () => {
       gone: [],
     });
     expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("drops non-allowlisted endpoints without sending network requests", async () => {
+    const internal = {
+      endpoint: "https://127.0.0.1/secret",
+      p256dh: "p",
+      auth: "a",
+    };
+    await expect(sendPush([internal], MESSAGE)).resolves.toEqual({
+      sent: 0,
+      gone: [internal.endpoint],
+    });
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+});
+
+describe("isAllowedPushEndpoint", () => {
+  it("allows standard browser push service hosts over default HTTPS", () => {
+    expect(
+      isAllowedPushEndpoint("https://fcm.googleapis.com/fcm/send/abc"),
+    ).toBe(true);
+    expect(
+      isAllowedPushEndpoint(
+        "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      ),
+    ).toBe(true);
+    expect(isAllowedPushEndpoint("https://web.push.apple.com/abc")).toBe(true);
+    expect(
+      isAllowedPushEndpoint("https://wns2-bl2p.notify.windows.com/w/?token=1"),
+    ).toBe(true);
+  });
+
+  it("rejects localhost, private IPs, arbitrary hosts, custom ports, and credentials", () => {
+    for (const bad of [
+      "http://fcm.googleapis.com/fcm/send/abc",
+      "https://127.0.0.1/admin",
+      "https://169.254.169.254/latest/meta-data",
+      "https://[::1]/internal",
+      "https://evil.example/hook",
+      "https://fcm.googleapis.com.evil.example/path",
+      "https://fcm.googleapis.com:8443/fcm/send/abc",
+      "https://user:pass@fcm.googleapis.com/fcm/send/abc",
+    ]) {
+      expect(isAllowedPushEndpoint(bad), bad).toBe(false);
+    }
   });
 });
 

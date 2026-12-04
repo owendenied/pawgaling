@@ -93,40 +93,54 @@ export async function petMediaPaths(
   ]);
 }
 
+const MAX_FOLDER_DEPTH = 4;
+
 /**
- * Lists every file in the owner's photo, check and card folders. Used when
- * the whole account goes, so files whose rows are already gone (an
- * abandoned upload, a replaced photo) go too.
+ * Lists every file under the owner's storage prefix, recursively across
+ * all subfolders (photos, checks, cards, and any nested paths). Used when
+ * the whole account goes, so abandoned or nested files go too.
  *
  * @param supabase - A client signed in as the owner.
  * @param ownerId - The signed-in owner.
- * @returns Every file path under the owner's folders.
+ * @returns Every file path under the owner's prefix.
  * @throws Error when a listing fails.
  */
 export async function ownerMediaPaths(
   supabase: Client,
   ownerId: string,
 ): Promise<string[]> {
-  const folders = [
-    photoFolder(ownerId),
-    checkFolder(ownerId),
-    cardFolder(ownerId),
-  ];
   const paths: string[] = [];
-  for (const folder of folders) {
-    // Listing takes a folder without its trailing slash.
-    const name = folder.slice(0, -1);
+  const visited = new Set<string>();
+
+  async function walk(prefix: string, depth: number): Promise<void> {
+    if (depth > MAX_FOLDER_DEPTH || visited.has(prefix)) return;
+    visited.add(prefix);
+    const folder = `${prefix}/`;
     for (let offset = 0; ; offset += LIST_PAGE) {
       const { data, error } = await supabase.storage
         .from(PET_MEDIA_BUCKET)
-        .list(name, { limit: LIST_PAGE, offset });
+        .list(prefix, { limit: LIST_PAGE, offset });
       if (error) throw new Error(error.message);
-      // A folder entry has no id; the app never nests folders here.
-      paths.push(
-        ...data.filter((entry) => entry.id).map((entry) => folder + entry.name),
-      );
+      for (const entry of data) {
+        if (!entry.name) continue;
+        if (entry.id) {
+          paths.push(`${folder}${entry.name}`);
+        } else {
+          await walk(`${folder}${entry.name}`, depth + 1);
+        }
+      }
       if (data.length < LIST_PAGE) break;
     }
+  }
+
+  // Always check the three standard folders plus the owner root.
+  for (const base of [
+    ownerId,
+    photoFolder(ownerId).slice(0, -1),
+    checkFolder(ownerId).slice(0, -1),
+    cardFolder(ownerId).slice(0, -1),
+  ]) {
+    await walk(base, 0);
   }
   return ownedPaths(ownerId, paths);
 }

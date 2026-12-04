@@ -6,6 +6,7 @@ import { healingTimeline } from "@/components/recovery/timeline-model";
 import { Page } from "@/components/shell/page";
 import { createMockData, MOCK_IDS } from "@/lib/mock";
 import { manilaDate, manilaDateTime } from "@/lib/mock/dates";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type { CheckIn, Medication } from "@/lib/types/recovery";
 
 export const metadata: Metadata = {
@@ -124,6 +125,15 @@ function sampleMedicines(now: Date): Medication[] {
 export default async function DesignPage({
   searchParams,
 }: PageProps<"/design">) {
+  // Keep the internal design-system harness hidden in live production
+  // deployments while still allowing local dev and no-backend CI e2e runs.
+  if (
+    process.env.NODE_ENV === "production" &&
+    isSupabaseConfigured() &&
+    process.env.ENABLE_DESIGN_PAGE !== "1"
+  ) {
+    notFound();
+  }
   const now = new Date();
   const { pets, checkIns } = createMockData(now);
   const medicines = sampleMedicines(now);

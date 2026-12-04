@@ -7,7 +7,7 @@ import { getPets } from "@/lib/data";
 import { getCheck } from "@/lib/data/checks";
 import { getRedFlagRules } from "@/lib/data/red-flags";
 import { formatDayAndTime, manilaDay } from "@/lib/format/dates";
-import { checkFolder } from "@/lib/media/storage";
+import { isOwnedStoragePath } from "@/lib/media/storage";
 import { writeRecap } from "@/lib/recovery/recap";
 import { remindCheckIns } from "@/lib/recovery/reminders";
 import { checkInScheduleSchema, checkInTimes } from "@/lib/recovery/schedule";
@@ -98,7 +98,11 @@ export async function startPlan(input: StartPlan): Promise<StartPlanResult> {
     .select("id, due_at");
   if (checkIns.error) {
     // A plan without its check-ins would never ask how the pet is doing.
-    await supabase.from("recovery_plans").delete().eq("id", plan.data.id);
+    await supabase
+      .from("recovery_plans")
+      .delete()
+      .eq("owner_id", ownerId)
+      .eq("id", plan.data.id);
     return {
       error: "We couldn't schedule the check-ins. Try again.",
     };
@@ -155,7 +159,9 @@ export async function saveCheckIn(
   const checkIn = parsed.data;
   if (
     !checkIn ||
-    checkIn.media.some((item) => !item.path.startsWith(checkFolder(ownerId)))
+    checkIn.media.some(
+      (item) => !isOwnedStoragePath(ownerId, "checks", item.path),
+    )
   ) {
     return {
       error: "Something in this check-in doesn't look right. Try again.",
@@ -203,6 +209,7 @@ export async function saveCheckIn(
       answers: checkIn.answers,
       notes: checkIn.notes || null,
     })
+    .eq("owner_id", ownerId)
     .eq("id", checkIn.checkInId)
     .is("completed_at", null)
     .select("id");
@@ -210,6 +217,7 @@ export async function saveCheckIn(
     await supabase
       .from("check_in_media")
       .delete()
+      .eq("owner_id", ownerId)
       .eq("check_in_id", checkIn.checkInId);
     return {
       error:
@@ -220,6 +228,7 @@ export async function saveCheckIn(
   const reminder = await supabase
     .from("reminders")
     .delete()
+    .eq("owner_id", ownerId)
     .eq("check_in_id", checkIn.checkInId)
     .is("sent_at", null);
   if (reminder.error) console.error(reminder.error);

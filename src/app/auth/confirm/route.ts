@@ -4,7 +4,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { DEMO_COOKIE, safeNext } from "@/lib/auth/access";
+import { trustedSiteOrigin } from "@/lib/auth/origin";
 import { createClient } from "@/lib/supabase/server";
+
+function authRedirect(url: URL): NextResponse {
+  const response = NextResponse.redirect(url);
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
 
 // The link types Supabase's email templates can send here.
 const otpType = z.enum([
@@ -26,6 +34,7 @@ const otpType = z.enum([
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
+  const baseOrigin = await trustedSiteOrigin(origin);
   const tokenHash = searchParams.get("token_hash");
   const type = otpType.safeParse(searchParams.get("type"));
   const recovery = type.success && type.data === "recovery";
@@ -42,14 +51,14 @@ export async function GET(request: NextRequest) {
     });
     if (!error) {
       (await cookies()).delete(DEMO_COOKIE);
-      return NextResponse.redirect(new URL(next, origin));
+      return authRedirect(new URL(next, baseOrigin));
     }
   }
   // Expired or already used.
-  return NextResponse.redirect(
+  return authRedirect(
     new URL(
       recovery ? "/forgot-password?error=link" : "/sign-in?error=link",
-      origin,
+      baseOrigin,
     ),
   );
 }
