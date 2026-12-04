@@ -22,6 +22,7 @@ export default async function NewMedicinePage({
 
   return (
     <MedicineForm
+      petId={pet.id}
       planId={plan.id}
       today={manilaDay(new Date())}
       description={`For ${pet.name}'s recovery: ${plan.title}`}

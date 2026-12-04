@@ -6,7 +6,12 @@ import { useRef, useState } from "react";
 import { useLambing } from "@/components/lambing/look-context";
 import { VoicePlayer } from "@/components/lambing/voice-player";
 import { Button } from "@/components/ui/button";
-import { FIELD_HINT, FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
+import {
+  FIELD_HINT,
+  FIELD_LABEL,
+  LAMBING_TEXTAREA,
+  TEXTAREA,
+} from "@/components/ui/field";
 import { OptionCard } from "@/components/ui/option-card";
 import { useObjectUrl } from "@/lib/media/use-object-url";
 import { cn } from "@/lib/utils";
@@ -26,12 +31,6 @@ const BITE_OPTIONS = [
 ] as const;
 // The new look asks it the usual way round.
 const LAMBING_BITE_OPTIONS = [BITE_OPTIONS[1], BITE_OPTIONS[0]] as const;
-
-// The new look's text area: flat white with a ring that turns ube and
-// glows on focus. The ring stays the `input` token, so the field can be
-// seen without colour.
-const LAMBING_TEXTAREA =
-  "block min-h-[120px] w-full resize-y rounded-2xl bg-snow px-4 py-3.5 text-[16px] leading-normal font-bold text-ink shadow-[inset_0_0_0_2px_var(--color-input)] outline-hidden transition-shadow duration-150 placeholder:font-semibold placeholder:text-muted focus:shadow-[inset_0_0_0_2px_var(--color-ube),0_0_0_4px_var(--color-ube-tint)]";
 
 /** Words or a voice note, and an answer to the bite question. */
 export function describeReady(value: Description): boolean {
