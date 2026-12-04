@@ -118,7 +118,7 @@ export function CheckResult({
       <div className="-mt-1.5">
         {bitten && (
           <div className="mb-4">
-            <BiteNotice pet={pet} />
+            <BiteNotice pet={pet} soft />
           </div>
         )}
         <UrgencyNote urgency={result.urgency} big />
