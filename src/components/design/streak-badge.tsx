@@ -23,8 +23,14 @@ import { Araw } from "./reward-art";
 export function StreakBadge({
   days,
   label,
+  sentence,
   className,
 }: {
+  /**
+   * Says the streak as a sentence on a mango pill instead ("Doses given
+   * 3 days in a row"), for a panel where a bare number would be unclear.
+   */
+  sentence?: string;
   days: number;
   /**
    * What the streak counts, for screen readers, after "3 days": "of
@@ -49,6 +55,21 @@ export function StreakBadge({
   }, [days]);
 
   if (days <= 0) return null;
+  if (sentence) {
+    return (
+      <p className={className}>
+        <span className="inline-flex h-[34px] items-center gap-2 rounded-full bg-mango-tint pr-3 pl-1.5 text-[14px] font-extrabold text-mango-ink">
+          <span
+            aria-hidden
+            className="flex size-6 items-center justify-center rounded-full bg-mango font-heading text-[13px] font-semibold text-ink tabular-nums"
+          >
+            {days}
+          </span>
+          {sentence}
+        </span>
+      </p>
+    );
+  }
   return (
     <span
       className={cn(

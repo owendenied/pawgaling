@@ -1,8 +1,10 @@
 "use client";
 
-import { CircleAlert, Clock } from "lucide-react";
+import { Check, CircleAlert, Clock, Pill } from "lucide-react";
 
 import { Araw } from "@/components/design/reward-art";
+import { useLambing } from "@/components/lambing/look-context";
+import { ROW_BUTTON, RowText, Tile } from "@/components/lambing/rows";
 import { Button } from "@/components/ui/button";
 import { Tick } from "@/components/ui/option-card";
 import { IconTile } from "@/components/ui/row";
@@ -61,6 +63,102 @@ export function DoseTracker({
   const notYet = active
     ? slots.filter((slot) => Date.parse(slot) < now.getTime() && !given(slot))
     : [];
+  const lambing = useLambing() !== null;
+  const clock = (slot: string) =>
+    formatDayAndTime(slot, now).split(", ").at(-1) ?? "";
+
+  // The new look: the medicine as one row of the panel's list, and a row
+  // per dose today with its button. The panel says once, under every
+  // medicine, that doses are entered exactly as prescribed.
+  if (lambing) {
+    return (
+      <div className="flex flex-col gap-2">
+        <ul className="divide-y-[1.5px] divide-paper-line overflow-hidden rounded-[20px] border-[1.5px] border-paper-line">
+          <li className="flex min-h-[68px] items-center gap-3.5 px-4 py-3.5">
+            <Tile tone="ube">
+              <Pill />
+            </Tile>
+            <RowText
+              title={medication.name}
+              detail={`${medication.instructions} · ${[...medication.doseTimes]
+                .sort()
+                .map((time) => clock(`${today}T${time}:00+08:00`))
+                .join(", ")}`}
+            />
+          </li>
+          {active ? (
+            slots.map((slot) => {
+              const done = given(slot);
+              const fresh = justGiven === doseKey(medication.id, slot);
+              return (
+                <li
+                  key={slot}
+                  className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2.5"
+                >
+                  <span className="text-[14px] font-bold text-paper-muted">
+                    {formatDayAndTime(slot, now)}
+                  </span>
+                  {done ? (
+                    <span className="flex items-center gap-1">
+                      <span className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-calamansi-tint px-3 font-heading text-[15px] font-semibold text-calamansi-ink">
+                        <Tick
+                          className={cn(
+                            "size-5",
+                            fresh &&
+                              "animate-pop-in reduce-motion:animate-fade-in",
+                          )}
+                        />
+                        Given
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={pending}
+                        onClick={() => change(medication.id, slot, false)}
+                      >
+                        Undo
+                      </Button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => change(medication.id, slot, true)}
+                      aria-label={`Mark the ${clock(slot)} dose of ${medication.name} as given`}
+                      className={ROW_BUTTON}
+                    >
+                      <Check aria-hidden className="size-4 stroke-[2.6]" />
+                      Mark as given
+                    </button>
+                  )}
+                </li>
+              );
+            })
+          ) : (
+            <li className="px-4 py-3.5 text-[14px] font-bold text-paper-muted">
+              {medication.startOn > today
+                ? `Starts ${formatFullDate(medication.startOn)}.`
+                : `Finished ${formatFullDate(medication.endOn ?? today)}.`}
+            </li>
+          )}
+        </ul>
+        {problem && (
+          <p role="alert" className="flex gap-2 type-body">
+            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            {problem}
+          </p>
+        )}
+        {saving && (
+          <div>
+            <RemoveMedicineButton
+              medicationId={medication.id}
+              name={medication.name}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
