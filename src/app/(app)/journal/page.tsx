@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/design/empty-state";
 import { ScreenMood } from "@/components/design/screen-mood";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
+import { STORY_THUMBS, StoryView } from "@/components/lambing/story-view";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { SummaryIcon } from "@/components/icons/place-icons";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,8 +14,9 @@ import { IconTile, Row, RowGroup, type Tone } from "@/components/ui/row";
 import { Segmented } from "@/components/ui/segmented";
 import { getLanguage } from "@/lib/copy/language";
 import { getPetRecords, getPets } from "@/lib/data";
-import { getChecks } from "@/lib/data/checks";
+import { getCheckMediaUrls, getChecks } from "@/lib/data/checks";
 import { getPetRecovery } from "@/lib/data/recovery";
+import { getLook } from "@/lib/design/get-look";
 import { formatDay } from "@/lib/format/dates";
 import { journalEntries } from "@/lib/journal";
 import { cn } from "@/lib/utils";
@@ -157,12 +159,14 @@ export default async function JournalPage({
   if (!pet) notFound();
 
   const filter = journalFilter(params.show);
-  const [checks, recovery, { healthRecords }, language] = await Promise.all([
-    getChecks(pet.id),
-    getPetRecovery(pet.id),
-    getPetRecords(pet.id),
-    getLanguage(),
-  ]);
+  const [checks, recovery, { healthRecords }, language, look] =
+    await Promise.all([
+      getChecks(pet.id),
+      getPetRecovery(pet.id),
+      getPetRecords(pet.id),
+      getLanguage(),
+      getLook(),
+    ]);
 
   const entries = journalEntries(
     {
@@ -179,6 +183,51 @@ export default async function JournalPage({
     checks.filter((check) => check.petId === pet.id),
     filter,
   );
+
+  if (look === "lambing") {
+    // A frame of the clip for the newest few entries that have one; each
+    // is a signed link, so the rest of the story stays text.
+    const withMedia = new Map<
+      string,
+      { media: (typeof checks)[number]["media"] }
+    >([
+      ...checks.map((check) => [check.id, check] as const),
+      ...recovery.checkIns.map((checkIn) => [checkIn.id, checkIn] as const),
+    ]);
+    const shown = items
+      .filter((item) => item.hasMedia && withMedia.has(item.id))
+      .slice(0, STORY_THUMBS);
+    const media = Object.fromEntries(
+      await Promise.all(
+        shown.map(
+          async (item) =>
+            [
+              item.id,
+              await getCheckMediaUrls(withMedia.get(item.id)!),
+            ] as const,
+        ),
+      ),
+    );
+    const trends = Object.fromEntries(
+      recovery.checkIns.flatMap((checkIn) =>
+        checkIn.result?.ai ? [[checkIn.id, checkIn.result.ai.trend]] : [],
+      ),
+    );
+    const nextDue = Object.fromEntries(
+      healthRecords.map((record) => [record.id, record.nextDueOn]),
+    );
+    return (
+      <StoryView
+        petId={pet.id}
+        petName={pet.name}
+        filter={filter}
+        filters={JOURNAL_FILTERS}
+        groups={byMonth(items)}
+        extras={{ media, trends, nextDue }}
+        nowIso={now.toISOString()}
+      />
+    );
+  }
 
   const hrefFor = (value: JournalFilter) =>
     value === "all"

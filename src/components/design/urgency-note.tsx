@@ -65,3 +65,36 @@ export function UrgencyNote({
     </div>
   );
 }
+
+/**
+ * An urgency as one line in a list, such as a story entry: the icon on
+ * its colour and the exact label beside it, with no box. Still icon,
+ * label and colour together.
+ */
+export function UrgencyLine({
+  urgency,
+  className,
+}: {
+  urgency: Urgency;
+  className?: string;
+}) {
+  const { icon: Icon, dot } = STYLES[urgency];
+  return (
+    <span
+      className={cn(
+        "flex items-start gap-2 text-[14px] leading-[22px] font-extrabold text-ink",
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "flex size-[22px] shrink-0 items-center justify-center rounded-full",
+          dot,
+        )}
+      >
+        <Icon aria-hidden className="size-3.5" strokeWidth={2.4} />
+      </span>
+      {URGENCY_LABELS[urgency]}
+    </span>
+  );
+}
