@@ -14,7 +14,10 @@ import { IconTile } from "@/components/ui/row";
 import type { CheckResult, SymptomCheck } from "@/lib/types/check";
 import type { MediaKind } from "@/lib/types/media";
 import type { Pet } from "@/lib/types/pet";
+import { getLook } from "@/lib/design/get-look";
 import { cn } from "@/lib/utils";
+
+import { EmergencyScreen } from "@/components/lambing/emergency-screen";
 
 import { ClipMoments } from "./clip-moments";
 import { ResultDisclaimer } from "./result-disclaimer";
@@ -28,7 +31,7 @@ const NEARBY_VETS_URL =
 const NEARBY_BITE_CENTERS_URL =
   "https://www.google.com/maps/search/?api=1&query=animal%20bite%20treatment%20center";
 
-interface ViewProps {
+export interface ViewProps {
   pet: Pet;
   check: SymptomCheck;
   result: CheckResult;
@@ -58,7 +61,15 @@ const MEDIA_NAMES: Record<MediaKind, string> = {
  * Deletes one of the check's files after asking. The privacy page promises
  * owners can delete any photo or video they shared.
  */
-function DeleteMedia({ checkId, kind }: { checkId: string; kind: MediaKind }) {
+export function DeleteMedia({
+  checkId,
+  kind,
+  className,
+}: {
+  checkId: string;
+  kind: MediaKind;
+  className?: string;
+}) {
   const name = MEDIA_NAMES[kind];
   return (
     <ConfirmDeleteButton
@@ -71,6 +82,7 @@ function DeleteMedia({ checkId, kind }: { checkId: string; kind: MediaKind }) {
       }
       confirmLabel={`Delete ${name}`}
       action={deleteCheckMedia.bind(null, checkId, kind)}
+      className={className}
     />
   );
 }
@@ -93,11 +105,23 @@ function Part({
 }
 
 /** Safety rule: a person who was bitten goes to an Animal Bite Treatment Center too. */
-function BiteNotice({ pet }: { pet: Pet }) {
+export function BiteNotice({
+  pet,
+  soft = false,
+}: {
+  pet: Pet;
+  /** The new look: a paper-line rim instead of an ink border. */
+  soft?: boolean;
+}) {
   return (
     <div
       role="note"
-      className="flex gap-3 rounded-card border-2 border-ink bg-snow p-4"
+      className={cn(
+        "flex gap-3 bg-snow p-4",
+        soft
+          ? "rounded-[18px] text-[15px] leading-normal text-ink ring-2 ring-paper-line ring-inset"
+          : "rounded-card border-2 border-ink",
+      )}
     >
       <HeartPulse aria-hidden className="mt-0.5 size-5 shrink-0" />
       {/* The sentence stands on its own, so it works without Maps. The
@@ -342,7 +366,7 @@ export function ResultView({
  * Emergency mode: still and serious, no avatar or motion, and one clear
  * action. Small text is ink on the gumamela tint, never gumamela itself.
  */
-export function EmergencyView({
+export async function EmergencyView({
   pet,
   check,
   result,
@@ -359,6 +383,29 @@ export function EmergencyView({
     ...result.redFlagMatches.map((match) => match.message),
     ...(result.ai ? [result.ai.summary] : []),
   ];
+  // With nothing saved (the demo, or a save that failed), the pet's own
+  // summary still gives the vet its history and medicines.
+  const summary = {
+    href: `/summary/${check ? check.id : pet.id}`,
+    label: check ? "Make a vet summary" : `Open ${pet.name}'s vet summary`,
+  };
+
+  if ((await getLook()) === "lambing")
+    return (
+      <EmergencyScreen
+        name={pet.name}
+        reasons={reasons}
+        bite={bitten ? <BiteNotice pet={pet} soft /> : undefined}
+        mapUrl={NEARBY_VETS_URL}
+        summary={summary}
+        disclaimer={
+          result.ai ? (
+            <ResultDisclaimer disclaimer={result.disclaimer} boxed />
+          ) : undefined
+        }
+      />
+    );
+
   return (
     <Page mood="emergency" title={`${pet.name} needs a vet now`}>
       <div className="flex flex-col gap-5">
@@ -389,17 +436,15 @@ export function EmergencyView({
           Go to a vet now
           <span className="sr-only"> (opens a map of nearby vets)</span>
         </a>
-        {/* With nothing saved (the demo, or a save that failed), the pet's
-            own summary still gives the vet its history and medicines. */}
         <Link
-          href={`/summary/${check ? check.id : pet.id}`}
+          href={summary.href}
           className={buttonVariants({
             size: "lg",
             variant: "secondary",
             className: "w-full",
           })}
         >
-          {check ? "Make a vet summary" : `Open ${pet.name}'s vet summary`}
+          {summary.label}
         </Link>
         {result.ai && <ResultDisclaimer disclaimer={result.disclaimer} />}
       </div>

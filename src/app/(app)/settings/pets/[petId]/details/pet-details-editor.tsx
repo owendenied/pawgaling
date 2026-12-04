@@ -1,15 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
+import { useLambing } from "@/components/lambing/look-context";
 import {
   Field,
   PetDetailsFields,
   Problem,
 } from "@/components/pets/pet-details-fields";
+import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
-import { FIELD, FIELD_HINT } from "@/components/ui/field";
+import { FIELD, FIELD_HINT, LAMBING_FIELD } from "@/components/ui/field";
 import { manilaDay } from "@/lib/format/dates";
 import {
   detailsFormFromPet,
@@ -28,6 +30,7 @@ import { savePetDetails } from "./actions";
 export function PetDetailsEditor({
   pet,
   saving,
+  remove,
 }: {
   pet: Pick<
     Pet,
@@ -42,7 +45,10 @@ export function PetDetailsEditor({
   >;
   /** True for signed-in owners; false in demo mode. */
   saving: boolean;
+  /** The new look only: deleting the pet, at the foot of the form. */
+  remove?: ReactNode;
 }) {
+  const lambing = useLambing() !== null;
   // Fixed when the screen opens, so the date field's limit stays put.
   const [today] = useState(() => manilaDay(new Date()));
   const [name, setName] = useState(pet.name);
@@ -79,8 +85,8 @@ export function PetDetailsEditor({
     });
   }
 
-  return (
-    <form className="flex flex-col gap-7" onSubmit={submit} noValidate>
+  const fields = (
+    <>
       <Field label="Name">
         <input
           value={name}
@@ -88,7 +94,7 @@ export function PetDetailsEditor({
           maxLength={40}
           autoComplete="off"
           required
-          className={FIELD}
+          className={lambing ? LAMBING_FIELD : FIELD}
         />
       </Field>
 
@@ -101,6 +107,51 @@ export function PetDetailsEditor({
           setDetails((current) => ({ ...current, ...changes }))
         }
       />
+    </>
+  );
+
+  if (lambing)
+    return (
+      <FlowShell
+        petId={pet.id}
+        closeHref="/settings"
+        closeLabel="Back to Settings"
+        footer={
+          <Button
+            type="submit"
+            form="pet-details"
+            size="lg"
+            disabled={!ready || !saving || pending}
+          >
+            {pending ? "Saving…" : "Save details"}
+          </Button>
+        }
+      >
+        <FlowQuestion stepKey="details" title="Edit details">
+          {/* No species field, so nothing to explain about keeping it. */}
+          <form
+            id="pet-details"
+            className="flex flex-col gap-6"
+            onSubmit={submit}
+            noValidate
+          >
+            {fields}
+            {problem && <Problem>{problem}</Problem>}
+            {!saving && (
+              <p className="text-[14px] leading-normal font-bold text-muted">
+                Sample pets can&apos;t be changed while trying the demo. Create
+                an account to manage your own pets.
+              </p>
+            )}
+          </form>
+          {remove}
+        </FlowQuestion>
+      </FlowShell>
+    );
+
+  return (
+    <form className="flex flex-col gap-7" onSubmit={submit} noValidate>
+      {fields}
 
       <p className={FIELD_HINT}>
         {label} stays a {pet.species}: the avatar and checks are made for one.

@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
+import { useLambing } from "@/components/lambing/look-context";
 import { cn } from "@/lib/utils";
 
 const noop = () => () => {};
@@ -18,13 +19,23 @@ const TONES = {
   mango: {
     frame: "border-mango bg-mango text-ink",
     icon: "text-mango-ink",
+    tint: "bg-mango-tint text-mango-ink",
   },
   calamansi: {
     frame: "border-calamansi bg-calamansi text-ink",
     icon: "text-calamansi-ink",
+    tint: "bg-calamansi-tint text-calamansi-ink",
   },
-  sky: { frame: "border-sky bg-sky text-ink", icon: "text-sky-ink" },
-  ube: { frame: "border-ube bg-ube text-white", icon: "text-ube" },
+  sky: {
+    frame: "border-sky bg-sky text-ink",
+    icon: "text-sky-ink",
+    tint: "bg-sky-tint text-sky-ink",
+  },
+  ube: {
+    frame: "border-ube bg-ube text-white",
+    icon: "text-ube",
+    tint: "bg-ube-tint text-ube-ink",
+  },
 } as const;
 
 interface StatTileProps {
@@ -68,6 +79,7 @@ export function StatTile({
   // stagger delay), so a tile never sits at 0 waiting its turn.
   const [count, setCount] = useState(value);
   const style = TONES[tone];
+  const lambing = useLambing() !== null;
 
   useEffect(() => {
     if (!counts || !inView) return;
@@ -79,6 +91,28 @@ export function StatTile({
     });
     return () => controls.stop();
   }, [counts, inView, value, delay]);
+
+  // The new look: a tinted tile, the number first and the label under
+  // it in the tone's ink (4.9:1 or more on its tint).
+  if (lambing)
+    return (
+      <div
+        ref={ref}
+        className={cn("rounded-[22px] px-3 py-3 lg:px-3.5", style.tint)}
+      >
+        <span
+          aria-hidden
+          className="block font-heading text-[34px] leading-none font-bold text-ink tabular-nums"
+        >
+          {counts ? count : value}
+        </span>
+        <span className="sr-only">{value}</span>
+        <p className="mt-2 flex items-center gap-1 text-[14px] font-extrabold whitespace-nowrap lg:gap-1.5 [&_svg]:size-4 [&_svg]:shrink-0">
+          {icon && <span aria-hidden>{icon}</span>}
+          {label}
+        </p>
+      </div>
+    );
 
   return (
     <div

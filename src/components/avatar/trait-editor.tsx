@@ -4,9 +4,9 @@ import { motion, useReducedMotionConfig } from "motion/react";
 import { useEffect, useId, useRef, useState, type Ref } from "react";
 
 import { useMoodTransition } from "@/components/design/screen-mood";
-
+import { useLambing } from "@/components/lambing/look-context";
 import { ChoicePills } from "@/components/ui/choice-pills";
-import { FIELD, FIELD_LABEL } from "@/components/ui/field";
+import { FIELD, FIELD_LABEL, LAMBING_FIELD } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { avatarPresetNames, getAvatarPreset } from "@/lib/pets/avatar-presets";
 import type { Species } from "@/lib/types/common";
@@ -122,6 +122,7 @@ export function TraitEditor({
   headingRef,
   initialGroup = "shape",
   focusTarget = null,
+  hideHeading = false,
 }: {
   species: Species;
   traits: AvatarTraits;
@@ -130,8 +131,11 @@ export function TraitEditor({
   headingRef?: Ref<HTMLHeadingElement>;
   initialGroup?: TraitGroup;
   focusTarget?: TraitFocusRequest | null;
+  /** Read out but not shown, where the screen's own title says it. */
+  hideHeading?: boolean;
 }) {
   const heading = useId();
+  const lambing = useLambing() !== null;
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotionConfig() ?? false;
   const [group, setGroup] = useState<TraitGroup>(
@@ -207,7 +211,10 @@ export function TraitEditor({
         ref={headingRef}
         id={heading}
         tabIndex={-1}
-        className="type-section text-ink outline-hidden"
+        className={cn(
+          "outline-hidden",
+          hideHeading ? "sr-only" : "type-section text-ink",
+        )}
       >
         Adjust the look
       </h2>
@@ -215,7 +222,10 @@ export function TraitEditor({
       <div
         role="tablist"
         aria-label="Parts of the look"
-        className="flex gap-1 rounded-2xl bg-ink/6 p-1"
+        className={cn(
+          "flex gap-1 rounded-2xl p-1",
+          lambing ? "bg-paper" : "bg-ink/6",
+        )}
       >
         {TRAIT_GROUPS.map(({ key, label }) => {
           const current = key === group;
@@ -229,8 +239,14 @@ export function TraitEditor({
               aria-controls={`${heading}-${key}-panel`}
               onClick={() => setGroup(key)}
               className={cn(
-                "relative flex h-10 flex-1 items-center justify-center rounded-xl px-2 text-[15px] font-bold outline-hidden transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
-                current ? "text-ube-ink" : "text-muted hover:text-ink",
+                "relative flex h-10 flex-1 items-center justify-center rounded-xl px-2 text-[15px] outline-hidden transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
+                // The new look's tabs match its segmented choices.
+                lambing ? "font-heading font-semibold" : "font-bold",
+                current
+                  ? lambing
+                    ? "text-ink"
+                    : "text-ube-ink"
+                  : "text-muted hover:text-ink",
               )}
             >
               {current && (
@@ -238,7 +254,12 @@ export function TraitEditor({
                   layoutId={`${heading}-tab`}
                   transition={slide}
                   aria-hidden
-                  className="absolute inset-0 rounded-xl bg-snow shadow-card"
+                  className={cn(
+                    "absolute inset-0 rounded-xl bg-snow",
+                    lambing
+                      ? "shadow-[0_2px_6px_-2px_rgb(43_40_64/0.25)]"
+                      : "shadow-card",
+                  )}
                 />
               )}
               <span className="relative">{label}</span>
@@ -270,7 +291,7 @@ export function TraitEditor({
         <label className="flex flex-col">
           <span className={FIELD_LABEL}>Breed preset</span>
           <select
-            className={FIELD}
+            className={lambing ? LAMBING_FIELD : FIELD}
             value=""
             onChange={(event) => {
               const preset = getAvatarPreset(species, event.target.value);

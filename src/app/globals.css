@@ -72,6 +72,21 @@
   --color-input: #8a879a;
 
   /*
+   * The Lambing look (behind the look cookie while it's built): the pet
+   * stands on warm paper and holds the colour; the UI around it stays
+   * neutral. paper-line draws its hairlines, paper-faint is for large
+   * secondary text only (3.4:1 on white), paper-muted for small
+   * secondary text (6.7:1 on white), paper-deep for ghost words and
+   * skeletons drawn on the paper. Hearts rise when the pet is petted.
+   */
+  --color-paper: #f6f1ea;
+  --color-paper-line: #efe9e1;
+  --color-paper-deep: #ede5da;
+  --color-paper-faint: #968a7d;
+  --color-paper-muted: #625b55;
+  --color-heart: #ff6b8a;
+
+  /*
    * Colours with a job, each a family of four: the face, the solid edge
    * under it, a tint for backgrounds and an ink for text on that tint.
    * Ink text goes on mango, papaya, calamansi and sky; white only on ube.
@@ -216,6 +231,8 @@
   --animate-pulse-once: pulse-once 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
   /* The healing timeline's fill sliding from the start to today, once. */
   --animate-track-fill: track-fill 500ms var(--ease-out-strong) both;
+  /* A text caret blinking, as a field's own does. */
+  --animate-caret: caret 1.1s step-end infinite;
 
   @keyframes fade-in {
     from {
@@ -260,6 +277,11 @@
   @keyframes pulse-once {
     40% {
       transform: scale(1.18);
+    }
+  }
+  @keyframes caret {
+    50% {
+      opacity: 0;
     }
   }
   /* Ends at the element's own translate, set from today's place. */
@@ -458,6 +480,43 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-ring: var(--ring);
+}
+
+/*
+ * In the Lambing look the panel docks to the right on desktop; the top
+ * row and dock centre themselves on the stage beside it instead of the
+ * window.
+ */
+@media (width >= 64rem) {
+  :root:has([data-stage-panel]) {
+    --stage-inset: 484px;
+  }
+}
+
+/*
+ * Every Lambing screen stands on the paper, whatever its mood paints;
+ * only an emergency stays white. Unlayered, so it wins over the mood's
+ * surface utility.
+ */
+[data-look="lambing"] [data-mood]:not([data-mood="emergency"]) {
+  background-color: var(--color-paper);
+}
+
+/*
+ * A Lambing main button that isn't ready yet ("Continue" before anything
+ * is picked) keeps its ube and fades, so the step's next move still reads
+ * as the place to go, edge and all (it just can't be pressed yet).
+ * Disabled controls are exempt from contrast rules, and the label stays
+ * the same words. Classic keeps its flat grey.
+ */
+[data-look="lambing"]
+  [data-slot="button"].bg-ube:is(:disabled, [aria-disabled="true"]),
+[data-look="lambing"] a.bg-ube[aria-disabled="true"] {
+  --edge: var(--color-ube-edge);
+  border-color: transparent;
+  background-color: var(--color-ube);
+  color: var(--color-white);
+  opacity: 0.45;
 }
 
 /*

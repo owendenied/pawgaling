@@ -13,6 +13,7 @@ import {
 import { DoseTracker } from "@/components/recovery/dose-tracker";
 import { DoseWeek } from "@/components/recovery/dose-week";
 import { StopPlanButton } from "@/components/recovery/end-plan-buttons";
+import { RecoveryView } from "@/components/lambing/recovery-view";
 import { HealingTimeline } from "@/components/recovery/healing-timeline";
 import { NextUpCard } from "@/components/recovery/next-up-card";
 import { ThenAndNow } from "@/components/recovery/then-and-now";
@@ -30,6 +31,7 @@ import { getPets } from "@/lib/data";
 import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
+import { getLook } from "@/lib/design/get-look";
 
 export const metadata: Metadata = { title: "Recovery plan" };
 
@@ -51,10 +53,11 @@ export default async function RecoveryPage({
   const query = await searchParams;
   const pet = choosePet(pets, query.pet);
   if (!pet) notFound();
-  const [recovery, photoUrls, language] = await Promise.all([
+  const [recovery, photoUrls, language, look] = await Promise.all([
     getPetRecovery(pet.id),
     getPetPhotoUrls(pets),
     getLanguage(),
+    getLook(),
   ]);
   const { plan, checkIns, medications } = activeRecovery(recovery);
 
@@ -108,6 +111,49 @@ export default async function RecoveryPage({
   const stopLabels = new Map(
     timeline.stops.map((stop) => [stop.key, stop.label]),
   );
+  const compared =
+    done.length > 0
+      ? {
+          name: pet.name,
+          start: {
+            key: "start",
+            label: "Day 1",
+            trend: null,
+            url: sourceMedia.video ?? null,
+          },
+          checkIns: done.map((checkIn, index) => ({
+            key: checkIn.id,
+            label: stopLabels.get(checkIn.id) ?? `Check-in ${index + 1}`,
+            trend: checkIn.result?.ai?.trend ?? null,
+            url: doneMedia[index].video ?? null,
+          })),
+        }
+      : null;
+
+  if (look === "lambing") {
+    return (
+      <DoseMarksProvider petId={pet.id}>
+        <RecoveryView
+          title={title}
+          pet={{ id: pet.id, name: pet.name }}
+          plan={plan}
+          timeline={timeline}
+          checkIns={checkIns}
+          medications={medications}
+          logs={logs}
+          nowIso={nowIso}
+          saving={saving}
+          thenAndNow={compared}
+          ask={{
+            petId: pet.id,
+            name: pet.name,
+            place: { planId: plan.id },
+            ...ask,
+          }}
+        />
+      </DoseMarksProvider>
+    );
+  }
 
   return (
     <DoseMarksProvider petId={pet.id}>
@@ -161,21 +207,9 @@ export default async function RecoveryPage({
               plan={ending}
               className="order-4 surface p-5 md:p-6"
             />
-            {done.length > 0 && (
+            {compared && (
               <ThenAndNow
-                name={pet.name}
-                start={{
-                  key: "start",
-                  label: "Day 1",
-                  trend: null,
-                  url: sourceMedia.video ?? null,
-                }}
-                checkIns={done.map((checkIn, index) => ({
-                  key: checkIn.id,
-                  label: stopLabels.get(checkIn.id) ?? `Check-in ${index + 1}`,
-                  trend: checkIn.result?.ai?.trend ?? null,
-                  url: doneMedia[index].video ?? null,
-                }))}
+                {...compared}
                 className="order-5 surface p-5 md:p-6"
               />
             )}

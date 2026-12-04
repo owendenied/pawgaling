@@ -20,7 +20,7 @@ export interface NavItem {
 }
 
 const HOME: NavItem = { href: "/home", label: "Home", icon: HomePlaceIcon };
-const CHECK: NavItem = {
+export const CHECK: NavItem = {
   href: "/check",
   label: "Check",
   icon: CheckPlaceIcon,
@@ -75,6 +75,16 @@ export const PHONE_NAV = {
   raised: NavItem;
   end: readonly NavItem[];
 };
+
+/**
+ * The Lambing look's dock: Today (Recovery is part of it), Story (the
+ * journal) and Records, with Check set apart as the dock's action.
+ */
+export const LAMBING_NAV: readonly NavItem[] = [
+  { ...HOME, label: "Today", also: ["/recovery"] },
+  { ...JOURNAL, label: "Story" },
+  RECORDS,
+];
 
 /**
  * Whether a nav item is the place the viewer is in.

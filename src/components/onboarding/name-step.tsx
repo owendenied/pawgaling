@@ -2,11 +2,15 @@
 
 import type { FormEvent } from "react";
 
+import { useLambing } from "@/components/lambing/look-context";
+import { PetPhoto } from "@/components/pets/pet-photo";
 import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
-import { FIELD } from "@/components/ui/field";
+import { FIELD, LAMBING_FIELD } from "@/components/ui/field";
+import { defaultAvatarTraits } from "@/lib/pets/avatar-presets";
 import { OptionCard, OptionList } from "@/components/ui/option-card";
 import type { Species } from "@/lib/types/common";
+import { cn } from "@/lib/utils";
 
 import type { PetDraft } from "./photo-step";
 import { SpeciesFace } from "./species-face";
@@ -16,6 +20,13 @@ const SPECIES: readonly { value: Species; label: string }[] = [
   { value: "dog", label: "Dog" },
   { value: "cat", label: "Cat" },
 ];
+
+// The new look shows each species as the app draws it, from the starting
+// look every new pet begins with.
+const FACES = {
+  dog: { species: "dog", ...defaultAvatarTraits("dog") },
+  cat: { species: "cat", ...defaultAvatarTraits("cat") },
+} as const;
 
 /**
  * The pet's name, then dog or cat. The bubble asks for the name (a
@@ -37,6 +48,7 @@ export function NameStep({
   focusOnMount?: boolean;
 }) {
   const ready = draft.name.trim() !== "" && draft.species !== null;
+  const lambing = useLambing() !== null;
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -52,7 +64,7 @@ export function NameStep({
       >
         <form
           id="name-step"
-          className="flex flex-col gap-7"
+          className={cn("flex flex-col", lambing ? "gap-6" : "gap-7")}
           onSubmit={submit}
           noValidate
         >
@@ -62,7 +74,7 @@ export function NameStep({
               id="name-prompt"
               className="text-[15px] font-extrabold text-ink"
             >
-              Your pet&apos;s name
+              {lambing ? "Name" : <>Your pet&apos;s name</>}
             </label>
             <input
               id="pet-name"
@@ -70,9 +82,13 @@ export function NameStep({
               onChange={(event) => onChange({ name: event.target.value })}
               maxLength={40}
               autoComplete="off"
-              placeholder="Name"
+              placeholder={lambing ? undefined : "Name"}
               required
-              className={FIELD}
+              className={
+                lambing
+                  ? cn(LAMBING_FIELD, "font-heading text-[20px] font-semibold")
+                  : FIELD
+              }
             />
           </div>
 
@@ -88,10 +104,20 @@ export function NameStep({
                   onChange={() => onChange({ species: option.value })}
                   label={option.label}
                   media={
-                    <SpeciesFace
-                      species={option.value}
-                      className="size-20 md:size-20"
-                    />
+                    lambing ? (
+                      <PetPhoto
+                        species={option.value}
+                        coat={FACES[option.value].coatPrimary}
+                        traits={FACES[option.value]}
+                        size={64}
+                        className="bg-muzzle"
+                      />
+                    ) : (
+                      <SpeciesFace
+                        species={option.value}
+                        className="size-20 md:size-20"
+                      />
+                    )
                   }
                   layout="tile"
                 />

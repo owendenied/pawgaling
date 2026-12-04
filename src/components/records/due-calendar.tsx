@@ -52,9 +52,12 @@ const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 export function DueCalendar({
   today,
   items,
+  outlined = false,
 }: {
   today: string;
   items: readonly DueItem[];
+  /** The new look's panel: a hairline outline instead of a card. */
+  outlined?: boolean;
 }) {
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const [year, monthNumber] = month.split("-").map(Number);
@@ -81,7 +84,13 @@ export function DueCalendar({
   }
 
   return (
-    <div className="surface p-3 md:p-4">
+    <div
+      className={
+        outlined
+          ? "rounded-[20px] border-[1.5px] border-paper-line p-3"
+          : "surface p-3 md:p-4"
+      }
+    >
       <div className="flex items-center justify-between">
         <Button
           variant="ghost"

@@ -176,8 +176,11 @@ export function DoseStreakBadge({
   medications,
   logs,
   nowIso,
+  sentence = false,
   className,
 }: {
+  /** Say it as "Doses given 3 days in a row" on a mango pill. */
+  sentence?: boolean;
   medications: readonly Medication[];
   logs: readonly { medicationId: string; scheduledFor: string }[];
   nowIso: string;
@@ -203,10 +206,16 @@ export function DoseStreakBadge({
       .filter((slot) => !known.has(Date.parse(slot)));
     return doseStreak([...saved, ...local], medication.doseTimes.length, now);
   });
+  const days = Math.min(...streaks);
   return (
     <StreakBadge
-      days={Math.min(...streaks)}
+      days={days}
       label="of doses given"
+      sentence={
+        sentence
+          ? `Doses given ${days} ${days === 1 ? "day" : "days"} in a row`
+          : undefined
+      }
       className={className}
     />
   );
