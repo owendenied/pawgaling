@@ -26,6 +26,7 @@ const SIZES = {
   28: "size-7",
   36: "size-9",
   44: "size-11",
+  48: "size-12",
   64: "size-16",
 } as const;
 

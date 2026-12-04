@@ -141,22 +141,29 @@ export function RowItem({
   title,
   detail,
   end,
+  as: Tag = "li",
   className,
 }: {
   tile?: ReactNode;
   title: ReactNode;
   detail?: ReactNode;
   end?: ReactNode;
+  /** "div" for a row outside a list, as in Settings' groups. */
+  as?: "li" | "div";
   className?: string;
 }) {
   return (
-    <li className={cn(ROW, className)}>
+    <Tag className={cn(ROW, className)}>
       {tile}
       <RowText title={title} detail={detail} />
       {end}
-    </li>
+    </Tag>
   );
 }
+
+/** The outline around a group of rows that isn't a list. */
+export const ROW_GROUP =
+  "divide-y-[1.5px] divide-paper-line overflow-hidden rounded-[20px] border-[1.5px] border-paper-line";
 
 /** A small tinted button at the end of a row, such as "Given". */
 export const ROW_BUTTON =
