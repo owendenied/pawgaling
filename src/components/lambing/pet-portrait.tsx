@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 const CHEER_EVERY = 3;
 // Fredoka 700 sets about 0.54em per letter; the name fills at most 92%
 // of the stage, so a long name shrinks instead of running off the paper.
-const NAME_FILL = 170;
+export const NAME_FILL = 170;
 
 /** A heart that rises when the pet is petted: pink with a white rim. */
 export function Heart() {
@@ -52,7 +52,7 @@ export function Heart() {
  * talks. In an emergency the whole portrait steps aside.
  */
 /** The pet's box at each size: overlapping the word, and how wide. */
-const BOX = {
+export const PORTRAIT_BOX = {
   full: "-mt-[27cqw] w-[120cqw] lg:-mt-[min(30cqw,300px)] lg:w-[min(90cqw,900px)]",
   short:
     "-mt-[18cqw] w-[80cqw] lg:-mt-[min(30cqw,300px)] lg:w-[min(90cqw,900px)]",
@@ -173,7 +173,9 @@ export function PetPortrait({
         {words}
       </Name>
 
-      <div className={cn("relative z-10 max-w-none shrink-0", BOX[size])}>
+      <div
+        className={cn("relative z-10 max-w-none shrink-0", PORTRAIT_BOX[size])}
+      >
         {/* The floor shadow, warm like the paper it falls on. */}
         <span
           aria-hidden
