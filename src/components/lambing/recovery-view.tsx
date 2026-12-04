@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 
 import { AskPanel } from "@/components/ask/ask-panel";
 import { ScreenMood } from "@/components/design/screen-mood";
@@ -37,7 +37,8 @@ import type {
 } from "@/lib/types/recovery";
 import { cn } from "@/lib/utils";
 
-import { Panel, PANEL_SECTION, PANEL_TITLE } from "./panel";
+import { Panel, PANEL_TITLE } from "./panel";
+import { DotList, PanelPart } from "./panel-parts";
 import { PlaceStage } from "./place-stage";
 
 const TREND_ICON: Record<Trend, LucideIcon> = {
@@ -51,31 +52,6 @@ const LINK =
 
 const FOCUS =
   "outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid";
-
-/** A section of the panel under its own hairline. */
-function Part({
-  id,
-  title,
-  end,
-  children,
-}: {
-  id: string;
-  title: string;
-  end?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id} className="py-7">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id={id} className={PANEL_SECTION}>
-          {title}
-        </h2>
-        {end}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 type TimelineItem =
   { kind: "stop"; stop: TimelineStop; today: boolean } | { kind: "today" };
@@ -399,7 +375,7 @@ export function RecoveryView({
         />
 
         <div className="mt-7 divide-y-[1.5px] divide-paper-line border-t-[1.5px] border-paper-line [&>*:last-child]:pb-0">
-          <Part id="healing" title="Healing timeline">
+          <PanelPart id="healing" title="Healing timeline">
             <Timeline
               timeline={timeline}
               checkIns={checkIns}
@@ -407,7 +383,7 @@ export function RecoveryView({
               todayNote={dosesLeft(medications, logs, now)}
               now={now}
             />
-          </Part>
+          </PanelPart>
 
           {thenAndNow && (
             <div className="py-7">
@@ -426,7 +402,7 @@ export function RecoveryView({
             </div>
           )}
 
-          <Part
+          <PanelPart
             id="medicines"
             title="Medicines from your vet"
             end={
@@ -465,26 +441,17 @@ export function RecoveryView({
                 </p>
               </div>
             )}
-          </Part>
+          </PanelPart>
 
           {/* Safety content: always shown in full, never folded away. */}
-          <Part
+          <PanelPart
             id="watch-for"
             title={
               plan.urgency === "monitor" ? "See a vet if" : "Go to a vet now if"
             }
           >
-            <ul className="mt-3 flex flex-col gap-2.5">
-              {plan.watchFor.map((sign) => (
-                <li
-                  key={sign}
-                  className="flex gap-3 text-[16px] leading-[1.45] text-ink-soft before:mt-[9px] before:size-[7px] before:shrink-0 before:rounded-full before:bg-ink"
-                >
-                  {sign}
-                </li>
-              ))}
-            </ul>
-          </Part>
+            <DotList items={plan.watchFor} />
+          </PanelPart>
 
           <div className="py-7">
             <AskPanel {...ask} />
