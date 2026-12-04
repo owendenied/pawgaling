@@ -25,7 +25,7 @@ const CHEER_EVERY = 3;
 const NAME_FILL = 170;
 
 /** A heart that rises when the pet is petted: pink with a white rim. */
-function Heart() {
+export function Heart() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden focusable="false" className="w-full">
       <path
