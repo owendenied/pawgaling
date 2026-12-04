@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, type CSSProperties } from "react";
 
 import { useScreenMood } from "@/components/design/screen-mood";
 import { MOOD_RULES } from "@/lib/design/moods";
@@ -13,9 +12,9 @@ import { cn } from "@/lib/utils";
 /*
  * The living room's furniture and shared decor, drawn as flat inline SVG
  * so every color is a brand token. One light from the top left, at most
- * three tones an object, no outlines and no gradients. Decorative pieces
- * stay inside an aria-hidden layer; interactive pieces (photo frame link,
- * keepsake links, food bowl) render outside it with proper labels.
+ * three tones an object, no outlines and no gradients. Home draws its own
+ * room (home-room.tsx) and reuses the labels and keepsake art from here;
+ * Galing! and the landing page use these pieces as decoration.
  */
 
 const MANILA_TIME_ZONE = "Asia/Manila";
@@ -103,9 +102,6 @@ export type KeepsakeLinks = Partial<Record<Keepsake, KeepsakeLink>>;
 export function isKeepsake(value: string): value is Keepsake {
   return (KEEPSAKES as readonly string[]).includes(value);
 }
-
-const FOCUS_RING =
-  "outline-hidden focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
 
 const BOWL_DESCRIPTIONS: Record<BowlState, string> = {
   full: "eating normally",
@@ -557,56 +553,14 @@ function FoodBowlGraphic({ state }: { state: BowlState }) {
   );
 }
 
-/**
- * The pet's food bowl on the living-room floor. When given `href` or `onTap`,
- * renders as an accessible link or button outside the decorative layer.
- */
+/** The pet's food bowl on Galing!'s floor, as decoration. */
 export function FoodBowl({
   state,
-  petName,
-  href,
-  onTap,
   className,
 }: {
   state: BowlState;
-  petName?: string;
-  href?: string;
-  onTap?: () => void;
   className?: string;
 }) {
-  const label = bowlLabel(state, petName);
-
-  if (href) {
-    return (
-      <Link
-        href={href}
-        aria-label={label}
-        data-room-bowl={state}
-        className={cn("block press rounded-2xl p-1", FOCUS_RING, className)}
-      >
-        <FoodBowlGraphic state={state} />
-      </Link>
-    );
-  }
-
-  if (onTap) {
-    return (
-      <button
-        type="button"
-        onClick={onTap}
-        aria-label={label}
-        data-room-bowl={state}
-        className={cn(
-          "block press cursor-pointer rounded-2xl p-1",
-          FOCUS_RING,
-          className,
-        )}
-      >
-        <FoodBowlGraphic state={state} />
-      </button>
-    );
-  }
-
   return (
     <div aria-hidden data-room-bowl={state} className={className}>
       <FoodBowlGraphic state={state} />
@@ -706,76 +660,35 @@ export function KeepsakeGraphic({ kind }: { kind: Keepsake }) {
 }
 
 /**
- * Floating wooden shelf on the living-room wall displaying the pet's earned
- * keepsakes (`medal`, `star`, `cup`). Renders nothing until at least one is
- * earned. Interactive items render outside `aria-hidden`.
+ * Floating wooden shelf on Galing!'s wall displaying the pet's earned
+ * keepsakes (`medal`, `star`, `cup`) as decoration. Renders nothing until
+ * at least one is earned.
  */
 export function KeepsakeShelf({
   keepsakes,
-  links,
-  onKeepsakeTap,
   className,
 }: {
   keepsakes: readonly string[];
-  links?: KeepsakeLinks;
-  onKeepsakeTap?: (keepsake: Keepsake) => void;
   className?: string;
 }) {
   const unique = KEEPSAKES.filter((kind) => keepsakes.includes(kind));
   if (unique.length === 0) return null;
 
-  const interactive = Boolean(links || onKeepsakeTap);
-
   return (
     <div
-      aria-hidden={interactive ? undefined : true}
+      aria-hidden
       data-keepsake-shelf
       className={cn("flex flex-col items-center", className)}
     >
       <div className="flex items-end justify-center gap-1.5 px-2">
-        {unique.map((kind) => {
-          const link = links?.[kind];
-          const label = link?.label ?? KEEPSAKE_LABELS[kind];
-          if (link?.href) {
-            return (
-              <Link
-                key={kind}
-                href={link.href}
-                aria-label={label}
-                className={cn(
-                  "block w-[6.5cqw] max-w-[36px] min-w-[24px] press rounded-xl p-0.5",
-                  FOCUS_RING,
-                )}
-              >
-                <KeepsakeGraphic kind={kind} />
-              </Link>
-            );
-          }
-          if (onKeepsakeTap) {
-            return (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => onKeepsakeTap(kind)}
-                aria-label={label}
-                className={cn(
-                  "block w-[6.5cqw] max-w-[36px] min-w-[24px] press cursor-pointer rounded-xl p-0.5",
-                  FOCUS_RING,
-                )}
-              >
-                <KeepsakeGraphic kind={kind} />
-              </button>
-            );
-          }
-          return (
-            <span
-              key={kind}
-              className="block w-[6.5cqw] max-w-[36px] min-w-[24px]"
-            >
-              <KeepsakeGraphic kind={kind} />
-            </span>
-          );
-        })}
+        {unique.map((kind) => (
+          <span
+            key={kind}
+            className="block w-[6.5cqw] max-w-[36px] min-w-[24px]"
+          >
+            <KeepsakeGraphic kind={kind} />
+          </span>
+        ))}
       </div>
       {/* Wooden shelf plank sitting right under the keepsakes. */}
       <svg
@@ -930,192 +843,79 @@ export interface RoomDecorProps {
   sky: Sky;
   /** Four-part Manila-time ambient light; derived from `sky` when omitted. */
   lighting?: RoomLighting;
-  /** Layout geometry matching Home's stage or Galing!'s celebration room. */
-  variant?: "home" | "galing";
   /** Pet coat color for the fallback wall portrait. */
   coat: string;
-  /** Pet name for polaroid caption and accessible labels. */
+  /** Pet name for the polaroid caption. */
   petName: string;
   /** Profile photo URL ONLY (never a wound or check photo). */
   profilePhotoUrl?: string | null;
-  /** When set, renders the wall portrait as a labelled link outside aria-hidden. */
-  photoHref?: string;
-  /** Optional control tucked beneath the wall frame (e.g. Compare with photo). */
-  photoAction?: ReactNode;
-  /** Food bowl level driven by today's daily check or latest check-in. */
+  /** Food bowl level from the pet's latest eating answer. */
   bowl?: BowlState | null;
-  /** Destination when tapping the food bowl. */
-  bowlHref?: string;
-  /** Optional handler when tapping the food bowl. */
-  onBowlTap?: () => void;
   /** Earned keepsakes to display on the wall shelf. */
   keepsakes?: readonly string[];
-  /** Destinations per keepsake so tapping one opens that recovery's recap/plan. */
-  keepsakeLinks?: KeepsakeLinks;
-  /** Optional handler when tapping a keepsake. */
-  onKeepsakeTap?: (keepsake: Keepsake) => void;
 }
 
 const LAYOUT = {
-  home: {
-    window:
-      "absolute top-[24cqw] left-[8cqw] w-[30cqw] max-w-[260px] md:top-[max(6rem,15cqw)] md:w-[20cqw] xl:w-[34cqw]",
-    polaroidWrap:
-      "absolute top-[27cqw] right-[9cqw] flex flex-col items-end gap-1.5 md:top-[max(7rem,17cqw)]",
-    polaroid:
-      "w-[17cqw] max-w-[130px] rotate-[5deg] md:w-[13cqw] xl:w-[17cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]",
-    shelf:
-      "absolute top-[24cqw] left-[44cqw] w-[24cqw] max-w-[152px] md:top-[max(6.25rem,15.5cqw)] md:left-[38cqw] md:w-[20cqw] xl:left-[45cqw] xl:w-[23cqw]",
-    bowl: "absolute bottom-[14cqw] left-[6cqw] w-[16cqw] max-w-[100px] md:bottom-[9cqw] md:left-[9cqw] md:w-[11cqw] xl:bottom-[14cqw] xl:left-[7cqw] xl:w-[15cqw]",
-    plant:
-      "absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px] md:bottom-[15cqw] md:w-[8cqw] xl:bottom-[21cqw] xl:w-[11cqw]",
-    floor:
-      "absolute inset-x-0 bottom-0 h-[26cqw] w-full md:h-[19cqw] xl:h-[26cqw]",
-    mat: "absolute bottom-[4cqw] left-1/2 w-[70cqw] max-w-[540px] -translate-x-1/2 md:bottom-[3cqw] md:w-[52cqw] xl:bottom-[4cqw] xl:w-[70cqw]",
-  },
-  galing: {
-    window:
-      "absolute top-[34cqw] left-[7cqw] w-[30cqw] max-w-[220px] md:top-[17cqw] md:left-[9cqw] md:w-[15cqw]",
-    polaroidWrap:
-      "absolute top-[30cqw] right-[9cqw] flex flex-col items-end gap-1.5 md:top-[12cqw]",
-    polaroid:
-      "w-[17cqw] max-w-[120px] rotate-[5deg] md:w-[13cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]",
-    shelf:
-      "absolute top-[30cqw] left-[42cqw] w-[24cqw] max-w-[144px] md:top-[14cqw] md:left-[34cqw] md:w-[18cqw]",
-    bowl: "absolute bottom-[14cqw] left-[6cqw] w-[15cqw] max-w-[92px] md:bottom-[9cqw] md:left-[9cqw] md:w-[10cqw]",
-    plant:
-      "absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px] md:bottom-[15cqw] md:w-[8cqw]",
-    floor: "absolute inset-x-0 bottom-0 h-[26cqw] w-full md:h-[19cqw]",
-    mat: "absolute bottom-[4cqw] left-1/2 w-[70cqw] max-w-[540px] -translate-x-1/2 md:bottom-[3cqw] md:w-[52cqw]",
-  },
+  window:
+    "absolute top-[34cqw] left-[7cqw] w-[30cqw] max-w-[220px] md:top-[17cqw] md:left-[9cqw] md:w-[15cqw]",
+  polaroidWrap:
+    "absolute top-[30cqw] right-[9cqw] flex flex-col items-end gap-1.5 md:top-[12cqw]",
+  polaroid:
+    "w-[17cqw] max-w-[120px] rotate-[5deg] md:w-[13cqw] [&_p]:text-[clamp(12px,2.2cqw,14px)]",
+  shelf:
+    "absolute top-[30cqw] left-[42cqw] w-[24cqw] max-w-[144px] md:top-[14cqw] md:left-[34cqw] md:w-[18cqw]",
+  bowl: "absolute bottom-[14cqw] left-[6cqw] w-[15cqw] max-w-[92px] md:bottom-[9cqw] md:left-[9cqw] md:w-[10cqw]",
+  plant:
+    "absolute right-[5cqw] bottom-[21cqw] w-[11cqw] max-w-[84px] md:bottom-[15cqw] md:w-[8cqw]",
+  floor: "absolute inset-x-0 bottom-0 h-[26cqw] w-full md:h-[19cqw]",
+  mat: "absolute bottom-[4cqw] left-1/2 w-[70cqw] max-w-[540px] -translate-x-1/2 md:bottom-[3cqw] md:w-[52cqw]",
 } as const;
 
 /**
- * Shared living-room backdrop and objects used by both Home's `PetStage`
- * and Galing!'s celebration room. Keeps purely decorative pieces inside an
- * `aria-hidden` layer and promotes interactive pieces (framed portrait link,
- * keepsake shelf links, food bowl) onto an accessible layer above it.
- * Steps aside completely in emergency mode.
+ * Galing!'s celebration room behind the pet: ambient light, capiz window,
+ * the pet's polaroid, earned keepsakes, plant, mat and food bowl, all
+ * decoration inside one aria-hidden layer. Steps aside completely in
+ * emergency mode.
  */
 export function RoomDecor({
   sky,
   lighting,
-  variant = "home",
   coat,
   petName,
   profilePhotoUrl,
-  photoHref,
-  photoAction,
   bowl,
-  bowlHref,
-  onBowlTap,
   keepsakes = [],
-  keepsakeLinks,
-  onKeepsakeTap,
 }: RoomDecorProps) {
   const rules = MOOD_RULES[useScreenMood()];
   if (!rules.avatar) return null;
 
   const resolvedLighting = lighting ?? roomLightingFromSky(sky);
-  const pos = LAYOUT[variant];
   const earned = keepsakes.filter(isKeepsake);
-  const interactiveKeepsakes = Boolean(keepsakeLinks || onKeepsakeTap);
-  const interactiveBowl = Boolean(bowl && (bowlHref || onBowlTap));
-  const interactiveFrame = Boolean(photoHref || photoAction);
 
   return (
-    <>
-      {/* Decorative room backdrop: ambient light, window, floor, mat, plant,
-          and any non-interactive room objects. */}
-      <div
-        aria-hidden
-        data-room-decor={variant}
-        className="pointer-events-none absolute inset-0 -z-10"
-      >
-        <Floor className={pos.floor} />
-        <RoomAmbientLight lighting={resolvedLighting} />
-        <CapizWindow sky={sky} className={pos.window} />
-        {!interactiveFrame && (
-          <div className={pos.polaroidWrap}>
-            <WallPolaroid
-              coat={coat}
-              caption={petName}
-              photoUrl={profilePhotoUrl}
-              scene="portrait"
-              className={pos.polaroid}
-            />
-          </div>
-        )}
-        {earned.length > 0 && !interactiveKeepsakes && (
-          <KeepsakeShelf keepsakes={earned} className={pos.shelf} />
-        )}
-        <Plant className={pos.plant} />
-        <BanigMat className={pos.mat} />
-        {bowl && !interactiveBowl && (
-          <FoodBowl state={bowl} petName={petName} className={pos.bowl} />
-        )}
+    <div
+      aria-hidden
+      data-room-decor="galing"
+      className="pointer-events-none absolute inset-0 -z-10"
+    >
+      <Floor className={LAYOUT.floor} />
+      <RoomAmbientLight lighting={resolvedLighting} />
+      <CapizWindow sky={sky} className={LAYOUT.window} />
+      <div className={LAYOUT.polaroidWrap}>
+        <WallPolaroid
+          coat={coat}
+          caption={petName}
+          photoUrl={profilePhotoUrl}
+          scene="portrait"
+          className={LAYOUT.polaroid}
+        />
       </div>
-
-      {/* Interactive room objects outside aria-hidden so keyboard and screen
-          readers reach the framed portrait, earned keepsakes, and food bowl. */}
-      {(interactiveFrame ||
-        (earned.length > 0 && interactiveKeepsakes) ||
-        interactiveBowl) && (
-        <div className="pointer-events-none absolute inset-0 z-[5]">
-          {interactiveFrame && (
-            <div className={cn(pos.polaroidWrap, "pointer-events-auto")}>
-              {photoHref ? (
-                <Link
-                  href={photoHref}
-                  aria-label={`${petName}'s photo — edit look`}
-                  className={cn(
-                    "block rounded-sm transition-transform duration-150 ease-[var(--ease-out-strong)] hover:-translate-y-0.5 reduce-motion:transition-none reduce-motion:hover:translate-y-0",
-                    FOCUS_RING,
-                  )}
-                >
-                  <WallPolaroid
-                    coat={coat}
-                    caption={petName}
-                    photoUrl={profilePhotoUrl}
-                    scene="portrait"
-                    decorative={false}
-                    className={pos.polaroid}
-                  />
-                </Link>
-              ) : (
-                <WallPolaroid
-                  coat={coat}
-                  caption={petName}
-                  photoUrl={profilePhotoUrl}
-                  scene="portrait"
-                  decorative={false}
-                  className={pos.polaroid}
-                />
-              )}
-              {photoAction}
-            </div>
-          )}
-
-          {earned.length > 0 && interactiveKeepsakes && (
-            <KeepsakeShelf
-              keepsakes={earned}
-              links={keepsakeLinks}
-              onKeepsakeTap={onKeepsakeTap}
-              className={cn(pos.shelf, "pointer-events-auto")}
-            />
-          )}
-
-          {bowl && interactiveBowl && (
-            <FoodBowl
-              state={bowl}
-              petName={petName}
-              href={bowlHref}
-              onTap={onBowlTap}
-              className={cn(pos.bowl, "pointer-events-auto")}
-            />
-          )}
-        </div>
+      {earned.length > 0 && (
+        <KeepsakeShelf keepsakes={earned} className={LAYOUT.shelf} />
       )}
-    </>
+      <Plant className={LAYOUT.plant} />
+      <BanigMat className={LAYOUT.mat} />
+      {bowl && <FoodBowl state={bowl} className={LAYOUT.bowl} />}
+    </div>
   );
 }
