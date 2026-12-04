@@ -11,6 +11,7 @@ import { RecoveryCard } from "@/components/home/recovery-card";
 import type { BowlState, KeepsakeLinks } from "@/components/home/room-art";
 import { StatusCard } from "@/components/home/status-card";
 import { PetPortrait } from "@/components/lambing/pet-portrait";
+import { TodayList } from "@/components/lambing/today-list";
 import { TodayPanel } from "@/components/lambing/today-panel";
 import { TodayCheckProvider } from "@/components/home/today-check";
 import { choosePet } from "@/components/shell/pet-switcher";
@@ -191,13 +192,14 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
                   saving={viewer?.kind === "owner"}
                 />
               )}
-              <ComingUp
-                quests={doses}
+              <TodayList
+                medications={medications}
+                doseLogs={recovery.doseLogs}
                 reminders={upcoming}
                 petId={pet.id}
                 petName={pet.name}
-                phoneRows={2}
-                now={now}
+                nowIso={nowIso}
+                saving={viewer?.kind === "owner"}
               />
             </TodayPanel>
           </div>
