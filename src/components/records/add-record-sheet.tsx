@@ -22,16 +22,32 @@ export function AddRecordSheet({
   petId,
   petName,
   className,
+  compact = false,
 }: {
   petId: string;
   petName: string;
   className?: string;
+  /** A small tonal "Add" beside the title, as in the new look. */
+  compact?: boolean;
 }) {
   return (
     <Dialog.Root>
-      <Dialog.Trigger render={<Button className={className} />}>
+      <Dialog.Trigger
+        render={
+          compact ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-label="Add a record"
+              className={className}
+            />
+          ) : (
+            <Button className={className} />
+          )
+        }
+      >
         <PlusIcon aria-hidden />
-        Add a record
+        {compact ? "Add" : "Add a record"}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 isolate z-50 bg-ink/40 transition-opacity duration-200 ease-out-strong data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0" />
