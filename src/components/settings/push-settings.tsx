@@ -1,10 +1,8 @@
 "use client";
 
-import { Bell, BellRing, Share, Smartphone } from "lucide-react";
+import { BellRing, Share, Smartphone } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { useLambing } from "@/components/lambing/look-context";
-import { RowItem, Tile } from "@/components/lambing/rows";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/row";
 import {
@@ -73,7 +71,6 @@ export function PushSettings({
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const lambing = useLambing() !== null;
 
   // Browser APIs only exist after hydration, so the first render waits.
   useEffect(() => {
@@ -155,25 +152,12 @@ export function PushSettings({
     );
   }
 
-  const icon = lambing ? <Bell /> : <Smartphone />;
+  const icon = <Smartphone />;
   // Every state is a row in the Reminders group, so the group keeps its
   // shape whatever this browser can do.
-  const note = (caption: ReactNode) =>
-    lambing ? (
-      <RowItem
-        as="div"
-        tile={<Tile>{icon}</Tile>}
-        title="Push notifications"
-        detail={caption}
-      />
-    ) : (
-      <Row
-        icon={icon}
-        tone="sky"
-        label="Push notifications"
-        caption={caption}
-      />
-    );
+  const note = (caption: ReactNode) => (
+    <Row icon={icon} tone="sky" label="Push notifications" caption={caption} />
+  );
 
   if (state === "home-screen") {
     return note(
@@ -212,17 +196,6 @@ export function PushSettings({
   // with the same line: the row keeps its height, so the account card
   // below doesn't move under a tap once the check finishes.
   const checking = state === "checking";
-  const testButton = (
-    <Button
-      variant="secondary"
-      size="sm"
-      disabled={busy}
-      aria-label="Send a test notification"
-      onClick={() => void test()}
-    >
-      Send a test
-    </Button>
-  );
   return (
     <>
       <SwitchRow
@@ -245,28 +218,25 @@ export function PushSettings({
         onChange={(on) => void change(on)}
         disabled={!saving || busy || checking}
       />
-      {state === "on" &&
-        (lambing ? (
-          <RowItem
-            as="div"
-            tile={
-              <Tile>
-                <BellRing />
-              </Tile>
-            }
-            title="Test it"
-            detail="Check a reminder reaches this device."
-            end={testButton}
-          />
-        ) : (
-          <Row
-            icon={<BellRing />}
-            tone="cloud"
-            label="Test it"
-            caption="Check a reminder reaches this device."
-            trailing={testButton}
-          />
-        ))}
+      {state === "on" && (
+        <Row
+          icon={<BellRing />}
+          tone="cloud"
+          label="Test it"
+          caption="Check a reminder reaches this device."
+          trailing={
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busy}
+              aria-label="Send a test notification"
+              onClick={() => void test()}
+            >
+              Send a test
+            </Button>
+          }
+        />
+      )}
     </>
   );
 }

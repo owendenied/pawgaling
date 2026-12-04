@@ -2,15 +2,12 @@
 
 import { Columns2 } from "lucide-react";
 import { motion, useReducedMotionConfig } from "motion/react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { PetAvatar } from "@/components/avatar/pet-avatar";
 import { TraitEditor, type TraitGroup } from "@/components/avatar/trait-editor";
-import { AVATAR_MOODS, type PetAvatarHandle } from "@/components/avatar/types";
+import { AVATAR_MOODS } from "@/components/avatar/types";
 import { useMoodTransition } from "@/components/design/screen-mood";
-import { useLambing } from "@/components/lambing/look-context";
-import { RevealStage } from "@/components/onboarding/reveal-stage";
-import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
 import {
   CHIP,
@@ -63,9 +60,6 @@ export function ProfileAvatarEditor({
   const reduceMotion = useReducedMotionConfig() ?? false;
   const gentle = useMoodTransition("gentle");
   const showingPhoto = Boolean(photoUrl) && comparing;
-  const lambing = useLambing() !== null;
-  const avatar = useRef<PetAvatarHandle>(null);
-  const pinned = useRef<HTMLDivElement>(null);
 
   async function save() {
     if (pending || !saving) return;
@@ -129,116 +123,6 @@ export function ProfileAvatarEditor({
       setPending(null);
     }
   }
-
-  const editor = (
-    <fieldset disabled={pending !== null} className="min-w-0">
-      <TraitEditor
-        species={species}
-        traits={traits}
-        initialGroup={initialGroup}
-        hideHeading={lambing}
-        onChange={(next) => {
-          setTraits(avatarTraitsSchema.parse(next));
-          setFeedback(null);
-        }}
-      />
-    </fieldset>
-  );
-  const photoTools = canReadPhoto && (
-    <div className="flex flex-wrap items-start gap-3">
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={pending !== null}
-        onClick={() => void readPhoto()}
-      >
-        {pending === "photo"
-          ? "Reading saved photo…"
-          : "Suggest from saved photo"}
-      </Button>
-      <ConfirmDeleteButton
-        label="Delete photo"
-        title={`Delete ${name}’s photo?`}
-        description={`The photo is removed from Pawgaling for good. ${name}’s avatar keeps its look. This can’t be undone.`}
-        confirmLabel="Delete photo"
-        action={removePetPhoto.bind(null, petId)}
-      />
-    </div>
-  );
-
-  // The new look: the pet in front of its name on the stage (heading the
-  // step on phones, pinned small so every change stays in view), drawn
-  // from the traits being edited, and the editor in the panel.
-  if (lambing)
-    return (
-      <FlowShell
-        noPet
-        closeHref="/settings"
-        closeLabel="Back to Settings"
-        mood="results"
-        aside={
-          photoUrl && (
-            <button
-              type="button"
-              aria-pressed={showingPhoto}
-              onClick={() => setComparing((current) => !current)}
-              className="rounded-md font-heading text-[15px] font-semibold text-ube-ink underline decoration-ube-tint decoration-2 underline-offset-[5px] outline-hidden hover:decoration-ube focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid aria-pressed:decoration-ube"
-            >
-              {showingPhoto ? "Hide the photo" : "Compare with photo"}
-            </button>
-          )
-        }
-        footer={
-          <>
-            <Button
-              type="button"
-              size="lg"
-              disabled={!saving || pending !== null}
-              onClick={() => void save()}
-            >
-              {pending === "save" ? "Saving…" : "Save the look"}
-            </Button>
-            {feedback?.source === "save" && (
-              <p
-                role={feedback.error ? "alert" : "status"}
-                className="text-center text-[14px] font-bold text-ink"
-              >
-                {feedback.message}
-              </p>
-            )}
-          </>
-        }
-      >
-        <RevealStage
-          name={name}
-          species={species}
-          traits={traits}
-          mood={AVATAR_MOODS.neutral}
-          celebrate={false}
-          photoUrl={showingPhoto ? photoUrl : null}
-          compact
-          avatarRef={avatar}
-          pinnedRef={pinned}
-        />
-        <FlowQuestion stepKey="look" title={`${name}’s look`}>
-          {editor}
-          {photoTools}
-          {feedback?.source === "photo" && (
-            <p
-              role={feedback.error ? "alert" : "status"}
-              className="text-[15px] font-bold text-ink"
-            >
-              {feedback.message}
-            </p>
-          )}
-          {!saving && (
-            <p className="text-[14px] leading-normal font-bold text-muted">
-              Avatar changes in the demo are temporary.
-            </p>
-          )}
-        </FlowQuestion>
-      </FlowShell>
-    );
 
   return (
     // The pet stays in view while the owner edits: a short strip stuck
@@ -314,11 +198,41 @@ export function ProfileAvatarEditor({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-5">
-        {photoTools}
+        {canReadPhoto && (
+          <div className="flex flex-wrap items-start gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending !== null}
+              onClick={() => void readPhoto()}
+            >
+              {pending === "photo"
+                ? "Reading saved photo…"
+                : "Suggest from saved photo"}
+            </Button>
+            <ConfirmDeleteButton
+              label="Delete photo"
+              title={`Delete ${name}’s photo?`}
+              description={`The photo is removed from Pawgaling for good. ${name}’s avatar keeps its look. This can’t be undone.`}
+              confirmLabel="Delete photo"
+              action={removePetPhoto.bind(null, petId)}
+            />
+          </div>
+        )}
         {feedback?.source === "photo" && (
           <p role={feedback.error ? "alert" : "status"}>{feedback.message}</p>
         )}
-        {editor}
+        <fieldset disabled={pending !== null} className="min-w-0">
+          <TraitEditor
+            species={species}
+            traits={traits}
+            initialGroup={initialGroup}
+            onChange={(next) => {
+              setTraits(avatarTraitsSchema.parse(next));
+              setFeedback(null);
+            }}
+          />
+        </fieldset>
         {saving ? (
           <Button
             type="button"

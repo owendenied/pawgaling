@@ -1,40 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
+import { recordBreathCount } from "@/app/(app)/records/breaths/actions";
 import { UrgencyBadge } from "@/components/design/urgency-badge";
 import { WatchIcon } from "@/components/icons/place-icons";
-import { useLambing } from "@/components/lambing/look-context";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { IconTile } from "@/components/ui/row";
-import { BREATH_COUNT_SECONDS } from "@/lib/measurements/breaths";
-import type { Species } from "@/lib/types/common";
-import type { MeasurementRule } from "@/lib/types/measurements";
-
-import { BreathFlow } from "./breath-flow";
 import {
-  CONTEXTS,
-  readCount,
-  savedLine,
-  useBreathCount,
-  WHILE,
-} from "./use-breath-count";
+  BREATH_COUNT_SECONDS,
+  breathsPerMinute,
+} from "@/lib/measurements/breaths";
+import { breathRuleFor } from "@/lib/safety/measurements";
+import type { Species } from "@/lib/types/common";
+import type { BreathContext, MeasurementRule } from "@/lib/types/measurements";
 
-export interface BreathCounterProps {
-  petId: string;
-  name: string;
-  species: Species;
-  ageMonths: number;
-  rules: readonly MeasurementRule[];
-  /** The breathing red-flag rule's signs, in its own words. */
-  dangerSigns: string;
-  /** True for a signed-in owner; false in the demo. */
-  saving: boolean;
-  /** The new look only: the pet's recent counts, shown in the panel. */
-  history?: ReactNode;
-}
+const CONTEXTS = [
+  { value: "asleep", label: "Asleep" },
+  { value: "resting", label: "Resting" },
+  { value: "awake", label: "Awake" },
+] as const;
+
+const WHILE: Record<BreathContext, string> = {
+  asleep: "while asleep",
+  resting: "while resting",
+  awake: "while awake",
+};
+
+type Step = "safety" | "context" | "count" | "result";
 
 /**
  * Counting breaths by tapping, in the calm results mood:
@@ -48,17 +43,79 @@ export interface BreathCounterProps {
  *    card says to see a vet within 24–48 hours; otherwise no badge and
  *    never "normal" or "fine". The danger signs stay in view either way.
  *
- * An owner's count is saved; the demo's isn't. The new look asks steps
- * 2 and 3 on one screen (see `BreathFlow`).
+ * An owner's count is saved; the demo's isn't.
  */
-export function BreathCounter(props: BreathCounterProps) {
-  const { petId, name, dangerSigns, saving } = props;
-  const count = useBreathCount(props);
-  const lambing = useLambing() !== null;
-  const { step, setStep, context, setContext, taps, left, result } = count;
-  const { saved, pending, startedAt, tap, restart } = count;
+export function BreathCounter({
+  petId,
+  name,
+  species,
+  ageMonths,
+  rules,
+  dangerSigns,
+  saving,
+}: {
+  petId: string;
+  name: string;
+  species: Species;
+  ageMonths: number;
+  rules: readonly MeasurementRule[];
+  /** The breathing red-flag rule's signs, in its own words. */
+  dangerSigns: string;
+  /** True for a signed-in owner; false in the demo. */
+  saving: boolean;
+}) {
+  const [step, setStep] = useState<Step>("safety");
+  const [context, setContext] = useState<BreathContext | null>(null);
+  const [taps, setTaps] = useState(0);
+  const [left, setLeft] = useState(BREATH_COUNT_SECONDS);
+  const [result, setResult] = useState<number | null>(null);
+  const [saved, setSaved] = useState<"no" | "yes" | "failed">("no");
+  const [pending, startTransition] = useTransition();
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const tapsRef = useRef(0);
 
-  if (lambing) return <BreathFlow {...props} count={count} />;
+  // The countdown: it starts with the first tap, so the owner can settle
+  // in first, and ends on its own after 30 seconds.
+  useEffect(() => {
+    if (step !== "count" || startedAt === null) return;
+    const timer = window.setInterval(() => {
+      const elapsed = (Date.now() - startedAt) / 1000;
+      const remaining = Math.max(0, BREATH_COUNT_SECONDS - elapsed);
+      setLeft(Math.ceil(remaining));
+      if (remaining > 0) return;
+      window.clearInterval(timer);
+      const perMinute = breathsPerMinute(tapsRef.current);
+      setResult(perMinute);
+      setStep("result");
+      if (saving && context && perMinute >= 4 && perMinute <= 150) {
+        startTransition(async () => {
+          const outcome = await recordBreathCount({
+            petId,
+            context,
+            perMinute,
+          });
+          setSaved("ok" in outcome ? "yes" : "failed");
+        });
+      }
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [step, startedAt, context, petId, saving]);
+
+  function tap() {
+    if (startedAt === null) setStartedAt(Date.now());
+    tapsRef.current += 1;
+    setTaps(tapsRef.current);
+  }
+
+  function restart() {
+    setStartedAt(null);
+    tapsRef.current = 0;
+    setTaps(0);
+    setLeft(BREATH_COUNT_SECONDS);
+    setResult(null);
+    setSaved("no");
+    setStep("context");
+  }
 
   if (step === "safety") {
     return (
@@ -145,7 +202,18 @@ export function BreathCounter(props: BreathCounterProps) {
     );
   }
 
-  const { rule, comparable, tooFew } = readCount(count, props);
+  const rule =
+    result !== null && context
+      ? breathRuleFor(rules, { species, ageMonths, context, perMinute: result })
+      : null;
+  const comparable = rules.some(
+    (item) =>
+      item.kind === "breaths_per_min" &&
+      (item.species === null || item.species === species) &&
+      ageMonths >= item.minAgeMonths &&
+      item.context === context,
+  );
+  const tooFew = result !== null && (result < 4 || result > 150);
 
   return (
     <section aria-labelledby="breath-result" className="surface p-5 md:p-6">
@@ -192,7 +260,15 @@ export function BreathCounter(props: BreathCounterProps) {
       </div>
 
       <p className="mt-4 type-caption text-muted">
-        {savedLine({ saving, pending, saved })}
+        {!saving
+          ? "In the demo, counts aren't saved."
+          : pending
+            ? "Saving…"
+            : saved === "yes"
+              ? "Saved."
+              : saved === "failed"
+                ? "We couldn't save the count. Check your connection."
+                : null}
       </p>
 
       <Button variant="secondary" className="mt-4" onClick={restart}>

@@ -2,14 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import {
-  CheckInFlow,
-  type LastTime,
-} from "@/components/recovery/check-in-flow";
-import {
-  healingTimeline,
-  type TimelineStop,
-} from "@/components/recovery/timeline-model";
+import { CheckInFlow } from "@/components/recovery/check-in-flow";
+import { healingTimeline } from "@/components/recovery/timeline-model";
 import { Page } from "@/components/shell/page";
 import { choosePet } from "@/components/shell/pet-switcher";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,19 +15,13 @@ import { hasCurrentConsent } from "@/lib/consent-status";
 import { getLanguage } from "@/lib/copy/language";
 import { touches } from "@/lib/copy/touches";
 import { getPets } from "@/lib/data";
-import { getCheck, getCheckMediaUrls } from "@/lib/data/checks";
 import { formatDayAndTime } from "@/lib/format/dates";
 import { activeRecovery, getPetRecovery } from "@/lib/data/recovery";
 import { healingProgress } from "@/lib/recovery/healing";
 import { getRedFlagRules } from "@/lib/data/red-flags";
-import { getLook } from "@/lib/design/get-look";
 import { DISCLAIMERS } from "@/lib/safety/disclaimers";
 import { questionsFor } from "@/lib/safety/red-flags";
-import type {
-  CheckIn,
-  CheckInResult,
-  RecoveryPlan,
-} from "@/lib/types/recovery";
+import type { CheckInResult } from "@/lib/types/recovery";
 
 export const metadata: Metadata = { title: "Check-in" };
 
@@ -47,43 +35,6 @@ function mockResult(fixture: unknown): CheckInResult {
     model: "mock",
     promptVersion: "mock",
     disclaimer: DISCLAIMERS,
-  };
-}
-
-/**
- * The new look's reminder of last time, over "Compared with the last
- * check-in": the last finished check-in (or the check that started the
- * plan), its day, how it went and its clip.
- */
-async function lastTimeFor(
-  plan: RecoveryPlan,
-  checkIns: readonly CheckIn[],
-  stops: readonly TimelineStop[],
-): Promise<LastTime | null> {
-  const done = stops.filter((stop) => stop.state === "done").at(-1);
-  if (!done) return null;
-  if (done.kind === "start") {
-    const source = plan.sourceCheckId
-      ? await getCheck(plan.sourceCheckId)
-      : null;
-    const media = source ? await getCheckMediaUrls(source) : {};
-    return {
-      title: "The first check · Day 1",
-      trend: null,
-      line: source?.result?.ai?.summary ?? null,
-      video: media.video ?? null,
-      photo: media.photo ?? null,
-    };
-  }
-  const checkIn = checkIns.find((item) => item.id === done.key);
-  if (!checkIn) return null;
-  const media = await getCheckMediaUrls(checkIn);
-  return {
-    title: `Last check-in · ${done.label}`,
-    trend: done.trend,
-    line: checkIn.result?.ai?.summary ?? null,
-    video: media.video ?? null,
-    photo: media.photo ?? null,
   };
 }
 
@@ -154,16 +105,7 @@ export default async function CheckInPage({
     );
   }
 
-  const { nextUp, stops } = healingTimeline({
-    plan,
-    checkIns,
-    petId: pet.id,
-    now,
-  });
-  const lastTime =
-    (await getLook()) === "lambing"
-      ? await lastTimeFor(plan, checkIns, stops)
-      : null;
+  const { nextUp } = healingTimeline({ plan, checkIns, petId: pet.id, now });
 
   // The flow shell takes over the screen; the urgent-signs step comes first.
   return (
@@ -181,7 +123,6 @@ export default async function CheckInPage({
       }))}
       checkInId={viewer.kind === "owner" ? (nextCheckIn?.id ?? null) : null}
       label={nextUp.kind === "check-in" ? nextUp.title : "Check-in"}
-      lastTime={lastTime}
       results={{
         better: mockResult(fixtures.followUp.better),
         worse: mockResult(fixtures.followUp.worse),
