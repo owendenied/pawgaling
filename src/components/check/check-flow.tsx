@@ -8,6 +8,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { previewRedFlags, saveCheck } from "@/app/(app)/check/actions";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
+import { useLambing } from "@/components/lambing/look-context";
 import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { takeCheckDescription } from "@/lib/ask/prefill";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ import type { CheckAnswers, NewCheck } from "@/lib/types/check";
 
 import { CaptureStep, type CheckMedia } from "./capture-step";
 import { DescribeStep, describeReady, type Description } from "./describe-step";
-import { TriageProblem } from "./triage-problem";
+import { PROBLEM_COPY, ProblemBack, TriageProblem } from "./triage-problem";
 import {
   UrgentStep,
   type UrgentAnswer,
@@ -89,6 +90,7 @@ export function CheckFlow({
   const router = useRouter();
   const { pet } = petState;
   const [step, setStep] = useState<Step>("urgent");
+  const lambing = useLambing() !== null;
   // Focus moves to each new step's heading, but not on first load.
   const [moved, setMoved] = useState(false);
   const [urgent, setUrgent] = useState<UrgentAnswer>(null);
@@ -270,9 +272,20 @@ export function CheckFlow({
       </Button>
     ) : step === "capture" ? (
       <>
-        <Button size="lg" variant="ghost" onClick={() => go("describe")}>
-          Skip
-        </Button>
+        {lambing ? (
+          // The new look: a quiet text action under Continue.
+          <button
+            type="button"
+            onClick={() => go("describe")}
+            className="self-center rounded-lg p-1.5 font-heading text-[16px] font-semibold text-ube-ink outline-hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid"
+          >
+            Skip, I&apos;ll describe it
+          </button>
+        ) : (
+          <Button size="lg" variant="ghost" onClick={() => go("describe")}>
+            Skip
+          </Button>
+        )}
         <Button size="lg" disabled={!media} onClick={() => go("describe")}>
           Continue
         </Button>
@@ -285,6 +298,20 @@ export function CheckFlow({
       >
         Continue
       </Button>
+    ) : step === "waiting" && lambing && savedId && triage.problem ? (
+      // The new look: the problem's buttons sit in the bottom bar.
+      <>
+        <ProblemBack
+          href={`/journal?pet=${pet.id}&show=checks`}
+          label="Earlier checks"
+          main={!PROBLEM_COPY[triage.problem].retry}
+        />
+        {PROBLEM_COPY[triage.problem].retry && (
+          <Button size="lg" onClick={() => void analyze(savedId)}>
+            Try again
+          </Button>
+        )}
+      </>
     ) : step === "where" ? (
       <Button size="lg" onClick={() => submit("where")}>
         Check {pet.name}
@@ -322,6 +349,14 @@ export function CheckFlow({
       }
       onBack={backTo ? () => go(backTo) : undefined}
       footer={footer}
+      // An urgent sign sends the pet off the stage until emergency mode.
+      petAway={
+        (step === "urgent" && Array.isArray(urgent)) ||
+        (step === "waiting" && urgentSent)
+      }
+      examining={
+        step === "waiting" && !urgentSent && !(savedId && triage.problem)
+      }
     >
       <AnimatePresence mode="wait" initial={false}>
         <FlowQuestion
@@ -332,7 +367,9 @@ export function CheckFlow({
             step === "waiting"
               ? urgentSent
                 ? "One moment"
-                : `Checking ${pet.name}…`
+                : lambing && savedId && triage.problem
+                  ? PROBLEM_COPY[triage.problem].title
+                  : `Checking ${pet.name}…`
               : TITLES[step]
           }
         >
@@ -414,6 +451,8 @@ export function CheckFlow({
                 name={pet.name}
                 petId={pet.id}
                 onRetry={() => void analyze(savedId)}
+                titled={false}
+                actions={false}
               />
             ) : saving ? (
               <WaitingStep

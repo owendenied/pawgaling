@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 // 0:06 from seconds.
 const clock = (seconds: number) => {
@@ -16,8 +16,20 @@ const BARS =
  * The owner's voice note on paper: one play button, the note as bars that
  * fill with ink as it plays, and its length. The bars are decoration; the
  * button names what it plays.
+ *
+ * @param seconds - The length when the file doesn't say (a fresh
+ *   recording often doesn't until it has played).
+ * @param end - Something after the length, such as a remove button.
  */
-export function VoicePlayer({ url }: { url: string }) {
+export function VoicePlayer({
+  url,
+  seconds,
+  end,
+}: {
+  url: string;
+  seconds?: number;
+  end?: ReactNode;
+}) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -30,7 +42,8 @@ export function VoicePlayer({ url }: { url: string }) {
     else element.pause();
   }
 
-  const progress = duration > 0 ? (time / duration) * 100 : 0;
+  const length = duration > 0 ? duration : (seconds ?? 0);
+  const progress = length > 0 ? Math.min((time / length) * 100, 100) : 0;
 
   return (
     <div className="mt-3 flex items-center gap-3 rounded-2xl bg-paper px-3 py-2.5">
@@ -70,8 +83,9 @@ export function VoicePlayer({ url }: { url: string }) {
         />
       </span>
       <span className="shrink-0 text-[13px] font-extrabold text-paper-muted tabular-nums">
-        {clock(playing || time > 0 ? time : duration)}
+        {clock(playing || time > 0 ? time : length)}
       </span>
+      {end}
     </div>
   );
 }
