@@ -397,6 +397,20 @@ A recovery is time passing: check-ins on fixed days, doses every day and a hoped
 - **Route loading** ([`route-loading.tsx`](../src/components/design/route-loading.tsx)): skeletons in one of four shapes (`room`, `timeline`, `flow`, `list`), invisible for the first 300ms so a quick navigation never flashes them, then fading in. Its label is for screen readers only.
 - **Empty state** ([`empty-state.tsx`](../src/components/design/empty-state.tsx)): a picture (the pet at about 120px through `<PetAvatar>`'s own props, or the w-paw's four beans resting in an ube-tint circle when the screen passes none), one short line and one button, in a white card. The line is a prompt, never health information.
 
+### Vet summary PDF
+
+[`pdf.tsx`](../src/lib/summary/pdf.tsx) lays the summary out as a clinic document on A4, with the same parts and words as the page (the shared words live in [`summary-words.ts`](../src/components/summary/summary-words.ts)). Checked December 2026.
+
+- **Letterhead:** the app icon (the white w-paw on ube, drawn with the icon's own `ICON_GLYPH_TRANSFORM`), "Vet summary", the prepared date on the right and a 2pt `ube` rule. From page 2 a small running head repeats the pet's name and the date.
+- **The patient:** the pet's name large, then one `cloud` strip of facts in the order an intake form asks: species, breed (with "Mixed breed" under it when it applies), age with the birth date, sex and weight.
+- **At a glance:** three hairline boxes side by side: the latest check's urgency, the newest recovery with its last check-in, and the record due next (its due words turn bold `papaya-ink` when overdue).
+- **Entries:** each check and recovery is a `cloud` header bar (date or title, urgency on the right) over an unbordered body. Urgent signs sit in a `gumamela`-edged notice on its tint; a bite in a `papaya` one. The tapped region is drawn as the page's region diagram. Video moments get an `ube-tint` time stamp. A recovery's check-ins and the health records are tables with a shaded header row; medicines stay in the owner's exact words under "Medicine, as prescribed by the vet and entered by the owner".
+- **Questions for the vet:** numbered in `ube-tint` discs, each with a dashed line for the vet's answer. The written questions and the owner's own run on in one numbering, labelled only when both kinds are there.
+- **Footer on every page:** both disclaimers from `disclaimers.ts` (Filipino in italic), `pawgaling.app` and "Page n of m".
+- **Urgency** is a pill with the Lucide icon, the exact label and the colour, ink text on all three; `go_now` is the gumamela tint with a gumamela edge, never gumamela behind text.
+- **Type and colour:** Helvetica (built into every PDF reader), 9.5pt body, words never hyphenated. Colours are written out as hex in `PDF_COLORS`, named like the tokens, and a unit test keeps them equal to `globals.css`.
+- **react-pdf quirks:** a fixed element with a `render` prop anchored with `bottom` is dropped, so the footer is placed from the top (a test checks both disclaimers and the page number land on every page). A bordered box that breaks across pages stretches to the page's foot, so entries have no outer border. Text larger than the body sets its own line height. Headings and entry headers keep space below them (`minPresenceAhead`) so none ends a page alone.
+
 ## Shells and navigation
 
 There are two shells. The **app shell** frames every signed-in screen; the **flow shell** takes over the whole screen for a guided task.
