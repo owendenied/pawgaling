@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Pawgaling app icon">
+  <rect width="512" height="512" rx="128" fill="#7A4FF0"/>
+  <g transform="translate(101 116) scale(2.82)">
+    <polyline points="14,46 33,90 55,56 77,90 96,46" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="18" cy="21" rx="7" ry="9" transform="rotate(-25 18 21)" fill="#FFFFFF"/>
+    <ellipse cx="42" cy="11" rx="7.5" ry="9.5" transform="rotate(-8 42 11)" fill="#FFFFFF"/>
+    <ellipse cx="68" cy="11" rx="7.5" ry="9.5" transform="rotate(8 68 11)" fill="#FFFFFF"/>
+    <ellipse cx="92" cy="21" rx="7" ry="9" transform="rotate(25 92 21)" fill="#FFFFFF"/>
+  </g>
+</svg>
