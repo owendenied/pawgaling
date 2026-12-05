@@ -44,7 +44,7 @@ export default async function PetAvatarSettingsPage({
 
   return (
     <Page
-      mood="results"
+      mood="petWorld"
       title={`${pet.name}’s avatar`}
       wide
       action={

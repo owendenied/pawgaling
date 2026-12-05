@@ -36,14 +36,27 @@ export function ColorPicker({
   swatches,
   onChange,
   disabled = false,
+  open: controlledOpen,
+  onOpenChange,
+  emptyLabel,
 }: {
   label: string;
   value: string;
   swatches: readonly Swatch[];
   onChange: (hex: string) => void;
   disabled?: boolean;
+  /** Optional controlled open state so a group can keep one picker open at a time. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Shown on the button instead of "Custom" when the underlying trait is auto/unset. */
+  emptyLabel?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
   const panel = useId();
   const hex = isHex(value) ? value.toUpperCase() : swatches[0].hex;
   const named = swatches.find((swatch) => swatch.hex === hex);
@@ -72,7 +85,7 @@ export function ColorPicker({
           style={{ background: hex }}
         />
         <span className="sr-only">{label}: </span>
-        {named?.name ?? "Custom"}
+        {emptyLabel ?? named?.name ?? "Custom"}
         <ChevronDown
           aria-hidden
           className={cn(
@@ -88,20 +101,21 @@ export function ColorPicker({
         >
           <div
             role="group"
-            aria-label={`${label} colours`}
+            aria-label={`${label} colors`}
             className="flex flex-wrap gap-2"
           >
             {swatches.map((swatch) => {
-              const picked = swatch.hex === hex;
+              const picked = !emptyLabel && swatch.hex === hex;
               return (
                 <button
                   key={swatch.hex}
                   type="button"
+                  title={swatch.name}
                   aria-label={swatch.name}
                   aria-pressed={picked}
                   onClick={() => onChange(swatch.hex)}
                   className={cn(
-                    "flex size-9 items-center justify-center rounded-full border-2 border-line",
+                    "flex size-9 items-center justify-center rounded-full border-2 border-line transition-transform duration-100 hover:scale-105",
                     picked &&
                       "outline-3 outline-offset-2 outline-ube outline-solid",
                     FOCUS,
@@ -141,7 +155,7 @@ export function ColorPicker({
             />
           </label>
           <label className="flex flex-col gap-1.5 text-sm font-extrabold">
-            Colour
+            Color
             <input
               type="range"
               min={0}

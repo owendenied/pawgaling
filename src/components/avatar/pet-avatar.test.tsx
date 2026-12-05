@@ -379,6 +379,80 @@ describe("PetAvatar", () => {
     expect(screen.getByRole("radio", { name: "Bow tie" })).toBeDefined();
   });
 
+  it("updates both eyes together by default, supports odd-eyed mode, and shows bandana color when bandana is on", () => {
+    const onChange = vi.fn();
+    function Editor() {
+      const [traits, setTraits] = useState<AvatarTraits>(
+        defaultAvatarTraits("cat"),
+      );
+      return (
+        <TraitEditor
+          species="cat"
+          traits={traits}
+          onChange={(next) => {
+            setTraits(next);
+            onChange(next);
+          }}
+        />
+      );
+    }
+    render(<Editor />);
+
+    // Unified eye color updates both eyes at once.
+    fireEvent.click(screen.getByRole("tab", { name: "Face" }));
+    fireEvent.click(screen.getByRole("button", { name: /Eye color/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Emerald" }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        eyeColorLeft: "#3FA34D",
+        eyeColorRight: "#3FA34D",
+      }),
+    );
+
+    // Odd-eyed toggle unlocks independent Left eye and Right eye pickers.
+    fireEvent.click(screen.getByLabelText("Different eye colors (odd-eyed)"));
+    fireEvent.click(screen.getByRole("button", { name: /Right eye/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Ice blue" }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        eyeColorLeft: "#3FA34D",
+        eyeColorRight: "#8FD3F4",
+      }),
+    );
+
+    // Turning off odd-eyed mode syncs both eyes back to the left eye color.
+    fireEvent.click(screen.getByLabelText("Different eye colors (odd-eyed)"));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        eyeColorLeft: "#3FA34D",
+        eyeColorRight: "#3FA34D",
+      }),
+    );
+
+    // Bandana unlocks Bandana color and survives breed preset changes.
+    fireEvent.click(screen.getByRole("tab", { name: "Extras" }));
+    expect(screen.queryByRole("button", { name: /Bandana color/ })).toBeNull();
+    fireEvent.click(screen.getByLabelText("Bandana"));
+    fireEvent.click(screen.getByRole("button", { name: /Bandana color/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Mango" }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        coatTertiary: "#FFC21A",
+        customSkin: expect.objectContaining({ bandana: true }),
+      }),
+    );
+
+    // Picking a breed preset keeps the owner's bandana on.
+    fireEvent.change(screen.getByLabelText("Breed preset"), {
+      target: { value: "Siamese" },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        customSkin: expect.objectContaining({ bandana: true }),
+      }),
+    );
+  });
+
   it.each(["bell", "fish", "bow"] as const)(
     "renders cat-exclusive SVG charm %s in side and seated figures",
     (charm) => {
