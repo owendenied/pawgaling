@@ -126,26 +126,26 @@ export default async function SafetyPage({
             <Row
               icon={<ShieldCheck />}
               tone="calamansi"
-              label="650+ unit tests"
+              label="920+ unit tests"
               caption="Including every safety step: the danger-sign rules, the medicine filter and the result checks."
             />
             <Row
               icon={<Smartphone />}
               tone="sky"
-              label="81 end-to-end tests on 3 devices"
+              label="100+ end-to-end tests on 3 devices"
               caption="The flows an owner uses, on an Android phone, an iPhone and a desktop browser."
             />
             <Row
               icon={<LockKeyhole />}
               tone="ube"
-              label="33 database security tests"
+              label="43 database security tests"
               caption="One owner can never read or change another owner's pets, records or media."
             />
             <Row
               icon={<FlaskConical />}
-              tone="cloud"
-              label="3 of 6 AI tasks evaluated so far"
-              caption="Photo to avatar, record scan and vet summary: every case passed. Symptom check, follow-up and recovery recap are next."
+              tone="calamansi"
+              label="7 of 7 AI tasks evaluated"
+              caption="Photo to avatar, symptom check, follow-up, record scan, vet summary, recovery recap and pet questions — every pipeline is tested with promptfoo."
             />
           </RowGroup>
         </section>

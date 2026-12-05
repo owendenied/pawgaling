@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { MedicineForm } from "@/components/recovery/medicine-form";
 import { choosePet } from "@/components/shell/pet-switcher";
@@ -15,7 +15,7 @@ export default async function NewMedicinePage({
 }: PageProps<"/recovery/medicines/new">) {
   const viewer = await requireViewer();
   const pet = choosePet(await getPets(), (await searchParams).pet);
-  if (!pet) notFound();
+  if (!pet) redirect("/onboarding");
   const { plan } = activeRecovery(await getPetRecovery(pet.id));
   // The demo saves nothing; a medicine needs an active plan.
   if (viewer.kind === "demo" || !plan) redirect(`/recovery?pet=${pet.id}`);

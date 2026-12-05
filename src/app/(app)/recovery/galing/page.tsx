@@ -1,7 +1,7 @@
 import { CalendarDays, ClipboardCheck, Pill } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { ResultDisclaimer } from "@/components/check/result-disclaimer";
 import { ScreenMood } from "@/components/design/screen-mood";
@@ -30,7 +30,7 @@ export default async function GalingPage({
   const viewer = await requireViewer();
   const query = await searchParams;
   const pet = choosePet(await getPets(), query.pet);
-  if (!pet) notFound();
+  if (!pet) redirect("/onboarding");
   const [recovery, language] = await Promise.all([
     getPetRecovery(pet.id),
     getLanguage(),

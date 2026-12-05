@@ -76,6 +76,7 @@ export async function deletePet(petId: string): Promise<DeletePetResult> {
     .eq("owner_id", ownerId)
     .limit(1);
 
+  revalidatePath("/", "layout");
   revalidatePath("/home");
   revalidatePath("/settings");
   revalidatePath("/records");

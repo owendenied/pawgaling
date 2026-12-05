@@ -65,6 +65,7 @@ describe("removePetPhoto", () => {
     expect(mocks.removeMedia).toHaveBeenCalledWith(supabase, [
       `${OWNER}/photos/pet.jpg`,
     ]);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/", "layout");
     expect(mocks.revalidatePath).toHaveBeenCalledWith(
       `/settings/pets/${PET}/avatar`,
     );

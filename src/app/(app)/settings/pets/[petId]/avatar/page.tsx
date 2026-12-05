@@ -9,6 +9,7 @@ import { consentHref } from "@/lib/consent";
 import { hasCurrentConsent } from "@/lib/consent-status";
 import { getPets } from "@/lib/data";
 import { getPetPhotoUrls } from "@/lib/data/pet-photos";
+import { demoPetPhotoUrl } from "@/lib/mock";
 import { idSchema } from "@/lib/types/common";
 
 import { ProfileAvatarEditor } from "./profile-avatar-editor";
@@ -62,7 +63,10 @@ export default async function PetAvatarSettingsPage({
         name={pet.name}
         species={pet.species}
         initialTraits={pet.traits}
-        photoUrl={photoUrls[pet.id] ?? null}
+        photoUrl={
+          photoUrls[pet.id] ??
+          (viewer.kind === "demo" ? demoPetPhotoUrl(pet.id) : null)
+        }
         initialGroup={initialGroup}
         initialCompare={initialCompare}
         saving={saving}

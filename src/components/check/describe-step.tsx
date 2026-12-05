@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert, Mic, Square } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FIELD_HINT, FIELD_LABEL, TEXTAREA } from "@/components/ui/field";
@@ -42,6 +42,8 @@ export function DescribeStep({
   onChange: (changes: Partial<Description>) => void;
 }) {
   const recorder = useRef<MediaRecorder | null>(null);
+  const stopTimer = useRef<number | null>(null);
+  const unmounted = useRef(false);
   const [recording, setRecording] = useState(false);
   // The open microphone and when it started, for the live meter.
   const [live, setLive] = useState<{
@@ -51,15 +53,36 @@ export function DescribeStep({
   const [micProblem, setMicProblem] = useState(false);
   const voiceUrl = useObjectUrl(value.voiceNote);
 
+  useEffect(() => {
+    unmounted.current = false;
+    return () => {
+      unmounted.current = true;
+      if (stopTimer.current !== null) window.clearTimeout(stopTimer.current);
+      const active = recorder.current;
+      if (active && active.state === "recording") active.stop();
+      active?.stream.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
   async function startRecording() {
     setMicProblem(false);
+    let stream: MediaStream | null = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (unmounted.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const next = new MediaRecorder(stream);
       const chunks: Blob[] = [];
       next.ondataavailable = (event) => chunks.push(event.data);
       next.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
+        if (stopTimer.current !== null) {
+          window.clearTimeout(stopTimer.current);
+          stopTimer.current = null;
+        }
+        stream?.getTracks().forEach((track) => track.stop());
+        if (unmounted.current) return;
         onChange({ voiceNote: new Blob(chunks, { type: next.mimeType }) });
         setRecording(false);
         setLive(null);
@@ -68,11 +91,12 @@ export function DescribeStep({
       recorder.current = next;
       setLive({ stream, startedAt: Date.now() });
       setRecording(true);
-      window.setTimeout(() => {
+      stopTimer.current = window.setTimeout(() => {
         if (next.state === "recording") next.stop();
       }, MAX_VOICE_NOTE_MS);
     } catch {
-      setMicProblem(true);
+      stream?.getTracks().forEach((track) => track.stop());
+      if (!unmounted.current) setMicProblem(true);
     }
   }
 
@@ -113,7 +137,11 @@ export function DescribeStep({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => recorder.current?.stop()}
+              onClick={() => {
+                if (recorder.current?.state === "recording") {
+                  recorder.current.stop();
+                }
+              }}
             >
               <Square aria-hidden /> Stop recording
             </Button>

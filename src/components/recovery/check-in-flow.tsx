@@ -5,7 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
-import { saveCheck } from "@/app/(app)/check/actions";
+import { previewRedFlags, saveCheck } from "@/app/(app)/check/actions";
 import { saveCheckIn } from "@/app/(app)/recovery/actions";
 import type { PetStateInput } from "@/components/avatar/use-pet-state";
 import { CaptureStep, type CheckMedia } from "@/components/check/capture-step";
@@ -184,8 +184,22 @@ export function CheckInFlow({
   async function submit() {
     const { trend, eating, energy, watchSeen } = answers;
     if (!trend || !eating || !energy || watchSeen === null) return;
+    setProblem(null);
     setStep("waiting");
-    if (!checkInId) return;
+    if (!checkInId) {
+      if (notes.trim()) {
+        const flags = await previewRedFlags({
+          petId: pet.id,
+          answers: {},
+          description: notes.trim(),
+        }).catch(() => []);
+        if (flags.length > 0) {
+          setUrgentSent(true);
+          router.push(emergency(flags));
+        }
+      }
+      return;
+    }
     try {
       const uploaded = media
         ? [
@@ -207,6 +221,7 @@ export function CheckInFlow({
         setProblem(result.error);
         setStep("watch");
       } else if (result.flags.length > 0) {
+        setUrgentSent(true);
         router.push(emergency(result.flags));
       } else {
         setSaved(true);

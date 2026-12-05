@@ -1,7 +1,7 @@
 import { ChevronRight, HeartPulse, Stethoscope, Syringe } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { EmptyState } from "@/components/design/empty-state";
 import { ScreenMood } from "@/components/design/screen-mood";
@@ -154,7 +154,7 @@ export default async function JournalPage({
   const params = await searchParams;
   const pets = await getPets();
   const pet = choosePet(pets, params.pet);
-  if (!pet) notFound();
+  if (!pet) redirect("/onboarding");
 
   const filter = journalFilter(params.show);
   const [checks, recovery, { healthRecords }, language] = await Promise.all([
