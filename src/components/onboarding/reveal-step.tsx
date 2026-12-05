@@ -219,7 +219,6 @@ function RevealedPet({
   onTogglePhoto: () => void;
 }) {
   const avatar = useRef<PetAvatarHandle>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
   const celebratedRef = useRef(false);
   const reduce = useReducedMotionConfig() ?? false;
   const pop = useMoodTransition("bouncy");
@@ -228,10 +227,6 @@ function RevealedPet({
   const displayTraits = traitsForRevealStage(traits, stage);
   const displayMood = moodForRevealStage(stage);
   const building = celebrates && stage !== "wag";
-
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
 
   useEffect(() => {
     if (!celebrates || stage !== "wag" || celebratedRef.current) return;
@@ -254,7 +249,7 @@ function RevealedPet({
           // keeps the headroom a jump needs.
           "mx-auto w-full overflow-x-clip rounded-stage bg-wall/55",
           compact
-            ? "max-w-[360px] p-2.5"
+            ? "max-w-[290px] p-2 lg:max-w-none lg:p-3.5"
             : showSideBySide
               ? "max-w-[520px] p-3.5 md:p-5"
               : "max-w-[340px] p-3.5 md:max-w-[380px]",
@@ -264,11 +259,13 @@ function RevealedPet({
           className={cn(
             showSideBySide
               ? compact
-                ? "grid grid-cols-[92px_minmax(0,1fr)] items-center gap-3"
+                ? "grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2.5 lg:grid-cols-[112px_minmax(0,1fr)] lg:gap-4"
                 : "grid grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] items-center gap-3 md:gap-5"
               : "mx-auto w-full",
             !showSideBySide &&
-              (compact ? "max-w-[180px]" : "max-w-[300px] md:max-w-[340px]"),
+              (compact
+                ? "max-w-[132px] lg:max-w-[240px]"
+                : "max-w-[300px] md:max-w-[340px]"),
           )}
         >
           {showSideBySide && photoUrl && (
@@ -285,14 +282,21 @@ function RevealedPet({
                 photoUrl={photoUrl}
                 name={name}
                 caption={compact ? undefined : name}
-                className={cn(compact && "p-1.5 pb-3")}
+                className={cn(compact && "p-1 pb-2 lg:p-1.5 lg:pb-3")}
               />
             </motion.div>
           )}
 
           {/* The size switches in one step, not animated, so the canvas
               never redraws mid-resize. */}
-          <div className="relative w-full">
+          <div
+            className={cn(
+              "relative w-full",
+              compact &&
+                showSideBySide &&
+                "mx-auto max-w-[132px] lg:max-w-none",
+            )}
+          >
             <span
               aria-hidden
               className="absolute inset-x-[8%] top-[2%] aspect-square rounded-full bg-ube-tint/80"
@@ -331,7 +335,7 @@ function RevealedPet({
         )}
 
         {compact && photoUrl && (
-          <div className="mt-2.5 flex justify-center">
+          <div className="mt-2 flex justify-center lg:mt-3">
             <button
               type="button"
               aria-pressed={showPhoto}
@@ -349,14 +353,6 @@ function RevealedPet({
           </div>
         )}
       </div>
-
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="mt-4 animate-fade-up text-center type-celebrate text-ink outline-hidden [animation-delay:180ms] reduce-motion:animate-fade-in"
-      >
-        {mode === "by-hand" ? `Make ${name}'s avatar` : `Meet ${name}!`}
-      </h1>
     </>
   );
 }
@@ -448,6 +444,7 @@ export function RevealStep({
   onChoosePhoto,
   onSave,
   onReady,
+  onEditingChange,
 }: {
   name: string;
   species: Species;
@@ -458,6 +455,7 @@ export function RevealStep({
   onChoosePhoto: () => void;
   onSave?: (traits: AvatarTraits) => Promise<string | null>;
   onReady?: (ready: boolean) => void;
+  onEditingChange?: (editing: boolean) => void;
 }) {
   const reduce = useReducedMotionConfig() ?? false;
   const [reading, setReading] = useState<TraitsReading | "reading" | "by-hand">(
@@ -476,6 +474,7 @@ export function RevealStep({
     null,
   );
   const pinned = useRef<HTMLDivElement>(null);
+  const revealHeading = useRef<HTMLHeadingElement>(null);
   usePinnedScrollPadding(pinned, editing);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -483,6 +482,7 @@ export function RevealStep({
   // Only "Adjust the look" moves focus to the heading; clicking a trait pill
   // focuses that specific control instead.
   const openedByTap = useRef(false);
+  const focusedRevealRef = useRef(false);
   const beat = useRef<number | undefined>(undefined);
   const startedAttempt = useRef<number | null>(null);
 
@@ -562,6 +562,26 @@ export function RevealStep({
   useEffect(() => {
     if (editing && openedByTap.current) editorHeading.current?.focus();
   }, [editing]);
+
+  const showReveal = Boolean(
+    traits &&
+    (reading === "by-hand" ||
+      (reading !== "reading" && reading.status === "found")),
+  );
+
+  useEffect(() => {
+    if (showReveal && !focusedRevealRef.current) {
+      focusedRevealRef.current = true;
+      revealHeading.current?.focus({ preventScroll: true });
+    } else if (!showReveal) {
+      focusedRevealRef.current = false;
+    }
+  }, [showReveal]);
+
+  useEffect(() => {
+    onEditingChange?.(showReveal && editing);
+    return () => onEditingChange?.(false);
+  }, [showReveal, editing, onEditingChange]);
 
   async function save(confirmed: AvatarTraits) {
     // The button stays ube while saving, to show the loader, so a second
@@ -649,25 +669,51 @@ export function RevealStep({
 
   return (
     <>
-      <div className="flex flex-col">
+      <div
+        className={cn(
+          "flex flex-col",
+          editing &&
+            "lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-10",
+        )}
+      >
         <div
-          ref={pinned}
           className={cn(
-            editing &&
-              "sticky top-16 z-20 border-b-2 border-line bg-snow pb-4 md:top-20",
+            editing
+              ? "contents lg:sticky lg:top-24 lg:flex lg:flex-col"
+              : "flex flex-col",
           )}
         >
-          <RevealedPet
-            name={name}
-            species={species}
-            photoUrl={photoUrl}
-            traits={traits}
-            mode={mode}
-            stage={activeStage}
-            compact={editing}
-            showPhoto={showPhoto}
-            onTogglePhoto={() => setShowPhoto((current) => !current)}
-          />
+          <div
+            ref={pinned}
+            className={cn(
+              editing &&
+                "sticky top-16 z-20 -mx-4 border-b border-line bg-canvas px-4 pt-1 pb-2.5 md:top-20 lg:static lg:mx-0 lg:border-b-0 lg:bg-transparent lg:p-0",
+            )}
+          >
+            <RevealedPet
+              name={name}
+              species={species}
+              photoUrl={photoUrl}
+              traits={traits}
+              mode={mode}
+              stage={activeStage}
+              compact={editing}
+              showPhoto={showPhoto}
+              onTogglePhoto={() => setShowPhoto((current) => !current)}
+            />
+          </div>
+
+          <h1
+            ref={revealHeading}
+            tabIndex={-1}
+            className={cn(
+              "animate-fade-up text-center type-celebrate text-ink outline-hidden [animation-delay:180ms] reduce-motion:animate-fade-in",
+              editing ? "mt-3 text-[28px] lg:mt-4 lg:text-[32px]" : "mt-4",
+            )}
+          >
+            {mode === "by-hand" ? `Make ${name}'s avatar` : `Meet ${name}!`}
+          </h1>
+
           <p className="mx-auto mt-2 max-w-md animate-fade-up text-center type-body [animation-delay:240ms] reduce-motion:animate-fade-in">
             {mode === "by-hand"
               ? `Pick the colors and shapes that look like ${name}.`
@@ -675,50 +721,57 @@ export function RevealStep({
                 ? "We're not sure about this one. Check each part below and change anything that's off."
                 : "Pawgaling drew this look from your photo. Tap any trait to fine-tune it."}
           </p>
+
+          {foundPills.length > 0 && (
+            <FoundTraitPills
+              name={name}
+              pills={foundPills}
+              stage={activeStage}
+              activePart={focusTarget?.part ?? null}
+              editing={editing}
+              onSelect={handleSelectPill}
+            />
+          )}
         </div>
 
-        {foundPills.length > 0 && (
-          <FoundTraitPills
-            name={name}
-            pills={foundPills}
-            stage={activeStage}
-            activePart={focusTarget?.part ?? null}
-            editing={editing}
-            onSelect={handleSelectPill}
-          />
-        )}
+        <div className="min-w-0">
+          {editing && (
+            <fieldset
+              disabled={saving}
+              className="mt-6 animate-fade-up lg:mt-0 reduce-motion:animate-fade-in"
+            >
+              <TraitEditor
+                id={EDITOR_ID}
+                headingRef={editorHeading}
+                species={species}
+                traits={traits}
+                focusTarget={focusTarget}
+                onChange={(next) => {
+                  setSequenceSkipped(true);
+                  setTraits(next);
+                }}
+              />
+            </fieldset>
+          )}
 
-        {editing && (
-          <fieldset
-            disabled={saving}
-            className="mt-6 animate-fade-up reduce-motion:animate-fade-in"
-          >
-            <TraitEditor
-              id={EDITOR_ID}
-              headingRef={editorHeading}
-              species={species}
-              traits={traits}
-              focusTarget={focusTarget}
-              onChange={(next) => {
-                setSequenceSkipped(true);
-                setTraits(next);
-              }}
-            />
-          </fieldset>
-        )}
-
-        {saveError && (
-          <p role="alert" className="mt-6 flex gap-2 font-semibold text-ink">
-            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-            {saveError}
-          </p>
-        )}
-        {!onSave && (
-          <p className="mt-6 text-center type-caption text-muted">
-            This is the demo, so {name} isn&apos;t saved. You&apos;ll meet the
-            sample pets next.
-          </p>
-        )}
+          {saveError && (
+            <p role="alert" className="mt-6 flex gap-2 font-semibold text-ink">
+              <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+              {saveError}
+            </p>
+          )}
+          {!onSave && (
+            <p
+              className={cn(
+                "mt-6 text-center type-caption text-muted",
+                editing && "lg:text-left",
+              )}
+            >
+              This is the demo, so {name} isn&apos;t saved. You&apos;ll meet the
+              sample pets next.
+            </p>
+          )}
+        </div>
       </div>
 
       <StepFooter>
@@ -781,18 +834,27 @@ function usePinnedScrollPadding(
     const element = ref.current;
     if (!active || !element) return;
     const root = document.documentElement;
+    const desktopQuery =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(min-width: 1024px)")
+        : null;
     const update = () => {
+      if (desktopQuery?.matches) {
+        // On desktop the preview sits beside the editor, not above it.
+        root.style.scrollPaddingTop = "96px";
+        return;
+      }
       const top = Number.parseFloat(getComputedStyle(element).top) || 0;
       root.style.scrollPaddingTop = `${top + element.offsetHeight + 16}px`;
     };
     update();
-    // Follows the block as the avatar shrinks or the text wraps, where
-    // the browser can report it.
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     observer?.observe(element);
+    desktopQuery?.addEventListener("change", update);
     return () => {
       observer?.disconnect();
+      desktopQuery?.removeEventListener("change", update);
       root.style.scrollPaddingTop = "";
     };
   }, [ref, active]);

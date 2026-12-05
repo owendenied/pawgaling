@@ -60,6 +60,8 @@ interface FlowShellProps {
   footer?: ReactNode;
   /** "flow" for questions; "petWorld" for the reveal and celebrations. */
   mood?: Mood;
+  /** Widens the desktop column for split views such as the avatar editor. */
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -78,6 +80,7 @@ export function FlowShell({
   onBack,
   footer,
   mood = "flow",
+  wide = false,
   children,
 }: FlowShellProps) {
   // Which way the flow last moved, worked out while rendering (not in an
@@ -96,7 +99,12 @@ export function FlowShell({
         <header className="sticky top-0 z-30 bg-snow/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
           {/* The bar lines up with the question's column, so close,
               progress and the answers share one left edge on desktop. */}
-          <div className="mx-auto flex h-16 w-full max-w-[680px] items-center gap-3 px-3 md:h-20 md:px-4">
+          <div
+            className={cn(
+              "mx-auto flex h-16 w-full items-center gap-3 px-3 md:h-20 md:px-4",
+              wide ? "max-w-[680px] lg:max-w-[980px]" : "max-w-[680px]",
+            )}
+          >
             <CloseButton
               href={closeHref}
               label={closeLabel}
@@ -143,12 +151,17 @@ export function FlowShell({
         </header>
 
         <DirectionContext value={direction}>
-          <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col px-4 pt-4 pb-8 md:pt-8">
+          <div
+            className={cn(
+              "mx-auto flex w-full flex-1 flex-col px-4 pt-4 pb-8 md:pt-8",
+              wide ? "max-w-[600px] lg:max-w-[980px]" : "max-w-[600px]",
+            )}
+          >
             {children}
           </div>
         </DirectionContext>
 
-        {footer && <FlowFooter>{footer}</FlowFooter>}
+        {footer && <FlowFooter wide={wide}>{footer}</FlowFooter>}
       </div>
     </ScreenMood>
   );
@@ -159,10 +172,21 @@ export function FlowShell({
  * One button fills the column on every screen, so it's the same place
  * and size from phone to desktop; two share a row from 768px.
  */
-export function FlowFooter({ children }: { children: ReactNode }) {
+export function FlowFooter({
+  wide = false,
+  children,
+}: {
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className="sticky bottom-0 z-30 border-t border-line bg-snow/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-[632px] flex-col-reverse gap-3 px-4 py-4 md:flex-row md:items-center md:py-5 [&>*]:w-full md:[&>*]:flex-1">
+      <div
+        className={cn(
+          "mx-auto flex w-full flex-col-reverse gap-3 px-4 py-4 md:flex-row md:items-center md:py-5 [&>*]:w-full md:[&>*]:flex-1",
+          wide ? "max-w-[632px] lg:max-w-[980px]" : "max-w-[632px]",
+        )}
+      >
         {children}
       </div>
     </div>
