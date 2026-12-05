@@ -54,8 +54,8 @@ function Recovery({ plan }: { plan: SummaryRecovery }) {
       </p>
       {plan.checkIns.length > 0 && (
         <ul className="flex list-disc flex-col gap-1 pl-5">
-          {plan.checkIns.map((checkIn) => (
-            <li key={checkIn.at}>
+          {plan.checkIns.map((checkIn, index) => (
+            <li key={`${checkIn.at}-${index}`}>
               {formatFullDateAndTime(checkIn.at)}: {checkInWords(checkIn)}
             </li>
           ))}
@@ -67,8 +67,8 @@ function Recovery({ plan }: { plan: SummaryRecovery }) {
             Medicine, as prescribed by the vet and entered by the owner
           </p>
           <ul className="flex list-disc flex-col gap-1 pl-5">
-            {plan.medications.map((medication) => (
-              <li key={`${medication.name}-${medication.startOn}`}>
+            {plan.medications.map((medication, index) => (
+              <li key={`${medication.name}-${medication.startOn}-${index}`}>
                 {medicationLine(medication)}
               </li>
             ))}
@@ -135,8 +135,8 @@ export function SummaryDocument({
               <>
                 <h3 className="mt-4 font-extrabold">Timeline</h3>
                 <ol className="mt-1 flex flex-col gap-1">
-                  {summary.written.timeline.map((line) => (
-                    <li key={`${line.date}-${line.event}`}>
+                  {summary.written.timeline.map((line, index) => (
+                    <li key={`${line.date}-${line.event}-${index}`}>
                       <span className="font-extrabold">
                         {formatFullDate(line.date)}:
                       </span>{" "}
@@ -157,8 +157,8 @@ export function SummaryDocument({
           <Empty>No symptom checks in the last 90 days.</Empty>
         ) : (
           <ol className="flex flex-col gap-5">
-            {summary.checks.map((check) => (
-              <li key={check.at} className="flex flex-col gap-2">
+            {summary.checks.map((check, index) => (
+              <li key={`${check.at}-${index}`} className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-3">
                   <h3 className="text-lg font-extrabold">
                     {formatFullDateAndTime(check.at)}
@@ -179,8 +179,8 @@ export function SummaryDocument({
                   {check.summary && (
                     <li>What the check saw: {check.summary}</li>
                   )}
-                  {check.moments.map((moment) => (
-                    <li key={moment.time}>
+                  {check.moments.map((moment, index) => (
+                    <li key={`${moment.time}-${index}`}>
                       At {moment.time} in the video: {moment.observation}
                     </li>
                   ))}
@@ -202,8 +202,11 @@ export function SummaryDocument({
           <Empty>No recovery plan in the last 90 days.</Empty>
         ) : (
           <div className="flex flex-col gap-5">
-            {summary.recovery.map((plan) => (
-              <Recovery key={`${plan.title}-${plan.startedOn}`} plan={plan} />
+            {summary.recovery.map((plan, index) => (
+              <Recovery
+                key={`${plan.title}-${plan.startedOn}-${index}`}
+                plan={plan}
+              />
             ))}
           </div>
         )}
@@ -221,8 +224,8 @@ export function SummaryDocument({
                 <div key={kind}>
                   <h3 className="font-extrabold">{RECORD_HEADINGS[kind]}</h3>
                   <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
-                    {list.map((record) => (
-                      <li key={`${record.name}-${record.givenOn}`}>
+                    {list.map((record, index) => (
+                      <li key={`${record.name}-${record.givenOn}-${index}`}>
                         {record.name}: {formatFullDate(record.givenOn)}
                         {record.nextDueOn &&
                           `, next due ${formatFullDate(record.nextDueOn)}`}
@@ -241,8 +244,8 @@ export function SummaryDocument({
         summary.written.questionsForVet.length > 0 && (
           <Section title="Questions for the vet">
             <ul className="flex list-disc flex-col gap-1 pl-5">
-              {summary.written.questionsForVet.map((question) => (
-                <li key={question}>{question}</li>
+              {summary.written.questionsForVet.map((question, index) => (
+                <li key={`${question}-${index}`}>{question}</li>
               ))}
             </ul>
           </Section>
@@ -252,8 +255,8 @@ export function SummaryDocument({
       {summary.ownerQuestions.length > 0 && (
         <Section title="The owner's questions">
           <ul className="flex list-disc flex-col gap-1 pl-5">
-            {summary.ownerQuestions.map((question) => (
-              <li key={question}>{question}</li>
+            {summary.ownerQuestions.map((question, index) => (
+              <li key={`${question}-${index}`}>{question}</li>
             ))}
           </ul>
         </Section>

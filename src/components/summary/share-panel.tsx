@@ -195,8 +195,13 @@ export function SharePanel({
             <Button
               variant="secondary"
               onClick={async () => {
-                await navigator.clipboard.writeText(made.url);
-                setCopied(true);
+                try {
+                  await navigator.clipboard.writeText(made.url);
+                  setCopied(true);
+                } catch {
+                  // Clipboard access can be denied on some browsers; the
+                  // read-only input above stays selectable for manual copy.
+                }
               }}
             >
               {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
