@@ -49,6 +49,7 @@ export async function saveAvatar(input: {
   if (error) return { error: "We couldn’t save the avatar. Try again." };
   if (!data) return { error: "We couldn’t find this pet." };
 
+  revalidatePath("/", "layout");
   revalidatePath("/home");
   revalidatePath(`/settings/pets/${petId}/avatar`);
   return { saved: true };
@@ -231,6 +232,7 @@ export async function removePetPhoto(petId: string): Promise<DeleteResult> {
   );
   if (failed > 0) console.error("Deleting a pet photo left it in storage.");
 
+  revalidatePath("/", "layout");
   revalidatePath(`/settings/pets/${petId}/avatar`);
   revalidatePath("/settings");
 }
