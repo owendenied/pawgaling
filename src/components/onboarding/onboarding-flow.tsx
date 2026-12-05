@@ -71,6 +71,9 @@ export function OnboardingFlow({
   const [moved, setMoved] = useState(false);
   // True once the avatar is on screen, so the bar fills up.
   const [revealed, setRevealed] = useState(false);
+  // True while the reveal step's trait editor is open, so desktop splits
+  // the preview and controls into two columns.
+  const [editingReveal, setEditingReveal] = useState(false);
   const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const router = useRouter();
   const [draft, setDraft] = useState<PetDraft>({
@@ -125,6 +128,7 @@ export function OnboardingFlow({
   function go(next: Step) {
     setMoved(true);
     setRevealed(false);
+    setEditingReveal(false);
     setStep(next);
   }
 
@@ -206,6 +210,7 @@ export function OnboardingFlow({
         label: "Getting started",
       }}
       mood={step === "reveal" ? "petWorld" : "flow"}
+      wide={step === "reveal" && editingReveal}
       // A `display: contents` slot, so the steps' buttons lay out as the
       // footer's own children.
       footer={<div ref={setFooter} className="contents" />}
@@ -272,6 +277,7 @@ export function OnboardingFlow({
             onChoosePhoto={() => go("photo")}
             onSave={saving ? save : undefined}
             onReady={setRevealed}
+            onEditingChange={setEditingReveal}
           />
         )}
       </FooterSlotProvider>
