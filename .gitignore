@@ -50,5 +50,3 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
-/art/renders/
-/art/**/*.blend1
