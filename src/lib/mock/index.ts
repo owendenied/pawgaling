@@ -4,7 +4,7 @@ import { createMockRecords } from "./records";
 import { createMockRecovery } from "./recovery";
 
 export { MOCK_IDS } from "./ids";
-export { demoMediaUrl } from "./media";
+export { demoMediaUrl, demoPetPhotoUrl } from "./media";
 
 /**
  * Builds the sample data for UI work, in the same shapes the real backend

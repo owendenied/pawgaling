@@ -25,7 +25,7 @@ import type { Pet } from "@/lib/types/pet";
  * `RoomDecor` (ambient light, capiz window, framed portrait, keepsakes
  * shelf, food bowl, plant and banig mat) so recovery ends where the pet
  * lives. Confetti falls once and the healed pet celebrates on its mat;
- * the headline sits on the room's snow plate, as Home's greeting does.
+ * the headline sits on the room's snow plate.
  * With reduced motion there's no confetti and the pet holds still. In
  * emergency mode the room and avatar both step aside.
  */
@@ -80,7 +80,6 @@ export function GalingCelebration({
       <RoomDecor
         sky={sky}
         lighting={resolvedLighting}
-        variant="galing"
         coat={pet.traits.coatPrimary}
         petName={pet.name}
         profilePhotoUrl={profilePhotoUrl}

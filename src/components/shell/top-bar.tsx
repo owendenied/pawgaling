@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { PetMenu } from "@/components/home/pet-menu";
@@ -35,13 +35,30 @@ function TopBarPet({ pets }: { pets: readonly SidebarPet[] }) {
 }
 
 /**
+ * Whether the page has scrolled past its top, so the top bar can stay
+ * see-through over Home's room only while nothing scrolls under it.
+ */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return scrolled;
+}
+
+/**
  * The bar above the content on phones and tablets (below 1024px). It
  * names whose day you're looking at: the pet's face and name on the
  * left, a switch to the other pets in one tap. On the right, Settings (a
  * gear, since the bottom bar keeps its five slots for the daily places)
  * and Sign out; in the demo, the "Sample pets" chip in its place. It
  * sits on the canvas and blurs what scrolls under it, so the screen's
- * own title is the first thing below it. Desktop has the sidebar.
+ * own title is the first thing below it. On Home the room runs up
+ * behind it, so it lets the wall show through until the page scrolls.
+ * Desktop has the sidebar.
  */
 export function TopBar({
   pets,
@@ -52,9 +69,15 @@ export function TopBar({
 }) {
   const { isCurrent, press } = useCurrentNav();
   const settingsCurrent = isCurrent(SETTINGS);
+  const scrolled = useScrolled();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 bg-canvas/85 px-3 backdrop-blur-xl md:px-6 lg:hidden print:hidden emergency:bg-white in-flow:hidden">
+    <header
+      className={cn(
+        "sticky top-0 z-30 flex h-16 items-center gap-2 bg-canvas/85 px-3 backdrop-blur-xl transition-colors duration-150 md:px-6 lg:hidden print:hidden reduce-motion:transition-none emergency:bg-white in-flow:hidden",
+        !scrolled && "on-room:bg-transparent on-room:backdrop-blur-none",
+      )}
+    >
       {/* An emergency screen hides the pet, so the bar shows the
           wordmark there instead of the pet's face. */}
       <div className="min-w-0 emergency:hidden">
