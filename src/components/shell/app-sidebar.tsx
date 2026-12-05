@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { PawMark } from "@/components/brand/paw-mark";
@@ -13,7 +14,7 @@ import { leaveDemo, signOut } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 
 import type { ShellViewer } from "./app-shell";
-import { DESKTOP_NAV } from "./nav-items";
+import { DESKTOP_NAV, withPetHref, type NavItem } from "./nav-items";
 import { SidebarPets, type SidebarPet } from "./sidebar-pets";
 import { useCurrentNav } from "./use-current-nav";
 
@@ -26,6 +27,61 @@ const FOCUS =
 // room again, so text never squeezes or wraps mid-slide.
 const LABEL =
   "whitespace-nowrap transition-opacity duration-150 ease-out-strong group-data-[collapsed=true]/sidebar:pointer-events-none group-data-[collapsed=true]/sidebar:opacity-0 reduce-motion:transition-none";
+
+function SidebarNavList({
+  collapsed,
+  pets,
+  isCurrent,
+  press,
+  slide,
+}: {
+  collapsed: boolean;
+  pets: readonly SidebarPet[];
+  isCurrent: (item: NavItem) => boolean;
+  press: (item: NavItem) => void;
+  slide: ReturnType<typeof useMoodTransition>;
+}) {
+  const requested = useSearchParams().get("pet");
+  const activePetId = pets.some((pet) => pet.id === requested)
+    ? requested
+    : null;
+  return (
+    <ul className="flex flex-col gap-1">
+      {DESKTOP_NAV.map((item) => {
+        const { href, label, icon: Icon } = item;
+        const current = isCurrent(item);
+        return (
+          <li key={href}>
+            <Link
+              href={withPetHref(href, activePetId)}
+              aria-current={current ? "page" : undefined}
+              onClick={() => press(item)}
+              title={collapsed ? label : undefined}
+              className={cn(
+                "relative flex h-12 items-center gap-3.5 rounded-2xl px-4 text-[16px] font-bold transition-transform duration-100 ease-out-strong active:scale-[0.97] reduce-motion:transition-none",
+                FOCUS,
+                current
+                  ? "text-ube-ink [--icon-knockout:var(--color-ube-tint)] emergency:text-ink emergency:[--icon-knockout:var(--color-cloud)]"
+                  : "text-ink-soft hover:bg-cloud hover:text-ink",
+              )}
+            >
+              {current && (
+                <motion.span
+                  layoutId="sidebar-pill"
+                  transition={slide}
+                  aria-hidden
+                  className="absolute inset-0 rounded-2xl bg-ube-tint emergency:bg-cloud"
+                />
+              )}
+              <Icon filled={current} className="relative size-6 shrink-0" />
+              <span className={cn("relative", LABEL)}>{label}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /**
  * The desktop sidebar (1024px and up): the wordmark, the places, the
@@ -133,43 +189,47 @@ export function AppSidebar({
         </Link>
 
         <nav aria-label="Main">
-          <ul className="flex flex-col gap-1">
-            {DESKTOP_NAV.map((item) => {
-              const { href, label, icon: Icon } = item;
-              const current = isCurrent(item);
-              return (
-                <li key={href}>
-                  <Link
-                    href={href}
-                    aria-current={current ? "page" : undefined}
-                    onClick={() => press(item)}
-                    title={collapsed ? label : undefined}
-                    className={cn(
-                      "relative flex h-12 items-center gap-3.5 rounded-2xl px-4 text-[16px] font-bold transition-transform duration-100 ease-out-strong active:scale-[0.97] reduce-motion:transition-none",
-                      FOCUS,
-                      current
-                        ? "text-ube-ink [--icon-knockout:var(--color-ube-tint)] emergency:text-ink emergency:[--icon-knockout:var(--color-cloud)]"
-                        : "text-ink-soft hover:bg-cloud hover:text-ink",
-                    )}
-                  >
-                    {current && (
-                      <motion.span
-                        layoutId="sidebar-pill"
-                        transition={slide}
-                        aria-hidden
-                        className="absolute inset-0 rounded-2xl bg-ube-tint emergency:bg-cloud"
-                      />
-                    )}
-                    <Icon
-                      filled={current}
-                      className="relative size-6 shrink-0"
-                    />
-                    <span className={cn("relative", LABEL)}>{label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <Suspense
+            fallback={
+              <ul className="flex flex-col gap-1">
+                {DESKTOP_NAV.map((item) => {
+                  const { href, label, icon: Icon } = item;
+                  const current = isCurrent(item);
+                  return (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        aria-current={current ? "page" : undefined}
+                        onClick={() => press(item)}
+                        title={collapsed ? label : undefined}
+                        className={cn(
+                          "relative flex h-12 items-center gap-3.5 rounded-2xl px-4 text-[16px] font-bold transition-transform duration-100 ease-out-strong active:scale-[0.97] reduce-motion:transition-none",
+                          FOCUS,
+                          current
+                            ? "text-ube-ink [--icon-knockout:var(--color-ube-tint)] emergency:text-ink emergency:[--icon-knockout:var(--color-cloud)]"
+                            : "text-ink-soft hover:bg-cloud hover:text-ink",
+                        )}
+                      >
+                        <Icon
+                          filled={current}
+                          className="relative size-6 shrink-0"
+                        />
+                        <span className={cn("relative", LABEL)}>{label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            }
+          >
+            <SidebarNavList
+              collapsed={collapsed}
+              pets={pets}
+              isCurrent={isCurrent}
+              press={press}
+              slide={slide}
+            />
+          </Suspense>
         </nav>
 
         <Suspense fallback={null}>

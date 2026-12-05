@@ -128,3 +128,31 @@ test("home links to the recovery plan", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Pagaling ka, Bantay!" }),
   ).toBeVisible();
 });
+
+test("main navigation keeps the selected pet across sections", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/home");
+  if (isMobile) {
+    await page.getByRole("button", { name: "Switch pet" }).click();
+    await page.getByRole("menuitem", { name: /^Mingming/ }).click();
+  } else {
+    await page
+      .getByRole("navigation", { name: "Your pets" })
+      .getByRole("link", { name: /^Mingming/ })
+      .click();
+  }
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Mingming" }),
+  ).toBeAttached();
+
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Records", exact: true }).click();
+  await expect(page).toHaveURL(/\/records\?pet=/);
+  await expect(page.getByText(/Mingming's anti-rabies/i).first()).toBeVisible();
+
+  await nav.getByRole("link", { name: "Journal", exact: true }).click();
+  await expect(page).toHaveURL(/\/journal\?pet=/);
+  await expect(page.getByText(/Mingming's checks/)).toBeVisible();
+});

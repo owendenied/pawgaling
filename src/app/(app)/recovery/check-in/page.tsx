@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { CheckInFlow } from "@/components/recovery/check-in-flow";
 import { healingTimeline } from "@/components/recovery/timeline-model";
@@ -44,7 +44,7 @@ export default async function CheckInPage({
   const viewer = await requireViewer();
   const pets = await getPets();
   const pet = choosePet(pets, (await searchParams).pet);
-  if (!pet) notFound();
+  if (!pet) redirect("/onboarding");
   const [recovery, rules] = await Promise.all([
     getPetRecovery(pet.id),
     getRedFlagRules(),

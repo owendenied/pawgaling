@@ -51,7 +51,7 @@ export function AppShell({
           </main>
         </div>
       </div>
-      <BottomNav />
+      <BottomNav pets={pets} />
       <ServiceWorker />
     </MotionPreferences>
   );

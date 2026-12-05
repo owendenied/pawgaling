@@ -25,9 +25,7 @@ export interface SidebarPet {
   traits?: PetAvatarTraits;
 }
 
-// The sections that show one pet at a time. Switching pets stays in the
-// section; anywhere else it goes to that pet's Home.
-const PET_SECTIONS = ["/home", "/check", "/journal", "/records", "/recovery"];
+import { PET_SECTIONS } from "./nav-items";
 
 export function sectionFor(pathname: string): string {
   return (

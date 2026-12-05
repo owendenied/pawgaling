@@ -2,12 +2,15 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
 import { useMoodTransition } from "@/components/design/screen-mood";
 import { CheckPlaceIcon } from "@/components/icons/place-icons";
 import { cn } from "@/lib/utils";
 
-import { PHONE_NAV, type NavItem } from "./nav-items";
+import { PHONE_NAV, withPetHref, type NavItem } from "./nav-items";
+import type { SidebarPet } from "./sidebar-pets";
 import { useCurrentNav } from "./use-current-nav";
 
 const TAB =
@@ -15,10 +18,12 @@ const TAB =
 
 function Tab({
   item,
+  href,
   current,
   onPress,
 }: {
   item: NavItem;
+  href: string;
   current: boolean;
   onPress: () => void;
 }) {
@@ -27,7 +32,7 @@ function Tab({
   return (
     <li>
       <Link
-        href={item.href}
+        href={href}
         aria-current={current ? "page" : undefined}
         onClick={onPress}
         className={TAB}
@@ -54,6 +59,70 @@ function Tab({
   );
 }
 
+function BottomNavItems({
+  pets,
+  petId,
+}: {
+  pets?: readonly SidebarPet[];
+  petId?: string | null;
+}) {
+  const { isCurrent, press } = useCurrentNav();
+  const { start, raised, end } = PHONE_NAV;
+  const raisedCurrent = isCurrent(raised);
+  const activePetId =
+    petId && (!pets || pets.some((pet) => pet.id === petId)) ? petId : null;
+
+  return (
+    <ul className="pointer-events-auto mx-auto grid h-[68px] max-w-[440px] grid-cols-5 rounded-[28px] bg-snow/95 px-1 shadow-float ring-1 ring-ink/5 backdrop-blur-xl emergency:shadow-none emergency:ring-line">
+      {start.map((item) => (
+        <Tab
+          key={item.href}
+          item={item}
+          href={withPetHref(item.href, activePetId)}
+          current={isCurrent(item)}
+          onPress={() => press(item)}
+        />
+      ))}
+      <li>
+        <Link
+          href={withPetHref(raised.href, activePetId)}
+          aria-current={raisedCurrent ? "page" : undefined}
+          onClick={() => press(raised)}
+          className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-bold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:text-muted emergency:aria-[current=page]:text-ink"
+        >
+          <span
+            className={cn(
+              "flex size-[60px] edge items-center justify-center rounded-full bg-ube text-white [--edge:var(--color-ube-edge)] depth-2",
+              "group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-ube group-focus-visible:outline-solid",
+              "emergency:size-8 emergency:bg-transparent emergency:text-current emergency:[--edge:transparent]",
+            )}
+          >
+            <CheckPlaceIcon
+              className="size-7 emergency:size-6"
+              strokeWidth={2.4}
+            />
+          </span>
+          {raised.label}
+        </Link>
+      </li>
+      {end.map((item) => (
+        <Tab
+          key={item.href}
+          item={item}
+          href={withPetHref(item.href, activePetId)}
+          current={isCurrent(item)}
+          onPress={() => press(item)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function BottomNavWithPet({ pets }: { pets?: readonly SidebarPet[] }) {
+  const petId = useSearchParams().get("pet");
+  return <BottomNavItems pets={pets} petId={petId} />;
+}
+
 /**
  * The bottom bar on phones and tablets: a white bar floating off the
  * screen's edges, with four places and the raised Check in the middle,
@@ -61,11 +130,7 @@ function Tab({
  * sliding ube-tint pill; in an emergency the bar steps back to ink and
  * grey so "Go to a vet now" is the one clear action.
  */
-export function BottomNav() {
-  const { isCurrent, press } = useCurrentNav();
-  const { start, raised, end } = PHONE_NAV;
-  const raisedCurrent = isCurrent(raised);
-
+export function BottomNav({ pets }: { pets?: readonly SidebarPet[] } = {}) {
   return (
     <nav
       aria-label="Main"
@@ -74,46 +139,9 @@ export function BottomNav() {
       {/* A floating bar: white, off the screen's edges, with the one
           float shadow, so the content runs underneath it to the bottom.
           Only the bar takes taps; the gap around it passes them through. */}
-      <ul className="pointer-events-auto mx-auto grid h-[68px] max-w-[440px] grid-cols-5 rounded-[28px] bg-snow/95 px-1 shadow-float ring-1 ring-ink/5 backdrop-blur-xl emergency:shadow-none emergency:ring-line">
-        {start.map((item) => (
-          <Tab
-            key={item.href}
-            item={item}
-            current={isCurrent(item)}
-            onPress={() => press(item)}
-          />
-        ))}
-        <li>
-          <Link
-            href={raised.href}
-            aria-current={raisedCurrent ? "page" : undefined}
-            onClick={() => press(raised)}
-            className="group -mt-6 flex flex-col items-center gap-1 text-[13px] font-bold text-ink outline-hidden aria-[current=page]:text-ube-ink emergency:mt-0 emergency:justify-center emergency:pt-2 emergency:text-muted emergency:aria-[current=page]:text-ink"
-          >
-            <span
-              className={cn(
-                "flex size-[60px] edge items-center justify-center rounded-full bg-ube text-white [--edge:var(--color-ube-edge)] depth-2",
-                "group-focus-visible:outline-3 group-focus-visible:outline-offset-2 group-focus-visible:outline-ube group-focus-visible:outline-solid",
-                "emergency:size-8 emergency:bg-transparent emergency:text-current emergency:[--edge:transparent]",
-              )}
-            >
-              <CheckPlaceIcon
-                className="size-7 emergency:size-6"
-                strokeWidth={2.4}
-              />
-            </span>
-            {raised.label}
-          </Link>
-        </li>
-        {end.map((item) => (
-          <Tab
-            key={item.href}
-            item={item}
-            current={isCurrent(item)}
-            onPress={() => press(item)}
-          />
-        ))}
-      </ul>
+      <Suspense fallback={<BottomNavItems pets={pets} petId={null} />}>
+        <BottomNavWithPet pets={pets} />
+      </Suspense>
     </nav>
   );
 }
