@@ -88,9 +88,12 @@ const styles = StyleSheet.create({
   },
   swatch: { width: 8, height: 8, borderRadius: 4, marginRight: 5 },
   block: { marginBottom: 9 },
+  // Placed from the top (A4 is 841.89 points tall): react-pdf 4 drops a
+  // page-number (`render`) element anchored with `bottom`, which left the
+  // PDF with no disclaimer at all.
   footer: {
     position: "absolute",
-    bottom: 28,
+    top: 841.89 - 72,
     left: 44,
     right: 44,
     fontSize: 8,
