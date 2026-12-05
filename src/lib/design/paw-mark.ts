@@ -31,9 +31,12 @@ function glyphMarkup(color: string): string {
   return w + toes;
 }
 
-// On the 512 canvas the glyph is 310 wide, centred, and stays inside the
-// circle Android keeps when it masks an icon (80% of the width).
-const ICON_GLYPH_TRANSFORM = "translate(101 116) scale(2.82)";
+/**
+ * Places the glyph on the app icon's 512 canvas: 310 wide, centred, and
+ * inside the circle Android keeps when it masks an icon (80% of the
+ * width). The vet summary PDF draws its icon with the same transform.
+ */
+export const ICON_GLYPH_TRANSFORM = "translate(101 116) scale(2.82)";
 
 /**
  * The app icon as an SVG document: the white w-paw on ube.
