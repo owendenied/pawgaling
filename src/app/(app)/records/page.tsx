@@ -135,6 +135,22 @@ export default async function RecordsPage({
               </Link>
             }
           />
+          <RowGroup>
+            <Row
+              href={`/records/breaths?pet=${pet.id}`}
+              icon={<Wind />}
+              tone="sky"
+              label="Count breaths"
+              caption={`Half a minute while ${pet.name} sleeps`}
+            />
+            <Row
+              href={`/summary/${pet.id}`}
+              icon={<SummaryIcon />}
+              tone="sky"
+              label="Vet summary"
+              caption={`${pet.name}'s records, checks and recoveries`}
+            />
+          </RowGroup>
         </div>
         <SavedBanner message={done ?? null} />
       </Page>
