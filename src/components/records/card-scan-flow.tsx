@@ -14,6 +14,7 @@ import { PawLoader } from "@/components/design/paw-loader";
 import { FlowQuestion, FlowShell } from "@/components/shell/flow-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { manilaDay } from "@/lib/format/dates";
+import { PHOTO_PROBLEM_TEXT } from "@/lib/media/photo-copy";
 import {
   PhotoError,
   preparePhoto,
@@ -56,12 +57,6 @@ const MANUAL_HEADER_ID = "manual-header";
 
 // On-device OCR and blackout helpers stay out of the initial page bundle.
 const loadRedactionTools = () => import("@/lib/media/redact-card");
-
-const PHOTO_PROBLEMS: Record<PhotoProblem, string> = {
-  "not-image": "That file isn't a photo. Choose a JPG or PNG.",
-  "too-big": "That photo is over 15 MB. Choose a smaller one.",
-  unreadable: "We couldn't open that photo. Try a JPG or PNG.",
-};
 
 type Problem = Exclude<CardReading, { status: "found" }>["status"] | "upload";
 
@@ -538,7 +533,7 @@ export function CardScanFlow({
             </label>
           )}
           {photoProblem && (
-            <FieldProblem>{PHOTO_PROBLEMS[photoProblem]}</FieldProblem>
+            <FieldProblem>{PHOTO_PROBLEM_TEXT[photoProblem]}</FieldProblem>
           )}
           {!saving && !photoUrl && (
             <Button

@@ -81,6 +81,34 @@ test("scanning a card asks for the current consent first", async ({
   await expect(page).toHaveURL(/\/consent\?next=%2Frecords%2Fscan/);
 });
 
+test("adding a pet photo in Settings asks for the current consent first", async ({
+  page,
+  owner,
+}) => {
+  test.setTimeout(90_000);
+  const petId = await addTestPet(owner);
+  await withOldConsent(owner);
+  await page.goto(`/settings/pets/${petId}/avatar`);
+  await signIn(page, owner);
+
+  // No file picker until the owner agrees again.
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await page.getByRole("link", { name: "Add a photo" }).click();
+  await expect(page).toHaveURL(/\/consent\?next=%2Fsettings%2Fpets%2F/, {
+    timeout: 20_000,
+  });
+  await page.getByLabel(/supports, but does not replace/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel(/^I.m 18 or older/).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+
+  await expect(page).toHaveURL(`/settings/pets/${petId}/avatar`, {
+    timeout: 20_000,
+  });
+  await expect(page.getByRole("button", { name: "Add a photo" })).toBeVisible();
+  await expect(page.locator('input[type="file"]')).toHaveCount(1);
+});
+
 test("asking about a pet asks for the consent that covers questions", async ({
   page,
   owner,
