@@ -3,11 +3,7 @@
 <div align="center">
 
 <a href="https://pawgaling.app">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/brand/banner-light.png">
-    <img src="docs/brand/banner-light.png" width="900" alt="Pawgaling — For the days between vet visits. One photo of your dog or cat becomes a living care companion.">
-  </picture>
+  <img src="docs/brand/banner.png" width="900" alt="Pawgaling — For the days between vet visits. One photo of your dog or cat becomes a living care companion.">
 </a>
 
 <p>
@@ -235,7 +231,7 @@ evals/              promptfoo evaluation suites for all 7 AI pipelines
 pawgaling/
 ├── .github/workflows/      ci.yml (lint, typecheck, unit, 3-device E2E), commits.yml, guard.yml
 ├── docs/
-│   ├── brand/              app-icon.svg, banner-light.png, banner-dark.png
+│   ├── brand/              app-icon.svg, banner.png
 │   ├── screenshots/        README screenshots (desktop & mobile)
 │   └── *.md                architecture, database, pipelines, safety, design-system, testing
 ├── evals/                  promptfoo suites (traits, record-scan, triage, follow-up, vet-summary, recap, ask)
