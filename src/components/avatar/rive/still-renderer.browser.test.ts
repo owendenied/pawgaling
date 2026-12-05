@@ -135,4 +135,36 @@ describe("pet stills", () => {
     expect(again.scene).toMatch(/^blob:/);
     expect(again.scene).not.toBe(drawn.scene);
   }, 30_000);
+
+  it("draws distinct stills for standing, seated, and large cats", async () => {
+    const config = rivePetConfig("cat");
+    const base = { ...defaultAvatarTraits("cat"), species: "cat" as const };
+    const standing = await stillFor(
+      config,
+      rivePetValues({ ...base, figure: AVATAR_FIGURES.side, build: 0 }, STATE),
+    );
+    const seated = await stillFor(
+      config,
+      rivePetValues(
+        { ...base, figure: AVATAR_FIGURES.seated, build: 0 },
+        STATE,
+      ),
+    );
+    const large = await stillFor(
+      config,
+      rivePetValues({ ...base, figure: AVATAR_FIGURES.side, build: 2 }, STATE),
+    );
+    const bytes = async (url: string) =>
+      new Uint8Array(await (await fetch(url)).arrayBuffer());
+    const sameBytes = (left: Uint8Array, right: Uint8Array) =>
+      left.length === right.length &&
+      left.every((byte, index) => byte === right[index]);
+    const [a, b, c] = await Promise.all([
+      bytes(standing.scene!),
+      bytes(seated.scene!),
+      bytes(large.scene!),
+    ]);
+    expect(sameBytes(a, b)).toBe(false);
+    expect(sameBytes(a, c)).toBe(false);
+  }, 30_000);
 });

@@ -38,6 +38,44 @@
 @custom-variant in-flow (&:where(:root:has([data-flow-shell]:not([data-preview] *)) *));
 
 /*
+ * While Home's room runs up behind the phone's top bar, the bar lets the
+ * wall show through until the page scrolls. The room only renders when
+ * the pet does, so an emergency screen never gets a see-through bar.
+ */
+@custom-variant on-room (&:where(:root:has([data-room-bleed]) *));
+
+/*
+ * Home's room follows the Manila light (`data-room-light`, from
+ * `roomLightingAt`): the wall, the shade things cast on it, the floor and
+ * its plank seams. Scene colours only, never UI; text on the walls is
+ * `ink` or `ink-soft` (`muted` drops under 4.5:1 on the evening wall).
+ */
+[data-room-light="morning"] {
+  --room-wall: #fbefe2;
+  --room-shade: #f1ddc8;
+  --room-floor: #eccfa9;
+  --room-seam: #dfbd93;
+}
+[data-room-light="midday"] {
+  --room-wall: #fdf5ea;
+  --room-shade: #f3e3cf;
+  --room-floor: #efd3ae;
+  --room-seam: #e2c299;
+}
+[data-room-light="golden"] {
+  --room-wall: #fbe3cf;
+  --room-shade: #f0cfb5;
+  --room-floor: #e9c39a;
+  --room-seam: #dbb185;
+}
+[data-room-light="evening"] {
+  --room-wall: #ddd5ea;
+  --room-shade: #cec4e0;
+  --room-floor: #d6bda7;
+  --room-seam: #c7ab93;
+}
+
+/*
  * Brand tokens (docs/design-system.md). The default Tailwind palette is
  * switched off so every color in the UI comes from this list: bg-snow,
  * text-ink, border-line. White and black stay for overlays.
@@ -149,6 +187,17 @@
   --color-photo-sun: #fff6d8;
   --color-muzzle: #fff1df;
   --color-tongue: #f07c7c;
+  /*
+   * Home's room: the capiz window's shell panes (three pearly tones), the
+   * mango tree outside it after dark, and the shaded side of the enamel
+   * food bowl.
+   */
+  --color-capiz: #faf3e4;
+  --color-capiz-rose: #f8efea;
+  --color-capiz-lilac: #ede9f3;
+  --color-tree-dusk: #2b2563;
+  --color-tree-dusk-dark: #211c4f;
+  --color-enamel-shade: #e7e5f1;
 
   /*
    * Shades mixed from the tokens, never new hues: the bottom edge of the

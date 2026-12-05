@@ -1,6 +1,6 @@
 "use client";
 
-import { Columns2, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -26,8 +26,8 @@ import type { Keepsake } from "@/lib/recovery/keepsakes";
 import { cn } from "@/lib/utils";
 
 import { HomePet } from "./home-pet";
+import { HomeRoom } from "./home-room";
 import {
-  RoomDecor,
   WallPolaroid,
   bowlFromEating,
   roomLightingAt,
@@ -114,7 +114,7 @@ function PhotoComparePopover({
       animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
       transition={reduce ? { duration: 0.12 } : transition}
-      className="absolute inset-x-3 top-16 z-20 mx-auto max-w-[336px] rounded-card border-2 border-line bg-snow p-3.5 shadow-float md:inset-x-auto md:top-20 md:right-4 md:w-[320px]"
+      className="absolute inset-x-3 top-[4.75rem] z-20 mx-auto max-w-[336px] rounded-card border-2 border-line bg-snow p-3.5 shadow-float md:inset-x-auto md:right-6 md:w-[320px] lg:top-6"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="font-heading text-[16px] font-semibold text-ink">
@@ -208,11 +208,13 @@ function PhotoComparePopover({
 }
 
 /**
- * Home's stage: the pet's own room, drawn flat from the shared `RoomDecor`
- * pieces (Manila-time ambient light, a capiz window, framed profile photo
- * link, earned keepsakes shelf, food bowl, plant, floor and banig mat),
- * sized by the stage's own width so it reads the same on a phone and on
- * desktop.
+ * Home's stage: the pet's own room with no frame around it (`HomeRoom`:
+ * the wall and floor in the Manila light, the capiz window with earned
+ * keepsakes on its sill, the pet's photo, the food bowl and the banig).
+ * It is a size container, so the pieces keep their places at any width
+ * and height. On phones and tablets it runs up behind the top bar
+ * (`data-room-bleed`) and a canvas sheet edge rises over its foot; from
+ * 1280px it fills the height beside the side panel.
  *
  * The pet never talks. A tap answers at once with its body: it crouches
  * on press and hops when released (up in 160ms easing out, down in 120ms
@@ -256,7 +258,7 @@ export function PetStage({
   keepsakeLinks?: KeepsakeLinks;
   /** Optional handler when tapping a keepsake. */
   onKeepsakeTap?: (keepsake: Keepsake) => void;
-  /** The greeting and the room's title, on a snow plate. */
+  /** The greeting and the room's title, set on the wall. */
   plate?: ReactNode;
   topRight?: ReactNode;
   className?: string;
@@ -354,38 +356,22 @@ export function PetStage({
       aria-label={`${name}'s room`}
       // The Rive pet takes pointer events from anywhere in its room.
       data-pet-room
+      // Lets the phone's top bar clear while the room is behind it.
+      data-room-bleed
       data-lighting={resolvedLighting}
+      data-room-light={resolvedLighting}
       className={cn(
-        "@container relative isolate overflow-hidden bg-wall-light",
+        "[container-type:size] relative isolate overflow-hidden bg-(--room-wall)",
         className,
       )}
     >
-      <RoomDecor
+      <HomeRoom
         sky={sky}
-        lighting={resolvedLighting}
-        variant="home"
-        coat={input.pet.traits.coatPrimary}
         petName={name}
-        profilePhotoUrl={profilePhotoUrl}
-        photoHref={avatarHref}
-        photoAction={
-          <button
-            type="button"
-            onClick={() => setComparing((open) => !open)}
-            aria-label="Compare with photo"
-            aria-expanded={comparing}
-            aria-controls={compareId}
-            className={cn(
-              "inline-flex press items-center gap-1 rounded-full border-2 border-line bg-snow px-2.5 py-1 text-[12px] font-bold text-ink shadow-polaroid",
-              FOCUS_RING,
-            )}
-          >
-            <Columns2 className="size-3.5 text-ube-ink" aria-hidden />
-            <span aria-hidden>
-              Compare <span className="sr-only sm:not-sr-only">with photo</span>
-            </span>
-          </button>
-        }
+        photoUrl={profilePhotoUrl}
+        comparing={comparing}
+        compareId={compareId}
+        onCompare={() => setComparing((open) => !open)}
         bowl={resolvedBowl}
         bowlHref={bowlHref}
         onBowlTap={onBowlTap}
@@ -394,10 +380,20 @@ export function PetStage({
         onKeepsakeTap={onKeepsakeTap}
       />
 
-      <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3 md:p-4">
+      {/* Below the phone's top bar, which the room runs up behind; from
+          1024px there is no top bar. */}
+      <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 px-4 pt-[4.5rem] md:px-6 lg:px-8 lg:pt-7">
         <div className="min-w-0">{plate}</div>
         {topRight && <div className="shrink-0">{topRight}</div>}
       </div>
+
+      {/* The canvas below rises over the room's foot like a sheet, so the
+          room has no bottom edge of its own. Beside the panel (1280px+)
+          the room fills the screen's height instead. */}
+      <div
+        aria-hidden
+        className="absolute inset-x-0 -bottom-px z-[7] h-7 rounded-t-stage bg-canvas xl:hidden"
+      />
 
       <AnimatePresence>
         {comparing && (
@@ -414,7 +410,7 @@ export function PetStage({
         )}
       </AnimatePresence>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-[6cqw] z-[6] flex justify-center md:bottom-[4cqw] xl:bottom-[6cqw]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(1.75rem+5cqh)] z-[6] flex justify-center xl:bottom-[7cqh]">
         <motion.button
           ref={petButton}
           type="button"

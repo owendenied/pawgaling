@@ -42,6 +42,22 @@ test("home shows each pet's world", async ({ page, isMobile }) => {
   expect(errors).toEqual([]);
 });
 
+test("home's room shows through the phone's top bar until the page scrolls", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Desktop has the sidebar, not a top bar.");
+
+  await page.goto("/home");
+  const bar = page.getByRole("banner");
+  await expect(bar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+  // Once the room scrolls under it, the bar fills in so its controls
+  // stay readable over the cards.
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await expect(bar).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
 test("records show what's due, a calendar and the history", async ({
   page,
   isMobile,

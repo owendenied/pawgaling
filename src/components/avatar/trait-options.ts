@@ -23,7 +23,7 @@ export const PATTERN_OPTIONS: Record<Species, ReturnType<typeof options>> = {
     "Saddle",
     "Spotted",
     "Husky mask",
-    "Custom skin",
+    "Tri-color patches",
   ),
   cat: options(
     "Solid",
@@ -37,12 +37,12 @@ export const PATTERN_OPTIONS: Record<Species, ReturnType<typeof options>> = {
     "Turkish Van",
     "Spotted / Bengal",
     "Ticked / smoke",
-    "Custom skin",
+    "Tri-color patches",
   ),
 };
 export const BUILD_OPTIONS = options("Small", "Medium", "Large");
 export const FIGURE_OPTIONS = options(
-  "Side view",
+  "Standard",
   "Seated",
   "Stocky",
   "Slender",
@@ -190,4 +190,16 @@ export const EYE_SWATCHES = [
   { hex: "#3FA34D", name: "Emerald" },
   { hex: "#6FA8D6", name: "Blue" },
   { hex: "#8FD3F4", name: "Ice blue" },
+] as const;
+
+export const BANDANA_SWATCHES = [
+  { hex: "#7A4FF0", name: "Ube" },
+  { hex: "#FFC21A", name: "Mango" },
+  { hex: "#58C322", name: "Calamansi" },
+  { hex: "#FF8A3D", name: "Papaya" },
+  { hex: "#21759B", name: "Sky" },
+  { hex: "#F26D85", name: "Coral" },
+  { hex: "#C4814D", name: "Warm tan" },
+  { hex: "#F3E3C7", name: "Cream" },
+  { hex: "#3A3740", name: "Charcoal" },
 ] as const;

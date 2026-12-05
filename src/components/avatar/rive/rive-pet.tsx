@@ -11,6 +11,8 @@ import {
 } from "@rive-app/react-webgl2";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
+import { AVATAR_BUILDS, AVATAR_FIGURES } from "@/lib/types/pet";
+
 import type { PetAvatarHandle } from "../types";
 import { applyRiveValues } from "./apply-values";
 import {
@@ -33,6 +35,17 @@ import {
 
 /** The frame kept as the pet's still: about 0.1 s in, at its final size. */
 const KEEP_FRAME = 6;
+const KEEP_FRAME_PROPORTION = 20;
+const KEEP_FRAME_SEATED = 45;
+
+function keepFrameFor(values: RivePetValues): number {
+  const { figure, build } = values.numbers;
+  if (figure === AVATAR_FIGURES.seated) return KEEP_FRAME_SEATED;
+  if (figure !== AVATAR_FIGURES.side || build !== AVATAR_BUILDS.medium) {
+    return KEEP_FRAME_PROPORTION;
+  }
+  return KEEP_FRAME;
+}
 
 export interface RivePetProps {
   /** Which published `.riv` scene to load (`RIVE_DOG` or `RIVE_CAT`). */
@@ -136,11 +149,12 @@ export default function RivePet({
     // advance comes before its frame is drawn, so the copy waits for the
     // drawing to finish.
     let advances = 0;
+    const keepFrame = keepFrameFor(latest.current);
     let keeping: ReturnType<typeof setTimeout> | undefined;
     const onAdvance = () => {
       advances += 1;
       if (advances === 2) readyRef.current(true);
-      if (advances < KEEP_FRAME) return;
+      if (advances < keepFrame) return;
       rive.off(EventType.Advance, onAdvance);
       keeping = setTimeout(() => {
         const canvas = box.current?.querySelector("canvas");

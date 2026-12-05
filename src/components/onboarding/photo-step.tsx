@@ -6,6 +6,7 @@ import { useState, type DragEvent } from "react";
 import { PawLoader } from "@/components/design/paw-loader";
 import { FlowQuestion } from "@/components/shell/flow-shell";
 import { Button } from "@/components/ui/button";
+import { PET_PHOTO_HINT, PHOTO_PROBLEM_TEXT } from "@/lib/media/photo-copy";
 import {
   PhotoError,
   preparePhoto,
@@ -23,12 +24,6 @@ export interface PetDraft {
   photoUrl: string | null;
   suggestFromPhoto: boolean;
 }
-
-const PROBLEM_TEXT: Record<PhotoProblem, string> = {
-  "not-image": "That file isn't a photo. Choose a JPG or PNG.",
-  "too-big": "That photo is over 15 MB. Choose a smaller one.",
-  unreadable: "We couldn't open that photo. Try a JPG or PNG.",
-};
 
 /**
  * One large dashed drop area for the pet's optional photo: tap it to take
@@ -91,12 +86,7 @@ export function PhotoStep({
       <FlowQuestion
         stepKey="photo"
         title={`Add a photo of ${name}`}
-        description={
-          <p id="photo-hint">
-            Optional. Just your pet, in good light, facing the camera. No
-            people&apos;s faces.
-          </p>
-        }
+        description={<p id="photo-hint">Optional. {PET_PHOTO_HINT}</p>}
         focusOnMount={focusOnMount}
       >
         <div className="flex flex-col gap-4">
@@ -197,7 +187,7 @@ export function PhotoStep({
           {problem && (
             <p role="alert" className="flex gap-2 font-semibold text-ink">
               <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-              {PROBLEM_TEXT[problem]}
+              {PHOTO_PROBLEM_TEXT[problem]}
             </p>
           )}
         </div>

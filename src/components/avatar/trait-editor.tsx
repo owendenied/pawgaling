@@ -4,20 +4,21 @@ import { motion, useReducedMotionConfig } from "motion/react";
 import { useEffect, useId, useRef, useState, type Ref } from "react";
 
 import { useMoodTransition } from "@/components/design/screen-mood";
-
 import { ChoicePills } from "@/components/ui/choice-pills";
 import { FIELD, FIELD_LABEL } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
 import { avatarPresetNames, getAvatarPreset } from "@/lib/pets/avatar-presets";
 import type { Species } from "@/lib/types/common";
 import {
   AVATAR_MARKINGS,
+  AVATAR_PATTERNS,
   avatarTraitsSchema,
   type AvatarTraits,
 } from "@/lib/types/pet";
+import { cn } from "@/lib/utils";
 
 import { ColorPicker, type Swatch } from "./color-picker";
 import {
+  BANDANA_SWATCHES,
   BUILD_OPTIONS,
   CHARM_OPTIONS,
   COAT_SWATCHES,
@@ -33,6 +34,12 @@ import {
 
 const CHECK = "flex min-h-11 items-center gap-2.5 text-[16px] font-semibold";
 const BOX = "size-5 accent-ube";
+const RESET_BTN =
+  "rounded-md px-1.5 py-0.5 text-sm font-bold text-ube-ink underline-offset-4 outline-hidden hover:underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ube";
+
+const DEFAULT_EYE_HEX = "#4F2822";
+const DEFAULT_ACCENT_HEX = "#C4814D";
+const DEFAULT_BANDANA_HEX = "#7A4FF0";
 
 // The look, in four small groups so the editor never becomes a wall of
 // fields. Every group stays mounted (only hidden), so nothing resets.
@@ -70,49 +77,64 @@ function ColorField({
   label,
   value,
   fallback,
+  emptyLabel,
+  hint,
   swatches = COAT_SWATCHES,
+  open,
+  onOpenChange,
   onChange,
+  onReset,
 }: {
   label: string;
   value: string | null;
   fallback?: string;
+  emptyLabel?: string;
+  hint?: string;
   swatches?: readonly Swatch[];
-  onChange: (value: string | null) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onChange: (value: string) => void;
+  onReset?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-start gap-2">
-      <span className="font-extrabold" aria-hidden>
-        {label}
-      </span>
+    <div className="flex flex-col items-start gap-1.5">
+      <div className="flex items-center gap-2">
+        <span className="font-extrabold" aria-hidden>
+          {label}
+        </span>
+        {onReset && value !== null && (
+          <button type="button" onClick={onReset} className={RESET_BTN}>
+            Reset
+          </button>
+        )}
+      </div>
       <ColorPicker
         label={label}
-        value={value ?? fallback ?? COAT_SWATCHES[0].hex}
+        value={value ?? fallback ?? swatches[0].hex}
+        emptyLabel={value === null ? emptyLabel : undefined}
         swatches={swatches}
+        open={open}
+        onOpenChange={onOpenChange}
         onChange={onChange}
       />
-      {fallback && (
-        <label className="flex min-h-8 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={value !== null}
-            onChange={(event) =>
-              onChange(event.target.checked ? fallback : null)
-            }
-            className="size-4 accent-ube"
-          />
-          {label} override
-        </label>
-      )}
+      {hint && <p className="text-xs font-semibold text-muted">{hint}</p>}
     </div>
   );
 }
 
+function hasOddEyes(traits: ReturnType<typeof avatarTraitsSchema.parse>) {
+  return (
+    traits.eyeColorRight !== null &&
+    traits.eyeColorLeft !== null &&
+    traits.eyeColorLeft.toUpperCase() !== traits.eyeColorRight.toUpperCase()
+  );
+}
+
 /**
- * Lets the owner set or fix every part of the look, in four tabs: Shape,
- * Coat, Face and Extras, each a short group of pills, colours and
- * checkboxes (a breed preset starts the coat). Changes show live on the
- * avatar. `headingRef` lets the onboarding reveal move focus here when
- * it opens the editor.
+ * Lets the owner set or fix every part of the look, with a quick breed
+ * preset at the top and four focused tabs: Shape, Coat, Face and Extras.
+ * Changes show live on the avatar. `headingRef` lets the onboarding reveal
+ * move focus here when it opens the editor.
  */
 export function TraitEditor({
   species,
@@ -134,15 +156,33 @@ export function TraitEditor({
   const heading = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotionConfig() ?? false;
+  const appearance = avatarTraitsSchema.parse(traits);
+
   const [group, setGroup] = useState<TraitGroup>(
     focusTarget?.group ?? initialGroup,
   );
   const [handledNonce, setHandledNonce] = useState<number | null>(
     focusTarget ? focusTarget.nonce : null,
   );
+  const [selectedBreed, setSelectedBreed] = useState("");
+  const [lastSpecies, setLastSpecies] = useState(species);
+  const [openPicker, setOpenPicker] = useState<string | null>(null);
+  const [oddEyed, setOddEyed] = useState(() => hasOddEyes(appearance));
+
+  if (species !== lastSpecies) {
+    setLastSpecies(species);
+    setSelectedBreed("");
+    setOpenPicker(null);
+  }
   if (focusTarget && focusTarget.nonce !== handledNonce) {
     setGroup(focusTarget.group);
     setHandledNonce(focusTarget.nonce);
+    setOpenPicker(null);
+  }
+  // If traits loaded with two different eye colors (e.g. from a photo or
+  // preset like Turkish Van), show both eye pickers automatically.
+  if (hasOddEyes(appearance) && !oddEyed) {
+    setOddEyed(true);
   }
 
   useEffect(() => {
@@ -164,10 +204,16 @@ export function TraitEditor({
   }, [focusTarget, reduceMotion]);
 
   const slide = useMoodTransition("snappy");
-  const appearance = avatarTraitsSchema.parse(traits);
   const set = (changes: Partial<AvatarTraits>) =>
     onChange({ ...appearance, ...changes });
   const skin = appearance.customSkin;
+  const isSolid = appearance.pattern === AVATAR_PATTERNS.solid;
+  const eyeShared = appearance.eyeColorLeft ?? appearance.eyeColorRight;
+
+  const pickerProps = (key: string) => ({
+    open: openPicker === key,
+    onOpenChange: (next: boolean) => setOpenPicker(next ? key : null),
+  });
 
   // One pick-one trait as pills.
   const pills = (
@@ -212,6 +258,37 @@ export function TraitEditor({
         Adjust the look
       </h2>
 
+      {/* Breed preset updates Shape, Coat and Face together, so it sits above
+          the tabs rather than hidden inside one of them. */}
+      <label className="flex flex-col">
+        <span className={FIELD_LABEL}>Breed preset</span>
+        <select
+          className={FIELD}
+          value={selectedBreed}
+          onChange={(event) => {
+            const breed = event.target.value;
+            setSelectedBreed(breed);
+            const preset = getAvatarPreset(species, breed);
+            if (preset) {
+              const next = avatarTraitsSchema.parse({
+                ...preset,
+                customSkin: appearance.customSkin,
+              });
+              setOddEyed(hasOddEyes(next));
+              setOpenPicker(null);
+              onChange(next);
+            }
+          }}
+        >
+          <option value="">Start from a breed…</option>
+          {avatarPresetNames(species).map((breed) => (
+            <option key={breed} value={breed}>
+              {breed}
+            </option>
+          ))}
+        </select>
+      </label>
+
       <div
         role="tablist"
         aria-label="Parts of the look"
@@ -227,7 +304,10 @@ export function TraitEditor({
               id={`${heading}-${key}-tab`}
               aria-selected={current}
               aria-controls={`${heading}-${key}-panel`}
-              onClick={() => setGroup(key)}
+              onClick={() => {
+                setGroup(key);
+                setOpenPicker(null);
+              }}
               className={cn(
                 "relative flex h-10 flex-1 items-center justify-center rounded-xl px-2 text-[15px] font-bold outline-hidden transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ube focus-visible:outline-solid",
                 current ? "text-ube-ink" : "text-muted hover:text-ink",
@@ -248,7 +328,7 @@ export function TraitEditor({
       </div>
 
       <div {...panel("shape")}>
-        {pills("figure", "Figure", FIGURE_OPTIONS)}
+        {pills("figure", "Body shape", FIGURE_OPTIONS)}
         <div data-trait-part="build" tabIndex={-1} className={PART_FOCUS}>
           {pills("build", "Size", BUILD_OPTIONS)}
         </div>
@@ -267,22 +347,6 @@ export function TraitEditor({
       </div>
 
       <div {...panel("coat")}>
-        <label className="flex flex-col">
-          <span className={FIELD_LABEL}>Breed preset</span>
-          <select
-            className={FIELD}
-            value=""
-            onChange={(event) => {
-              const preset = getAvatarPreset(species, event.target.value);
-              if (preset) onChange(preset);
-            }}
-          >
-            <option value="">Start from a breed</option>
-            {avatarPresetNames(species).map((breed) => (
-              <option key={breed}>{breed}</option>
-            ))}
-          </select>
-        </label>
         <div data-trait-part="pattern" tabIndex={-1} className={PART_FOCUS}>
           {pills("pattern", "Coat pattern", PATTERN_OPTIONS[species])}
         </div>
@@ -293,43 +357,99 @@ export function TraitEditor({
           className={cn("flex flex-col gap-4", PART_FOCUS)}
         >
           <legend className="mb-2 font-extrabold">Colors</legend>
-          <ColorField
-            label="Main coat"
-            value={appearance.coatPrimary}
-            onChange={(color) => color && set({ coatPrimary: color })}
-          />
-          <ColorField
-            label="Second coat"
-            value={appearance.coatSecondary}
-            onChange={(color) => color && set({ coatSecondary: color })}
-          />
-          <ColorField
-            label="Accent"
-            value={appearance.coatTertiary}
-            fallback="#C4814D"
-            onChange={(coatTertiary) => set({ coatTertiary })}
-          />
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+            <ColorField
+              label="Main coat"
+              value={appearance.coatPrimary}
+              {...pickerProps("coatPrimary")}
+              onChange={(coatPrimary) => set({ coatPrimary })}
+            />
+            <ColorField
+              label="Second coat"
+              value={appearance.coatSecondary}
+              hint={
+                isSolid ? "Pick a coat pattern above to see this." : undefined
+              }
+              {...pickerProps("coatSecondary")}
+              onChange={(coatSecondary) => set({ coatSecondary })}
+            />
+            <ColorField
+              label="Accent"
+              value={appearance.coatTertiary}
+              fallback={DEFAULT_ACCENT_HEX}
+              emptyLabel="Auto"
+              hint="3-color patterns, markings & bandana."
+              {...pickerProps("coatTertiary")}
+              onChange={(coatTertiary) => set({ coatTertiary })}
+              onReset={() => set({ coatTertiary: null })}
+            />
+          </div>
         </fieldset>
       </div>
 
       <div {...panel("face")}>
         {pills("muzzle", "Muzzle", MUZZLE_OPTIONS[species])}
-        <fieldset className="flex flex-col gap-4">
-          <legend className="mb-2 font-extrabold">Eyes</legend>
-          <ColorField
-            label="Left eye"
-            value={appearance.eyeColorLeft}
-            fallback="#8C6239"
-            swatches={EYE_SWATCHES}
-            onChange={(eyeColorLeft) => set({ eyeColorLeft })}
-          />
-          <ColorField
-            label="Right eye"
-            value={appearance.eyeColorRight}
-            fallback="#8C6239"
-            swatches={EYE_SWATCHES}
-            onChange={(eyeColorRight) => set({ eyeColorRight })}
-          />
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1 font-extrabold">Eyes</legend>
+          {oddEyed ? (
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+              <ColorField
+                label="Left eye"
+                value={appearance.eyeColorLeft}
+                fallback={DEFAULT_EYE_HEX}
+                emptyLabel="Default"
+                swatches={EYE_SWATCHES}
+                {...pickerProps("eyeLeft")}
+                onChange={(eyeColorLeft) => set({ eyeColorLeft })}
+                onReset={() => set({ eyeColorLeft: null })}
+              />
+              <ColorField
+                label="Right eye"
+                value={appearance.eyeColorRight}
+                fallback={appearance.eyeColorLeft ?? DEFAULT_EYE_HEX}
+                emptyLabel="Default"
+                swatches={EYE_SWATCHES}
+                {...pickerProps("eyeRight")}
+                onChange={(eyeColorRight) => set({ eyeColorRight })}
+                onReset={() => set({ eyeColorRight: null })}
+              />
+            </div>
+          ) : (
+            <ColorField
+              label="Eye color"
+              value={eyeShared}
+              fallback={DEFAULT_EYE_HEX}
+              emptyLabel="Default"
+              swatches={EYE_SWATCHES}
+              {...pickerProps("eyeBoth")}
+              onChange={(hex) => set({ eyeColorLeft: hex, eyeColorRight: hex })}
+              onReset={() => set({ eyeColorLeft: null, eyeColorRight: null })}
+            />
+          )}
+          <label className="flex min-h-9 items-center gap-2.5 text-[15px] font-semibold text-ink">
+            <input
+              type="checkbox"
+              className={BOX}
+              checked={oddEyed}
+              onChange={(event) => {
+                const nextOdd = event.target.checked;
+                setOddEyed(nextOdd);
+                setOpenPicker(null);
+                if (!nextOdd) {
+                  set({ eyeColorRight: appearance.eyeColorLeft });
+                } else if (
+                  appearance.eyeColorLeft === null &&
+                  appearance.eyeColorRight === null
+                ) {
+                  set({
+                    eyeColorLeft: DEFAULT_EYE_HEX,
+                    eyeColorRight: DEFAULT_EYE_HEX,
+                  });
+                }
+              }}
+            />
+            Different eye colors (odd-eyed)
+          </label>
         </fieldset>
         <fieldset className="flex flex-wrap gap-x-5">
           <legend className="mb-1 font-extrabold">Markings</legend>
@@ -377,6 +497,18 @@ export function TraitEditor({
             </label>
           ))}
         </fieldset>
+        {skin.bandana && (
+          <ColorField
+            label="Bandana color"
+            value={appearance.coatTertiary}
+            fallback={DEFAULT_BANDANA_HEX}
+            emptyLabel="Ube"
+            swatches={BANDANA_SWATCHES}
+            {...pickerProps("bandanaColor")}
+            onChange={(coatTertiary) => set({ coatTertiary })}
+            onReset={() => set({ coatTertiary: null })}
+          />
+        )}
         <ChoicePills
           legend="Collar charm"
           name={`${heading}-charm`}
