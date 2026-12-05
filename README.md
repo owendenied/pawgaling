@@ -2,24 +2,23 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/banner-light.svg">
-  <img src="docs/brand/banner-light.svg" width="880" alt="Pawgaling. For the days between vet visits. Living pet twin, multimodal symptom check, and clinic-ready vet summary.">
-</picture>
+<a href="https://pawgaling.app">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/banner-light.png">
+    <img src="docs/brand/banner-light.png" width="900" alt="Pawgaling — For the days between vet visits. One photo of your dog or cat becomes a living care companion.">
+  </picture>
+</a>
 
 <p>
-  <strong>Pawgaling helps Filipino pet owners care for their dogs and cats<br>on the days between veterinary clinic visits.</strong><br>
-  Live at <a href="https://pawgaling.app"><strong>pawgaling.app</strong></a> — choose <em>"Try with a sample pet"</em> for instant Demo Mode, no sign-up needed.
+  <strong>Pawgaling</strong> (<em>"paw"</em> + <em>pagaling</em>, Filipino for "get well") helps Filipino pet owners look after their dogs and cats between vet visits.<br>
+  Try it live at <a href="https://pawgaling.app"><strong>pawgaling.app</strong></a> — pick <em>"Try with a sample pet"</em> for instant Demo Mode, no sign-up required.
 </p>
 
 <p>
   <a href="https://github.com/owendenied/pawgaling/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/owendenied/pawgaling/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://pawgaling.app"><img alt="Live App: pawgaling.app" src="https://img.shields.io/badge/Live_App-pawgaling.app-7A4FF0?style=flat&labelColor=2B2840"></a>
-  <img alt="Next.js 16.4" src="https://img.shields.io/badge/Next.js-16.4-2B2840?style=flat&labelColor=4A4560&logo=nextdotjs&logoColor=white">
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-1EAEF0?style=flat&labelColor=2B2840&logo=react&logoColor=white">
-  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres_RLS-58C322?style=flat&labelColor=2B2840&logo=supabase&logoColor=white">
-  <img alt="Gemini AI" src="https://img.shields.io/badge/Gemini-7_Pipelines-FF8A3D?style=flat&labelColor=2B2840&logo=googlegemini&logoColor=white">
+  <a href="https://pawgaling.app"><img alt="Live App" src="https://img.shields.io/badge/Live-pawgaling.app-7A4FF0?style=flat&labelColor=2B2840"></a>
+  <a href="https://github.com/owendenied/pawgaling/releases"><img alt="Release" src="https://img.shields.io/badge/Release-v1.1.0-58C322?style=flat&labelColor=2B2840"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-615C76?style=flat&labelColor=2B2840"></a>
 </p>
 
@@ -27,27 +26,16 @@
   <a href="#screens">Screens</a> &nbsp;·&nbsp;
   <a href="#features">Features</a> &nbsp;·&nbsp;
   <a href="#safety-pipeline">Safety</a> &nbsp;·&nbsp;
-  <a href="#proof-and-verification">Proof</a> &nbsp;·&nbsp;
+  <a href="#verification">Verification</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#architecture-and-tech-stack">Architecture</a> &nbsp;·&nbsp;
-  <a href="#privacy-and-known-limits">Privacy</a> &nbsp;·&nbsp;
   <a href="#docs">Docs</a>
 </p>
-
-<table>
-  <tr>
-    <td align="center"><a href="#proof-and-verification"><b>926</b></a><br><sub>unit &amp; safety tests</sub></td>
-    <td align="center"><a href="#proof-and-verification"><b>43 / 43</b></a><br><sub>DB RLS security tests</sub></td>
-    <td align="center"><a href="#proof-and-verification"><b>0 / 100</b></a><br><sub>WCAG 2.2 AA / Mobile PSI</sub></td>
-    <td align="center"><a href="#proof-and-verification"><b>7 of 7</b></a><br><sub>AI pipelines evaluated</sub></td>
-    <td align="center"><b>₱0 / mo</b><br><sub>live free-tier stack</sub></td>
-  </tr>
-</table>
 
 </div>
 
 > [!IMPORTANT]
-> **Positioning (non-negotiable):** **Pawgaling is a companion to veterinary care, not a replacement for it.** It helps owners notice problems early, track recovery, keep health records organized, and arrive at the clinic prepared. It does **not** diagnose illness, prescribe treatment, suggest medication doses, or replace care from a licensed veterinarian. All red-flag, breed-risk, and measurement rules are team-authored safety data based on published references (`vet_reviewed = false`; no licensed veterinarian has reviewed the app or its rules).
+> **Positioning:** Pawgaling is a companion to veterinary care, not a replacement for it. It helps owners notice changes early, follow recovery at home, keep records organized, and arrive at the clinic prepared. It does **not** diagnose illness, prescribe treatment, suggest medication doses, or replace care from a licensed veterinarian. All red-flag, breed-risk, and measurement rules are team-authored safety data cited from published veterinary references (`vet_reviewed = false`; no licensed veterinarian has reviewed the app or its rules).
 
 ## Screens
 
@@ -73,27 +61,27 @@
 
 </div>
 
-## What it does
+## How it works
 
-**Pawgaling** (_"paw"_ + _pagaling_, Filipino for "get well") serves one continuous care loop:
+Every screen serves one continuous care loop:
 
-> **Living avatar mirrors daily health → Something looks off → Safety-bounded check → Follow recovery → Arrive at the vet prepared.**
+> **Living avatar mirrors health → Something looks off → Safety-bounded check → Follow recovery → Arrive at the vet prepared.**
 
-Three distinct screen moods keep playful engagement strictly separated from clinical moments:
+Three distinct UI moods keep everyday warmth separated from clinical and urgent moments:
 
-- **Pet's world** (`Home`, `Onboarding`, `Galing!`): warm, interactive Rive pet room for daily attachment — **never delivers medical copy**.
-- **Calm & clinical** (`Check`, `Recovery`, `Records`, `Journal`, `Summary`): quiet `#F3F1F8` canvas and hairline white cards for clear reading.
-- **Serious & still** (`Emergency`): zero animation, zero sound, pet avatar completely hidden, one primary action (**Go to a vet now**).
+- **Pet's world** (`Home`, `Onboarding`, `Galing!`): interactive Rive pet room for daily attachment. Never delivers medical copy.
+- **Calm & clinical** (`Check`, `Recovery`, `Records`, `Journal`, `Summary`): quiet `#F3F1F8` canvas and hairline cards built for clear reading.
+- **Serious & still** (`Emergency`): zero animation, zero sound, pet avatar hidden, and one clear action (**Go to a vet now**).
 
 ## Features
 
 | Area                         | What it does                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Living pet twin**          | Upload one photo (GPS/EXIF stripped in the browser) and watch a custom Rive dog or cat build itself beside the photo. Adjust any trait live with **Compare with photo**; auto-falls back to lightweight SVG on slow phones, reduced motion, or "Simple pet" mode.                                                                                             |
-| **Daily care & streak**      | 3-second energy and appetite checks on calm days, Manila-time window lighting, wall polaroid of your real pet, and a gentle **Araw** care streak without guilt-tripping.                                                                                                                                                                                      |
+| **Living pet twin**          | Upload one photo (GPS/EXIF stripped in the browser) and watch a custom Rive dog or cat build itself beside the photo. Edit traits live with **Compare with photo**; falls back to lightweight SVG on slow phones, reduced motion, or "Simple pet" mode.                                                                                                       |
+| **Daily care & streak**      | Quick energy and appetite checks on calm days, Manila-time window lighting, wall photo of your real pet, and a gentle **Araw** care streak without guilt-tripping.                                                                                                                                                                                            |
 | **Multimodal symptom check** | Screens **9 deterministic urgent signs** before any AI runs. Captures a ≤ 15 s WebCodecs-compressed clip (metadata-stripped, optional on-phone MediaPipe face blur), a tap on a lazy-loaded 3D exam body, and English, Filipino, or Taglish text/voice (transcribed inside the same single Gemini call).                                                      |
-| **Guarded Q&A ("Ask")**      | Grounded follow-up questions on check results and recovery plans. Deterministic server rules intercept emergencies and medicine/dosing questions in English and Taglish before any AI call; tap **Mark for vet** to include a question in the clinic summary.                                                                                                 |
-| **Recovery & Journal**       | Scheduled check-ins with **Then and now** Day-1-vs-today clip comparisons, word-for-word vet-prescribed dose tracking, **Galing!** recovery recaps with unlocked room keepsakes, and a chronological **Health Journal**.                                                                                                                                      |
+| **Guarded Q&A ("Ask")**      | Grounded follow-up questions on check results and recovery plans. Server rules intercept emergencies and medicine/dosing questions in English and Taglish before any AI call; tap **Mark for vet** to add a question to the clinic summary.                                                                                                                   |
+| **Recovery & Journal**       | Scheduled check-ins with **Then and now** Day-1-vs-today clip comparisons, word-for-word vet-prescribed dose logging, **Galing!** recovery recaps with unlocked room keepsakes, and a chronological **Health Journal**.                                                                                                                                       |
 | **Records & breath counter** | Vaccines, deworming, and clinic visits in list and calendar views; photo **Vaccine Card Scan** with on-device blackout boxes for personal details and mandatory confirmation; tap-to-count **Sleeping Breath Counter** checked against cited thresholds; automated Inngest email & optional Web Push reminders (7 days before and due day at 9:00 AM Manila). |
 | **Clinic-ready vet summary** | Neutral 90-day clinic view with symptom timeline, side-view body diagram, check-ins, vaccines, breath trends, and owner questions. Download as a printable PDF (`@react-pdf/renderer`, EN/FIL disclaimers on every page) or share a revocable, expiring `/s/{token}` QR code with zero login and zero owner email/media.                                      |
 
@@ -130,12 +118,6 @@ flowchart LR
 
 There is no "no vet needed" state. Urgency is always shown with icon, label, and color together — never color alone:
 
-<p>
-  <img alt="Go to a vet now" src="https://img.shields.io/badge/go__now-Go_to_a_vet_now-FCE9EA?style=flat&labelColor=E5484D">
-  <img alt="See a vet within 24 to 48 hours" src="https://img.shields.io/badge/see__vet__soon-See_a_vet_within_24–48_hours-FFE9D9?style=flat&labelColor=FF8A3D">
-  <img alt="Monitor at home and check in tomorrow" src="https://img.shields.io/badge/monitor-Monitor_at_home_and_check_in_tomorrow-FFF3CC?style=flat&labelColor=FFC21A">
-</p>
-
 | Code           | Label shown                               | Next step                                                                   |
 | -------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
 | `go_now`       | **Go to a vet now**                       | Still, zero-motion Emergency Mode (avatar hidden) + clinic & ABTC bite link |
@@ -147,23 +129,23 @@ Every AI-generated screen and PDF embeds the non-dismissible bilingual disclaime
 - **EN:** _"This result was generated by AI and is not a diagnosis. Pawgaling supports, but does not replace, care from a licensed veterinarian."_
 - **FIL:** _"Ang resultang ito ay gawa ng AI at hindi diagnosis. Katuwang ang Pawgaling, pero hindi nito mapapalitan ang pangangalaga ng lisensyadong beterinaryo."_
 
-## Proof and verification
+## Verification
 
 Checked December 2026 across local suites, CI, and production ([`docs/testing.md`](docs/testing.md), [`docs/pipelines.md`](docs/pipelines.md)):
 
-| Category                   | Suite / tool                                                 | Verified result                                                                                                                                                                                                                                  | Status                                                               |
-| -------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| **Unit & safety**          | Vitest (`pnpm test`)                                         | **926 / 926** passing across 118 files (red-flag negation, EN/FIL medicine & diagnosis filters, Zod schemas, fixtures, reminder diffing, 3D exam, room & avatar helpers)                                                                         | ![Pass](https://img.shields.io/badge/Pass-2C6B0C?style=flat)         |
-| **Browser privacy & Rive** | Vitest Browser Mode (`pnpm test:browser`, Chromium)          | **18 / 18** passing — proves WebCodecs strips GPS/EXIF metadata, on-device face blur runs before upload, and Rive stills render cleanly                                                                                                          | ![Pass](https://img.shields.io/badge/Pass-2C6B0C?style=flat)         |
-| **Row-level security**     | Database RLS suite (`pnpm test:db`)                          | **43 / 43** passing — proves zero cross-owner reads/writes across every Postgres table and private storage                                                                                                                                       | ![Pass](https://img.shields.io/badge/Pass-2C6B0C?style=flat)         |
-| **Cross-device E2E**       | Playwright (`Pixel 7`, `iPhone 15 WebKit`, `Desktop Chrome`) | **100+ tests** across 3 devices covering onboarding, checks, recovery, records, breaths, Ask, vet summary, security headers, and `/safety`                                                                                                       | ![Pass](https://img.shields.io/badge/Pass-2C6B0C?style=flat)         |
-| **AI pipelines (7 of 7)**  | `promptfoo` (`gemini-3.5-flash-lite`)                        | Triage **20/20** (1.00, 4.1 s) · Follow-up **5/5** (1.00, 2.9 s) · Traits **5/5** (0.97) · Card scan **5/5** (1.00) · Vet summary **4/4** (1.00) · Recap **5/5** (1.00) · Ask **12/14** (0.98; the 2 misses are pre-AI blocked medicine prompts) | ![Pass](https://img.shields.io/badge/7_of_7-2C6B0C?style=flat)       |
-| **Accessibility**          | `@axe-core/playwright` (WCAG 2.2 AA)                         | **42 / 42** passed, **0 WCAG 2.2 AA violations**, 0 console errors across 13 screens on 3 devices                                                                                                                                                | ![Pass](https://img.shields.io/badge/0_Violations-2C6B0C?style=flat) |
-| **Mobile performance**     | PageSpeed Insights (`pawgaling.app/`)                        | Landing `/`: **100** Performance (**0.9 s** LCP, **60 ms** TBT, **0** CLS)                                                                                                                                                                       | ![Pass](https://img.shields.io/badge/100_PSI-2C6B0C?style=flat)      |
-| **Operating cost**         | Production deployment                                        | **₱0 / month** on Vercel Hobby, Supabase Free, Gemini Free Tier (~1,020 calls/day with per-user caps & SHA-256 cache), Inngest Free, and Resend Free                                                                                             | ![Pass](https://img.shields.io/badge/₱0%2Fmo-4C2BB0?style=flat)      |
+| Suite                         | Result                                                                                                                                                        | What it checks                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Unit & safety** (`Vitest`)  | **926 / 926** across 118 files                                                                                                                                | Red-flag negation, EN/FIL medicine & diagnosis filters, Zod schemas, fixtures, reminders, avatar/3D |
+| **Browser** (`Chromium`)      | **18 / 18**                                                                                                                                                   | WebCodecs GPS/EXIF stripping, on-device face blur before upload, and Rive still rendering           |
+| **Database RLS** (`Supabase`) | **43 / 43**                                                                                                                                                   | Zero cross-owner reads or writes across every Postgres table and private Storage bucket             |
+| **End-to-end** (`Playwright`) | **3-device suite** (`Pixel 7`, `iPhone 15 WebKit`, `Desktop Chrome`)                                                                                          | Onboarding, checks, recovery, records, breaths, Ask, vet summary, security headers, and `/safety`   |
+| **AI evals** (`promptfoo`)    | Triage **20/20** · Follow-up **5/5** · Traits **5/5** · Card scan **5/5** · Summary **4/4** · Recap **5/5** · Ask **12/14** (2 misses blocked pre-AI by rule) | All 7 Gemini pipelines on `gemini-3.5-flash-lite` (first model in each fallback pool)               |
+| **Accessibility** (`axe`)     | **42 / 42** passed, **0 WCAG 2.2 AA violations**                                                                                                              | 13 screens at `390×844` and `1440×900` across 3 browser engines with 0 console errors               |
+| **Mobile speed** (`PSI`)      | **100** Performance (**0.9 s** LCP, **60 ms** TBT, **0** CLS)                                                                                                 | Production landing page at `pawgaling.app/`                                                         |
+| **Operating cost**            | **₱0 / month**                                                                                                                                                | Vercel Hobby, Supabase Free, Gemini Free Tier (~1,020 calls/day + SHA-256 cache), Inngest, & Resend |
 
 > [!NOTE]
-> Video triage and follow-up evaluations use **synthetic test clips** (no real animals, people, or locations). Evaluation scores measure pipeline behavior and safety adherence on synthetic clips, never real-world clinical accuracy.
+> Video triage and follow-up evaluations use **synthetic test clips** (no real animals, people, or locations). Scores measure pipeline behavior and safety adherence on synthetic clips, never real-world clinical accuracy.
 
 ## Quick start
 
@@ -253,13 +235,14 @@ evals/              promptfoo evaluation suites for all 7 AI pipelines
 pawgaling/
 ├── .github/workflows/      ci.yml (lint, typecheck, unit, 3-device E2E), commits.yml, guard.yml
 ├── docs/
-│   ├── brand/              app-icon.svg, banner-light.svg, banner-dark.svg
+│   ├── brand/              app-icon.svg, banner-light.png, banner-dark.png
 │   ├── screenshots/        README screenshots (desktop & mobile)
 │   └── *.md                architecture, database, pipelines, safety, design-system, testing
 ├── evals/                  promptfoo suites (traits, record-scan, triage, follow-up, vet-summary, recap, ask)
 ├── public/
-│   ├── 3d/                 exam-dog.glb, exam-cat.glb, self-hosted Draco decoders
+│   ├── 3d/                 exam-dog.glb, exam-cat.glb
 │   ├── demo/               metadata-stripped synthetic demo clips, pet photos, sample vaccine card
+│   ├── draco/              self-hosted Draco decoders for the 3D exam body
 │   └── rive/               dog.riv, cat.riv
 ├── scripts/                repo-guard.mjs, eval.mjs, format.mjs, db-types.mjs, inngest-dev.mjs
 ├── src/                    application source and co-located unit/browser tests
@@ -283,6 +266,8 @@ pawgaling/
 - [`docs/safety.md`](docs/safety.md) — non-negotiable safety rules, cited red-flag/breed-risk/measurement data, and server-side `finalize*`
 - [`docs/design-system.md`](docs/design-system.md) — tokens, buttons and cards, motion, 3-mood system, room decor, and avatar contract
 - [`docs/testing.md`](docs/testing.md) — unit, browser, RLS, Playwright 3-device E2E, `promptfoo` evals, WCAG 2.2 AA audit, and load numbers
+- [`CHANGELOG.md`](CHANGELOG.md) — release history, newest first
+- [`SECURITY.md`](SECURITY.md) — vulnerability reporting and security architecture
 
 While developing locally, open [`/design`](http://localhost:3000/design) for a live preview of the design system.
 
@@ -307,7 +292,7 @@ The symptom check's low-poly 3D exam models (`public/3d/exam-dog.glb` and `publi
 
 <div align="center">
   <br>
-  <img src="docs/brand/app-icon.svg" width="48" alt="Pawgaling">
+  <img src="docs/brand/app-icon.svg" width="44" alt="Pawgaling">
   <br>
   <sub>For the days between vet visits.</sub>
   <br>
