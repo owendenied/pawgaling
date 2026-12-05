@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { BreathCounter } from "@/components/records/breath-counter";
 import { Page } from "@/components/shell/page";
@@ -32,7 +32,7 @@ export default async function BreathsPage({
   const now = new Date();
   const viewer = await requireViewer();
   const pet = choosePet(await getPets(), (await searchParams).pet);
-  if (!pet) notFound();
+  if (!pet) redirect("/onboarding");
 
   const [rules, redFlags, recent] = await Promise.all([
     getMeasurementRules(),

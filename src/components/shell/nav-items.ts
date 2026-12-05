@@ -76,6 +76,25 @@ export const PHONE_NAV = {
   end: readonly NavItem[];
 };
 
+/** The top-level sections scoped to a single pet via `?pet=`. */
+export const PET_SECTIONS = [
+  "/home",
+  "/check",
+  "/recovery",
+  "/journal",
+  "/records",
+] as const;
+
+/**
+ * Keeps the selected pet in `?pet=` when moving between pet-scoped
+ * sections, so switching to a second pet doesn't snap back to the first.
+ */
+export function withPetHref(href: string, petId: string | null): string {
+  if (!petId) return href;
+  if (!(PET_SECTIONS as readonly string[]).includes(href)) return href;
+  return `${href}?pet=${encodeURIComponent(petId)}`;
+}
+
 /**
  * Whether a nav item is the place the viewer is in.
  */

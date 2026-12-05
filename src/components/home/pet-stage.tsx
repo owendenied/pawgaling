@@ -304,10 +304,7 @@ export function PetStage({
     const tap = taps.current;
     // Each heart keeps the side it was born on, so removing an old one
     // never moves the others mid-flight.
-    setHearts((current) => [
-      ...current.slice(-3),
-      { key: Date.now(), side: tap % 2 },
-    ]);
+    setHearts((current) => [...current.slice(-3), { key: tap, side: tap % 2 }]);
     // A tap or click already reached the Rive scene; a key press didn't.
     if (riveDraws() && byPointer) {
       play("tap");

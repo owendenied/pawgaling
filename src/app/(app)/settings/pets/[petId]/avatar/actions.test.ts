@@ -59,6 +59,7 @@ describe("saveAvatar", () => {
     });
     expect(mocks.query.eq).toHaveBeenCalledWith("id", PET);
     expect(mocks.query.eq).toHaveBeenCalledWith("owner_id", OWNER);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/", "layout");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/home");
     expect(mocks.revalidatePath).toHaveBeenCalledWith(
       `/settings/pets/${PET}/avatar`,

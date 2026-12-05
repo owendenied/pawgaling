@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { AskPanel } from "@/components/ask/ask-panel";
 import { LivePetAvatar } from "@/components/avatar/live-pet-avatar";
@@ -50,7 +50,7 @@ export default async function RecoveryPage({
   const pets = await getPets();
   const query = await searchParams;
   const pet = choosePet(pets, query.pet);
-  if (!pet) notFound();
+  if (!pet) redirect("/onboarding");
   const [recovery, photoUrls, language] = await Promise.all([
     getPetRecovery(pet.id),
     getPetPhotoUrls(pets),

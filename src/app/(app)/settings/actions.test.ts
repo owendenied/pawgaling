@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   redirect: (url: string) => mockRedirect(url),
 }));
 vi.mock("next/cache", () => ({
-  revalidatePath: (path: string) => mockRevalidatePath(path),
+  revalidatePath: (...args: unknown[]) => mockRevalidatePath(...args),
 }));
 vi.mock("@/lib/auth/viewer", () => ({
   requireOwnerId: () => mockRequireOwnerId(),
@@ -111,6 +111,7 @@ describe("deletePet", () => {
       `${OWNER_ID}/photos/pet.jpg`,
       `${OWNER_ID}/checks/clip.mp4`,
     ]);
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/", "layout");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/home");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/settings");
   });

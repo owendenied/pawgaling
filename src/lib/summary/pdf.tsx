@@ -819,9 +819,9 @@ function CheckCard({ check }: { check: SummaryCheck }) {
         </View>
         {check.moments.length > 0 && (
           <Block label="Moments in the video">
-            {check.moments.map((moment) => (
+            {check.moments.map((moment, index) => (
               <View
-                key={`${moment.time}-${moment.observation}`}
+                key={`${moment.time}-${moment.observation}-${index}`}
                 style={styles.moment}
                 wrap={false}
               >
@@ -866,8 +866,8 @@ function RecoveryCard({ plan }: { plan: SummaryRecovery }) {
             <Table
               head={["Check-in", "Overall", "Eating", "Energy"]}
               widths={[1.6, 1.1, 1, 1]}
-              rows={plan.checkIns.map((checkIn) => ({
-                key: checkIn.at,
+              rows={plan.checkIns.map((checkIn, index) => ({
+                key: `${checkIn.at}-${index}`,
                 cells: [
                   formatFullDateAndTime(checkIn.at),
                   <Text key="trend" style={styles.strong}>
@@ -916,11 +916,11 @@ function RecordsTable({
     <Table
       head={["Record", "Type", "Given", "Next due"]}
       widths={[1.7, 0.9, 1, 1.3]}
-      rows={sorted.map((record) => {
+      rows={sorted.map((record, index) => {
         const overdue =
           record.nextDueOn !== null && daysFrom(at, record.nextDueOn) < 0;
         return {
-          key: `${record.kind}-${record.name}-${record.givenOn}`,
+          key: `${record.kind}-${record.name}-${record.givenOn}-${index}`,
           cells: [
             <Text key="name" style={styles.strong}>
               {record.name}
@@ -967,7 +967,7 @@ function Questions({
         <View key={group.label ?? "questions"}>
           {group.questions.map((question, index) => (
             // The group's label stays on the page with its first question.
-            <View key={question} wrap={false}>
+            <View key={`${question}-${index}`} wrap={false}>
               {group.label && index === 0 && <Label>{group.label}</Label>}
               <View style={styles.question}>
                 <View style={styles.number}>
@@ -1051,7 +1051,7 @@ export function SummaryPdf({ summary }: { summary: VetSummary }) {
                 <Label>Timeline</Label>
                 {written.timeline.map((line, index) => (
                   <View
-                    key={`${line.date}-${line.event}`}
+                    key={`${line.date}-${line.event}-${index}`}
                     style={styles.tlRow}
                     wrap={false}
                   >
@@ -1076,8 +1076,8 @@ export function SummaryPdf({ summary }: { summary: VetSummary }) {
           {summary.checks.length === 0 ? (
             <Empty>No symptom checks in the last 90 days.</Empty>
           ) : (
-            summary.checks.map((check) => (
-              <CheckCard key={check.at} check={check} />
+            summary.checks.map((check, index) => (
+              <CheckCard key={`${check.at}-${index}`} check={check} />
             ))
           )}
         </Section>
@@ -1086,9 +1086,9 @@ export function SummaryPdf({ summary }: { summary: VetSummary }) {
           {summary.recovery.length === 0 ? (
             <Empty>No recovery plan in the last 90 days.</Empty>
           ) : (
-            summary.recovery.map((plan) => (
+            summary.recovery.map((plan, index) => (
               <RecoveryCard
-                key={`${plan.title}-${plan.startedOn}`}
+                key={`${plan.title}-${plan.startedOn}-${index}`}
                 plan={plan}
               />
             ))
