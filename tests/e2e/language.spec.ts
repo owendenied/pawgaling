@@ -30,6 +30,12 @@ test("Filipino touches are on by default and can be turned off", async ({
   // The whole row is the switch's label; the input itself is hidden.
   const row = page.getByText("Filipino touches", { exact: true });
   await expect(touches).toBeChecked();
+  const refreshOff = page.waitForResponse(
+    (res) =>
+      res.url().includes("/settings") &&
+      res.request().headers()["rsc"] === "1" &&
+      res.ok(),
+  );
   await row.click();
   await expect(touches).not.toBeChecked();
   // The setting travels in a cookie, so pages rendered on the server follow.
@@ -41,8 +47,9 @@ test("Filipino touches are on by default and can be turned off", async ({
         )?.value,
     )
     .toBe("english");
-  // Changing it refreshes the route; let that finish before moving on,
-  // or WebKit reports the next navigation as interrupted.
+  // Wait for the route refresh triggered by the switch to settle before
+  // navigating away, or WebKit aborts it as an interrupted navigation.
+  await refreshOff;
   await page.waitForLoadState("networkidle");
 
   await page.goto("/home");
@@ -78,8 +85,23 @@ test("Filipino touches are on by default and can be turned off", async ({
   // And back on again.
   await page.goto("/settings");
   await expect(touches).not.toBeChecked();
+  const refreshOn = page.waitForResponse(
+    (res) =>
+      res.url().includes("/settings") &&
+      res.request().headers()["rsc"] === "1" &&
+      res.ok(),
+  );
   await row.click();
   await expect(touches).toBeChecked();
+  await expect
+    .poll(
+      async () =>
+        (await page.context().cookies()).find(
+          (cookie) => cookie.name === "pawgaling-language",
+        )?.value,
+    )
+    .toBe("taglish");
+  await refreshOn;
   await page.waitForLoadState("networkidle");
   await page.goto("/home");
   await expect(page.getByText(TAGLISH_GREETING)).toBeVisible();
