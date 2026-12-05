@@ -1,13 +1,16 @@
 // @vitest-environment node
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
 import { createMockData, MOCK_IDS } from "@/lib/mock";
 import { DISCLAIMER_EN, DISCLAIMER_FIL } from "@/lib/safety/disclaimers";
+import { URGENCY_LABELS } from "@/lib/types/urgency";
 
 import { buildVetSummary } from "./build";
-import { renderSummaryPdf, summaryPdfName } from "./pdf";
+import { PDF_COLORS, renderSummaryPdf, summaryPdfName } from "./pdf";
 
 const NOW = new Date("2026-10-30T10:00:00+08:00");
 const data = createMockData(NOW);
@@ -50,7 +53,7 @@ function pages(pdf: Buffer): { content: string; text: string }[] {
 
 /**
  * How far down the page a phrase is placed: the last move of a box on
- * the page's left margin (44 points) before the phrase is drawn. A
+ * the page's left margin (42 points) before the phrase is drawn. A
  * misplaced footer is still written to the file, just off the page.
  */
 function topOf(content: string, phrase: string): number | null {
@@ -59,7 +62,7 @@ function topOf(content: string, phrase: string): number | null {
     text += Buffer.from(match[1]!, "hex").toString("latin1");
     if (!text.includes(phrase)) continue;
     const moves = [
-      ...content.slice(0, match.index).matchAll(/1 0 0 1 44 (-?[\d.]+) cm/g),
+      ...content.slice(0, match.index).matchAll(/1 0 0 1 42 (-?[\d.]+) cm/g),
     ];
     const last = moves.at(-1)?.[1];
     return last === undefined ? null : Number(last);
@@ -83,15 +86,33 @@ describe("renderSummaryPdf", () => {
     found.forEach(({ content, text }, index) => {
       expect(text).toContain(DISCLAIMER_EN);
       expect(text).toContain(DISCLAIMER_FIL);
-      expect(text).toMatch(
-        new RegExp(`page ${index + 1} of ${found.length}`, "i"),
-      );
+      expect(text).toContain(`Page ${index + 1} of ${found.length}`);
       // On the page, in its lower part.
       const top = topOf(content, DISCLAIMER_EN.slice(0, 20));
       expect(top).toBeGreaterThan(A4_HEIGHT / 2);
       expect(top).toBeLessThan(A4_HEIGHT);
     });
   });
+
+  it("shows urgency in words, not by colour alone", async () => {
+    // The sample's chocolate check matched a red flag.
+    const text = pages(await renderSummaryPdf(summary))
+      .map((page) => page.text)
+      .join("");
+    expect(text).toContain(URGENCY_LABELS.go_now);
+  });
+});
+
+describe("PDF_COLORS", () => {
+  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+
+  it.each(Object.entries(PDF_COLORS))(
+    "%s matches its token in globals.css",
+    (name, hex) => {
+      const token = new RegExp(`--color-${name}:\\s*(#[0-9a-f]{6});`, "i");
+      expect(css.match(token)?.[1]?.toLowerCase()).toBe(hex);
+    },
+  );
 });
 
 describe("summaryPdfName", () => {
