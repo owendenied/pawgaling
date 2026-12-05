@@ -20,6 +20,14 @@ updates:
       # Types must match the Node 24 runtime (engines in package.json).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Staying on Vercel AI SDK v6 (paired with @ai-sdk/google v3) for v1.x.
+      - dependency-name: ai
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@ai-sdk/google"
+        update-types: ["version-update:semver-major"]
+      # Staying on Supabase CLI v2 for v1.x.
+      - dependency-name: supabase
+        update-types: ["version-update:semver-major"]
     # A dependency joins the first group it matches, so "next" comes first.
     # It takes every update type: eslint-config-next must match the Next.js
     # version, majors included. Majors of everything else get their own PRs.

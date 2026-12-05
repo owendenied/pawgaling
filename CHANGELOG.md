@@ -1,6 +1,16 @@
 # Changelog
 
-Every release of Pawgaling, newest first. Each entry matches its GitHub Release. Milestones M1 to M3 (Oct 11, Oct 25 and Nov 8, 2026) were not tagged; their work is in the commit history up to `v0.4.0`.
+Every release of Pawgaling, newest first. Milestones M1 to M3 (Oct 11, Oct 25 and Nov 8, 2026) were not tagged; their work is in the commit history up to `v0.4.0`.
+
+## v1.1.0: Dec 5, 2026
+
+Production polish, security hardening, a rebuilt Rive cat rig, and a clinic-ready vet summary PDF.
+
+- **Rebuilt Rive cat rig:** 4-bone IK walk and run navigation matching the dog rig, drawn coat/muzzle/ear/tail/bandage variants, refined Loaf and Wave animations, and an 8.5× smaller `.riv` bundle (`8.93 MB` → `1.04 MB`) (#209)
+- **Home room & pet avatars:** frameless Home room with a see-through mobile top bar (#215), adding or replacing a pet's photo after onboarding (#216), live Rive rendering with simplified dog/cat customization controls (#217), and a split desktop reveal editor with a cleaner mobile sticky preview (#225)
+- **Vet summary PDF:** clinic-document layout with EN/FIL AI disclaimers and page numbers printed on every page (#218)
+- **Security & flow hardening:** web push, session, safety filter, header, and RLS hardening (#213); preserved pet selection across navigation, red-flag checks on demo check-in notes, microphone stream cleanup, static-asset proxy bypass, and clearer Bantay demo limp/recovery clips (#221, #223)
+- **Public repository readiness:** redesigned README with hero artwork and live screenshots (#227), `SECURITY.md`, updated `.env.example` and Dependabot major-version ignores, and stabilized WebKit E2E coverage
 
 ## v1.0.0 (M6): Dec 3, 2026
 
