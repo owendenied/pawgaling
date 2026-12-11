@@ -112,13 +112,15 @@ export function PetAvatar({
       // Its content is absolutely placed, so the box needs its own width.
       className={cn("relative aspect-[6/5] w-full", className)}
     >
-      <VectorAvatar
-        {...avatar}
-        ref={svg}
-        onRegionTap={onRegionTap}
-        selectedRegion={selectedRegion}
-        className={cn("absolute inset-0 size-full", showingRive && "invisible")}
-      />
+      {!showingRive && (
+        <VectorAvatar
+          {...avatar}
+          ref={svg}
+          onRegionTap={onRegionTap}
+          selectedRegion={selectedRegion}
+          className="absolute inset-0 size-full"
+        />
+      )}
       {useRivePet && (
         <RiveBoundary
           key={config.src}
@@ -133,11 +135,10 @@ export function PetAvatar({
             handleRef={rive}
             values={rivePetValues(avatar, avatar)}
             onReady={handleRiveReady}
-            // The scene keeps headroom for the celebrate jump, so its canvas
-            // reaches 23% above the box: the resting pet then fills the box
-            // as the drawn pet does (90% of its height, feet near the floor).
+            // Preserve the resting pet's size and floor line. The wider
+            // artboard gives long ears and tails room during a running turn.
             className={cn(
-              "absolute right-[-10%] bottom-[-4%] left-[-20%] h-[123%]",
+              "absolute right-[-36%] bottom-[-4%] left-[-46%] h-[123%]",
               !riveReady && "invisible",
             )}
           />

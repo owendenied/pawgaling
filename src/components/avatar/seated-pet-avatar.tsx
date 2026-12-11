@@ -225,7 +225,7 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
   const face = pale
     ? mixHex(primary, "#746257", 0.1)
     : mixHex(primary, "#FFFFFF", dog ? 0.09 : 0.11);
-  const faceMask = (pattern === P.mask && !darkMask) || pointed;
+  const faceMask = (dog && pattern === P.mask && !darkMask) || pointed;
   const paws = markings.includes("socks")
     ? coatTertiary
       ? accent
@@ -243,7 +243,8 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
     : dog
       ? mixHex(primary, "#562E20", 0.55)
       : primary;
-  const tailColor = pointed ? secondary : primary;
+  const tailColor =
+    pointed || (!dog && pattern === P.saddle) ? secondary : primary;
   const withCollar =
     customSkin?.bandana ||
     (customSkin?.charm ?? DEFAULT_AVATAR_SKIN.charm) !== "none";
@@ -254,7 +255,11 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
       const [x, y, angle] = bandage === "tail" ? tailArt.spot : SPOTS[bandage];
       return (
         <g transform={`translate(${x} ${y}) scale(5.2)`} pointerEvents="none">
-          <Bandage region={bandage} spot={[0, 0, angle]} />
+          <Bandage
+            region={bandage}
+            spot={[0, 0, angle]}
+            healing={props.healing}
+          />
         </g>
       );
     })();
@@ -430,9 +435,16 @@ export function SeatedPetAvatar(props: SvgPetAvatarProps) {
                 <g fill={mixHex(paws, "#795C45", 0.27)}>
                   <Paths paths={[toe, otherToe]} />
                 </g>
+                {bandage === (i === 0 ? "front_right_leg" : "front_left_leg") &&
+                  partBandage}
               </motion.g>
             ))}
-            {bandage && bandage !== "tail" && !onHead && partBandage}
+            {bandage &&
+              bandage !== "tail" &&
+              bandage !== "front_right_leg" &&
+              bandage !== "front_left_leg" &&
+              !onHead &&
+              partBandage}
             <g transform={`translate(0 ${headY})`}>
               <motion.g animate={nod}>
                 <motion.g

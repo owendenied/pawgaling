@@ -43,15 +43,15 @@ export function Tail({
   return (
     <motion.g
       data-tail={shape.name}
-      style={{ originX: 0, originY: 1 }}
-      animate={wagging ? { rotate: [-8, 8] } : { rotate: 0 }}
+      style={{ transformOrigin: `${shape.pivot[0]}px ${shape.pivot[1]}px` }}
+      animate={wagging ? { rotate: [0, 8, -8, 0] } : { rotate: 0 }}
       transition={
         wagging
           ? {
-              duration: species === "dog" ? 0.35 : 1.6,
+              duration: species === "dog" ? 0.7 : 3.2,
+              times: [0, 0.25, 0.75, 1],
+              ease: ["easeOut", "easeInOut", "easeIn"],
               repeat: Infinity,
-              repeatType: "reverse",
-              ease: "easeInOut",
             }
           : undefined
       }
@@ -577,14 +577,19 @@ export const HEAD_REGIONS: readonly BodyRegion[] = [
 export function Bandage({
   region,
   spot = BANDAGE_SPOTS[region],
+  healing = 0,
 }: {
   region: BodyRegion;
   spot?: readonly [number, number, number];
+  healing?: number;
 }) {
   const [x, y, rotation] = spot;
+  // Both Rive scenes shrink around the dressing's centre, down to 20%.
+  const scale = 1 - 0.8 * Math.max(0, Math.min(1, healing));
+  const transform = `translate(${x} ${y}) rotate(${rotation}) scale(${scale})`;
   if (LEG_REGIONS.includes(region)) {
     return (
-      <g data-bandage={region} transform={`translate(${x} ${y})`}>
+      <g data-bandage={region} transform={transform}>
         <rect
           x="-12"
           y="-7"
@@ -612,10 +617,7 @@ export function Bandage({
     );
   }
   return (
-    <g
-      data-bandage={region}
-      transform={`translate(${x} ${y}) rotate(${rotation})`}
-    >
+    <g data-bandage={region} transform={transform}>
       <rect
         x="-14"
         y="-6"

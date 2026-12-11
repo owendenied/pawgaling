@@ -179,10 +179,10 @@ export function SeatedFace({
         ) : (
           <path d={drawing.mouth} fill={mouthInk} />
         )}
+        {drawing.whiskers.map((path) => (
+          <path key={path} d={path} fill={ink} opacity=".75" />
+        ))}
       </g>
-      {drawing.whiskers.map((path) => (
-        <path key={path} d={path} fill={ink} opacity=".75" />
-      ))}
     </g>
   );
 }
